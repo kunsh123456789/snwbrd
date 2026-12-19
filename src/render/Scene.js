@@ -1,0 +1,48 @@
+import * as THREE from 'three';
+
+export class SceneRenderer {
+  constructor(canvas) {
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+    this.scene = new THREE.Scene();
+    this.scene.background = new THREE.Color(0xcfd6dc);
+    this.scene.fog = new THREE.Fog(0xcfd6dc, 60, 260);
+
+    this.camera = new THREE.PerspectiveCamera(65, 1, 0.1, 1000);
+
+    this.scene.add(new THREE.HemisphereLight(0xffffff, 0x8a9096, 1.6));
+    const sun = new THREE.DirectionalLight(0xffffff, 1.8);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048);
+    const sc = sun.shadow.camera;
+    sc.left = -15; sc.right = 15; sc.top = 15; sc.bottom = -15; sc.near = 1; sc.far = 80;
+    sun.shadow.bias = -0.0005;
+    this.sun = sun;
+    this.sunOffset = new THREE.Vector3(-12, 30, -8);
+    this.scene.add(sun, sun.target);
+
+    this.resize();
+    window.addEventListener('resize', () => this.resize());
+  }
+
+  /** Keep the shadow-casting light centred on what the camera looks at. */
+  followSun(target) {
+    this.sun.position.copy(target).add(this.sunOffset);
+    this.sun.target.position.copy(target);
+  }
+
+  resize() {
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    this.renderer.setSize(w, h, false);
+    this.camera.aspect = w / h;
+    this.camera.updateProjectionMatrix();
+  }
+
+  render() {
+    this.renderer.render(this.scene, this.camera);
+  }
+}

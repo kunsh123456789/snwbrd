@@ -1,0 +1,228 @@
+import * as THREE from 'three';
+import { RAPIER } from '../physics/PhysicsWorld.js';
+import { BOARD, RIDER } from '../config.js';
+import { SnowContact } from './SnowContact.js';
+import { RiderControl } from './RiderControl.js';
+
+const _v = new THREE.Vector3();
+const _p = new THREE.Vector3();
+const _q = new THREE.Quaternion();
+
+/**
+ * The snowboard and the pill-shaped rider, simulated as ONE dynamic rigid body
+ * with two colliders. Everything that moves it does so through forces and
+ * torques, in this order each physics step:
+ *
+ *   1. SnowContact   - edge grip, braking and air drag
+ *   2. RiderControl  - balance and steering torques, ollie impulse
+ *   3. attachments   - whatever each mounted Attachment applies
+ *
+ * Attachments add their own colliders to the same body, so their mass shifts
+ * the centre of mass and inertia automatically (Rapier recomputes both).
+ *
+ * Body-local frame: +Z is the board's nose, +Y is up out of the base, +X is
+ * the board's right edge. The body origin sits at the middle of the board.
+ */
+export class Rider {
+  constructor(physics) {
+    this.physics = physics;
+    const world = physics.world;
+
+    this.body = world.createRigidBody(
+      RAPIER.RigidBodyDesc.dynamic().setCcdEnabled(true).setCanSleep(false),
+    );
+
+    const b = BOARD.halfExtents;
+    this.boardCollider = world.createCollider(
+      RAPIER.ColliderDesc.cuboid(b.x, b.y, b.z)
+        .setMass(BOARD.mass)
+        .setFriction(BOARD.friction)
+        .setRestitution(BOARD.restitution),
+      this.body,
+    );
+
+    this.pillCenterY = b.y + RIDER.radius + RIDER.halfHeight;
+    this.pillCollider = world.createCollider(
+      RAPIER.ColliderDesc.capsule(RIDER.halfHeight, RIDER.radius)
+        .setTranslation(0, this.pillCenterY, 0)
+        .setMass(RIDER.mass)
+        .setFriction(RIDER.friction),
+      this.body,
+    );
+
+    this.snow = new SnowContact(this);
+    this.control = new RiderControl(this);
+    this.attachments = [];
+
+    /** Filled by the game from the keyboard (or by an AI / replay). */
+    this.input = { steer: 0, tuck: false, brake: false, jump: false, keys: new Set() };
+
+    /** Derived each step, read by every force provider. World space. */
+    this.state = {
+      position: new THREE.Vector3(),
+      rotation: new THREE.Quaternion(),
+      velocity: new THREE.Vector3(),
+      angularVelocity: new THREE.Vector3(),
+      forward: new THREE.Vector3(),
+      right: new THREE.Vector3(),
+      up: new THREE.Vector3(),
+      centerOfMass: new THREE.Vector3(),
+      mass: 0,
+      speed: 0,
+      grounded: false,
+      groundNormal: new THREE.Vector3(0, 1, 0),
+      groundDistance: Infinity,
+      normalForce: 0,
+    };
+
+    /** Forces applied during the last step, for the debug overlay. */
+    this.debugForces = [];
+
+    // Interpolation buffers for smooth rendering between fixed steps.
+    this.prevPosition = new THREE.Vector3();
+    this.prevRotation = new THREE.Quaternion();
+    this.currPosition = new THREE.Vector3();
+    this.currRotation = new THREE.Quaternion();
+
+    physics.preStep.add(this);
+    physics.postStep.add(this);
+  }
+
+  // ---------------------------------------------------------------- lifecycle
+
+  /** Place the rider on a slope, nose pointing downhill, at rest. */
+  resetOnSlope(slope, x, s, height) {
+    const pos = slope.surfacePoint(x, s).addScaledVector(slope.normal, BOARD.halfExtents.y + height);
+    this.teleport(pos, slope.rotation);
+  }
+
+  teleport(position, rotation) {
+    this.body.setTranslation(position, true);
+    this.body.setRotation(rotation, true);
+    this.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
+    this.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
+    this.body.resetForces(true);
+    this.body.resetTorques(true);
+    this.currPosition.copy(position);
+    this.currRotation.copy(rotation);
+    this.prevPosition.copy(position);
+    this.prevRotation.copy(rotation);
+    this.control.reset();
+  }
+
+  // ---------------------------------------------------------------- attachments
+
+  mount(attachment) {
+    attachment.mount(this);
+    this.attachments.push(attachment);
+    return attachment;
+  }
+
+  unmount(attachment) {
+    const i = this.attachments.indexOf(attachment);
+    if (i < 0) return;
+    this.attachments.splice(i, 1);
+    attachment.unmount();
+  }
+
+  // ---------------------------------------------------------------- force API
+  // All provider code goes through these so the debug overlay sees everything.
+
+  /** Apply a world-space force (N) at a world-space point (defaults to centre of mass). */
+  applyForce(force, point = null, color = 0xff8800) {
+    const dt = this.physics.dt;
+    const imp = { x: force.x * dt, y: force.y * dt, z: force.z * dt };
+    if (point) this.body.applyImpulseAtPoint(imp, point, true);
+    else this.body.applyImpulse(imp, true);
+    this.debugForces.push({
+      origin: (point ? _p.copy(point) : _p.copy(this.state.centerOfMass)).clone(),
+      force: _v.copy(force).clone(),
+      color,
+    });
+  }
+
+  /** Apply a force given in the body-local frame at a body-local point. */
+  applyLocalForce(localForce, localPoint = null, color) {
+    const f = _v.copy(localForce).applyQuaternion(this.state.rotation).clone();
+    const p = localPoint ? this.localToWorld(localPoint, new THREE.Vector3()) : null;
+    this.applyForce(f, p, color);
+  }
+
+  /** Apply a world-space torque (N*m). */
+  applyTorque(torque) {
+    const dt = this.physics.dt;
+    this.body.applyTorqueImpulse({ x: torque.x * dt, y: torque.y * dt, z: torque.z * dt }, true);
+  }
+
+  /** Apply an instantaneous world-space impulse (N*s). */
+  applyImpulse(impulse, point = null) {
+    if (point) this.body.applyImpulseAtPoint(impulse, point, true);
+    else this.body.applyImpulse(impulse, true);
+  }
+
+  localToWorld(local, out = new THREE.Vector3()) {
+    return out.copy(local).applyQuaternion(this.state.rotation).add(this.state.position);
+  }
+
+  /** Velocity of a world-space point that is rigidly attached to the body. */
+  pointVelocity(worldPoint, out = new THREE.Vector3()) {
+    const s = this.state;
+    _p.copy(worldPoint).sub(s.centerOfMass);
+    return out.crossVectors(s.angularVelocity, _p).add(s.velocity);
+  }
+
+  /**
+   * Torque (N*m) needed for a world-space angular acceleration (rad/s^2):
+   * tau = I_world * alpha, using the full inertia tensor of the body including
+   * attachments. Lets controllers ask for an acceleration instead of guessing
+   * torques, so they keep working when attachments change the mass layout.
+   */
+  torqueFor(alpha, out = new THREE.Vector3()) {
+    const I = this.body.principalInertia();
+    _q.copy(this.body.principalInertiaLocalFrame()).premultiply(this.state.rotation); // principal -> world
+    out.copy(alpha).applyQuaternion(_q.invert()); // world -> principal
+    out.set(out.x * I.x, out.y * I.y, out.z * I.z);
+    return out.applyQuaternion(_q.invert()); // back to world
+  }
+
+  // ---------------------------------------------------------------- stepping
+
+  preStep(dt) {
+    this.debugForces.length = 0;
+    this.updateState();
+    this.snow.apply(dt);
+    this.control.apply(dt);
+    for (const a of this.attachments) a.update(dt, this);
+    this.input.jump = false; // edge-triggered
+  }
+
+  postStep() {
+    this.prevPosition.copy(this.currPosition);
+    this.prevRotation.copy(this.currRotation);
+    this.currPosition.copy(this.body.translation());
+    this.currRotation.copy(this.body.rotation());
+  }
+
+  updateState() {
+    const s = this.state;
+    const b = this.body;
+    s.position.copy(b.translation());
+    s.rotation.copy(b.rotation());
+    s.velocity.copy(b.linvel());
+    s.angularVelocity.copy(b.angvel());
+    s.centerOfMass.copy(b.worldCom());
+    s.mass = b.mass();
+    s.speed = s.velocity.length();
+    s.forward.set(0, 0, 1).applyQuaternion(s.rotation);
+    s.right.set(1, 0, 0).applyQuaternion(s.rotation);
+    s.up.set(0, 1, 0).applyQuaternion(s.rotation);
+    this.snow.probe();
+  }
+
+  /** Interpolated pose for rendering; alpha in [0,1] between the last two steps. */
+  getRenderPose(alpha, outPos, outRot) {
+    outPos.lerpVectors(this.prevPosition, this.currPosition, alpha);
+    outRot.slerpQuaternions(this.prevRotation, this.currRotation, alpha);
+  }
+}
+

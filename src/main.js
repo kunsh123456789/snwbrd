@@ -1,0 +1,70 @@
+import { initPhysics, PhysicsWorld } from './physics/PhysicsWorld.js';
+import { Slope } from './sim/Slope.js';
+import { Rider } from './sim/Rider.js';
+import { Input } from './core/Input.js';
+import { Loop } from './core/Loop.js';
+import { SceneRenderer } from './render/Scene.js';
+import { createSlopeView } from './render/SlopeView.js';
+import { RiderView } from './render/RiderView.js';
+import { CameraRig } from './render/CameraRig.js';
+import { ForceDebug } from './render/ForceDebug.js';
+import { START } from './config.js';
+// Example attachment, not mounted by default:
+// import { Thruster } from './attachments/examples/Thruster.js';
+
+await initPhysics();
+
+const physics = new PhysicsWorld();
+const slope = new Slope(physics);
+const rider = new Rider(physics);
+// rider.mount(new Thruster()); // hold E to fire
+
+const gfx = new SceneRenderer(document.getElementById('game'));
+gfx.scene.add(createSlopeView(slope));
+const riderView = new RiderView(rider);
+gfx.scene.add(riderView.group);
+const cam = new CameraRig(gfx.camera, riderView);
+const forces = new ForceDebug(gfx.scene, rider);
+const input = new Input();
+const hud = document.getElementById('hud');
+
+function reset() {
+  rider.resetOnSlope(slope, START.position.x, START.position.z, START.heightAboveSurface);
+  rider.updateState();
+  riderView.update(1);
+  cam.snap();
+}
+reset();
+
+let fps = 60;
+const loop = new Loop({
+  step() {
+    input.applyTo(rider.input);
+    physics.step();
+    if (slope.isOff(rider.state.position)) reset();
+  },
+  render(alpha, frameTime) {
+    if (input.consume('KeyR')) reset();
+    if (input.consume('KeyF')) forces.toggle();
+
+    riderView.update(alpha);
+    cam.update(frameTime);
+    gfx.followSun(riderView.group.position);
+    forces.update();
+    gfx.render();
+
+    fps += (1 / Math.max(frameTime, 1e-3) - fps) * 0.05;
+    const s = rider.state;
+    hud.textContent =
+      `speed    ${(s.speed * 3.6).toFixed(0).padStart(4)} km/h\n` +
+      `distance ${slope.distanceAlong(s.position).toFixed(0).padStart(4)} m\n` +
+      `ground   ${s.grounded ? 'yes' : 'air'}\n` +
+      `mass     ${s.mass.toFixed(1)} kg` +
+      (rider.attachments.length ? `\nattach   ${rider.attachments.map((a) => a.name).join(', ')}` : '') +
+      `\nfps      ${fps.toFixed(0)}`;
+  },
+});
+loop.start();
+
+// Handy for poking at the sim from the browser console.
+window.snwbrd = { physics, slope, rider, reset };
