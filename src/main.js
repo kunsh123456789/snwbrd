@@ -27,6 +27,10 @@ const cam = new CameraRig(gfx.camera, riderView);
 const forces = new ForceDebug(gfx.scene, rider);
 const input = new Input();
 const hud = document.getElementById('hud');
+// Inside an embedded frame keys only arrive after a click; the button gives that click.
+const startBtn = document.getElementById('start');
+startBtn.addEventListener('click', () => { startBtn.remove(); window.focus(); reset(); });
+window.addEventListener('pointerdown', () => window.focus());
 
 function reset() {
   rider.resetOnSlope(slope, START.position.x, START.position.z, START.heightAboveSurface);

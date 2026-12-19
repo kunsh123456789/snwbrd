@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite';
 
 export default defineConfig({
-  build: { chunkSizeWarningLimit: 3000 }, // Rapier's WASM is inlined
+  base: './', // relative asset paths so dist/ works wherever it is hosted
+  build: { chunkSizeWarningLimit: 6000 }, // Rapier's WASM is inlined
 });
