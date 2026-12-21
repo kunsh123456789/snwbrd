@@ -83,6 +83,23 @@ The `sheet` rider has her own animations:
 - **Face:** expressions are painted by the build script (`FACES`; run it with `faces` to repaint) and chosen in `src/render/RiderFace.js`.
 - **Hair:** `src/render/RiderHair.js` swings the strands and bun with wind and movement.
 
+## The lab
+
+`src/lab/` is the building half of the game: a basement workshop where parts are dragged onto the board and Lily
+talks you through it. **L** (or the buttons) switches between the lab and the slope. What you build is not carried
+into the ride yet.
+
+- **Parts** (`parts.js`) have no magic stats: each is a mass, a size and the sockets it fits. `LabBoard.js` works out
+  the weight, balance point and swing weight from those, and the stand really tips toward the heavy end. Some parts
+  have a socket on top, so they stack (up to three). Positions use the same frame as `Attachment`.
+- **Board** choices are length, flex and edges. Only length and weight affect the test sheet's numbers so far.
+- **Lily** (`LabGuide.js`) is `assets/models/lily_lab.glb`: the rider's head and rig with a lab coat
+  (`tools/lab_outfit.py`) and standing clips (`tools/lab_clips.py`). Rebuild with `python tools/build_rider_sheet.py lab`.
+- **Dialogue** is all in `lines.js`, as `[text, expression, body clip]`.
+- **Room** is `LabRoom.js`, built from small coloured shapes merged by `Kit.js`.
+
+`npm run test:lab` checks the board maths against hand calculations.
+
 ## Layout
 
 ```

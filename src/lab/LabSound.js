@@ -1,0 +1,20 @@
+/** Small synthesised sounds, so there are no audio files to load. Silent until the first press. */
+export class LabSound {
+  constructor() { this.on = true; this.ctx = null; }
+  wake() { try { this.ctx ??= new AudioContext(); if (this.ctx.state === 'suspended') this.ctx.resume(); } catch { this.on = false; } }
+
+  tone(freq, to, length, gain, type = 'sine', delay = 0) {
+    if (!this.on || !this.ctx) return;
+    const t = this.ctx.currentTime + delay, o = this.ctx.createOscillator(), g = this.ctx.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t); o.frequency.exponentialRampToValueAtTime(to, t + length);
+    g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(0.0001, t + length);
+    o.connect(g).connect(this.ctx.destination); o.start(t); o.stop(t + length);
+  }
+
+  lift() { this.tone(280, 420, 0.07, 0.05, 'triangle'); }
+  tick() { this.tone(900, 1100, 0.04, 0.035, 'triangle'); }
+  clunk(v = 1) { this.tone(170, 70, 0.12, 0.16 * v, 'triangle'); this.tone(620, 300, 0.04, 0.05 * v, 'square'); }
+  /** Heavier parts land lower. */
+  snap(mass) { this.tone(240 / (1 + mass * 0.12), 55, 0.16, 0.24, 'triangle'); this.tone(1500, 700, 0.035, 0.07, 'square'); this.tone(1180, 1180, 0.22, 0.035, 'sine', 0.03); }
+  voice() { const f = 330 + Math.random() * 110; this.tone(f, f * 0.9, 0.055, 0.022, 'triangle'); }
+}

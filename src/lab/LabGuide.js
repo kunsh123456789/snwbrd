@@ -1,0 +1,114 @@
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import lilyB64 from '../../assets/models/lily_lab.glb?base64';
+import { RiderFace } from '../render/RiderFace.js';
+import { RiderHair } from '../render/RiderHair.js';
+import { Kit } from './Kit.js';
+
+const FADE = 0.35;
+const STILL = new THREE.Vector3();
+const _v = new THREE.Vector3(), _q = new THREE.Quaternion(), _p = new THREE.Quaternion(), _e = new THREE.Euler();
+
+/** Lily at the side of the bench: body clips, expressions, a talking mouth, and eyes for whatever you are holding. */
+export class LabGuide {
+  constructor(onReady) {
+    this.group = new THREE.Group();
+    this.actions = {};
+    this.mood = 'neutral';
+    this.talking = false;
+    this.watch = null;                   // world point she turns her head to
+    this.turn = new THREE.Vector2();
+    this.time = 0;
+    const bytes = Uint8Array.from(atob(lilyB64), (c) => c.charCodeAt(0));
+    new GLTFLoader().parse(bytes.buffer, '', (gltf) => this.ready(gltf, onReady), (err) => console.warn('Lily failed to load.', err));
+  }
+
+  ready(gltf, onReady) {
+    const model = gltf.scene, deck = model.getObjectByName('BOARD_snowboard');
+    deck.removeFromParent();
+    model.traverse((o) => {
+      if (!o.isMesh) return;
+      o.castShadow = o.receiveShadow = true;
+      if (o.isSkinnedMesh) o.frustumCulled = false;
+      if (o.material.name === 'SHEET_face') this.face = new RiderFace(o.material);
+    });
+    this.group.add(model);
+    this.head = model.getObjectByName('head');
+    this.mixer = new THREE.AnimationMixer(model);
+    for (const src of gltf.animations) {
+      if (!src.name.startsWith('Lab')) continue;
+      src.tracks = src.tracks.filter((t) => !/^(hair|bun|root)/.test(t.name) && (t.name.endsWith('.quaternion') || t.name === 'hips.position'));
+      this.actions[src.name.slice(3)] = this.mixer.clipAction(src);
+    }
+    this.actions.Cheer.setLoop(THREE.LoopOnce);
+    this.actions.Cheer.clampWhenFinished = true;
+    this.mixer.addEventListener('finished', () => this.play('Idle'));
+    this.play('Idle');
+    this.mixer.update(0);
+    this.group.updateWorldMatrix(true, true);
+    this.clipboard(model.getObjectByName('handL') ?? model.getObjectByName('hand.L'));
+    this.hair = new RiderHair(model);
+    onReady?.(deck);
+  }
+
+  clipboard(hand) {
+    const k = new Kit();
+    k.box([0.2, 0.27, 0.01], '#7a5236', { vary: 0.03 }).box([0.175, 0.225, 0.004], '#f6f0e2', { at: [0, -0.008, 0.007], vary: 0.01 }).box([0.08, 0.025, 0.014], '#c4933f', { at: [0, 0.125, 0.008], mat: 'metal' });
+    for (let i = 0; i < 6; i++) k.box([i % 3 === 2 ? 0.08 : 0.135, 0.005, 0.002], i ? '#8b98a3' : '#d9693a', { at: [i % 3 === 2 ? -0.028 : 0, 0.08 - i * 0.031, 0.01], vary: 0 });
+    const b = k.build();
+    // Resting on her forearm, page turned up toward her: placed in the room, then handed to the hand bone.
+    hand.getWorldPosition(b.position).add(_v.set(-0.045, 0.045, 0.02).applyQuaternion(this.group.quaternion));
+    b.quaternion.copy(this.group.quaternion).multiply(_q.setFromEuler(_e.set(-1.05, Math.PI - 0.25, 0.12, 'YXZ')));
+    this.group.parent.add(b);
+    b.updateWorldMatrix(true, true);
+    hand.attach(b);
+  }
+
+  play(name) {
+    const next = this.actions[name];
+    if (!next || next === this.current) return;
+    next.reset().setEffectiveWeight(1).fadeIn(this.current ? FADE : 0).play();
+    this.current?.fadeOut(FADE);
+    this.current = next;
+    this.name = name;
+  }
+
+  /** Where the top of her head is, for the speech bubble. */
+  headPoint(out) { return this.head ? this.head.localToWorld(out.set(0, 0.12, 0)) : out.copy(this.group.position).setY(1.7); }
+
+  update(dt) {
+    if (!this.mixer) return;
+    this.time += dt;
+    this.mixer.update(dt);
+    // turn her head toward what the player is doing, on top of the clip
+    let yaw = 0, pitch = 0;
+    if (this.watch && this.name !== 'Cheer') {
+      this.head.getWorldPosition(_v);
+      _v.subVectors(this.watch, _v).applyQuaternion(_q.copy(this.group.quaternion).invert());
+      yaw = THREE.MathUtils.clamp(Math.atan2(_v.x, _v.z), -1.05, 0.7);
+      pitch = THREE.MathUtils.clamp(-Math.atan2(_v.y, Math.hypot(_v.x, _v.z)), -0.3, 0.5);
+    }
+    const k = 1 - Math.exp(-5 * dt);
+    this.hold = (this.hold ?? 0) + ((this.watch ? 1 : 0) - (this.hold ?? 0)) * k;
+    this.turn.x += (yaw - this.turn.x) * k;
+    this.turn.y += (pitch - this.turn.y) * k;
+    if (this.hold > 0.01) {
+      this.head.parent.getWorldQuaternion(_p);
+      const want = _q.copy(this.group.quaternion).multiply(new THREE.Quaternion().setFromEuler(_e.set(this.turn.y, this.turn.x, 0, 'YXZ')));
+      this.head.quaternion.slerp(_p.invert().multiply(want), this.hold * 0.8);
+    }
+    this.group.updateWorldMatrix(true, true);
+    this.hair.update(dt, STILL);
+    this.expression(dt);
+  }
+
+  expression(dt) {
+    const f = this.face;
+    if (!f) return;
+    f.nextBlink -= dt; f.shut -= dt;
+    const closed = this.mood === 'joy' || this.mood === 'wink' || this.mood === 'grimace';
+    if (f.nextBlink < 0) { if (!closed) f.shut = 0.1; f.nextBlink = 2 + Math.random() * 3; }
+    const flap = this.talking && Math.sin(this.time * 21) + 0.6 * Math.sin(this.time * 33.7) > 0.1;
+    f.show(f.shut > 0 ? 'blink' : flap && !closed ? 'talk' : this.mood);
+  }
+}

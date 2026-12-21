@@ -155,7 +155,7 @@ class Skeleton:
         pole = (pole - u * pole.dot(u)).normalized()
         self.aim(a, h + u * x + pole * math.sqrt(max(0, l1 * l1 - x * x))); self.aim(b, h + u * d)
 
-def sample(keys, n, loop, ch, f):
+def sample(keys, n, loop, ch, f, REST=REST):
     """Smooth value of one channel at frame f (Catmull-Rom through the keys, wrapping round for loops)."""
     pts = [(t, Vector(p.get(ch, REST[ch]))) for t, p in keys]
     if loop:
@@ -168,14 +168,18 @@ def sample(keys, n, loop, ch, f):
             h = t2 - t1; t = (f - t1) / h; m1, m2 = (p2 - p0) * (h / (t2 - t0)), (p3 - p1) * (h / (t3 - t1))
             return p1 * (2 * t ** 3 - 3 * t * t + 1) + m1 * (t ** 3 - 2 * t * t + t) + p2 * (3 * t * t - 2 * t ** 3) + m2 * (t ** 3 - t * t)
 
-def build(rig):
-    """Bake every clip as an action on the rig, each on its own muted NLA track so all of them export."""
+def build(rig, clips=None, standing=False, defaults=None):
+    """Bake every clip as an action on the rig, each on its own muted NLA track so all of them export.
+    `standing` starts from the upright bind pose instead of the riding stance; `defaults` is its resting pose."""
+    clips, REST = clips or CLIPS, defaults or globals()['REST']
     ride = rig.animation_data.action
     bpy.context.scene.frame_set(1)
     used = ['root', 'hips', 'spine', 'chest', 'neck', 'head'] + [f'{b}.{s}' for s in 'LR' for b in ('shoulder', 'upper_arm', 'forearm', 'hand', 'thigh', 'shin', 'foot')]
-    sk = Skeleton(rig, used); sk.reset()
+    sk = Skeleton(rig, used)
+    if standing: sk.base = {n: Matrix() for n in sk.base}
+    sk.reset()
     head0 = sk.m('head').to_quaternion(); neck0 = sk.m('neck').to_quaternion()
-    legs = {s: (sk.tail(f'shin.{s}'), sk.head(f'shin.{s}') - sk.head(f'thigh.{s}'), sk.m(f'foot.{s}').to_quaternion()) for s in 'LR'}
+    legs = {s: (sk.tail(f'shin.{s}'), Vector((0, -1, 0)) if standing else sk.head(f'shin.{s}') - sk.head(f'thigh.{s}'), sk.m(f'foot.{s}').to_quaternion()) for s in 'LR'}
 
     def pose(p):
         sk.reset()
@@ -192,12 +196,12 @@ def build(rig):
             m = sk.m(f'foot.{s}'); sk.put(f'foot.{s}', Matrix.Translation(m.to_translation()) @ q.to_matrix().to_4x4())
 
     ad = rig.animation_data
-    for name, (n, loop, keys) in CLIPS.items():
+    for name, (n, loop, keys) in clips.items():
         old = bpy.data.actions.get(name)
         if old: bpy.data.actions.remove(old)
         act = bpy.data.actions.new(name); act.use_fake_user = True; ad.action = act; last = {}
         for f in list(range(0, n, 2 if loop else 1)) + [n]:
-            pose({ch: sample(keys, n, loop, ch, f - (LAG[ch] if loop or 0 < f < n else 0)) for ch in REST})
+            pose({ch: sample(keys, n, loop, ch, f - (LAG[ch] if loop or 0 < f < n else 0), REST) for ch in REST})
             for b in used[1:]:
                 pb = rig.pose.bones[b]; loc, q, _ = sk.basis[b].decompose()
                 if b in last and last[b].dot(q) < 0: q.negate()

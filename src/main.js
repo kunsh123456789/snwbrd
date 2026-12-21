@@ -10,6 +10,7 @@ import { RiderView } from './render/RiderView.js';
 import { CameraRig } from './render/CameraRig.js';
 import { ForceDebug } from './render/ForceDebug.js';
 import { SnowFX } from './render/SnowFX.js';
+import { Lab } from './lab/Lab.js';
 import { START } from './config.js';
 // Example attachment, not mounted by default:
 // import { Thruster } from './attachments/examples/Thruster.js';
@@ -35,7 +36,8 @@ const input = new Input();
 const hud = document.getElementById('hud');
 // Inside an embedded frame keys only arrive after a click; the button gives that click.
 const startBtn = document.getElementById('start');
-startBtn.addEventListener('click', () => { startBtn.remove(); window.focus(); reset(); });
+document.getElementById('start-ride').addEventListener('click', () => { startBtn.remove(); window.focus(); reset(); });
+document.getElementById('start-lab').addEventListener('click', () => { startBtn.remove(); window.focus(); openLab(); });
 window.addEventListener('pointerdown', () => window.focus());
 
 function reset() {
@@ -47,14 +49,30 @@ function reset() {
 }
 reset();
 
+// The workshop is its own scene; the slope waits, frozen, while it is open.
+let lab = null;
+function openLab() {
+  lab ??= new Lab(gfx.renderer, { onRide: closeLab });
+  lab.enter();
+}
+function closeLab() {
+  lab.leave();
+  input.pressed.clear();
+  reset();
+}
+window.addEventListener('resize', () => { if (lab?.active) lab.resize(); });
+
 let fps = 60;
 const loop = new Loop({
   step() {
+    if (lab?.active) return;
     input.applyTo(rider.input);
     physics.step();
     if (slope.isOff(rider.state.position)) reset();
   },
   render(alpha, frameTime) {
+    if (input.consume('KeyL')) { startBtn.remove(); if (lab?.active) closeLab(); else openLab(); }
+    if (lab?.active) { lab.update(frameTime); lab.render(); return; }
     if (input.consume('KeyR')) reset();
     if (input.consume('KeyF')) forces.toggle();
     if (input.consume('KeyT')) { snowMap.setMode(SNOW_MODES[(SNOW_MODES.indexOf(snowMap.mode) + 1) % SNOW_MODES.length]); snow.clear(); }
@@ -83,4 +101,4 @@ const loop = new Loop({
 loop.start();
 
 // Handy for poking at the sim from the browser console.
-window.snwbrd = { physics, slope, snowMap, rider, riderView, reset, camera: gfx.camera };
+window.snwbrd = { physics, slope, snowMap, rider, riderView, reset, camera: gfx.camera, get lab() { return lab; } };

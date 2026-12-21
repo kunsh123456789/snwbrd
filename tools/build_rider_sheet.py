@@ -1,10 +1,11 @@
 """Builds the character-sheet rider on the existing skeleton (Blender 5, or `pip install bpy pillow`).
 
     python tools/build_rider_sheet.py            add `faces` to repaint the expressions too
+    python tools/build_rider_sheet.py lab        Lily in her lab coat instead: writes lily_lab.blend and .glb
 
 Reads  assets/models/rider_puffer.blend   (skeleton and Ride animation; never modified)
 Writes assets/models/rider_sheet.blend and .glb, assets/textures/sheet_*.png and sheet_faces/*.jpg
-Body clips live in rider_clips.py.
+Body clips live in rider_clips.py (riding) and lab_clips.py (standing in the lab).
 Axes: she faces -Y, her left is +X, up is +Z. Metres.
 """
 import bpy, bmesh, math, os, random, sys
@@ -13,11 +14,12 @@ from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MODELS = os.path.join(ROOT, 'assets/models')
-OUT = os.path.join(MODELS, 'rider_sheet')
+LAB = 'lab' in sys.argv
+OUT = os.path.join(MODELS, 'lily_lab' if LAB else 'rider_sheet')
 TEX = os.path.join(ROOT, 'assets/textures')
 rnd = random.Random(4)
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import rider_clips
+import rider_clips, lab_clips
 
 bpy.ops.wm.open_mainfile(filepath=os.path.join(MODELS, 'rider_puffer.blend'))
 rig = bpy.data.objects['CHAR_rider_rig']
@@ -220,6 +222,7 @@ for g in (1, -1):
     S.loft([tube_x(g, x, r, 10) for x, r in ((.655, .046), (.660, .053), (.700, .051), (.704, .042))], TRIM, vary=.08)
     S.box((g * .68, -.052, bone_line(.68)), (.030, .012, .034), GLOVE)
 
+if LAB: GLOVE = SKIN
 G = Part('GLOVES', sided('hand'))
 hand = Vector((.93, 0, -.42)).normalized(); nrm = Vector((.42, 0, .93)).normalized()  # along the fingers, back of the hand
 for g in (1, -1):
@@ -289,6 +292,7 @@ FACES = {
     'joy': dict(lid=(0, 0), brow=((5, 3), (5, 3)), mouth='laugh', cheek=3, blush=.4),
     'whoa': dict(lid=(1.2, 1.2), brow=((9, 3), (9, 3)), mouth='open'),
     'grimace': dict(lid=(0, .62), brow=((-6, -3), (1, 7)), mouth='grit', cheek=3),
+    'talk': dict(mouth='open', cheek=1),
     'wink': dict(lid=(0, .92), brow=((-2, 0), (6, 0)), mouth='smirk', cheek=1.5, blush=.25),
 }
 def paint_face(path, size=None, lid=(1, 1), brow=((0, 0), (0, 0)), mouth='soft', cheek=0, blush=0):
@@ -536,7 +540,11 @@ for x, y, z in ((-.024, .172, 1.70), (.006, .182, 1.685), (.030, .168, 1.712)): 
 for i in range(knot, len(R.v)): R.own[i] = w_bun(R.v[i])
 lock([(-.036, .108, 1.800), (-.030, .098, 1.856), (.004, .096, 1.880), (.032, .102, 1.858), (.036, .110, 1.800)], (.004, .006, .006, .006, .004), .008, .75, n=8)  # the strand tied round it
 
-for p in (J, J2, S, G, H, L, B, K, KE, R): p.build()
+if LAB:
+    import lab_outfit
+    top = lab_outfit.build(globals())
+else: top = (J, J2, S)
+for p in (*top, G, H, L, B, K, KE, R): p.build()
 
 # ------------------------------------------------------------------ board: same size and place, new shape and graphic
 def paint_board(path):
@@ -580,7 +588,8 @@ for db in (bpy.data.meshes, bpy.data.materials, bpy.data.images):
     for x in list(db):
         if not x.users: db.remove(x)
 rig.data.pose_position = 'POSE'
-rider_clips.build(rig)
+if LAB: lab_clips.build(rig)
+else: rider_clips.build(rig)
 tris = sum(len(p.vertices) - 2 for o in bpy.data.objects if o.type == 'MESH' for p in o.data.polygons)
 bpy.context.preferences.filepaths.save_version = 0
 bpy.ops.wm.save_as_mainfile(filepath=OUT + '.blend', compress=True)

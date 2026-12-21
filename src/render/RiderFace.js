@@ -6,9 +6,10 @@ import happy from '../../assets/textures/sheet_faces/happy.jpg?base64';
 import joy from '../../assets/textures/sheet_faces/joy.jpg?base64';
 import whoa from '../../assets/textures/sheet_faces/whoa.jpg?base64';
 import grimace from '../../assets/textures/sheet_faces/grimace.jpg?base64';
+import talk from '../../assets/textures/sheet_faces/talk.jpg?base64';
 import wink from '../../assets/textures/sheet_faces/wink.jpg?base64';
 
-const FACES = { neutral, blink, focus, happy, joy, whoa, grimace, wink };
+const FACES = { neutral, blink, focus, happy, joy, whoa, grimace, talk, wink };
 const BLINK = 0.09;           // s
 const HOLD = 0.35;            // s an expression stays at least, so she doesn't flicker between them
 const STARTLED = new Set(['whoa', 'grimace']); // these come on at once, with no blink in between
