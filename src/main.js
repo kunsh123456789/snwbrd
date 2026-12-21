@@ -1,6 +1,7 @@
 import { initPhysics, PhysicsWorld } from './physics/PhysicsWorld.js';
 import { Slope } from './sim/Slope.js';
 import { Rider } from './sim/Rider.js';
+import { createObstacles } from './sim/Obstacles.js';
 import { Input } from './core/Input.js';
 import { Loop } from './core/Loop.js';
 import { SceneRenderer } from './render/Scene.js';
@@ -21,6 +22,7 @@ const rider = new Rider(physics);
 
 const gfx = new SceneRenderer(document.getElementById('game'));
 gfx.scene.add(createSlopeView(slope));
+gfx.scene.add(createObstacles(physics, slope));
 const riderView = new RiderView(rider);
 gfx.scene.add(riderView.group);
 const cam = new CameraRig(gfx.camera, riderView);
