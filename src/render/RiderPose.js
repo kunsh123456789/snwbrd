@@ -13,7 +13,8 @@ const G = 9.81;
 const MAX_LEAN = 0.3;       // rad, carve lean
 const LEAN_GAIN = 1.0;      // exaggerates the turn force so carving reads clearly
 const CARVE_SQUAT = 0.3;    // knee bend at full carve lean
-const STEER_LEAN = 0.12;    // rad, lean that comes straight from the steer key, before the board turns
+const HEEL_LEAN = 0.5;      // heel-side lean is half of toe-side
+const STEER_LEAN = 0.06;    // rad, lean that comes straight from the steer key, before the board turns
 const STEER_TWIST = 0.2;    // rad, shoulders lead into the turn
 const HEAD_TWIST = 0.3;     // rad, extra head turn to look into the turn
 const BRAKE_LEAN = 0.5;     // rad, sitting back onto the heels
@@ -108,6 +109,8 @@ export class RiderPose {
       // Steer right (+1) carves onto the toe edge (turn centre toward -X), left onto the heel edge,
       // so lean straight away from the key press instead of waiting for the board to come round.
       leanTarget = THREE.MathUtils.clamp(Math.atan2(_v.x, _v.y) - STEER_LEAN * (st.edge ?? inp.steer), -MAX_LEAN, MAX_LEAN);
+      // Heel side (+): riders drop the hips and keep the torso fairly upright rather than hanging back.
+      if (leanTarget > 0) leanTarget *= HEEL_LEAN;
     }
     const targets = {
       lean: leanTarget,

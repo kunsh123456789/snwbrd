@@ -6,13 +6,15 @@ Every mechanic has a **feel spec** with target numbers, checked by `npm run test
 
 ## Phase 1: Carving and skidding (done)
 
-Measured by `npm run test:sim`:
-- full-edge radius at 30 km/h: 4.7 m;
-- clean carve keeps 94% of its speed;
-- a full turn at 55 km/h skids and keeps 47%;
-- full edge in 0.25 s.
+Measured by `npm run test:sim`, after the jank fix:
+- full-edge radius at 30 km/h: 8.4 m (widened from 6 m; 6 m was twitchy on a keyboard);
+- clean carve keeps 96% of its speed;
+- a full turn at 55 km/h skids and keeps 65%;
+- full edge in 0.25 s, and a reversal starts in 0.1 s;
+- the board tips onto its edge by at most 30°;
+- 30 s of random key mashing: she never tips over or leaves the snow, and turns always go the pressed way.
 
-Tuning lives in `CONTROL` and `SNOW` in `src/config.js`: `carveRadius`, `maxTurnAccel`, `edgeGripMu`, `skidMu`, `edgeRate` and `heelSide`.
+Tuning lives in `CONTROL` and `SNOW` in `src/config.js`: `carveRadius`, `maxTurnAccel`, `edgeGripMu`, `skidMu`, `edgeRate`, `heelSide`, `pivotRate` and `maxEdgeDeg`.
 
 - The steer input sets the **edge angle**; it no longer sets a turn rate directly. The board's sidecut turns that edge angle into a turn radius (`R ≈ sidecut · cos(edge)`). More tilt gives a tighter turn.
 - **Carve vs skid:**

@@ -48,8 +48,9 @@ export const CONTROL = {
   maxYawRate: 2.2,            // rad/s spin rate at full steer in the air
   // Carving (arcade): steer sets the edge, the edge sets the turn, grip decides carve vs skid.
   edgeRate: 4,                // 1/s, edge input ramps 0 -> full in 0.25 s on a keyboard
-  carveRadius: 6,             // m, turn radius at full edge (holds up to ~30 km/h)
-  pivotRate: 1.6,             // rad/s, minimum turn rate at full edge, so slow riding still turns
+  carveRadius: 9,             // m, turn radius at full edge once above the pivot speed (~30 km/h)
+  maxEdgeDeg: 30,             // deg, most the board tips onto its edge (arcade: reads well, never lies flat)
+  pivotRate: 0.9,             // rad/s, turn rate at full edge when slow (below ~30 km/h), so slow riding still turns
   maxTurnAccel: 22,           // m/s^2, the most turn you can ask for; beyond the edge's grip the tail skids
   heelSide: 0.88,             // heel-side turns are a bit wider and hold a bit less
   yawResponse: 40,            // 1/s, how quickly the yaw rate follows input

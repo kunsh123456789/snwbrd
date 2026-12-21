@@ -9,7 +9,7 @@ export class CameraRig {
     this.view = riderView;
     this.distance = 7;
     this.height = 2.6;
-    this.lookAhead = 3;
+    this.lookAhead = 0.8;          // small, so turning doesn't swing her across the screen
     this.heading = new THREE.Vector3(0, 0, 1);
     this.target = new THREE.Vector3();
     this._desired = new THREE.Vector3();
@@ -32,7 +32,7 @@ export class CameraRig {
     if (this._dir.lengthSq() < 1) this._dir.set(rider.state.forward.x, 0, rider.state.forward.z);
     if (this._dir.lengthSq() > 1e-6) {
       this._dir.normalize();
-      this.heading.lerp(this._dir, snap ? 1 : 1 - Math.exp(-3 * dt)).normalize();
+      this.heading.lerp(this._dir, snap ? 1 : 1 - Math.exp(-4 * dt)).normalize();
     }
 
     this._desired.copy(pos).addScaledVector(this.heading, -this.distance).addScaledVector(UP, this.height);

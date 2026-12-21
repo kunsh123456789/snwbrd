@@ -8,7 +8,7 @@ const _vp = new THREE.Vector3();
 const _acc = new THREE.Vector3();
 const _t = new THREE.Vector3();
 const _alpha = new THREE.Vector3();
-const MAX_LEAN = THREE.MathUtils.degToRad(50);
+const MAX_LEAN = THREE.MathUtils.degToRad(CONTROL.maxEdgeDeg);
 
 /**
  * The rider's muscles. A real rider balances and twists the board; here that
@@ -23,6 +23,7 @@ export class RiderControl {
     this.ollieTimer = 0;
     this.yawErrorSum = 0;
     this.edge = 0;
+    this.lastTargetYaw = 0;
   }
 
   reset() {
@@ -69,7 +70,9 @@ export class RiderControl {
 
     // --- steering: the input sets the edge, the edge sets the turn
     // Edge ramps toward the (possibly analog) steer input, so a keyboard tap gives a partial edge.
-    const de = inp.steer - this.edge, step = CONTROL.edgeRate * dt;
+    // Rolling off an edge (release or reverse) is 3x quicker than rolling on, so direction changes are snappy.
+    const releasing = Math.abs(inp.steer) < Math.abs(this.edge) || inp.steer * this.edge < 0;
+    const de = inp.steer - this.edge, step = CONTROL.edgeRate * (releasing ? 3 : 1) * dt;
     this.edge += Math.abs(de) <= step ? de : Math.sign(de) * step;
     s.edge = this.edge;
     let targetYaw;
@@ -84,6 +87,9 @@ export class RiderControl {
     } else {
       targetYaw = -inp.steer * CONTROL.maxYawRate;
     }
+    // Reversing the turn: drop the old turn's integral so the board doesn't keep going the old way.
+    if (targetYaw * this.lastTargetYaw < 0) this.yawErrorSum = 0;
+    this.lastTargetYaw = targetYaw;
     const yawRate = s.angularVelocity.dot(yawAxis);
     const yawAuthority = s.grounded ? 1 : 0.3;
     const yawErr = targetYaw - yawRate;

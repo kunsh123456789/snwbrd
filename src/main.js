@@ -73,4 +73,4 @@ const loop = new Loop({
 loop.start();
 
 // Handy for poking at the sim from the browser console.
-window.snwbrd = { physics, slope, rider, riderView, reset };
+window.snwbrd = { physics, slope, rider, riderView, reset, camera: gfx.camera };

@@ -116,7 +116,7 @@ function glide(kmh, seconds) { const f = flat(kmh); run(f.physics, seconds); f.r
   run(f.physics, 0.3, () => { r.input.steer = 1; });
   r.updateState();
   const w = Math.abs(heading(r) - h0) / 0.3, v = 0.5 * (v0 + r.state.speed), R = v / w;
-  check('carve radius ~6 m at 30 km/h', R > 4.5 && R < 8, `R=${R.toFixed(1)}m slip=${r.state.slip.toFixed(2)}`);
+  check('carve radius ~9 m at 30 km/h', R > 7 && R < 12, `R=${R.toFixed(1)}m slip=${r.state.slip.toFixed(2)}`);
 }
 { // a clean carve keeps speed; compare against gliding straight for the same time
   const c = turnFor(30, 1, 90);
@@ -132,6 +132,38 @@ function glide(kmh, seconds) { const f = flat(kmh); run(f.physics, seconds); f.r
   const f = flat(20); const r = f.rider; let t = 0;
   while (r.state.edge < 0.99 && t < 1) { r.input.steer = 1; f.physics.step(); t += f.physics.dt; }
   check('full edge in ~0.25 s', t > 0.2 && t < 0.3, `t=${t.toFixed(2)}s`);
+}
+
+{ // reversing a carve responds quickly (arcade)
+  const f = flat(30); const r = f.rider;
+  run(f.physics, 0.8, () => { r.input.steer = 1; });
+  let t = 0; while (t < 1) { r.input.steer = -1; f.physics.step(); t += f.physics.dt; r.updateState(); if (r.state.angularVelocity.dot(r.state.up) > 0) break; }
+  check('reversal starts within 0.15 s', t < 0.15, `t=${(t * 1000).toFixed(0)}ms`);
+}
+
+{ // 30 s of random keyboard play: never tips over or leaves the snow on its own, turns go the way you press
+  const physics = new PhysicsWorld(); const slope = new Slope(physics, { width: 4000 }); const rider = new Rider(physics);
+  rider.resetOnSlope(slope, 0, 6, START.heightAboveSurface);
+  let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  let steer = 0, hold = 0, minUp = 1, airT = 0, wrong = 0, turns = 0, prevHead = 0;
+  const n = Math.round(30 / physics.dt);
+  for (let i = 0; i < n; i++) {
+    if ((hold -= physics.dt) <= 0) { steer = [-1, 0, 1][Math.floor(rnd() * 3)]; hold = 0.15 + rnd() * 1.2; }
+    rider.input.steer = steer; rider.input.brake = false; physics.step(); rider.updateState();
+    const s = rider.state;
+    minUp = Math.min(minUp, s.up.dot(slope.normal));
+    if (!s.grounded) airT += physics.dt;
+    const head = Math.atan2(s.velocity.x, s.velocity.z);
+    // Once the edge is fully on and she's moving, the path must curve the pressed way (right = heading decreasing).
+    if (Math.abs(s.edge) > 0.99 && s.speed > 3 && i % 12 === 0) {
+      let dh = head - prevHead; dh = Math.atan2(Math.sin(dh), Math.cos(dh));
+      turns++; if (dh * s.edge > 0.002) wrong++;
+    }
+    if (i % 12 === 0) prevHead = head;
+  }
+  check('random play: never tips over', minUp > 0.8, `min up·n=${minUp.toFixed(2)}`);
+  check('random play: stays on the snow', airT < 0.1, `airborne=${airT.toFixed(2)}s`);
+  check('random play: turns go the pressed way', wrong <= turns * 0.05, `wrong=${wrong}/${turns}`);
 }
 
 console.log(failures ? `\n${failures} failure(s)` : '\nall passed');
