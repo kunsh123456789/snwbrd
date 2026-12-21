@@ -10,9 +10,12 @@ import { BOARD } from '../config.js';
  */
 
 const G = 9.81;
-const MAX_LEAN = 0.6;       // rad, carve lean
-const LEAN_GAIN = 1.5;      // exaggerates the turn force so carving reads clearly
-const CARVE_SQUAT = 0.55;   // knee bend at full carve lean
+const MAX_LEAN = 0.45;      // rad, carve lean
+const LEAN_GAIN = 1.0;      // exaggerates the turn force so carving reads clearly
+const CARVE_SQUAT = 0.3;    // knee bend at full carve lean
+const STEER_LEAN = 0.28;    // rad, lean that comes straight from the steer key, before the board turns
+const STEER_TWIST = 0.3;    // rad, shoulders lead into the turn
+const HEAD_TWIST = 0.3;     // rad, extra head turn to look into the turn
 const BRAKE_LEAN = 0.5;     // rad, sitting back onto the heels
 const BRAKE_SQUAT = 0.6;    // knee bend while braking
 const TUCK_DROP = 0.13;     // m the hips sink at full crouch
@@ -45,13 +48,14 @@ export class RiderPose {
     this.hips = b('hips');
     this.spine = b('spine');
     this.chest = b('chest');
+    this.head = b('head');
     this.arms = { L: b('upper_arm.L'), R: b('upper_arm.R') };
     this.legs = ['L', 'R'].map((s) => ({
       thigh: b(`thigh.${s}`), shin: b(`shin.${s}`), foot: b(`foot.${s}`),
       ankle: new THREE.Vector3(), knee: new THREE.Vector3(), footQ: new THREE.Quaternion(),
       l1: 0, l2: 0,
     }));
-    this.ok = !!(this.hips && this.spine && this.chest && this.arms.L && this.arms.R &&
+    this.ok = !!(this.hips && this.spine && this.chest && this.head && this.arms.L && this.arms.R &&
       this.legs.every((l) => l.thigh && l.shin && l.foot));
     if (!this.ok) { console.warn('RiderPose: rig bones not found; reactions disabled.'); return; }
 
@@ -62,12 +66,12 @@ export class RiderPose {
       const a = l.foot.getWorldPosition(new THREE.Vector3());
       l.l1 = t.distanceTo(k); l.l2 = k.distanceTo(a);
     }
-    this.s = { lean: 0, crouch: 0, brake: 0, air: 0 }; // smoothed reaction amounts
+    this.s = { lean: 0, steer: 0, crouch: 0, brake: 0, air: 0 }; // smoothed reaction amounts
 
     // AnimationMixer only writes a bone when its animated value changes, so bones that hold
     // still in the clip would keep last frame's reaction and it would pile up. We save the
     // clean animated pose before adding reactions and put it back before the next mixer update.
-    this.touched = [this.hips, this.spine, this.chest, this.arms.L, this.arms.R,
+    this.touched = [this.hips, this.spine, this.chest, this.head, this.arms.L, this.arms.R,
       ...this.legs.flatMap((l) => [l.thigh, l.shin, l.foot])];
     this.clean = this.touched.map((bone) => ({ p: bone.position.clone(), q: bone.quaternion.clone() }));
   }
@@ -100,17 +104,20 @@ export class RiderPose {
     if (grounded) {
       _v.crossVectors(st.angularVelocity, st.velocity).multiplyScalar(LEAN_GAIN).add(_w.set(0, G, 0));
       _v.applyQuaternion(this.group.getWorldQuaternion(_qg).invert());
-      leanTarget = THREE.MathUtils.clamp(Math.atan2(_v.x, _v.y), -MAX_LEAN, MAX_LEAN);
+      // Steer right (+1) carves onto the toe edge (turn centre toward -X), left onto the heel edge,
+      // so lean straight away from the key press instead of waiting for the board to come round.
+      leanTarget = THREE.MathUtils.clamp(Math.atan2(_v.x, _v.y) - STEER_LEAN * inp.steer, -MAX_LEAN, MAX_LEAN);
     }
     const targets = {
       lean: leanTarget,
+      steer: inp.steer,
       crouch: inp.tuck ? 1 : 0,
       brake: inp.brake && grounded ? 1 : 0,
       air: grounded ? 0 : 1,
     };
-    const rate = { lean: 7, crouch: 9, brake: 8, air: 6 };
+    const rate = { lean: 9, steer: 8, crouch: 9, brake: 8, air: 6 };
     for (const k in targets) this.s[k] += (targets[k] - this.s[k]) * (1 - Math.exp(-rate[k] * dt));
-    const { lean, crouch, brake, air } = this.s;
+    const { lean, steer, crouch, brake, air } = this.s;
     const squat = Math.min(1, Math.max(crouch, air * AIR_CROUCH, brake * BRAKE_SQUAT) + CARVE_SQUAT * Math.abs(lean) / MAX_LEAN);
 
     this.touched.forEach((bone, i) => {
@@ -144,6 +151,11 @@ export class RiderPose {
     const fold = 0.32 * crouch + 0.18 * air + 0.1 * brake;
     rotateWorld(this.spine, this.toWorld(zAxis, fold * 0.6, _q.clone()));
     rotateWorld(this.chest, this.toWorld(zAxis, fold * 0.4, _q.clone()));
+
+    // Shoulders and head lead into the turn: the board yaws negative about up when steering right.
+    const yUp = new THREE.Vector3(0, 1, 0);
+    rotateWorld(this.chest, this.toWorld(yUp, -STEER_TWIST * steer, _q.clone()));
+    rotateWorld(this.head, this.toWorld(yUp, -HEAD_TWIST * steer, _q.clone()));
 
     // Arms: pulled in when tucking, raised for balance in the air.
     const xAxis = new THREE.Vector3(1, 0, 0);
