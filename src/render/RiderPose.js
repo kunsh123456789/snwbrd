@@ -18,6 +18,7 @@ const STEER_TWIST = 0.2;    // rad, shoulders lead into the turn
 const HEAD_TWIST = 0.3;     // rad, extra head turn to look into the turn
 const BRAKE_LEAN = 0.5;     // rad, sitting back onto the heels
 const BRAKE_SQUAT = 0.6;    // knee bend while braking
+const BRAKE_STEP = 0.12;    // m the back foot slides toward the tail when braking
 const TUCK_DROP = 0.13;     // m the hips sink at full crouch
 const AIR_CROUCH = 0.75;    // crouch amount while airborne
 
@@ -132,6 +133,17 @@ export class RiderPose {
       l.foot.getWorldPosition(l.ankle);
       l.foot.getWorldQuaternion(l.footQ);
       l.shin.getWorldPosition(l.knee);
+    }
+
+    // Braking: the back foot (nearer the tail, -Z) steps back toward the tail to stomp on it.
+    if (brake > 0.001) {
+      const z = (l) => this.group.worldToLocal(_v.copy(l.ankle)).z;
+      const back = z(this.legs[0]) < z(this.legs[1]) ? this.legs[0] : this.legs[1];
+      const front = back === this.legs[0] ? this.legs[1] : this.legs[0];
+      // Slide along the board itself (it may be tilted nose-up), from the front foot toward the back one.
+      const step = _v.subVectors(back.ankle, front.ankle).normalize().multiplyScalar(BRAKE_STEP * brake);
+      back.ankle.add(step);
+      back.knee.add(step);
     }
 
     // Whole body tips over the board's long axis: toward the turn's inside, and back onto the heels when braking.
