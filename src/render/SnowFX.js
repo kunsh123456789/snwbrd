@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { BOARD } from '../config.js';
+import { SnowField, SNOW_DEPTH } from './SnowField.js';
 
 const HALF_LEN = BOARD.halfExtents.z, HALF_WID = BOARD.halfExtents.x;
-const UP = new THREE.Vector3(0, 1, 0);
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3();
 const rand = (a, b) => a + Math.random() * (b - a);
 
@@ -24,7 +24,9 @@ function pointsMaterial(declarations, vertex, uniforms = {}) {
         float r = length(gl_PointCoord - 0.5) * 2.0;
         float a = vAlpha * (1.0 - smoothstep(0.35, 1.0, r));
         if (a < 0.01) discard;
-        gl_FragColor = vec4(uColor, a);
+        // Lit like a tiny puff: bright toward the sun, blue underneath.
+        float lit = 0.5 + 0.5 * dot(normalize(vec2(-0.75, -0.65)), gl_PointCoord * 2.0 - 1.0);
+        gl_FragColor = vec4(mix(vec3(0.62, 0.74, 0.92), uColor, smoothstep(0.1, 0.65, lit)), a);
         #include <colorspace_fragment>
       }`,
   });
@@ -32,7 +34,9 @@ function pointsMaterial(declarations, vertex, uniforms = {}) {
 
 /** Snow thrown off the working edge. The amount and speed come straight from the skid. */
 class Spray {
-  constructor(max = 1600) {
+  constructor(field, lumps, max = 3600) {
+    this.field = field;
+    this.lumps = lumps;
     this.max = max;
     this.next = 0;
     this.debt = 0;
@@ -60,14 +64,15 @@ class Spray {
 
   /** Emit from the loaded edge for this frame. */
   emit(dt, group, s) {
-    if (!s.grounded || s.speed < 1.5) return;
+    if (!s.grounded || s.speed < 1) return;
     const across = _a.copy(s.velocity).dot(s.right); // m/s the board slides sideways
     const power = Math.abs(across) * (0.3 + 0.12 * s.scrub) * Math.max(0.25, Math.abs(s.lean));
-    this.debt = Math.min(this.debt + Math.min(power * 85, 900) * dt, 60);
+    // Even a flat board kicks up a little powder.
+    this.debt = Math.min(this.debt + Math.min(power * 190 + s.speed * 3, 2200) * dt, 130);
     const out = Math.sign(across);
     for (; this.debt >= 1; this.debt--) {
       // Right lean loads the right-hand edge, which is local -X (or +X in switch).
-      _b.set(-Math.sign(s.lean || 1) * s.stance * HALF_WID, 0, rand(-1, 0.75) * HALF_LEN)
+      _b.set(-Math.sign(s.lean || 1) * s.stance * HALF_WID, 0.03, rand(-1, 0.75) * HALF_LEN)
         .applyQuaternion(group.quaternion).add(group.position);
       _b.addScaledVector(s.velocity, -Math.random() * dt); // spread along the frame's travel
       const push = Math.min(Math.abs(across), 11);
@@ -75,36 +80,42 @@ class Spray {
         .addScaledVector(s.right, out * push * rand(0.1, 0.5))
         .addScaledVector(s.groundNormal, rand(0.3, 1) * (0.7 + push * 0.36));
       _c.x += rand(-0.6, 0.6); _c.z += rand(-0.6, 0.6);
-      const mist = Math.random() < 0.3;
-      this.spawn(_b, _c, mist ? rand(0.18, 0.4) : rand(0.03, 0.09), mist ? rand(0.5, 0.9) : rand(0.4, 0.8));
+      const kind = Math.random();
+      if (kind < 0.07 && power > 0.15) this.lumps.spawn(_b, _c.multiplyScalar(rand(0.55, 0.9)), 0.008 + 0.034 * Math.random() ** 2.5);
+      else if (kind < 0.3) this.spawn(_b, _c, rand(0.16, 0.42), rand(0.6, 1.2)); // hanging mist
+      else this.spawn(_b, _c, rand(0.012, 0.05), rand(0.5, 1.1));
     }
   }
 
   /** Puff on landing, scaled by how hard she came down. */
   burst(group, s, impact) {
-    const n = Math.min(140, impact * 35);
+    const n = Math.min(320, impact * 80);
     for (let i = 0; i < n; i++) {
       _b.set(rand(-1, 1) * HALF_WID, 0, rand(-1, 1) * HALF_LEN).applyQuaternion(group.quaternion).add(group.position);
       const a = Math.random() * Math.PI * 2, r = rand(0.5, 2.2);
       _c.copy(s.velocity).multiplyScalar(0.6);
       _c.x += Math.cos(a) * r; _c.z += Math.sin(a) * r;
       _c.addScaledVector(s.groundNormal, rand(0.4, 0.5 + impact * 0.5));
-      this.spawn(_b, _c, rand(0.05, 0.3), rand(0.4, 0.8));
+      if (Math.random() < 0.15) this.lumps.spawn(_b, _c, 0.01 + 0.035 * Math.random() ** 2);
+      else this.spawn(_b, _c, Math.random() < 0.35 ? rand(0.15, 0.4) : rand(0.015, 0.06), rand(0.5, 1));
     }
   }
 
   update(dt) {
     const { pos, vel, life, span, look, size } = this;
-    const drag = Math.exp(-1.8 * dt);
+    const n = this.field.slope.normal;
     for (let i = 0; i < this.max; i++) {
       if (life[i] <= 0) { look[i * 2 + 1] = 0; continue; }
       life[i] -= dt;
       const j = i * 3, k = Math.max(0, life[i] / span[i]);
+      const mist = size[i] > 0.1; // mist is mostly air: it stops quickly and hangs; grains fly on and drop
+      const drag = Math.exp(-(mist ? 3.2 : 1.1) * dt);
       vel[j] *= drag; vel[j + 2] *= drag;
-      vel[j + 1] = vel[j + 1] * drag - 7.5 * dt;
+      vel[j + 1] = vel[j + 1] * drag - (mist ? 2.2 : 9) * dt;
       for (let c = 0; c < 3; c++) pos[j + c] += vel[j + c] * dt;
-      look[i * 2] = size[i] * (1 + 1.2 * (1 - k));
-      look[i * 2 + 1] = Math.min(1, k * 1.6) * (size[i] > 0.15 ? 0.28 : 0.95);
+      if (!mist && pos[j] * n.x + pos[j + 1] * n.y + pos[j + 2] * n.z < SNOW_DEPTH) life[i] = 0; // back into the snow
+      look[i * 2] = size[i] * (mist ? 1 + 2 * (1 - k) : 1);
+      look[i * 2 + 1] = mist ? 0.2 * k * Math.min(1, (1 - k) * 8 + 0.3) : Math.min(1, k * 2.5) * 0.95;
     }
     this.geo.attributes.position.needsUpdate = true;
     this.geo.attributes.look.needsUpdate = true;
@@ -113,74 +124,71 @@ class Spray {
   clear() { this.life.fill(0); this.debt = 0; }
 }
 
-/** The groove behind the board: a pencil line when carving, a wide smear when skidding. */
-class Tracks {
-  constructor(max = 2400) {
+/** Lumps of snow that break off, tumble, land and stay lying beside the track until they are recycled. */
+class Lumps {
+  constructor(field, max = 900) {
+    this.field = field;
     this.max = max;
     this.next = 0;
-    this.count = 0;
-    this.row = null; // last cross-section: 4 points + strength
-    this.last = new THREE.Vector3();
-    // Each segment owns 8 vertices (two cross-sections of 4), so recycling old ones never leaves a seam.
-    const pos = new Float32Array(max * 8 * 3), col = new Float32Array(max * 8 * 4);
-    const index = new Uint32Array(max * 18);
-    for (let s = 0; s < max; s++) {
-      for (let q = 0; q < 3; q++) {
-        const a = s * 8 + q, b = a + 1, c = a + 4, d = a + 5;
-        index.set([a, c, b, b, c, d], (s * 3 + q) * 6);
-      }
+    this.items = Array.from({ length: max }, () => ({
+      on: false, still: true, p: new THREE.Vector3(), v: new THREE.Vector3(), r: new THREE.Euler(), size: 0, squash: 1,
+    }));
+    const geo = new THREE.IcosahedronGeometry(1, 1);
+    const pos = geo.attributes.position;
+    for (let i = 0; i < pos.count; i++) { // knobbly, but the same for vertices that share a corner
+      _a.fromBufferAttribute(pos, i);
+      const k = 0.8 + 0.4 * Math.abs(Math.sin(_a.x * 7.1 + _a.y * 11.3 + _a.z * 5.7));
+      pos.setXYZ(i, _a.x * k, _a.y * k, _a.z * k);
     }
-    this.geo = new THREE.BufferGeometry();
-    this.geo.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage));
-    this.geo.setAttribute('color', new THREE.BufferAttribute(col, 4).setUsage(THREE.DynamicDrawUsage));
-    this.geo.setIndex(new THREE.BufferAttribute(index, 1));
-    this.geo.setDrawRange(0, 0);
-    this.object = new THREE.Mesh(this.geo, new THREE.MeshBasicMaterial({
-      vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide,
-      polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
-    }));
+    geo.computeVertexNormals();
+    this.object = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, emissive: 0x8fb0dc, emissiveIntensity: 0.12 }), max);
+    this.object.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    this.object.castShadow = this.object.receiveShadow = true;
     this.object.frustumCulled = false;
+    this.dummy = new THREE.Object3D();
+    this.clear();
   }
 
-  update(group, s) {
-    if (!s.grounded) { this.row = null; return; }
-    if (this.row && this.last.distanceToSquared(group.position) < 0.2 * 0.2) return;
-    const n = s.groundNormal;
-    const dir = _a.copy(s.velocity).addScaledVector(n, -s.velocity.dot(n));
-    if (dir.lengthSq() < 0.05) return;
-    dir.normalize();
-    const side = _b.crossVectors(n, dir);
-    const sin = Math.abs(s.forward.dot(side)), edge = Math.min(1, Math.abs(s.lean));
-    // On edge only a line touches the snow; flat, the whole base does.
-    const half = sin * HALF_LEN + (1 - sin) * HALF_WID * (1 - 0.65 * edge) + 0.02;
-    const strength = 0.13 + 0.27 * edge * (1 - 0.35 * sin);
-    // Drop from the body to the snow surface, under the loaded edge.
-    const centre = _c.copy(group.position).addScaledVector(n, -(s.groundDistance + BOARD.halfExtents.y) * s.up.dot(n) + 0.008)
-      .addScaledVector(_d.crossVectors(n, s.lead).normalize(), -Math.sign(s.lean) * edge * HALF_WID);
-    const points = [-half - 0.05, -half, half, half + 0.05].map((o) => centre.clone().addScaledVector(side, o));
-    const row = { points, strength };
-    if (this.row && this.last.distanceToSquared(group.position) < 9) this.write(this.row, row);
-    this.row = row;
-    this.last.copy(group.position);
-  }
-
-  write(from, to) {
-    const { position, color } = this.geo.attributes;
-    const v = this.next * 8;
-    [from, to].forEach((row, r) => row.points.forEach((p, i) => {
-      const at = v + r * 4 + i;
-      position.setXYZ(at, p.x, p.y, p.z);
-      color.setXYZW(at, 0.2, 0.3, 0.46, i === 0 || i === 3 ? 0 : row.strength);
-    }));
-    position.addUpdateRange(v * 3, 24);
-    color.addUpdateRange(v * 4, 32);
-    position.needsUpdate = color.needsUpdate = true;
+  spawn(p, v, size) {
+    const o = this.items[this.next];
     this.next = (this.next + 1) % this.max;
-    this.count = Math.min(this.count + 1, this.max);
-    this.geo.setDrawRange(0, this.count * 18);
+    o.on = true; o.still = false; o.size = size; o.squash = rand(0.65, 1);
+    o.p.copy(p); o.v.copy(v);
+    o.r.set(rand(0, 6), rand(0, 6), rand(0, 6));
   }
 
-  clear() { this.row = null; this.next = this.count = 0; this.geo.setDrawRange(0, 0); }
+  update(dt) {
+    const { field, dummy } = this, n = field.slope.normal;
+    this.items.forEach((o, i) => {
+      if (!o.on || o.still) return;
+      o.v.y -= 9.81 * dt;
+      o.v.multiplyScalar(Math.exp(-0.5 * dt));
+      o.p.addScaledVector(o.v, dt);
+      const spin = Math.min(o.v.length(), 8) * dt * 2;
+      o.r.x += spin; o.r.z += spin * 0.7;
+      const q = field.local(o.p, _d);
+      const floor = (field.pressed(q.x, q.z) ? 0.004 : SNOW_DEPTH - 0.004) + o.size * 0.35;
+      if (q.y < floor) { // soft snow: a dull hop at most, then it sticks
+        o.p.addScaledVector(n, floor - q.y);
+        const down = o.v.dot(n);
+        o.v.addScaledVector(n, -1.2 * down).multiplyScalar(0.45);
+        if (o.v.lengthSq() < 0.5) o.still = true;
+      }
+      dummy.position.copy(o.p);
+      dummy.rotation.copy(o.r);
+      dummy.scale.set(o.size, o.size * o.squash, o.size);
+      dummy.updateMatrix();
+      this.object.setMatrixAt(i, dummy.matrix);
+    });
+    this.object.instanceMatrix.needsUpdate = true;
+  }
+
+  clear() {
+    this.dummy.scale.setScalar(0);
+    this.dummy.updateMatrix();
+    this.items.forEach((o, i) => { o.on = false; o.still = true; this.object.setMatrixAt(i, this.dummy.matrix); });
+    this.object.instanceMatrix.needsUpdate = true;
+  }
 }
 
 /** Falling snow: a box of flakes that wraps around the camera, animated on the GPU. */
@@ -210,13 +218,14 @@ class Snowfall {
 
 /** All moving snow. Purely visual: it reads rider.state and never touches the physics. */
 export class SnowFX {
-  constructor(scene, riderView) {
+  constructor(scene, riderView, slope, renderer, sunDir) {
     this.view = riderView;
-    this.spray = new Spray();
-    this.tracks = new Tracks();
+    this.field = new SnowField(scene, slope, renderer, sunDir);
+    this.lumps = new Lumps(this.field);
+    this.spray = new Spray(this.field, this.lumps);
     this.snowfall = new Snowfall();
-    this.parts = [this.spray, this.snowfall];
-    scene.add(this.spray.object, this.tracks.object, this.snowfall.object);
+    this.points = [this.spray, this.snowfall];
+    scene.add(this.spray.object, this.lumps.object, this.snowfall.object);
     this.airTime = 0;
     this.fall = 0;
   }
@@ -225,20 +234,23 @@ export class SnowFX {
     const s = this.view.rider.state, group = this.view.group;
     // Pixels per metre at 1 m, so points are true to size at any resolution and field of view.
     const px = viewportHeight / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
-    for (const p of this.parts) p.object.material.uniforms.uPx.value = px;
+    for (const p of this.points) p.object.material.uniforms.uPx.value = px;
 
+    let impact = 0;
     if (s.grounded) {
-      if (this.airTime > 0.15) this.spray.burst(group, s, this.fall);
+      if (this.airTime > 0.15) this.spray.burst(group, s, impact = this.fall);
       this.airTime = 0;
     } else {
       this.airTime += dt;
-      this.fall = Math.max(0, -s.velocity.dot(s.groundNormal ?? UP));
+      this.fall = Math.max(0, -s.velocity.dot(s.groundNormal));
     }
+    this.field.print(group, s, impact);
+    this.field.update(group);
     this.spray.emit(dt, group, s);
     this.spray.update(dt);
-    this.tracks.update(group, s);
+    this.lumps.update(dt);
     this.snowfall.update(dt, camera);
   }
 
-  clear() { this.spray.clear(); this.tracks.clear(); this.airTime = 0; }
+  clear() { this.field.clear(); this.lumps.clear(); this.spray.clear(); this.airTime = 0; }
 }

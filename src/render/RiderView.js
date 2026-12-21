@@ -59,6 +59,11 @@ export class RiderView {
 
   onModelLoaded(gltf) {
     const model = gltf.scene;
+    // The file was exported with Blender's studio lights in it; they'd light the whole hill and turn with her.
+    const lights = [];
+    model.traverse((o) => { if (o.isLight) lights.push(o); });
+    for (const l of lights) l.removeFromParent();
+
     model.traverse((o) => {
       if (!o.isMesh) return;
       o.castShadow = true;

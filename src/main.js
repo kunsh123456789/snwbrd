@@ -5,7 +5,6 @@ import { createObstacles } from './sim/Obstacles.js';
 import { Input } from './core/Input.js';
 import { Loop } from './core/Loop.js';
 import { SceneRenderer } from './render/Scene.js';
-import { createSlopeView } from './render/SlopeView.js';
 import { RiderView } from './render/RiderView.js';
 import { CameraRig } from './render/CameraRig.js';
 import { ForceDebug } from './render/ForceDebug.js';
@@ -22,12 +21,11 @@ const rider = new Rider(physics);
 // rider.mount(new Thruster()); // hold E to fire
 
 const gfx = new SceneRenderer(document.getElementById('game'));
-gfx.scene.add(createSlopeView(slope));
 gfx.scene.add(createObstacles(physics, slope));
 const riderView = new RiderView(rider);
 gfx.scene.add(riderView.group);
 const cam = new CameraRig(gfx.camera, riderView);
-const snow = new SnowFX(gfx.scene, riderView);
+const snow = new SnowFX(gfx.scene, riderView, slope, gfx.renderer, gfx.sunOffset);
 const forces = new ForceDebug(gfx.scene, rider);
 const input = new Input();
 const hud = document.getElementById('hud');

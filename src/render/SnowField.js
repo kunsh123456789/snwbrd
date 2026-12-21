@@ -1,0 +1,313 @@
+import * as THREE from 'three';
+import { BOARD } from '../config.js';
+
+/**
+ * Snow with real depth. The physics slope stays a flat plane; the snow you see lies on top of
+ * it, so the board rides down inside it. A square "print" texture that travels with the rider
+ * remembers how the snow was pushed around:
+ *
+ *   R  how far it is pressed down (0 untouched, 1 down to the base)
+ *   G  how much is piled up beside the board
+ *   B  how churned up the bottom is (skids leave crumbs, carves leave a clean groove)
+ *
+ * The surface mesh is displaced by it, and lighting, shadow and tint are worked out per pixel
+ * from the same height, so every trench wall and pile catches the sun.
+ */
+export const SNOW_DEPTH = 0.085;  // m of loose snow above the base
+const WINDOW = 40;                // m covered by the print texture, centred on the rider
+const TEXELS = 2048;              // ~2 cm each
+const SNAP = 0.64;                // m, the mesh moves in whole steps so its vertices don't swim
+const MAX_STAMPS = 160;
+const STAMP_STEP = 0.05;          // m between board prints
+
+const HEIGHT_GLSL = `
+  uniform sampler2D uPrint; uniform vec2 uCenter; uniform vec4 uBounds;
+  float sHash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+  float sNoise(vec2 p) {
+    vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(sHash(i), sHash(i + vec2(1, 0)), f.x), mix(sHash(i + vec2(0, 1)), sHash(i + vec2(1, 1)), f.x), f.y);
+  }
+  vec3 snowPrint(vec2 p) {
+    vec2 d = abs(p - uCenter);
+    float inside = 1.0 - smoothstep(${(WINDOW / 2 - 3).toFixed(1)}, ${(WINDOW / 2 - 1).toFixed(1)}, max(d.x, d.y));
+    return inside > 0.0 ? texture2D(uPrint, p / ${WINDOW.toFixed(1)}).rgb * inside : vec3(0.0);
+  }
+  // Just the trenches and piles, without the noise: cheap enough to sample many times for shadows.
+  float snowShape(vec2 p) {
+    vec3 pr = snowPrint(p);
+    return mix(${SNOW_DEPTH.toFixed(3)} + 0.075 * pr.g, 0.004 + 0.012 * pr.b, pr.r);
+  }
+  // Height above the base. px is the size of a pixel (or vertex) here: detail finer than that is left out.
+  float snowHeight(vec2 p, float px) {
+    vec3 pr = snowPrint(p);
+    float soft = sNoise(p * vec2(0.55, 0.35)) - 0.5;
+    float lumps = sNoise(p * 2.3 + 17.0) - 0.5;
+    float grain = 0.0, fine = 0.0, groomed = 0.0;
+    if (px < 0.09) grain = (sNoise(p * 11.0) - 0.5) * (1.0 - smoothstep(0.03, 0.09, px));
+    if (px < 0.024) fine = (sNoise(p * 42.0) - 0.5) * (1.0 - smoothstep(0.008, 0.024, px));
+    if (px < 0.06 && pr.r < 0.99) groomed = sin(p.x * 48.0 + 1.5 * soft) * (1.0 - smoothstep(0.025, 0.06, px)) * smoothstep(0.25, 0.6, sNoise(p * vec2(0.35, 0.12) + 5.0));
+    float fresh = ${SNOW_DEPTH.toFixed(3)} + 0.045 * soft + 0.018 * lumps + 0.007 * grain + 0.0022 * fine + 0.0028 * groomed;
+    float pile = pr.g < 0.01 ? 0.0 : pr.g * (0.075 + 0.05 * (sNoise(p * 7.0) - 0.4) + 0.035 * grain + 0.012 * fine);
+    float base = 0.004 + 0.002 * fine + pr.b * (0.012 + 0.022 * grain + 0.008 * fine);
+    float h = mix(fresh + pile, base, pr.r);
+    vec2 e = min(p - uBounds.xy, uBounds.zw - p); // taper to nothing at the edge of the slope
+    return h * smoothstep(0.0, 0.6, min(e.x, e.y));
+  }`;
+
+/** Grid lines: an even, fine centre, then cells that grow with distance. */
+function axis(fine, half, reach) {
+  const out = [0];
+  let step = fine, x = 0;
+  while (x < reach) { if (x >= half) step *= 1.11; x += step; out.push(x); }
+  return [...out.slice(1).reverse().map((v) => -v), ...out];
+}
+
+export class SnowField {
+  constructor(scene, slope, renderer, sunDir) {
+    this.renderer = renderer;
+    this.slope = slope;
+    this.toLocal = slope.rotation.clone().invert();
+    this.center = new THREE.Vector2(1e9, 1e9);
+    this.prev = null;
+    this.recent = []; // last board prints, so flying lumps know where the snow is already gone
+
+    this.target = new THREE.WebGLRenderTarget(TEXELS, TEXELS, {
+      type: THREE.HalfFloatType, depthBuffer: false, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping,
+    });
+    this.buildStamper();
+    this.buildSurface(scene, sunDir);
+    this.buildBase(scene);
+  }
+
+  buildSurface(scene, sunDir) {
+    const { width, length } = this.slope.cfg;
+    const ax = axis(0.04, 3.6, width), az = axis(0.04, 3.6, 240);
+    const pos = new Float32Array(ax.length * az.length * 3), nor = new Float32Array(pos.length);
+    const index = [];
+    az.forEach((z, j) => ax.forEach((x, i) => {
+      const k = j * ax.length + i;
+      pos.set([x, 0, z], k * 3); nor[k * 3 + 1] = 1;
+      if (i && j) { const a = k - ax.length - 1, b = a + 1, c = k - 1; index.push(a, c, b, b, c, k); }
+    }));
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+    geo.setIndex(index);
+
+    this.uniforms = {
+      uPrint: { value: this.target.texture },
+      uCenter: { value: new THREE.Vector2() },
+      uMesh: { value: new THREE.Vector2() },
+      uBounds: { value: new THREE.Vector4(-width / 2, 0, width / 2, length) },
+      uSun: { value: sunDir.clone().normalize().applyQuaternion(this.toLocal) },
+      uToWorld: { value: new THREE.Matrix3().setFromMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(this.slope.rotation)) },
+    };
+    const mat = new THREE.MeshStandardMaterial({ color: 0xe6e9ee, roughness: 1 });
+    mat.onBeforeCompile = (sh) => {
+      Object.assign(sh.uniforms, this.uniforms);
+      sh.vertexShader = sh.vertexShader
+        .replace('#include <common>', `#include <common>\nuniform vec2 uMesh; varying vec2 vSnow;\n${HEIGHT_GLSL}`)
+        .replace('#include <begin_vertex>', `
+          vSnow = clamp(position.xz + uMesh, uBounds.xy, uBounds.zw);
+          vec2 away = abs(position.xz);
+          vec3 transformed = vec3(vSnow.x, snowHeight(vSnow, 0.05 + 0.1 * max(0.0, max(away.x, away.y) - 3.6)), vSnow.y);`);
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', `#include <common>
+          varying vec2 vSnow; uniform vec3 uSun; uniform mat3 uToWorld;\n${HEIGHT_GLSL}`)
+        .replace('#include <normal_fragment_maps>', `
+          float px = max(length(dFdx(vSnow)), length(dFdy(vSnow)));
+          float e = clamp(px, 0.012, 1.0);
+          float h0 = snowHeight(vSnow, px);
+          vec3 nLocal = normalize(vec3(
+            snowHeight(vSnow - vec2(e, 0), px) - snowHeight(vSnow + vec2(e, 0), px), 2.0 * e,
+            snowHeight(vSnow - vec2(0, e), px) - snowHeight(vSnow + vec2(0, e), px)));
+          normal = normalize((viewMatrix * vec4(uToWorld * nLocal, 0.0)).xyz);
+          // March toward the sun: trench walls and piles shade the snow next to them.
+          float sunlit = 1.0, sky = 1.0;
+          vec3 pr0 = snowPrint(vSnow);
+          if (length(vViewPosition) < 22.0) {
+            float s0 = snowShape(vSnow) + 0.35 * (h0 - snowShape(vSnow));
+            for (int i = 1; i <= 6; i++) {
+              float t = 0.035 * float(i);
+              float over = snowShape(vSnow + uSun.xz * t) - (s0 + uSun.y * t);
+              sunlit = min(sunlit, 1.0 - smoothstep(0.0, 0.022, over));
+            }
+            float around = 0.25 * (snowShape(vSnow + vec2(0.09, 0)) + snowShape(vSnow - vec2(0.09, 0))
+              + snowShape(vSnow + vec2(0, 0.09)) + snowShape(vSnow - vec2(0, 0.09)));
+            sky = 1.0 - clamp((around - s0) * 7.0, 0.0, 0.45);
+          }`)
+        .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+          // Snow lets light through, so shade is blue and never black.
+          reflectedLight.directDiffuse *= mix(0.12, 1.0, sunlit);
+          reflectedLight.indirectDiffuse *= mix(vec3(0.62, 0.78, 1.0), vec3(1.0), sky);
+          reflectedLight.indirectDiffuse *= mix(vec3(1.0), vec3(0.86, 0.94, 1.0), pr0.r);`)
+        .replace('#include <opaque_fragment>', `
+          float dist = length(vViewPosition);
+          vec2 cell = floor(vSnow * 130.0);
+          float facet = sHash(cell + 3.0);
+          float glint = step(0.994, sHash(cell)) * smoothstep(0.9, 1.0, sin(facet * 60.0 + dot(vViewPosition, vec3(3.0, 5.0, 2.0))));
+          outgoingLight += glint * 0.8 * sunlit * (1.0 - smoothstep(4.0, 12.0, dist));
+          #include <opaque_fragment>`);
+    };
+    this.mesh = new THREE.Mesh(geo, mat);
+    this.mesh.quaternion.copy(this.slope.rotation);
+    this.mesh.receiveShadow = true;
+    this.mesh.frustumCulled = false;
+    scene.add(this.mesh);
+  }
+
+  /** The hill itself, just under the snow; only its sides are ever seen. */
+  buildBase(scene) {
+    const { width, length, thickness } = this.slope.cfg;
+    const base = new THREE.Mesh(new THREE.BoxGeometry(width, thickness, length),
+      new THREE.MeshStandardMaterial({ color: 0xdfe8f4, roughness: 1 }));
+    base.position.copy(this.slope.center).addScaledVector(this.slope.normal, -0.04);
+    base.quaternion.copy(this.slope.rotation);
+    scene.add(base);
+  }
+
+  /** Draws board-shaped prints into the texture. Overlapping prints keep the strongest value. */
+  buildStamper() {
+    const geo = new THREE.InstancedBufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3));
+    geo.setIndex([0, 1, 2, 0, 2, 3]);
+    this.stampA = new THREE.InstancedBufferAttribute(new Float32Array(MAX_STAMPS * 4), 4); // centre x, s; axis x, s
+    this.stampB = new THREE.InstancedBufferAttribute(new Float32Array(MAX_STAMPS * 4), 4); // push across, along; loaded edge; churn
+    geo.setAttribute('aPose', this.stampA);
+    geo.setAttribute('aPush', this.stampB);
+    const mat = new THREE.ShaderMaterial({
+      depthTest: false, depthWrite: false, transparent: true, side: THREE.DoubleSide,
+      blending: THREE.CustomBlending, blendEquation: THREE.MaxEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor,
+      vertexShader: `attribute vec4 aPose; attribute vec4 aPush; varying vec2 vP; varying vec4 vPush;
+        void main() {
+          vP = position.xy * vec2(0.55, 1.2); vPush = aPush;
+          vec2 f = aPose.zw, r = vec2(f.y, -f.x);
+          vec2 p = aPose.xy + r * vP.x + f * vP.y;
+          gl_Position = vec4(p / ${WINDOW.toFixed(1)} * 2.0 - 1.0, 0.0, 1.0);
+        }`,
+      fragmentShader: `varying vec2 vP; varying vec4 vPush;
+        void main() {
+          vec2 b = vec2(${BOARD.halfExtents.x.toFixed(3)}, ${BOARD.halfExtents.z.toFixed(3)});
+          vec2 q = abs(vP) - b + 0.1;
+          float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - 0.1; // distance outside the board
+          vec2 near = vP - clamp(vP, -b, b);
+          vec2 n = length(near) > 0.001 ? normalize(near) : vec2(0.0);
+          // On edge, the loaded side digs in and the other side barely touches.
+          float side = clamp(vP.x / b.x * vPush.z, -1.0, 1.0);
+          float press = (1.0 - smoothstep(-0.03, 0.03, d)) * mix(1.0, 0.45 + 0.55 * smoothstep(-0.9, 0.3, side), abs(vPush.z));
+          float shove = 0.22 + 0.9 * max(0.0, dot(n, vPush.xy));
+          float pile = smoothstep(-0.01, 0.05, d) * (1.0 - smoothstep(0.05, 0.1 + 0.16 * min(shove, 1.0), d)) * shove;
+          gl_FragColor = vec4(press, pile, press * vPush.w, 1.0);
+        }`,
+    });
+    this.stamps = new THREE.Mesh(geo, mat);
+    this.stamps.frustumCulled = false;
+    this.stampScene = new THREE.Scene();
+    this.stampScene.add(this.stamps);
+    this.stampCam = new THREE.Camera();
+    this.queued = 0;
+  }
+
+  /** World position -> (x across, height above the base, s downhill). */
+  local(world, out = new THREE.Vector3()) { return out.copy(world).applyQuaternion(this.toLocal); }
+
+  queue(x, s, fx, fs, push) {
+    const wrap = (v) => v - Math.floor(v / WINDOW) * WINDOW;
+    const wx = wrap(x), ws = wrap(s), m = 1.4;
+    // The texture tiles, so a print across its border is drawn on both sides.
+    const xs = [wx], ss = [ws];
+    if (wx < m) xs.push(wx + WINDOW); else if (wx > WINDOW - m) xs.push(wx - WINDOW);
+    if (ws < m) ss.push(ws + WINDOW); else if (ws > WINDOW - m) ss.push(ws - WINDOW);
+    for (const a of xs) for (const b of ss) {
+      if (this.queued >= MAX_STAMPS) return;
+      this.stampA.setXYZW(this.queued, a, b, fx, fs);
+      this.stampB.setXYZW(this.queued++, ...push);
+    }
+    this.recent.push([x, s, fx, fs]);
+    if (this.recent.length > 90) this.recent.shift();
+  }
+
+  /** True where the board has just pressed the snow away. Takes slope coordinates. */
+  pressed(x, s) {
+    return this.recent.some(([cx, cs, fx, fs]) => {
+      const dx = x - cx, ds = s - cs;
+      return Math.abs(dx * fs - ds * fx) < BOARD.halfExtents.x && Math.abs(dx * fx + ds * fs) < BOARD.halfExtents.z;
+    });
+  }
+
+  /** Print the board's path since the last frame. `impact` (m/s) deepens the piles on landing. */
+  print(group, st, impact) {
+    const p = this.local(group.position);
+    if (!st.grounded) { this.prev = null; return; }
+    const f = new THREE.Vector3(0, 0, 1).applyQuaternion(group.quaternion).applyQuaternion(this.toLocal);
+    const a = Math.atan2(f.x, f.z);
+    const jumped = this.prev && Math.hypot(p.x - this.prev.x, p.z - this.prev.z) > 4; // teleported, not ridden
+    const from = this.prev && !jumped ? this.prev : { x: p.x, z: p.z, a };
+    const dist = Math.hypot(p.x - from.x, p.z - from.z);
+    const turn = Math.atan2(Math.sin(a - from.a), Math.cos(a - from.a));
+    const n = Math.min(60, Math.max(1, Math.ceil(dist / STAMP_STEP), Math.ceil(Math.abs(turn) / 0.05)));
+    const across = st.velocity.dot(st.right), along = st.velocity.dot(st.forward);
+    const hard = Math.min(1, impact / 4);
+    const push = [
+      THREE.MathUtils.clamp(across / 3.5, -1, 1), Math.sign(along) * 0.3,
+      -Math.sign(st.lean) * st.stance * Math.min(1, Math.abs(st.lean) * 1.3), // right lean loads local -X
+      Math.min(1, Math.abs(across) / 5 + hard),
+    ];
+    if (hard > 0) push[0] = Math.abs(push[0]) < hard ? hard : push[0];
+    for (let i = 1; i <= n; i++) {
+      const t = i / n, h = from.a + turn * t;
+      this.queue(from.x + (p.x - from.x) * t, from.z + (p.z - from.z) * t, Math.sin(h), Math.cos(h), push);
+    }
+    this.prev = { x: p.x, z: p.z, a };
+  }
+
+  /** Follow the rider, wipe the snow that scrolls into the window, then draw the queued prints. */
+  update(group) {
+    const p = this.local(group.position);
+    const cx = Math.round(p.x / SNAP) * SNAP, cs = Math.round(p.z / SNAP) * SNAP;
+    const gl = this.renderer, old = this.center, H = WINDOW / 2;
+    const target = gl.getRenderTarget(), auto = gl.autoClear;
+    const colour = gl.getClearColor(new THREE.Color()), alpha = gl.getClearAlpha();
+    gl.autoClear = false;
+    gl.setClearColor(0x000000, 0);
+
+    if (Math.abs(cx - old.x) >= WINDOW || Math.abs(cs - old.y) >= WINDOW) this.wipe(0, 0, WINDOW, WINDOW);
+    else {
+      if (cx !== old.x) this.wipe(cx > old.x ? old.x + H : cx - H, 0, Math.abs(cx - old.x), WINDOW);
+      if (cs !== old.y) this.wipe(0, cs > old.y ? old.y + H : cs - H, WINDOW, Math.abs(cs - old.y));
+    }
+    old.set(cx, cs);
+    this.uniforms.uCenter.value.copy(old);
+    this.uniforms.uMesh.value.copy(old);
+
+    if (this.queued) {
+      this.stamps.geometry.instanceCount = this.queued;
+      this.stampA.needsUpdate = this.stampB.needsUpdate = true;
+      this.target.scissorTest = false;
+      gl.setRenderTarget(this.target);
+      gl.render(this.stampScene, this.stampCam);
+      this.queued = 0;
+    }
+    gl.setRenderTarget(target);
+    gl.setClearColor(colour, alpha);
+    gl.autoClear = auto;
+  }
+
+  /** Reset a rectangle (slope metres) of the tiling texture to untouched snow. */
+  wipe(x, s, w, d) {
+    const k = TEXELS / WINDOW, mod = (v) => ((v % TEXELS) + TEXELS) % TEXELS;
+    const spans = (start, size) => {
+      const a = mod(Math.floor(start * k)), n = Math.min(TEXELS, Math.ceil(size * k) + 1);
+      return a + n > TEXELS ? [[a, TEXELS - a], [0, a + n - TEXELS]] : [[a, n]];
+    };
+    this.target.scissorTest = true;
+    for (const [px, pw] of spans(x, w)) for (const [py, ph] of spans(s, d)) {
+      this.target.scissor.set(px, py, pw, ph);
+      this.renderer.setRenderTarget(this.target);
+      this.renderer.clear(true, false, false);
+    }
+    this.target.scissorTest = false;
+  }
+
+  clear() { this.prev = null; this.recent.length = 0; this.queued = 0; this.center.set(1e9, 1e9); }
+}

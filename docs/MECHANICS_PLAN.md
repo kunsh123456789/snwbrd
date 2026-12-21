@@ -53,5 +53,5 @@ Feel spec:
 ## Then
 
 - **Snow types:** powder (slower, softer turns), ice (fast, low grip) and packed (the current snow). Each plugs into the Phase 1 grip model as a grip and drag multiplier.
-- **Snow visuals** (done): groomed surface, spray off the edge driven by the skid, board tracks, falling snow. In `SlopeView.js` and `SnowFX.js`.
+- **Snow visuals** (done): the snow has real depth (`SnowField.js`). The board presses trenches into it, pushes up piles and leaves churned snow, and the low sun shades it all. Spray, lumps that land and stay, and snowfall are in `SnowFX.js`. Looks only: the physics slope is still flat.
 - Score and trick system, once the goal of the game is decided.

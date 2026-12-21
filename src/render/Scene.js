@@ -13,15 +13,15 @@ export class SceneRenderer {
 
     this.camera = new THREE.PerspectiveCamera(65, 1, 0.1, 1000);
 
-    this.scene.add(new THREE.HemisphereLight(0xdfeaff, 0x98a4b4, 1.5));
-    const sun = new THREE.DirectionalLight(0xfff1dc, 2.0);
+    this.scene.add(new THREE.HemisphereLight(0xcfe0fb, 0xb4c4da, 1.65));
+    const sun = new THREE.DirectionalLight(0xfff0dc, 3.6);
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
     const sc = sun.shadow.camera;
     sc.left = -15; sc.right = 15; sc.top = 15; sc.bottom = -15; sc.near = 1; sc.far = 80;
     sun.shadow.bias = -0.0005;
     this.sun = sun;
-    this.sunOffset = new THREE.Vector3(-12, 30, -8);
+    this.sunOffset = new THREE.Vector3(-26, 17, 5); // low, from the side: it rakes across the snow and shows its shape;
     this.scene.add(sun, sun.target);
 
     this.resize();
