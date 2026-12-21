@@ -5,6 +5,8 @@ import riderModelB64 from '../../assets/models/rider_puffer.glb?base64';
 import { BOARD, RIDER } from '../config.js';
 import { RiderPose } from './RiderPose.js';
 
+const NOSE_LIFT = 0.3; // rad the board's nose comes up at full brake
+
 /**
  * Rider visuals, posed from the rider's interpolated rigid-body state.
  *
@@ -83,8 +85,17 @@ export class RiderView {
       this.mixer.clipAction(clip).play();
     }
 
+    // Braking lifts the nose: the model pitches up about the tail (visual only; physics stays flat).
+    const h = BOARD.halfExtents;
+    this.tilt = new THREE.Group();
+    this.tilt.position.set(0, -h.y, -h.z);
+    const back = new THREE.Group();
+    back.position.set(0, h.y, h.z);
+    back.add(pivot);
+    this.tilt.add(back);
+
     this.model = pivot;
-    this.group.add(pivot);
+    this.group.add(this.tilt);
     this.placeholder.visible = false;
     this.pose = new RiderPose(model, this.group);
   }
@@ -113,6 +124,7 @@ export class RiderView {
     this._lastTime = now;
     if (this.pose) this.pose.restore();
     if (this.mixer) this.mixer.update(dt);
+    if (this.tilt && this.pose) this.tilt.rotation.x = -NOSE_LIFT * this.pose.s.brake;
     if (this.pose) this.pose.update(dt, this.rider);
   }
 }
