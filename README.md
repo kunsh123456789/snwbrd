@@ -98,7 +98,8 @@ into the ride yet.
 - **Lily** (`LabGuide.js`) is `assets/models/lily_lab.glb`: the rider's head and rig with a lab coat
   (`tools/lab_outfit.py`) and standing clips (`tools/lab_clips.py`). Rebuild with `python tools/build_rider_sheet.py lab`.
 - **Dialogue** is all in `lines.js`, as `[text, expression, body clip]`. She is arrogant, bored and very sure of herself,
-  but each line still teaches something true about the board.
+  but the building lines still teach something true about the board. She looks down on the player and shrugs off
+  what happened to her earlier assistants. The story: her snow machine blew up and scattered its pieces over the mountain.
 - **Room** is `LabRoom.js`, built from small coloured shapes merged by `Kit.js`.
 
 `npm run test:lab` checks the board maths against hand calculations.
