@@ -1,9 +1,10 @@
 """Builds the character-sheet rider on the existing skeleton (Blender 5, or `pip install bpy pillow`).
 
-    python tools/build_rider_sheet.py
+    python tools/build_rider_sheet.py            add `faces` to repaint the expressions too
 
 Reads  assets/models/rider_puffer.blend   (skeleton and Ride animation; never modified)
-Writes assets/models/rider_sheet.blend and .glb
+Writes assets/models/rider_sheet.blend and .glb, assets/textures/sheet_*.png and sheet_faces/*.jpg
+Body clips live in rider_clips.py.
 Axes: she faces -Y, her left is +X, up is +Z. Metres.
 """
 import bpy, bmesh, math, os, random, sys
@@ -12,9 +13,11 @@ from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MODELS = os.path.join(ROOT, 'assets/models')
-OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(MODELS, 'rider_sheet')
+OUT = os.path.join(MODELS, 'rider_sheet')
 TEX = os.path.join(ROOT, 'assets/textures')
 rnd = random.Random(4)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import rider_clips
 
 bpy.ops.wm.open_mainfile(filepath=os.path.join(MODELS, 'rider_puffer.blend'))
 rig = bpy.data.objects['CHAR_rider_rig']
@@ -22,6 +25,18 @@ board_old = bpy.data.objects['BOARD_snowboard']
 for o in list(bpy.data.objects):
     if o.type in ('LIGHT', 'CAMERA') or (o.type == 'MESH' and o is not board_old):
         bpy.data.objects.remove(o)
+
+# ------------------------------------------------------------------ hair bones: the game swings these
+bpy.context.view_layer.objects.active = rig
+bpy.ops.object.mode_set(mode='EDIT')
+eb = rig.data.edit_bones
+def hair_bone(name, parent, head, tail, join=False):
+    b = eb.new(name); b.head, b.tail, b.parent, b.use_connect = head, tail, eb[parent], join
+for s, g in (('L', 1), ('R', -1)):
+    hair_bone(f'hair1.{s}', 'head', (g * .083, -.069, 1.725), (g * .085, -.077, 1.605))
+    hair_bone(f'hair2.{s}', f'hair1.{s}', (g * .085, -.077, 1.605), (g * .069, -.100, 1.488), True)
+hair_bone('bun', 'head', (0, .120, 1.800), (0, .185, 1.850))
+bpy.ops.object.mode_set(mode='OBJECT')
 
 # ------------------------------------------------------------------ colour
 def lin(h):
@@ -55,6 +70,7 @@ class Part:
     def __init__(self, name, weights, mat='SHEET_paint', smooth=False, image=None):
         self.name, self.weights, self.mat, self.smooth, self.image = name, weights, mat, smooth, image
         self.v, self.f, self.c = [], [], []
+        self.own = {}                                                    # vertex -> weights that replace the usual ones
     def add(self, pts):
         i = len(self.v); self.v += [Vector(p) for p in pts]; return list(range(i, i + len(pts)))
     def face(self, ids, col, vary=.13):
@@ -95,7 +111,7 @@ class Part:
         me.materials.append(material(self.mat, self.image))
         groups = {}
         for i, v in enumerate(self.v):
-            w = {k: x for k, x in self.weights(v).items() if x > .001}; t = sum(w.values())
+            w = {k: x for k, x in (self.own[i] if i in self.own else self.weights(v)).items() if x > .001}; t = sum(w.values())
             for k, x in w.items():
                 if k not in groups: groups[k] = o.vertex_groups.new(name=k)
                 groups[k].add([i], x / t, 'REPLACE')
@@ -263,7 +279,19 @@ for g in (1, -1):
 # ------------------------------------------------------------------ face texture
 W, HH, X0, X1, Z0, Z1 = 1024, 1280, -.1, .1, 1.58, 1.83
 SS = 2
-def paint_face(path):
+# Expressions. lid: how open each eye is, (her left, her right), 0 = shut. brow: (raise, tilt) in mm, tilt + lifts the inner
+# ends (worried), - drops them (determined). cheek pushes the lower lids up. blush strengthens the cheeks.
+FACES = {
+    'neutral': dict(),
+    'blink': dict(lid=(0, 0)),
+    'focus': dict(lid=(.74, .74), brow=((-4, -6), (-4, -6)), mouth='set', cheek=1),
+    'happy': dict(lid=(.86, .86), brow=((3, 1), (3, 1)), mouth='grin', cheek=3.5, blush=.3),
+    'joy': dict(lid=(0, 0), brow=((5, 3), (5, 3)), mouth='laugh', cheek=3, blush=.4),
+    'whoa': dict(lid=(1.2, 1.2), brow=((9, 3), (9, 3)), mouth='open'),
+    'grimace': dict(lid=(0, .62), brow=((-6, -3), (1, 7)), mouth='grit', cheek=3),
+    'wink': dict(lid=(0, .92), brow=((-2, 0), (6, 0)), mouth='smirk', cheek=1.5, blush=.25),
+}
+def paint_face(path, size=None, lid=(1, 1), brow=((0, 0), (0, 0)), mouth='soft', cheek=0, blush=0):
     w, h = W * SS, HH * SS; k = w / 200  # px per mm
     P = lambda x, z: (w / 2 + x * k, (Z1 * 1000 - 1580 - z) * k)          # mm from the midline, mm above 1.58
     rgb = lambda s: tuple(int(s[i:i + 2], 16) for i in (0, 2, 4))
@@ -281,52 +309,109 @@ def paint_face(path):
     soft(both([(100, 0), (100, 250), (66, 250), (70, 150), (74, 105), (58, 62), (24, 16), (20, 0)]), '935c46', .75, 6)
     soft([[(-60, 250), (60, 250), (52, 214), (0, 196), (-52, 214)]], '98624c', .8, 5)
     soft([ell(0, 160, 24, 26), ell(0, 40, 14, 9)], 'cd9474', .7, 9)
-    soft(both(ell(44, 82, 20, 11)), 'cf7f66', .55, 8)
+    soft(both(ell(44, 82 + cheek, 20, 11)), 'cf7f66', .55 + blush, 8)
     soft([[(-15, 32), (15, 32), (10, 22), (-10, 22)]], '9a634c', .0, 3)
     E, Z = 41.5, 114                                                     # eye centre
-    eye = lambda pts: both([(E + 1.12 * o, Z + 1.12 * u) for o, u in pts])
-    soft(eye([(-22, -4), (-14, 20), (0, 30), (18, 30), (32, 20), (24, 2)]), '96583f', .75, 4)      # shadow on the lids
-    soft(eye(curve([(-18, -8), (0, -12), (20, -6)]) + [(18, -13), (0, -18), (-16, -13)]), 'a2664e', .55, 3)
-    white = curve([(-19, -5), (-13, 9), (-2, 16), (11, 15.5), (22, 9), (23, 4), (15, -4), (3, -7.5), (-10, -7), (-19, -5)])
-    soft(eye(white), 'dcd9df', 1, 0)
-    m = Image.new('L', (w, h), 0)
-    for s in eye(white): ImageDraw.Draw(m).polygon([P(*p) for p in s], fill=255)
-    layer = img.copy(); d = ImageDraw.Draw(layer)
-    for g in (1, -1):
-        cx, cz = g * (E - 1.5), Z + 4.7
-        dot = lambda x, z, a, b, c: d.polygon([P(*p) for p in ell(x, z, 1.12 * a, 1.12 * b)], fill=rgb(c))
-        d.polygon([P(g * (E + 1.12 * o), Z + 1.12 * u) for o, u in curve([(-20, 2), (-12, 7), (0, 10), (12, 9), (24, 5)]) + [(24, 25), (-20, 25)]], fill=rgb('a9a6b4'))
-        dot(cx, cz, 12.6, 13, '2c1d17'); dot(cx, cz, 11.2, 11.6, '6e4e3a'); dot(cx, cz - 4.5, 8, 5.4, '94694b')
-        d.polygon([P(cx + o, cz + u) for o, u in curve([(-13, 3), (0, 5.5), (13, 3)]) + [(13, 16), (-13, 16)]], fill=rgb('412c22'))
-        dot(cx, cz, 5.6, 6, '140d0b')
-        dot(cx - 5, cz + 5.2, 3.2, 2.5, 'ffffff'); dot(cx + 5.4, cz - 4.6, 1.5, 1.3, 'd9c6b8')
-    img.paste(layer, (0, 0), m)
-    # lashes: thick upper line sweeping into a wing, spikes, finer lower lashes
-    ink = '17100f'
-    upper = curve([(-22, -8), (-17, 6), (-9, 16), (2, 20.5), (13, 20), (24, 15.5), (36, 21)]) + curve([(36, 21), (28, 9), (23, 6.5), (12, 14), (0, 14.8), (-10, 9), (-22, -8)])
-    soft(eye(upper), ink, 1, .15)
-    for o, u, a, b in ((-4, 18, -5, 25), (3, 20, 3.5, 28), (10, 20, 13, 29), (16, 18.5, 21.5, 28.5), (22, 16, 30, 27), (28, 16, 37, 26)):
-        soft(eye([(o - 2.2, u), (o + 2.2, u - .6), (a, b)]), ink, 1, .1)
-    soft(eye(curve([(6, -7.6), (15, -4.8), (24, 5)]) + curve([(24, 3), (16, -6), (6, -8.4)])), ink, .95, .15)
-    for o, u, a, b in ((8, -7, 9.5, -11.5), (13, -5.5, 16, -10), (18, -2, 22.5, -6), (22, 2, 27.5, -1.5)):
-        soft(eye([(o - 1.1, u), (o + 1.1, u + .5), (a, b)]), ink, .95, .1)
-    soft(eye(curve([(-15, 17), (-5, 25), (7, 27.5), (20, 24)]) + curve([(20, 23), (7, 26), (-5, 23.6), (-15, 17)])), '5e3425', .9, .3)
-    # brows
-    soft(eye([(-25, 29), (-25.5, 39.5), (6, 48), (24, 44.5), (31, 38.5), (22, 40), (6, 39.5)]), '3a2822', 1, .35)
+    for g, op, (lift, tilt) in ((1, lid[0], brow[0]), (-1, lid[1], brow[1])):
+        eye = lambda pts: [[(g * (E + 1.12 * o), Z + 1.12 * u) for o, u in pts]]
+        shut = op < .05
+        dy = lambda u: (u + 8) * (op - 1) if u > -8 else 0                # how far the lid has moved a point at height u
+        up = lambda pts: [(o, u + dy(u)) for o, u in pts]                 # upper lid, scaled by how open it is
+        low = lambda pts: [(o, u + cheek * (1 if u < 0 else 0)) for o, u in pts]
+        soft(eye([(-22, -4), (-14, 20), (0, 30), (18, 30), (32, 20), (24, 2)]), '96583f', .75, 4)      # shadow on the lids
+        soft(eye(curve([(-18, -8), (0, -12), (20, -6)]) + [(18, -13), (0, -18), (-16, -13)]), 'a2664e', .55, 3)
+        ink = '17100f'
+        if shut:
+            # closed: a curved lash line, thick in the middle and swept out at the corner
+            line = curve([(-21, -1), (-10, -6.5), (3, -8), (16, -4), (27, 4), (37, 11)])
+            soft(eye(line + curve([(37, 11), (28, 1), (17, -9), (3, -13), (-10, -10.5), (-21, -1)])), ink, 1, .15)
+            for o, u, a, b in ((-3, -11, -5, -17), (5, -12, 5.5, -19.5), (12, -10, 15, -19), (19, -6, 25, -14.5), (25, -1, 33, -8), (30, 4, 39.5, -.5)):
+                soft(eye([(o - 2, u), (o + 2, u + 1.4), (a, b)]), ink, 1, .1)
+            soft(eye(curve([(-16, 6), (-4, 3), (9, 3), (21, 9)]) + curve([(21, 8), (9, 1.6), (-4, 1.6), (-16, 6)])), '5e3425', .8, .4)
+        else:
+            white = up(curve([(-19, -5), (-13, 9), (-2, 16), (11, 15.5), (22, 9), (23, 4)])) + low(curve([(23, 4), (15, -4), (3, -7.5), (-10, -7), (-19, -5)]))
+            soft(eye(white), 'dcd9df', 1, 0)
+            m = Image.new('L', (w, h), 0)
+            for s in eye(white): ImageDraw.Draw(m).polygon([P(*p) for p in s], fill=255)
+            layer = img.copy(); d = ImageDraw.Draw(layer)
+            cx, cz = g * (E - 1.5), Z + 4.7 + dy(5) * .4
+            dot = lambda x, z, a, b, c: d.polygon([P(*p) for p in ell(x, z, 1.12 * a, 1.12 * b)], fill=rgb(c))
+            d.polygon([P(g * (E + 1.12 * o), Z + 1.12 * u) for o, u in up(curve([(-20, 2), (-12, 7), (0, 10), (12, 9), (24, 5)])) + [(24, 25), (-20, 25)]], fill=rgb('a9a6b4'))
+            dot(cx, cz, 12.6, 13, '2c1d17'); dot(cx, cz, 11.2, 11.6, '6e4e3a'); dot(cx, cz - 4.5, 8, 5.4, '94694b')
+            d.polygon([P(cx + o, cz + u + dy(9)) for o, u in curve([(-13, 3), (0, 5.5), (13, 3)]) + [(13, 26), (-13, 26)]], fill=rgb('412c22'))
+            dot(cx, cz, 5.6, 6, '140d0b')
+            dot(cx - 5, cz + 5.2 + dy(9) * .6, 3.2, 2.5, 'ffffff'); dot(cx + 5.4, cz - 4.6, 1.5, 1.3, 'd9c6b8')
+            img.paste(layer, (0, 0), m)
+            # lashes: thick upper line sweeping into a wing, spikes, finer lower lashes
+            upper = curve([(-22, -8), (-17, 6), (-9, 16), (2, 20.5), (13, 20), (24, 15.5), (36, 21)]) + curve([(36, 21), (28, 9), (23, 6.5), (12, 14), (0, 14.8), (-10, 9), (-22, -8)])
+            thin = lambda pts: [(o, u + (dy(u) if o < 24 else dy(15.5))) for o, u in pts]
+            soft(eye(thin(upper)), ink, 1, .15)
+            for o, u, a, b in ((-4, 18, -5, 25), (3, 20, 3.5, 28), (10, 20, 13, 29), (16, 18.5, 21.5, 28.5), (22, 16, 30, 27), (28, 16, 37, 26)):
+                k_ = dy(min(u, 16.5)); soft(eye([(o - 2.2, u + k_), (o + 2.2, u - .6 + k_), (a, b + k_)]), ink, 1, .1)
+            soft(eye(low(curve([(6, -7.6), (15, -4.8), (24, 5)]) + curve([(24, 3), (16, -6), (6, -8.4)]))), ink, .95, .15)
+            for o, u, a, b in ((8, -7, 9.5, -11.5), (13, -5.5, 16, -10), (18, -2, 22.5, -6), (22, 2, 27.5, -1.5)):
+                soft(eye(low([(o - 1.1, u), (o + 1.1, u + .5), (a, b)])), ink, .95, .1)
+            crease = dy(17) * .6
+            soft(eye([(o, u + crease) for o, u in curve([(-15, 17), (-5, 25), (7, 27.5), (20, 24)]) + curve([(20, 23), (7, 26), (-5, 23.6), (-15, 17)])]), '5e3425', .9, .3)
+        # brow
+        soft(eye([(o - min(0, tilt) * -.25, u + lift - tilt * (o - 3) / 28) for o, u in [(-25, 29), (-25.5, 39.5), (6, 48), (24, 44.5), (31, 38.5), (22, 40), (6, 39.5)]]), '3a2822', 1, .35)
     # nose: lit bridge and tip, shaded underside, small nostrils
     soft([[(-4, 122), (4, 122), (6, 92), (-6, 92)]], 'cc9172', .6, 3)
     soft([[(-9, 80), (0, 88), (9, 80), (5, 76.5), (-5, 76.5)]], 'd8a184', .85, 1.6)
     soft([[(-11, 77), (-4, 76), (4, 76), (11, 77), (6, 71.5), (-6, 71.5)]], '8a503c', .8, 1.3)
     soft(both(ell(5, 74.6, 2.4, 1.1)), '5f3224', .75, .5)
-    # lips
-    soft([[(-14, 47), (14, 47), (9, 39), (-9, 39)]], '99604b', .55, 2.5)
-    soft([curve([(-19, 57.5), (-10, 61.5), (-3.5, 64.5), (0, 62.8), (3.5, 64.5), (10, 61.5), (19, 57.5)]) + [(8, 55.5), (0, 56.5), (-8, 55.5)]], 'a35d52', 1, .4)
-    soft([curve([(-17, 56.5), (-9, 48.5), (0, 46), (9, 48.5), (17, 56.5)]) + [(8, 56), (0, 57), (-8, 56)]], 'c87f73', 1, .4)
-    soft([ell(-3.5, 52, 4, 1.3), ell(5, 52.3, 2, 1)], 'f0bfb2', .85, .5)
-    line = curve([(-24, 60.5), (-19, 57.4), (-8, 55.8), (0, 56.8), (8, 55.8), (19, 57.4), (24.5, 61.5)])
-    ImageDraw.Draw(img).line([P(*p) for p in line], fill=rgb('6d352d'), width=int(1.2 * k), joint='curve')
-    img = img.resize((W, HH), Image.LANCZOS); img.save(path); return img
+    # mouth
+    stroke = lambda pts, wd=1.2, c='6d352d': ImageDraw.Draw(img).line([P(*p) for p in pts], fill=rgb(c), width=int(wd * k), joint='curve')
+    def opened(top, bottom, teeth, tongue=0):
+        """An open mouth: lips around a dark inside, with upper teeth and perhaps a tongue."""
+        def grow(pts, dz): return [(x * 1.06, z + dz) for x, z in pts]
+        soft([grow(top, 5.2) + grow(bottom, -.5)], 'a35d52', 1, .4); soft([top + grow(bottom, -6)], 'c87f73', 1, .4)
+        soft([ell(-3, min(z for _, z in bottom) - 3.2, 5, 1.1)], 'f0bfb2', .8, .5)
+        m = Image.new('L', (w, h), 0); ImageDraw.Draw(m).polygon([P(*p) for p in top + bottom], fill=255)
+        layer = Image.new('RGB', (w, h), rgb('4a1d1c')); d = ImageDraw.Draw(layer)
+        if tongue: d.polygon([P(*p) for p in ell(0, min(z for _, z in bottom) + tongue * .35, 11, tongue)], fill=rgb('b5605a'))
+        d.polygon([P(*p) for p in top + [(x * .97, z - teeth) for x, z in reversed(top)]], fill=rgb('ece8ea'))
+        img.paste(layer, (0, 0), m)
+        return m
+    if mouth == 'soft':
+        soft([[(-14, 47), (14, 47), (9, 39), (-9, 39)]], '99604b', .55, 2.5)
+        soft([curve([(-19, 57.5), (-10, 61.5), (-3.5, 64.5), (0, 62.8), (3.5, 64.5), (10, 61.5), (19, 57.5)]) + [(8, 55.5), (0, 56.5), (-8, 55.5)]], 'a35d52', 1, .4)
+        soft([curve([(-17, 56.5), (-9, 48.5), (0, 46), (9, 48.5), (17, 56.5)]) + [(8, 56), (0, 57), (-8, 56)]], 'c87f73', 1, .4)
+        soft([ell(-3.5, 52, 4, 1.3), ell(5, 52.3, 2, 1)], 'f0bfb2', .85, .5)
+        line = curve([(-24, 60.5), (-19, 57.4), (-8, 55.8), (0, 56.8), (8, 55.8), (19, 57.4), (24.5, 61.5)])
+        ImageDraw.Draw(img).line([P(*p) for p in line], fill=rgb('6d352d'), width=int(1.2 * k), joint='curve')
+    elif mouth == 'set':                                                 # pressed together, level
+        soft([[(-14, 47), (14, 47), (9, 39), (-9, 39)]], '99604b', .6, 2.5)
+        soft([curve([(-17, 56), (-9, 60), (-3.5, 62), (0, 60.8), (3.5, 62), (9, 60), (17, 56)]) + [(8, 55), (0, 55.5), (-8, 55)]], 'a35d52', 1, .4)
+        soft([curve([(-15, 55.5), (-9, 49.5), (0, 47.5), (9, 49.5), (15, 55.5)]) + [(8, 55), (0, 56), (-8, 55)]], 'c87f73', 1, .4)
+        stroke(curve([(-21, 54), (-17, 55.6), (-8, 55.4), (0, 56), (8, 55.4), (17, 55.6), (21, 54)]), 1.4)
+    elif mouth == 'smirk':                                               # one corner up
+        soft([[(-14, 47), (14, 47), (9, 39), (-9, 39)]], '99604b', .55, 2.5)
+        soft([curve([(-17, 55.5), (-9, 60.5), (-3, 63.8), (0, 62.4), (4, 64.5), (12, 63), (21, 61.5)]) + [(9, 56.8), (0, 56), (-8, 55)]], 'a35d52', 1, .4)
+        soft([curve([(-15, 55), (-8, 48), (1, 46), (10, 50), (18, 59)]) + [(9, 57.5), (0, 56.5), (-8, 55)]], 'c87f73', 1, .4)
+        soft([ell(-2.5, 51.8, 4, 1.3)], 'f0bfb2', .85, .5)
+        stroke(curve([(-19, 56), (-15, 55), (-7, 55.2), (1, 56.4), (10, 57.6), (20, 61), (27.5, 68)]), 1.4)
+        stroke(curve([(26, 71.5), (29.5, 68.5), (30, 64.5)]), .9, '8f5642')
+    elif mouth == 'grin':
+        opened(curve([(-26, 64), (-14, 59), (0, 58), (14, 59), (26, 64)]), curve([(26, 64), (17, 51), (0, 46.5), (-17, 51), (-26, 64)]), 7)
+        for g in (1, -1): stroke([(g * x, z) for x, z in curve([(24.5, 66.8), (28, 65.4), (29, 62)])], 1.1, '7d4636')
+    elif mouth == 'laugh':
+        opened(curve([(-27, 66), (-14, 61), (0, 60), (14, 61), (27, 66)]), curve([(27, 66), (20, 47), (0, 38), (-20, 47), (-27, 66)]), 7, 11)
+        for g in (1, -1): stroke([(g * x, z) for x, z in curve([(25.5, 69), (29, 67.5), (30, 64)])], 1.1, '7d4636')
+    elif mouth == 'open':
+        opened(curve([(-15, 57), (-8, 62.5), (0, 63), (8, 62.5), (15, 57)]), curve([(15, 57), (11.5, 44), (0, 38.5), (-11.5, 44), (-15, 57)]), 4.5, 7)
+    elif mouth == 'grit':
+        opened(curve([(-25, 57), (-14, 62), (0, 61), (14, 62.5), (26, 60)]), curve([(26, 60), (20, 49.5), (0, 49), (-19, 48), (-25, 57)]), 20)
+        for x in (-18, -12, -6, 0, 6, 12, 18): stroke([(x, 61), (x * .96, 49.5)], .5, 'a39a9f')
+        stroke(curve([(-23, 55), (-10, 55), (0, 55.3), (10, 55.2), (23, 56.5)]), .7, '8b7f86')
+        for g in (1, -1): stroke([(g * x, z) for x, z in curve([(28, 63), (31, 58), (29, 52)])], 1, '7d4636')
+    img = img.resize(size or (W, HH), Image.LANCZOS)
+    img.save(path, **({'quality': 88} if path.endswith('.jpg') else {})); return img
 paint_face(os.path.join(TEX, 'sheet_face.png'))
+os.makedirs(os.path.join(TEX, 'sheet_faces'), exist_ok=True)
+for name, how in FACES.items():                                          # the game swaps these onto her head
+    f = os.path.join(TEX, 'sheet_faces', name + '.jpg')
+    if 'faces' in sys.argv or not os.path.exists(f): paint_face(f, (768, 960), **how)
 
 # ------------------------------------------------------------------ head
 def interp(table, z):
@@ -380,7 +465,7 @@ def spline(pts, n):
         u = i / (n - 1) * (len(pts) - 1); j = min(int(u), len(pts) - 2); t = u - j; a, b, c, d = P[j:j + 4]
         out.append(.5 * ((2 * b) + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3))
     return out
-def lock(pts, widths, thick=.010, tone=0, tip=.0, n=6, away=None, vary=.12):
+def lock(pts, widths, thick=.010, tone=0, tip=.0, n=6, away=None, vary=.12, swing=None):
     """A flat, pointed blade of hair with a raised ridge down its middle."""
     path = spline(pts, n); rows = []
     for i, p in enumerate(path):
@@ -390,7 +475,14 @@ def lock(pts, widths, thick=.010, tone=0, tip=.0, n=6, away=None, vary=.12):
         h = thick * (.35 + .65 * min(1, w / .02)); w = max(w, .0006)
         rows.append([p - s * w, p - s * w * .35 + out * h, p + s * w * .3 + out * h * .8, p + s * w, p - out * h * .5])
     base = mix(HAIR, HAIR_DARK, max(0, -tone)) if tone < 0 else mix(HAIR, HAIR_TIP, tone)
+    first = len(R.v)
     R.loft(rows, lambda j: mix(base, HAIR_TIP, tip * max(0, j / (n - 2)) ** 1.5), caps=(True, True), vary=vary)
+    if swing:
+        for i in range(first, len(R.v)): R.own[i] = swing(R.v[i])
+def w_strand(v):  # rooted at the temple, looser toward the tip
+    a, b = 1 - smooth(1.655, 1.735, v.z), 1 - smooth(1.555, 1.645, v.z)
+    return {'head': 1 - a, f'hair1.{side(v)}': a * (1 - b), f'hair2.{side(v)}': a * b}
+w_bun = lambda v: (lambda t: {'head': 1 - t, 'bun': t})(smooth(.108, .140, v.y))
 # scalp: everything behind the hairline
 rows = []
 for j in range(9):
@@ -421,8 +513,8 @@ for g in (1, -1):
     lock(m((.003, -.086, 1.850), (.024, -.106, 1.826), (.050, -.108, 1.782), (.068, -.099, 1.742), (.078, -.094, 1.712)), (.008, .018, .021, .013, .0), .010, .16, .25, n=7)
     lock(m((.010, -.050, 1.872), (.056, -.074, 1.852), (.092, -.055, 1.795), (.106, -.032, 1.735), (.116, -.020, 1.690)), (.012, .026, .028, .018, .0), .012, -.25, .30, n=7)
     # long loose strands in front of the ears
-    lock(m((.078, -.066, 1.775), (.088, -.072, 1.70), (.086, -.074, 1.62), (.078, -.088, 1.545), (.069, -.100, 1.492)), (.010, .0125, .0125, .010, .0), .007, .05, .75, n=9)
-    lock(m((.086, -.040, 1.76), (.094, -.044, 1.68), (.090, -.045, 1.61), (.084, -.052, 1.565)), (.005, .007, .006, .0), .005, -.2, .5)
+    lock(m((.078, -.066, 1.775), (.088, -.072, 1.70), (.086, -.074, 1.62), (.078, -.088, 1.545), (.069, -.100, 1.492)), (.010, .0125, .0125, .010, .0), .007, .05, .75, n=9, swing=w_strand)
+    lock(m((.086, -.040, 1.76), (.094, -.044, 1.68), (.090, -.045, 1.61), (.084, -.052, 1.565)), (.005, .007, .006, .0), .005, -.2, .5, swing=w_strand)
     # flyaways
     lock(m((.050, -.020, 1.862), (.084, -.010, 1.872), (.112, .004, 1.862)), (.008, .008, .0), .005, .1, .5, n=5)
     lock(m((.088, .02, 1.775), (.108, .022, 1.755), (.124, .012, 1.715)), (.009, .010, .0), .006, 0, .5, n=5)
@@ -430,6 +522,7 @@ for g in (1, -1):
 lock([(0, -.094, 1.796), (0, -.099, 1.826), (0, -.074, 1.866)], (.016, .020, .010), .006, -.8, n=4)   # shaded roots at the parting
 # messy bun: a knot wrapped in overlapping coils, with ends sticking out
 bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=2, radius=.055)
+knot = len(R.v)
 i0 = R.add([bun + v.co * rnd.uniform(.9, 1.08) for v in bm.verts])
 for f in bm.faces: R.face([i0[v.index] for v in f.verts], mix(HAIR, HAIR_DARK, .6))
 bm.free()
@@ -440,6 +533,7 @@ for d, ln in (((-.75, -.2, .75), .075), ((.8, .1, .55), .06), ((-.9, .3, .1), .0
     d = Vector(d).normalized(); lock([bun + d * .045, bun + d * (.045 + ln * .5) + Vector((0, .004, .004)), bun + d * (.045 + ln) - Vector((0, 0, .012))], (.011, .010, .0), .006, .05, .45, n=5, away=bun - Vector((0, 0, .05)))
 for x, y, z in ((-.024, .172, 1.70), (.006, .182, 1.685), (.030, .168, 1.712)):   # tail ends hanging under it
     lock([bun + Vector((x * .5, .012, -.030)), ((x * .9, y, z + .050)), (x * 1.3, y - .004, z)], (.014, .014, .0), .007, 0, .5, n=6, away=Vector((0, .06, 1.76)))
+for i in range(knot, len(R.v)): R.own[i] = w_bun(R.v[i])
 lock([(-.036, .108, 1.800), (-.030, .098, 1.856), (.004, .096, 1.880), (.032, .102, 1.858), (.036, .110, 1.800)], (.004, .006, .006, .006, .004), .008, .75, n=8)  # the strand tied round it
 
 for p in (J, J2, S, G, H, L, B, K, KE, R): p.build()
@@ -486,9 +580,10 @@ for db in (bpy.data.meshes, bpy.data.materials, bpy.data.images):
     for x in list(db):
         if not x.users: db.remove(x)
 rig.data.pose_position = 'POSE'
+rider_clips.build(rig)
 tris = sum(len(p.vertices) - 2 for o in bpy.data.objects if o.type == 'MESH' for p in o.data.polygons)
 bpy.context.preferences.filepaths.save_version = 0
 bpy.ops.wm.save_as_mainfile(filepath=OUT + '.blend', compress=True)
-bpy.ops.export_scene.gltf(filepath=OUT + '.glb', export_format='GLB', export_lights=False, export_cameras=False, export_animations=True,
+bpy.ops.export_scene.gltf(filepath=OUT + '.glb', export_format='GLB', export_lights=False, export_cameras=False, export_animations=True, export_animation_mode='ACTIONS',
                           export_vertex_color='MATERIAL', export_yup=True, export_image_format='JPEG', export_image_quality=90)
 print('built', OUT, 'triangles', tris)

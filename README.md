@@ -9,7 +9,7 @@ npm run dev        # play at http://localhost:5173
 npm run test:sim   # headless physics checks
 ```
 
-**Controls:** A/D or ←/→ lean and turn · W tuck · S skid / stop (with steer: powerslide) · Space ollie (with steer: spin; a 180 lands switch) · R reset · F show forces · M swap rider model
+**Controls:** A/D or ←/→ lean and turn · W tuck · S skid / stop (with steer: powerslide) · Space ollie (with steer: spin; a 180 lands switch), W in the air grabs the board · hold C to see her face · R reset · F show forces · M swap rider model
 
 ## How the physics works
 
@@ -62,6 +62,12 @@ the two lines in `src/main.js` to try it (hold E).
 `RIDER_MODEL` in `src/config.js` picks the rider: `sheet` (built from the character sheet) or
 `puffer` (the earlier one, untouched). Both share one skeleton, so either works with every pose.
 `tools/build_rider_sheet.py` rebuilds the `sheet` model.
+
+The `sheet` rider has her own animations:
+
+- **Body:** poses over time in `tools/rider_clips.py`, baked into the model by the build script. `src/render/RiderAnimator.js` blends them (cruise, idle, toe and heel carves, tuck, brake, air, grab, spins, plus one-off pop, land, celebrate and wobble) and mirrors them for switch.
+- **Face:** expressions are painted by the build script (`FACES`; run it with `faces` to repaint) and chosen in `src/render/RiderFace.js`.
+- **Hair:** `src/render/RiderHair.js` swings the strands and bun with wind and movement.
 
 ## Layout
 

@@ -6,6 +6,9 @@ import { BOARD } from '../config.js';
  * lean into turns, crouch when tucking, sit back when braking, tuck the knees in the air.
  * Feet stay planted on the board: the legs are re-solved with two-bone IK after the body moves.
  *
+ * A model with its own clips for all that (see RiderAnimator) passes `animated`: then only what
+ * depends on exact angles is added here - lean, looking into turns and the counter-twist of a skid.
+ *
  * Board frame (the RiderView group): +Z is the nose, +Y is up, the rider faces -X (toe side).
  */
 
@@ -45,8 +48,10 @@ function rotateWorld(bone, qWorld) {
 }
 
 export class RiderPose {
-  constructor(model, group) {
+  constructor(model, group, animated = false) {
     this.group = group;
+    this.model = model;
+    this.animated = animated;
     const b = (n) => findBone(model, n);
     this.hips = b('hips');
     this.spine = b('spine');
@@ -68,6 +73,12 @@ export class RiderPose {
       const k = l.shin.getWorldPosition(new THREE.Vector3());
       const a = l.foot.getWorldPosition(new THREE.Vector3());
       l.l1 = t.distanceTo(k); l.l2 = k.distanceTo(a);
+    }
+    // Clips move the hips about, so where the feet belong is taken once, from the riding stance.
+    if (animated) for (const l of this.legs) {
+      l.ankle0 = model.worldToLocal(l.foot.getWorldPosition(new THREE.Vector3()));
+      l.knee0 = model.worldToLocal(l.shin.getWorldPosition(new THREE.Vector3()));
+      l.footQ0 = model.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(l.foot.getWorldQuaternion(new THREE.Quaternion()));
     }
     this.s = { lean: 0, steer: 0, slide: 0, switched: 0, crouch: 0, brake: 0, air: 0 }; // smoothed reaction amounts
 
@@ -119,7 +130,8 @@ export class RiderPose {
     const rate = { lean: 14, steer: 9, slide: 12, switched: 10, crouch: 9, brake: 14, air: 6 };
     for (const k in targets) this.s[k] += (targets[k] - this.s[k]) * (1 - Math.exp(-rate[k] * dt));
     const { lean, steer, slide, switched, crouch, brake, air } = this.s;
-    const squat = Math.min(1, Math.max(crouch, air * AIR_CROUCH, brake * BRAKE_SQUAT) + CARVE_SQUAT * Math.abs(lean) / MAX_LEAN);
+    const own = this.animated ? 0 : 1; // how much of the body acting is done here
+    const squat = own * Math.min(1, Math.max(crouch, air * AIR_CROUCH, brake * BRAKE_SQUAT) + CARVE_SQUAT * Math.abs(lean) / MAX_LEAN);
 
     this.touched.forEach((bone, i) => {
       this.clean[i].p.copy(bone.position);
@@ -129,7 +141,14 @@ export class RiderPose {
     this.group.updateMatrixWorld(true);
 
     // Remember where the animation put the feet and knees; feet stay there.
+    if (this.animated) this.model.getWorldQuaternion(_qp);
     for (const l of this.legs) {
+      if (this.animated) {
+        this.model.localToWorld(l.ankle.copy(l.ankle0));
+        this.model.localToWorld(l.knee.copy(l.knee0));
+        l.footQ.copy(_qp).multiply(l.footQ0);
+        continue;
+      }
       l.foot.getWorldPosition(l.ankle);
       l.foot.getWorldQuaternion(l.footQ);
       l.shin.getWorldPosition(l.knee);
@@ -161,7 +180,7 @@ export class RiderPose {
     rotateWorld(this.hips, qTip);
 
     // Upper body: fold forward when crouching, straighten a little when braking.
-    const fold = 0.32 * crouch + 0.18 * air + 0.1 * brake;
+    const fold = own * (0.32 * crouch + 0.18 * air + 0.1 * brake);
     rotateWorld(this.spine, this.toWorld(zAxis, fold * 0.6, _q.clone()));
     rotateWorld(this.chest, this.toWorld(zAxis, fold * 0.4, _q.clone()));
 
@@ -169,9 +188,16 @@ export class RiderPose {
     const yUp = new THREE.Vector3(0, 1, 0);
     // In a skid the hips and board swing round underneath her while she keeps facing where she is going.
     const lead = 1 - brake;
-    rotateWorld(this.chest, this.toWorld(yUp, -STEER_TWIST * steer * lead + SKID_COUNTER * slide - SWITCH_CHEST * switched, _q.clone()));
-    rotateWorld(this.head, this.toWorld(yUp, -HEAD_TWIST * steer * lead + SKID_LOOK * slide - SWITCH_HEAD * switched, _q.clone()));
+    rotateWorld(this.chest, this.toWorld(yUp, -STEER_TWIST * steer * lead + SKID_COUNTER * slide - own * SWITCH_CHEST * switched, _q.clone()));
+    rotateWorld(this.head, this.toWorld(yUp, -HEAD_TWIST * steer * lead + SKID_LOOK * slide - own * SWITCH_HEAD * switched, _q.clone()));
 
+    if (own) this.swingArms(crouch, brake, air);
+
+    // Legs: two-bone IK back to the planted feet, knees bending the way the animation had them.
+    for (const l of this.legs) this.solveLeg(l);
+  }
+
+  swingArms(crouch, brake, air) {
     // Arms: pulled in when tucking, raised for balance in the air.
     const xAxis = new THREE.Vector3(1, 0, 0);
     const lower = 0.45 * crouch - 0.35 * air;
@@ -182,9 +208,6 @@ export class RiderPose {
     const reach = 0.55 * brake;
     rotateWorld(this.arms.L, this.toWorld(yAxis, -reach, _q.clone()));
     rotateWorld(this.arms.R, this.toWorld(yAxis, reach, _q.clone()));
-
-    // Legs: two-bone IK back to the planted feet, knees bending the way the animation had them.
-    for (const l of this.legs) this.solveLeg(l);
   }
 
   solveLeg(l) {

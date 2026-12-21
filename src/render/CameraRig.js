@@ -2,7 +2,7 @@ import * as THREE from 'three';
 
 const UP = new THREE.Vector3(0, 1, 0);
 
-/** Chase camera that follows the direction of travel, smoothed. */
+/** Chase camera that follows the direction of travel, smoothed. Set `front` to ride ahead of her, looking back. */
 export class CameraRig {
   constructor(camera, riderView) {
     this.camera = camera;
@@ -16,6 +16,9 @@ export class CameraRig {
     this._dir = new THREE.Vector3();
     this.baseFov = camera.fov;
     this.roll = 0;
+    this.front = false;
+    this.frontMix = 0;             // 0 = behind her, 1 = in front
+    this._chest = new THREE.Vector3();
     this.snap();
   }
 
@@ -44,6 +47,17 @@ export class CameraRig {
     const k = snap ? 1 : 1 - Math.exp(-6 * dt);
     this.camera.position.lerp(this._desired, k);
     this.target.copy(pos).addScaledVector(this.heading, this.lookAhead).addScaledVector(UP, 0.8);
+    // In front: off the leading end of the board, round on the side her chest faces, and close.
+    this.frontMix += ((this.front ? 1 : 0) - this.frontMix) * (snap ? 1 : 1 - Math.exp(-7 * dt));
+    if (this.frontMix > 0.001) {
+      this._chest.set(-1, 0, 0).applyQuaternion(this.view.group.quaternion);
+      this._desired.copy(pos).addScaledVector(rider.state.lead, 1.9).addScaledVector(this._chest, 1.5).addScaledVector(UP, 1.15);
+      this.frontPos = (this.frontPos ?? this._desired.clone().sub(pos)).lerp(this._desired.sub(pos), 1 - Math.exp(-5 * dt));
+      this._dir.subVectors(this.camera.position, pos).lerp(this.frontPos, this.frontMix);
+      this._dir.setLength(Math.max(this._dir.length(), 2.2)); // swing round her, not through her
+      this.camera.position.copy(pos).add(this._dir);
+      this.target.lerp(this._desired.copy(pos).addScaledVector(UP, 0.72), this.frontMix);
+    } else this.frontPos = null;
     this.camera.lookAt(this.target);
 
     // Bank slightly into the lean and widen with speed.

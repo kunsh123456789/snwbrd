@@ -56,6 +56,7 @@ const loop = new Loop({
     if (input.consume('KeyM')) riderView.nextModel();
 
     riderView.update(alpha);
+    cam.front = input.has('KeyC');
     cam.update(frameTime);
     snow.update(frameTime, gfx.camera, gfx.renderer.domElement.height);
     gfx.followSun(riderView.group.position);

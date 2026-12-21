@@ -1,0 +1,201 @@
+"""Body animation clips for the sheet rider, authored as poses over time and baked onto the skeleton.
+
+Every clip is a list of keys (time in frames, pose). A pose only names what differs from the riding stance:
+    hip    (x, y, z)            metres the hips move
+    hips, spine, chest          (pitch, yaw, roll) degrees, added going up the body
+    look   (pitch, yaw, roll)   degrees the head turns from its riding direction, whatever the body does
+    L, R   (x, y, z)            where the wrist sits, measured from that shoulder
+    eL, eR (x, y, z)            which way that elbow points
+    shrug                       metres-ish, both shoulders up
+Axes: she faces -Y, +X is the nose of the board (her left), +Z up. pitch + folds forward, yaw + turns to the nose,
+roll + tips toward the nose. Channels in LAG trail the hips a little, so the motion runs up through the body.
+"""
+import bpy, math
+from mathutils import Matrix, Quaternion, Vector
+
+FPS = 24
+REST = dict(hip=(0, 0, 0), hips=(0, 0, 0), spine=(0, 0, 0), chest=(0, 0, 0), look=(0, 0, 0), shrug=(0, 0, 0),
+            L=(.397, -.200, -.214), R=(-.137, -.349, -.321), eL=(.2, .35, -1), eR=(-.5, .35, -1))
+LAG = dict(hip=0, hips=0, spine=.5, chest=1, shrug=1, look=1.5, L=2, R=2, eL=2, eR=2)
+
+HIP_HAND = dict(L=(.085, -.05, -.33), eL=(1, .45, .1))       # wrist on the hip bone, elbow out
+CRUISE = dict(hip=(0, .01, -.02), spine=(3, 0, 0))
+IDLE = dict(hip=(0, -.015, .11), hips=(-4, 0, 0), spine=(-5, 0, 0), chest=(-3, -6, 0), L=(.13, -.10, -.46), R=(-.12, -.08, -.47), eL=(.6, .8, -.3), eR=(-.6, .8, -.3))
+TOE = dict(hip=(.02, -.085, -.075), hips=(-7, 4, 0), spine=(-5, 4, 0), chest=(4, 10, -4), look=(4, 4, 0),
+           L=(.36, -.37, -.10), R=(-.40, .16, .06), eL=(.3, .3, -1), eR=(-.3, .8, -.5))
+HEEL = dict(hip=(0, .10, -.13), hips=(13, 0, 0), spine=(11, 5, 0), chest=(6, 12, 3), look=(2, 6, 0),
+            L=(.33, -.40, .03), R=(-.36, .10, -.27), eL=(.5, .2, -1), eR=(-.4, .9, -.2))
+TUCK = dict(hip=(0, .075, -.20), hips=(20, 4, 0), spine=(18, 6, 0), chest=(14, 8, 0), look=(4, 5, 0),
+            L=(.10, -.37, -.10), R=(.16, -.36, -.08), eL=(.5, .3, -1), eR=(-.4, .4, -1))
+BRAKE = dict(hip=(-.02, .115, -.15), hips=(12, 0, 0), spine=(10, 0, 0), chest=(8, -4, 0), look=(-2, 0, 0), shrug=(.4, 0, 0),
+             L=(.42, -.29, .02), R=(-.41, -.29, .05), eL=(.4, .5, -.9), eR=(-.4, .5, -.9))
+AIR = dict(hip=(0, .04, -.17), hips=(12, 0, 0), spine=(8, 0, 0), chest=(-2, 0, 0), look=(5, 0, 0),
+           L=(.43, -.10, .20), R=(-.43, -.10, .22), eL=(.3, .6, -.9), eR=(-.3, .6, -.9))
+GRAB = dict(hip=(.02, .06, -.29), hips=(26, -8, -4), spine=(22, -14, -6), chest=(16, -16, -6), look=(-4, 8, 0),
+            R=(.13, -.17, -.49), eR=(-1, -.2, -.1), L=(.33, .22, .33), eL=(.2, 1, -.3))
+SPIN = dict(hip=(0, .03, -.14), hips=(6, 12, 0), spine=(4, 16, 0), chest=(2, 20, 0), look=(4, 38, 0),
+            L=(.16, -.02, -.30), R=(.20, -.34, -.04), eL=(.7, .8, -.2), eR=(-.7, -.2, -.6))
+
+def plus(base, **k):
+    """A pose offset from another: tuples add up."""
+    out = dict(base)
+    for n, v in k.items(): out[n] = tuple(a + b for a, b in zip(out.get(n, REST[n]), v))
+    return out
+def but(base, **k): return {**base, **k}
+def shake(base, i, a):
+    s = 1 if i % 2 else -1
+    return plus(base, hip=(0, .006 * a * s, .010 * a * (1 if i % 4 < 2 else -1)), chest=(1.2 * a * s, 0, 1.0 * a * s), L=(0, .012 * a, .022 * a * s), R=(0, -.012 * a, -.022 * a * s), look=(.7 * a * s, 0, 0))
+def yaw_flip(p):
+    """The same spin wound up the other way: arms trade jobs."""
+    f = lambda v: (-v[0], v[1], v[2]); r = lambda v: (v[0], -v[1], -v[2])
+    return {**{k: r(p[k]) for k in ('hips', 'spine', 'chest', 'look')}, 'hip': f(p['hip']), 'L': f(p['R']), 'R': f(p['L']), 'eL': f(p['eR']), 'eR': f(p['eL'])}
+
+CLIPS = {  # name: (frames, loops, keys)
+    # Riding along: knees soak up the snow, arms float a beat behind.
+    'Cruise': (48, True, [(0, CRUISE), (12, plus(CRUISE, hip=(.008, 0, -.022), chest=(2, 2, 1), L=(0, 0, .035), R=(-.02, 0, .03), look=(-1, 0, 0))),
+                          (24, plus(CRUISE, hip=(0, 0, .004), L=(.01, .02, -.01), R=(-.03, .02, -.01))),
+                          (36, plus(CRUISE, hip=(-.010, 0, -.026), chest=(2, -3, -1), L=(0, .02, .05), R=(-.01, 0, .045), look=(-1, -3, 0)))]),
+    # Standing still: weight onto one leg, hand to hip, a look round, a stretch of the neck, a little bounce.
+    'Idle': (168, True, [(0, IDLE), (16, plus(IDLE, hip=(.02, 0, -.004), chest=(1.5, 0, 0))),
+                         (34, but(plus(IDLE, hip=(.045, 0, -.008), hips=(0, 0, -5), chest=(0, 6, 7), look=(0, 14, 5)), **HIP_HAND)),
+                         (58, but(plus(IDLE, hip=(.047, 0, -.012), hips=(0, 0, -5), chest=(1, 9, 7), look=(-3, 24, 4)), **HIP_HAND)),
+                         (76, but(plus(IDLE, hip=(.045, 0, -.008), hips=(0, 0, -5), chest=(0, -4, 7), look=(3, -48, -4)), **HIP_HAND)),
+                         (98, but(plus(IDLE, hip=(.043, 0, -.012), hips=(0, 0, -5), chest=(1, -6, 6), look=(1, -52, -2)), **HIP_HAND)),
+                         (114, plus(IDLE, hip=(-.02, 0, -.045), hips=(5, 0, 2), chest=(4, 0, 0), look=(6, 0, 0), L=(.10, -.08, .10), R=(-.10, -.08, .10))),
+                         (122, plus(IDLE, hip=(-.02, 0, .012), chest=(-7, 0, 0), look=(-8, 0, 6), shrug=(1, 0, 0), L=(.20, -.02, .16), R=(-.20, -.02, .16))),
+                         (130, plus(IDLE, hip=(-.02, 0, -.035), chest=(3, 0, 0), look=(5, 0, -4), L=(.08, -.06, .06), R=(-.08, -.06, .06))),
+                         (146, plus(IDLE, hip=(-.03, 0, -.004), hips=(0, 0, 3), chest=(0, 0, -3), look=(0, 0, -8)))]),
+    # Toe side: hips driven over the toes, front hand reaching for the snow, back arm flung up behind.
+    'CarveToe': (40, True, [(0, TOE), (13, plus(TOE, hip=(0, -.008, -.024), L=(.01, -.01, -.045), R=(0, .02, .04), chest=(2, 0, -2))),
+                            (27, plus(TOE, hip=(.006, 0, .006), L=(0, .01, .02), R=(-.01, 0, -.03), look=(-2, 2, 0)))]),
+    # Heel side: sat into a chair, chest over the knees, front arm out for balance, back hand trailing at the snow.
+    'CarveHeel': (40, True, [(0, HEEL), (13, plus(HEEL, hip=(0, .01, -.022), L=(0, -.01, .05), R=(0, .02, -.04), chest=(2, 0, 2))),
+                             (27, plus(HEEL, hip=(0, 0, .008), L=(.01, 0, -.02), R=(-.01, 0, .03), look=(-2, 2, 0)))]),
+    # Tuck: folded small, hands together in front, humming with speed.
+    'Tuck': (24, True, [(3 * i, shake(TUCK, i, .55)) for i in range(8)]),
+    # Hockey stop: sat right back against it, arms thrown wide, juddering.
+    'Brake': (16, True, [(2 * i, shake(BRAKE, i, 1.0)) for i in range(8)]),
+    # In the air: knees up, arms out and circling for balance.
+    'Air': (36, True, [(0, AIR), (9, plus(AIR, L=(-.02, -.12, .06), R=(.02, .10, -.10), chest=(0, 4, 3), hip=(0, 0, .012))),
+                       (18, plus(AIR, L=(-.02, .02, -.12), R=(.02, -.10, .06), chest=(2, 0, -2))),
+                       (27, plus(AIR, L=(0, .12, -.03), R=(0, .02, .10), chest=(0, -4, -3), hip=(0, 0, .012)))]),
+    # Tuck held in the air: back hand grabs the toe edge, front arm thrown up behind.
+    'Grab': (32, True, [(0, GRAB), (16, plus(GRAB, hip=(0, 0, -.012), L=(-.03, .03, .05), chest=(0, -4, 0), look=(-4, 5, 5)))]),
+    # Spinning, wound up with the head leading. Open = turning to the nose side, Closed = the other way.
+    'SpinOpen': (20, True, [(0, SPIN), (10, plus(SPIN, hip=(0, 0, -.012), chest=(0, 5, 0), look=(0, 6, 0)))]),
+    'SpinClosed': (20, True, [(0, yaw_flip(SPIN)), (10, yaw_flip(plus(SPIN, hip=(0, 0, -.012), chest=(0, 5, 0), look=(0, 6, 0))))]),
+    # One-shots.
+    'Pop': (12, False, [(0, dict(hip=(0, .01, .02), L=(.34, .02, -.12), R=(-.30, .02, -.12))),
+                        (3, dict(hip=(0, -.03, .11), hips=(-6, 0, 0), spine=(-8, 0, 0), chest=(-10, 0, 0), look=(-10, 0, 0), shrug=(.8, 0, 0), L=(.30, -.14, .40), R=(-.28, -.14, .42), eL=(.6, .6, -.4), eR=(-.6, .6, -.4))),
+                        (7, dict(hip=(0, 0, .02), hips=(2, 0, 0), chest=(-6, 0, 0), look=(-4, 0, 0), L=(.40, -.10, .30), R=(-.40, -.10, .32), eL=(.4, .6, -.6), eR=(-.4, .6, -.6))), (12, AIR)]),
+    'Land': (18, False, [(0, dict(hip=(0, .03, -.08), L=(.44, -.12, .16), R=(-.44, -.12, .18), eL=(.4, .6, -.6), eR=(-.4, .6, -.6))),
+                         (4, dict(hip=(0, .09, -.27), hips=(20, 0, 0), spine=(18, 0, 0), chest=(12, 0, 0), look=(10, 0, 0), L=(.42, -.24, -.16), R=(-.40, -.28, -.18))),
+                         (7, dict(hip=(0, .08, -.245), hips=(18, 0, 0), spine=(16, 0, 0), chest=(9, 0, 0), look=(2, 0, 0), L=(.44, -.18, .04), R=(-.42, -.20, .02))),
+                         (12, dict(hip=(0, .01, .015), hips=(-2, 0, 0), chest=(-4, 0, 0), look=(-3, 0, 0), L=(.42, -.18, .02), R=(-.30, -.28, -.08))), (18, CRUISE)]),
+    # A clean spin: wind up, punch the sky twice, open palms, settle.
+    'Celebrate': (52, False, [(0, CRUISE), (5, dict(hip=(0, .03, -.10), hips=(8, 0, 0), chest=(8, -14, 0), look=(4, 0, 0), R=(-.16, -.22, -.16), eR=(-.5, .7, -.8), L=(.30, -.22, -.26))),
+                              (10, dict(hip=(0, -.03, .06), hips=(-6, 0, 0), spine=(-5, 0, 3), chest=(-9, 12, 8), look=(-10, -6, 4), shrug=(.5, 0, 0), R=(-.05, -.12, .51), eR=(-1, .2, 0), L=(.26, -.18, -.30), eL=(1, .6, -.2))),
+                              (17, dict(hip=(0, .02, -.06), hips=(5, 0, 0), chest=(5, -10, 0), look=(2, -4, 0), R=(-.20, -.24, .10), eR=(-.7, .3, -1), L=(.24, -.20, -.22), eL=(1, .5, -.3))),
+                              (22, dict(hip=(0, -.03, .075), hips=(-7, 0, 0), spine=(-6, 0, 0), chest=(-12, 4, 0), look=(-13, -8, -5), shrug=(.8, 0, 0), R=(-.20, -.10, .48), eR=(-1, .2, 0), L=(.20, -.10, .48), eL=(1, .2, 0))),
+                              (34, dict(hip=(0, -.02, .05), hips=(-6, 0, 0), spine=(-5, 0, 0), chest=(-10, -4, 0), look=(-11, -14, 5), shrug=(.5, 0, 0), R=(-.29, -.08, .42), eR=(-1, .3, -.2), L=(.29, -.08, .42), eL=(1, .3, -.2))),
+                              (52, CRUISE)]),
+    # A bad landing: thrown over the nose, then back, arms windmilling until she catches it.
+    'Wobble': (44, False, [(0, dict(hip=(0, .05, -.14), hips=(10, 0, 0), L=(.40, -.10, .20), R=(-.40, -.20, .0))),
+                           (6, dict(hip=(.10, -.04, -.10), hips=(10, 0, 12), spine=(12, -8, 8), chest=(12, -14, 6), look=(10, 0, -4), shrug=(.8, 0, 0), L=(.34, .22, .22), eL=(.2, 1, 0), R=(-.40, .02, .28), eR=(-.3, .8, -.4))),
+                           (13, dict(hip=(-.09, .10, -.16), hips=(-8, 0, -12), spine=(-10, 6, -8), chest=(-8, 10, -8), look=(8, 0, 6), shrug=(1, 0, 0), L=(.22, -.36, .28), eL=(1, .2, -.3), R=(-.28, -.34, .22), eR=(-1, .2, -.3))),
+                           (20, dict(hip=(.06, -.03, -.13), hips=(9, 0, 8), spine=(9, -6, 6), chest=(8, -8, 4), look=(4, 0, -3), shrug=(.7, 0, 0), L=(.42, .14, -.10), eL=(.2, 1, 0), R=(-.36, -.02, .33), eR=(-.4, .8, -.3))),
+                           (28, dict(hip=(-.035, .06, -.14), hips=(4, 0, -5), spine=(2, 3, -4), chest=(0, 4, -3), look=(2, 0, 2), shrug=(.3, 0, 0), L=(.40, -.24, .14), R=(-.40, -.26, .10))),
+                           (35, plus(CRUISE, hip=(.01, .02, -.07), L=(.02, 0, .10), R=(-.16, .08, .16))), (44, CRUISE)]),
+}
+
+# ------------------------------------------------------------------ baking
+def rot(p, y, r):  # yaw outermost, so a turned chest still folds the way it faces
+    return Quaternion((0, 0, 1), math.radians(y)) @ Quaternion((0, 1, 0), math.radians(r)) @ Quaternion((1, 0, 0), math.radians(p))
+
+class Skeleton:
+    """Minimal forward kinematics on armature-space matrices, so nothing waits on scene updates."""
+    def __init__(self, rig, bones):
+        self.order = [b.name for b in rig.data.bones if b.name in bones]
+        self.parent = {b.name: b.parent.name if b.parent else None for b in rig.data.bones}
+        self.rest = {b.name: b.matrix_local.copy() for b in rig.data.bones}
+        self.len = {b.name: b.length for b in rig.data.bones}
+        self.base = {n: rig.pose.bones[n].matrix_basis.copy() for n in self.order}
+    def reset(self): self.basis = {n: m.copy() for n, m in self.base.items()}
+    def above(self, n):
+        p = self.parent[n]
+        return self.m(p) @ self.rest[p].inverted() @ self.rest[n] if p else self.rest[n]
+    def m(self, n): return self.above(n) @ self.basis[n]
+    def head(self, n): return self.m(n).to_translation()
+    def tail(self, n): return self.m(n) @ Vector((0, self.len[n], 0))
+    def put(self, n, m): self.basis[n] = self.above(n).inverted() @ m
+    def turn(self, n, q):
+        m = self.m(n); h = Matrix.Translation(m.to_translation()); self.put(n, h @ q.to_matrix().to_4x4() @ h.inverted() @ m)
+    def aim(self, n, at):
+        self.turn(n, (self.tail(n) - self.head(n)).rotation_difference(at - self.head(n)))
+    def reach(self, a, b, at, pole):
+        """Two-bone IK: point bones a, b so b's tail lands on `at`, bending toward `pole`."""
+        h = self.head(a); l1, l2 = self.len[a], self.len[b]; d = at - h; u = d.normalized()
+        d = min(max(d.length, abs(l1 - l2) + .01), (l1 + l2) * .995); x = (l1 * l1 - l2 * l2 + d * d) / (2 * d)
+        pole = (pole - u * pole.dot(u)).normalized()
+        self.aim(a, h + u * x + pole * math.sqrt(max(0, l1 * l1 - x * x))); self.aim(b, h + u * d)
+
+def sample(keys, n, loop, ch, f):
+    """Smooth value of one channel at frame f (Catmull-Rom through the keys, wrapping round for loops)."""
+    pts = [(t, Vector(p.get(ch, REST[ch]))) for t, p in keys]
+    if loop:
+        f %= n; pts = [(t - n, v) for t, v in pts[-2:]] + pts + [(t + n, v) for t, v in pts[:2]]
+    else:
+        f = max(0, min(n, f)); pts = [(pts[0][0] - 1, pts[0][1])] + pts + [(pts[-1][0] + 1, pts[-1][1])]
+    for i in range(1, len(pts) - 2):
+        (t0, p0), (t1, p1), (t2, p2), (t3, p3) = pts[i - 1:i + 3]
+        if t1 <= f <= t2:
+            h = t2 - t1; t = (f - t1) / h; m1, m2 = (p2 - p0) * (h / (t2 - t0)), (p3 - p1) * (h / (t3 - t1))
+            return p1 * (2 * t ** 3 - 3 * t * t + 1) + m1 * (t ** 3 - 2 * t * t + t) + p2 * (3 * t * t - 2 * t ** 3) + m2 * (t ** 3 - t * t)
+
+def build(rig):
+    """Bake every clip as an action on the rig, each on its own muted NLA track so all of them export."""
+    ride = rig.animation_data.action
+    bpy.context.scene.frame_set(1)
+    used = ['root', 'hips', 'spine', 'chest', 'neck', 'head'] + [f'{b}.{s}' for s in 'LR' for b in ('shoulder', 'upper_arm', 'forearm', 'hand', 'thigh', 'shin', 'foot')]
+    sk = Skeleton(rig, used); sk.reset()
+    head0 = sk.m('head').to_quaternion(); neck0 = sk.m('neck').to_quaternion()
+    legs = {s: (sk.tail(f'shin.{s}'), sk.head(f'shin.{s}') - sk.head(f'thigh.{s}'), sk.m(f'foot.{s}').to_quaternion()) for s in 'LR'}
+
+    def pose(p):
+        sk.reset()
+        m = sk.m('hips'); sk.put('hips', Matrix.Translation(p['hip']) @ m)
+        for b in ('hips', 'spine', 'chest'): sk.turn(b, rot(*p[b]))
+        for s, g in (('L', -1), ('R', 1)): sk.turn(f'shoulder.{s}', Quaternion((0, 1, 0), math.radians(16 * g * p['shrug'][0])))
+        want = rot(*p['look'])
+        def face(b, q0, share):  # turn toward the wanted absolute direction, sharing the bend between neck and head
+            m = sk.m(b); cur = m.to_quaternion(); sk.turn(b, Quaternion().slerp((want @ q0) @ cur.inverted(), share))
+        face('neck', neck0, .5); face('head', head0, 1)
+        for s in 'LR': sk.reach(f'upper_arm.{s}', f'forearm.{s}', sk.head(f'upper_arm.{s}') + p[s], p['e' + s])
+        for s, (ankle, knee, q) in legs.items():
+            sk.reach(f'thigh.{s}', f'shin.{s}', ankle, knee)
+            m = sk.m(f'foot.{s}'); sk.put(f'foot.{s}', Matrix.Translation(m.to_translation()) @ q.to_matrix().to_4x4())
+
+    ad = rig.animation_data
+    for name, (n, loop, keys) in CLIPS.items():
+        old = bpy.data.actions.get(name)
+        if old: bpy.data.actions.remove(old)
+        act = bpy.data.actions.new(name); act.use_fake_user = True; ad.action = act; last = {}
+        for f in list(range(0, n, 2 if loop else 1)) + [n]:
+            pose({ch: sample(keys, n, loop, ch, f - (LAG[ch] if loop or 0 < f < n else 0)) for ch in REST})
+            for b in used[1:]:
+                pb = rig.pose.bones[b]; loc, q, _ = sk.basis[b].decompose()
+                if b in last and last[b].dot(q) < 0: q.negate()
+                last[b] = q.copy(); pb.rotation_quaternion = q; pb.keyframe_insert('rotation_quaternion', frame=f + 1, group=b)
+                if b == 'hips': pb.location = loc; pb.keyframe_insert('location', frame=f + 1, group=b)
+        for layer in act.layers:
+            for strip in layer.strips:
+                for bag in strip.channelbags:
+                    for c in bag.fcurves:
+                        for k in c.keyframe_points: k.interpolation = 'LINEAR'
+        act.use_cyclic = loop
+        act.use_frame_range = True; act.frame_start, act.frame_end = 1, n + 1
+        ad.action = None
+        t = ad.nla_tracks.new(); t.name = name; s = t.strips.new(name, 1, act); t.mute = True
+    ad.action = ride
+    bpy.context.scene.frame_set(1)
+

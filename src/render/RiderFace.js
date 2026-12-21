@@ -1,0 +1,79 @@
+import * as THREE from 'three';
+import neutral from '../../assets/textures/sheet_faces/neutral.jpg?base64';
+import blink from '../../assets/textures/sheet_faces/blink.jpg?base64';
+import focus from '../../assets/textures/sheet_faces/focus.jpg?base64';
+import happy from '../../assets/textures/sheet_faces/happy.jpg?base64';
+import joy from '../../assets/textures/sheet_faces/joy.jpg?base64';
+import whoa from '../../assets/textures/sheet_faces/whoa.jpg?base64';
+import grimace from '../../assets/textures/sheet_faces/grimace.jpg?base64';
+import wink from '../../assets/textures/sheet_faces/wink.jpg?base64';
+
+const FACES = { neutral, blink, focus, happy, joy, whoa, grimace, wink };
+const BLINK = 0.09;           // s
+const HOLD = 0.35;            // s an expression stays at least, so she doesn't flicker between them
+const STARTLED = new Set(['whoa', 'grimace']); // these come on at once, with no blink in between
+const SHUT = new Set(['joy', 'wink', 'grimace', 'blink']); // eyes already closed: no blinking on top
+
+/** Swaps painted expressions onto the rider's head, passing through a blink. */
+export class RiderFace {
+  constructor(material) {
+    this.material = material;
+    this.maps = {};
+    const loader = new THREE.TextureLoader();
+    for (const [name, data] of Object.entries(FACES)) {
+      const t = loader.load(`data:image/jpeg;base64,${data}`, () => { t.ready = true; });
+      t.flipY = false; // glTF texture coordinates
+      t.colorSpace = THREE.SRGBColorSpace;
+      t.anisotropy = 4;
+      this.maps[name] = t;
+    }
+    this.name = 'neutral';
+    this.held = 0;
+    this.shut = 0;            // s left of the current blink
+    this.nextBlink = 2;
+    this.show('neutral');
+  }
+
+  show(name) {
+    const map = this.maps[name];
+    if (map.ready && this.material.map !== map) this.material.map = map;
+  }
+
+  /** What she feels about what is going on. */
+  mood(st, inp, anim) {
+    const shot = anim.shots.at(-1);
+    if (shot?.name === 'Wobble') return shot.t < 1.2 ? 'grimace' : 'neutral';
+    if (shot?.name === 'Celebrate' || anim.party > 0) return 'joy';
+    if (anim.airTime > 0.06) {
+      if (inp.tuck) return 'happy';
+      if (Math.abs(st.angularVelocity.dot(st.up)) > 2.5) return 'focus';
+      return anim.airTime < 0.3 || anim.airTime > 1.4 ? 'whoa' : 'happy';
+    }
+    if (shot?.name === 'Land' && shot.strength > 0.8 && shot.t < 0.25) return 'grimace';
+    if (anim.stopped > 0.7) {
+      const t = anim.pairs.Idle[0].time; // she looks round at us from 2.9 s, then does a little bounce
+      return t > 3.4 && t < 4.0 ? 'wink' : t > 2.8 && t < 5.4 ? 'happy' : 'neutral';
+    }
+    if (inp.tuck || (st.skid > 0.5 && st.speed > 2) || Math.abs(st.lean) > 0.6) return 'focus';
+    return st.speed > 13 ? 'happy' : 'neutral';
+  }
+
+  update(dt, st, inp, anim) {
+    this.held += dt;
+    this.shut -= dt;
+    this.nextBlink -= dt;
+    const want = this.mood(st, inp, anim);
+    if (want !== this.name && (this.held > HOLD || STARTLED.has(want))) {
+      if (!STARTLED.has(want) && !SHUT.has(want) && !SHUT.has(this.name)) this.shut = BLINK;
+      this.name = want;
+      this.held = 0;
+    }
+    if (this.nextBlink < 0) {
+      if (!SHUT.has(this.name)) this.shut = BLINK;
+      this.nextBlink = Math.random() < 0.2 ? 0.25 : 2 + Math.random() * 3.5; // now and then a double blink
+    }
+    this.show(this.shut > 0 ? 'blink' : this.name);
+  }
+
+  dispose() { for (const t of Object.values(this.maps)) t.dispose(); }
+}

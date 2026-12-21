@@ -5,6 +5,9 @@ import sheetB64 from '../../assets/models/rider_sheet.glb?base64';
 import pufferB64 from '../../assets/models/rider_puffer.glb?base64';
 import { BOARD, RIDER, RIDER_MODEL } from '../config.js';
 import { RiderPose } from './RiderPose.js';
+import { RiderAnimator } from './RiderAnimator.js';
+import { RiderFace } from './RiderFace.js';
+import { RiderHair } from './RiderHair.js';
 
 const MODELS = { sheet: sheetB64, puffer: pufferB64 };
 
@@ -13,7 +16,8 @@ const NOSE_LIFT = 0.08; // rad the board's nose comes up at full brake (small: t
 /**
  * Rider visuals, posed from the rider's interpolated rigid-body state.
  *
- * Shows the rigged snowboarder model (board + rider, playing its riding loop).
+ * Shows the rigged snowboarder model (board + rider). A model with a full set of clips gets an
+ * animator, face and swinging hair; one with only a riding loop gets procedural reactions instead.
  * The plain board box and pill are drawn until the model has loaded, or if it fails to load.
  */
 export class RiderView {
@@ -42,6 +46,7 @@ export class RiderView {
     this.model = null;
     this.mixer = null;
     this.pose = null;
+    this.anim = this.face = this.hair = null;
     this.attachmentViews = new Map();
     this._pos = new THREE.Vector3();
     this._rot = new THREE.Quaternion();
@@ -72,7 +77,8 @@ export class RiderView {
   onModelLoaded(gltf) {
     const model = gltf.scene;
     if (this.tilt) this.group.remove(this.tilt); // swapping: drop the previous rider
-    this.mixer = this.pose = null;
+    this.face?.dispose();
+    this.mixer = this.pose = this.anim = this.face = this.hair = null;
     // The file was exported with Blender's studio lights in it; they'd light the whole hill and turn with her.
     const lights = [];
     model.traverse((o) => { if (o.isLight) lights.push(o); });
@@ -102,6 +108,7 @@ export class RiderView {
       this.mixer = new THREE.AnimationMixer(model);
       const clip = THREE.AnimationClip.findByName(gltf.animations, 'Ride') ?? gltf.animations[0];
       this.mixer.clipAction(clip).play();
+      this.mixer.update(0); // stand her in the riding stance
     }
 
     // Braking lifts the nose: the model pitches up about the tail (visual only; physics stays flat).
@@ -116,7 +123,16 @@ export class RiderView {
     this.model = pivot;
     this.group.add(this.tilt);
     this.placeholder.visible = false;
-    this.pose = new RiderPose(model, this.group);
+    this.group.updateMatrixWorld(true);
+    const animated = RiderAnimator.supports(gltf.animations);
+    this.pose = new RiderPose(model, this.group, animated);
+    if (animated) {
+      this.mixer.stopAllAction();
+      this.mixer = null;
+      this.anim = new RiderAnimator(model, gltf.animations);
+      model.traverse((o) => { if (o.isMesh && o.material.name === 'SHEET_face') this.face = new RiderFace(o.material); });
+      if (RiderHair.supports(model)) this.hair = new RiderHair(model);
+    }
   }
 
   /** Add/remove attachment visuals so they match what is mounted. */
@@ -143,6 +159,7 @@ export class RiderView {
     this._lastTime = now;
     if (this.pose) this.pose.restore();
     if (this.mixer) this.mixer.update(dt);
+    if (this.anim) this.anim.update(dt, this.rider);
     if (this.tilt && this.pose) {
       // Lift the leading end, about the trailing one.
       const lead = this.rider.state.stance, z = BOARD.halfExtents.z * lead;
@@ -151,5 +168,7 @@ export class RiderView {
       this.tilt.rotation.x = -NOSE_LIFT * lead * this.pose.s.brake;
     }
     if (this.pose) this.pose.update(dt, this.rider);
+    if (this.face) this.face.update(dt, this.rider.state, this.rider.input, this.anim);
+    if (this.hair) this.hair.update(dt, this.rider.state.velocity);
   }
 }
