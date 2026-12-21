@@ -124,7 +124,13 @@ export class RiderView {
     this._lastTime = now;
     if (this.pose) this.pose.restore();
     if (this.mixer) this.mixer.update(dt);
-    if (this.tilt && this.pose) this.tilt.rotation.x = -NOSE_LIFT * this.pose.s.brake;
+    if (this.tilt && this.pose) {
+      // Lift the leading end, about the trailing one.
+      const lead = this.rider.state.stance, z = BOARD.halfExtents.z * lead;
+      this.tilt.position.z = -z;
+      this.tilt.children[0].position.z = z;
+      this.tilt.rotation.x = -NOSE_LIFT * lead * this.pose.s.brake;
+    }
     if (this.pose) this.pose.update(dt, this.rider);
   }
 }

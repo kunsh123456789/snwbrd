@@ -13,7 +13,6 @@ const _t = new THREE.Vector3();
 const _alpha = new THREE.Vector3();
 
 const MAX_EDGE = degToRad(C.maxEdgeDeg);
-const HEEL = -1;
 
 /**
  * The rider's muscles. Steering works the way it does on a snowboard:
@@ -39,7 +38,7 @@ export class RiderControl {
     this.edge = 0;
     this.edgeVel = 0;
     this.skid = 0;
-    this.skidSide = HEEL;
+    this.skidSide = -1;
     this.braking = false;
     this.ollieTimer = 0;
     this.lastGroundNormal.set(0, 1, 0).applyQuaternion(this.rider.body.rotation());
@@ -76,7 +75,7 @@ export class RiderControl {
     const braking = inp.brake && s.grounded;
     if (Math.abs(inp.steer) > 0.2) this.skidSide = Math.sign(inp.steer);
     // Braking with no steer: throw the board out on the edge she is already on, else heel side.
-    else if (braking && !this.braking) this.skidSide = Math.abs(this.edge) > 0.15 ? Math.sign(this.edge) : HEEL;
+    else if (braking && !this.braking) this.skidSide = Math.abs(this.edge) > 0.15 ? Math.sign(this.edge) : -s.stance;
     this.braking = braking;
     this.skid += ((braking ? 1 : 0) - this.skid) * (1 - Math.exp(-C.skidSpeed * dt));
     s.edge = this.edge;
@@ -94,7 +93,7 @@ export class RiderControl {
     _ref.copy(s.velocity).addScaledVector(n, -s.velocity.dot(n));
     const v = _ref.length();
     const slow = 1 - smoothstep(v, 0.5, 3);
-    if (slow > 0) _ref.addScaledVector(_fall.lengthSq() > 0.01 ? _fall : s.forward, slow);
+    if (slow > 0) _ref.addScaledVector(_fall.lengthSq() > 0.01 ? _fall : s.lead, slow);
     _ref.normalize();
     _side.crossVectors(n, _ref); // her left
 
@@ -103,7 +102,7 @@ export class RiderControl {
     const dir = -Math.sign(this.edge); // + = left
     let rate = Math.max(v / C.turnRadius, C.slowTurnRate);
     rate = Math.min(rate, C.maxTurnAccel / Math.max(v, 1));
-    if (this.edge < 0) rate *= C.heelSide;
+    if (this.edge * s.stance < 0) rate *= C.heelSide;
     if (inp.tuck) rate *= C.tuckTurn;
     // A held turn settles into a traverse instead of climbing back up the hill.
     let room = 1;
@@ -124,7 +123,7 @@ export class RiderControl {
     slipTarget = lerp(slipTarget, -this.skidSide * skidAngle, this.skid);
 
     // --- swing the board there, on top of the turn it is already following
-    const slipNow = Math.atan2(s.forward.dot(_side), s.forward.dot(_ref));
+    const slipNow = Math.atan2(s.lead.dot(_side), s.lead.dot(_ref));
     const swing = clamp((slipTarget - slipNow) * C.swingGain, -C.maxSwing, C.maxSwing);
     const yawRate = s.angularVelocity.dot(n);
     const targetYaw = swing + s.pathRate * (1 - slow);
@@ -136,16 +135,28 @@ export class RiderControl {
     const skidLean = this.skidSide * (0.45 + 0.4 * smoothstep(v, 1, 9));
     s.lean = lerp(carveLean, skidLean, this.skid);
     // Leaning right tips her up-vector toward the board's right-hand side (-X).
-    _side.crossVectors(n, s.forward).normalize();
+    _side.crossVectors(n, s.lead).normalize();
     const tilt = s.lean * MAX_EDGE;
     _target.copy(n).multiplyScalar(Math.cos(tilt)).addScaledVector(_side, -Math.sin(tilt));
     this.balance(s, _target, n, 1);
   }
 
-  /** In the air: level out gently, steer spins. */
+  /** In the air: level out gently, steer spins. Let go and she lines up with the nearest end to land on. */
   fly(s, inp) {
     s.lean *= 0.97;
-    _alpha.addScaledVector(s.up, 0.3 * C.yawResponse * (-inp.steer * C.maxYawRate - s.angularVelocity.dot(s.up)));
+    const spin = s.angularVelocity.dot(s.up);
+    let target = -inp.steer * C.spinRate;
+    if (Math.abs(inp.steer) < 0.1) {
+      _ref.copy(s.velocity).addScaledVector(s.up, -s.velocity.dot(s.up));
+      if (_ref.lengthSq() > 1) {
+        _side.crossVectors(s.up, _ref);
+        // Where the spin will carry her, folded to the nearest of nose-first and tail-first.
+        const off = Math.atan2(s.forward.dot(_side), s.forward.dot(_ref));
+        const goal = Math.round((off + spin * 0.12) / Math.PI) * Math.PI;
+        target = clamp((goal - off) * C.spinSettle, -C.spinRate, C.spinRate);
+      }
+    }
+    _alpha.addScaledVector(s.up, C.spinResponse * (target - spin));
     this.balance(s, this.lastGroundNormal, s.up, C.airBalanceScale);
   }
 

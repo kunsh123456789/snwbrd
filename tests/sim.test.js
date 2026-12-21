@@ -178,6 +178,34 @@ function glide(kmh, seconds) { const f = flat(kmh); run(f.physics, seconds); f.r
   check('reversal starts within 0.15 s', t < 0.15, `t=${(t * 1000).toFixed(0)}ms`);
 }
 
+// Ollie and spin: hold steer for `hold` seconds after take-off, then let go and ride 1.5 s.
+function spin(rideFirst, hold, steer = 1, f = null) {
+  if (!f) { f = setup(); run(f.physics, rideFirst); }
+  const r = f.rider; r.input.jump = true;
+  let air = 0, t = 0, turned = 0, landSlip = null;
+  run(f.physics, 2.2, () => {
+    r.input.steer = t < hold ? steer : 0; r.updateState();
+    if (!r.state.grounded) { air += f.physics.dt; turned += r.state.angularVelocity.dot(r.state.up) * f.physics.dt; }
+    else if (air > 0.3 && landSlip === null && r.state.slip) landSlip = r.state.slip;
+    t += f.physics.dt;
+  });
+  r.updateState();
+  return { ...f, air, turned: Math.abs(turned) * 180 / Math.PI, landSlip };
+}
+for (const steer of [1, -1]) { // a 180 lands switch and stays switch; a second one brings her back
+  const a = spin(4, 0.5, steer), s = a.rider.state, dir = s.velocity.clone().normalize();
+  check(`180 ${steer > 0 ? 'right' : 'left'} lands switch, facing left`, s.stance === -1 && s.forward.dot(dir) < -0.98 && s.up.dot(a.slope.normal) > 0.98,
+    `turned=${a.turned.toFixed(0)} deg in ${a.air.toFixed(2)}s landing slip=${a.landSlip.toFixed(2)}`);
+  const x0 = s.position.x; run(a.physics, 0.8, () => { a.rider.input.steer = 1; }); a.rider.updateState();
+  check('switch: steer right still goes right', s.position.x < x0 - 0.3 && s.lean > 0.5, `dx=${(s.position.x - x0).toFixed(2)}`);
+  run(a.physics, 0.8, () => { a.rider.input.steer = 0; });
+  spin(0, 0.5, steer, a);
+  check('second 180 faces right again', s.stance === 1 && s.forward.dot(s.velocity.clone().normalize()) > 0.98, '');
+}
+{ const a = spin(4, 0); check('straight ollie keeps her stance', a.rider.state.stance === 1 && a.turned < 5, `turned=${a.turned.toFixed(0)} deg`); }
+{ const a = spin(4, 0.12); check('a tap does not spin her round', a.rider.state.stance === 1, `turned=${a.turned.toFixed(0)} deg`); }
+{ const a = spin(4, 2); check('holding steer all the way round still lands upright', a.rider.state.up.dot(a.slope.normal) > 0.95, `turned=${a.turned.toFixed(0)} deg landing slip=${a.landSlip.toFixed(2)}`); }
+
 for (const brakes of [false, true]) { // 30 s of random keyboard play: never tips over or leaves the snow on its own, turns go the way you press
   const physics = new PhysicsWorld(); const slope = new Slope(physics, { width: 4000 }); const rider = new Rider(physics);
   rider.resetOnSlope(slope, 0, 6, START.heightAboveSurface);

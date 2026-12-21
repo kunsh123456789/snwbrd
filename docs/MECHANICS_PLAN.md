@@ -31,6 +31,7 @@ Tuning lives in `SNOW` and `CONTROL` in `src/config.js`. To make it driftier, lo
 
 - **Charged ollie:** hold Space to load the tail, release to pop. Pop height scales with charge.
 - **Air control:** steer spins the board, and there's a grab/tweak button. Arcade: spins are quick and easy to stop.
+- **Done early: spins and switch.** Steer spins in the air. Letting go lines her up with the nearest end, so a 180 lands switch (facing left) and she keeps riding that way until the next 180.
 - **Landing check:** compare the board's direction to the travel direction on touchdown.
   - Within 30°: clean landing, small speed boost.
   - 30–60°: washout, speed loss and a wobble.

@@ -73,10 +73,12 @@ export class Rider {
       groundNormal: new THREE.Vector3(0, 1, 0),
       groundDistance: Infinity,
       normalForce: 0,
-      edge: 0,                 // steering lean, -1 heel (left) .. +1 toe (right)
+      stance: 1,               // 1 = nose first (facing right), -1 = switch, tail first (facing left)
+      lead: new THREE.Vector3(), // the end of the board that goes first: forward * stance
+      edge: 0,                 // steering lean, -1 left .. +1 right (right is the toe edge, or the heel edge in switch)
       lean: 0,                 // how far she is tipped over, same signs, including brake skids
       skid: 0,                 // 0..1, how much of a brake skid is in
-      slipAngle: 0,            // rad from travel direction to board nose, + = nose to the left
+      slipAngle: 0,            // rad from travel direction to the leading end, + = to the left
       slip: 0,                 // |sin(slipAngle)|: 0 tracking cleanly, 1 fully sideways
       scrub: 0,                // m/s^2 of speed the skid is taking off
       pathRate: 0,             // rad/s her direction of travel is turning, + = left
@@ -114,6 +116,7 @@ export class Rider {
     this.currRotation.copy(rotation);
     this.prevPosition.copy(position);
     this.prevRotation.copy(rotation);
+    this.state.stance = 1;
     this.control.reset();
   }
 
@@ -221,6 +224,7 @@ export class Rider {
     s.mass = b.mass();
     s.speed = s.velocity.length();
     s.forward.set(0, 0, 1).applyQuaternion(s.rotation);
+    s.lead.copy(s.forward).multiplyScalar(s.stance);
     s.right.set(1, 0, 0).applyQuaternion(s.rotation);
     s.up.set(0, 1, 0).applyQuaternion(s.rotation);
     this.snow.probe();

@@ -66,8 +66,8 @@ class Spray {
     this.debt = Math.min(this.debt + Math.min(power * 85, 900) * dt, 60);
     const out = Math.sign(across);
     for (; this.debt >= 1; this.debt--) {
-      // Right lean loads the board's right-hand edge, which is local -X.
-      _b.set(-Math.sign(s.lean || 1) * HALF_WID, 0, rand(-1, 0.75) * HALF_LEN)
+      // Right lean loads the right-hand edge, which is local -X (or +X in switch).
+      _b.set(-Math.sign(s.lean || 1) * s.stance * HALF_WID, 0, rand(-1, 0.75) * HALF_LEN)
         .applyQuaternion(group.quaternion).add(group.position);
       _b.addScaledVector(s.velocity, -Math.random() * dt); // spread along the frame's travel
       const push = Math.min(Math.abs(across), 11);
@@ -156,7 +156,7 @@ class Tracks {
     const strength = 0.13 + 0.27 * edge * (1 - 0.35 * sin);
     // Drop from the body to the snow surface, under the loaded edge.
     const centre = _c.copy(group.position).addScaledVector(n, -(s.groundDistance + BOARD.halfExtents.y) * s.up.dot(n) + 0.008)
-      .addScaledVector(_d.crossVectors(n, s.forward).normalize(), -Math.sign(s.lean) * edge * HALF_WID);
+      .addScaledVector(_d.crossVectors(n, s.lead).normalize(), -Math.sign(s.lean) * edge * HALF_WID);
     const points = [-half - 0.05, -half, half, half + 0.05].map((o) => centre.clone().addScaledVector(side, o));
     const row = { points, strength };
     if (this.row && this.last.distanceToSquared(group.position) < 9) this.write(this.row, row);

@@ -46,7 +46,9 @@ export const CONTROL = {
   balanceStiffness: 420,      // 1/s^2, how hard the body is held at its lean
   balanceDamping: 38,         // 1/s
   airBalanceScale: 0.25,      // weaker self-righting in the air
-  maxYawRate: 2.2,            // rad/s spin rate at full steer in the air
+  spinRate: 5.6,              // rad/s spin rate at full steer in the air; holding it through an ollie is about a 180
+  spinResponse: 16,           // 1/s, how quickly a spin starts and stops
+  spinSettle: 9,              // 1/s, with steer released, how hard she lines up nose- or tail-first to land
 
   // Leaning
   leanSpeed: 11,              // 1/s, spring that rolls her from edge to edge (~0.35 s to full lean)

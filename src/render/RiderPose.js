@@ -16,6 +16,8 @@ const STEER_TWIST = 0.2;    // rad, shoulders lead into the turn
 const HEAD_TWIST = 0.3;     // rad, extra head turn to look into the turn
 const SKID_COUNTER = 0.45;  // share of a skid the shoulders undo to stay facing the travel direction
 const SKID_LOOK = 0.4;      // and the head on top of that
+const SWITCH_CHEST = 0.5;   // rad, shoulders open toward the tail when riding switch
+const SWITCH_HEAD = 1.6;    // and the head turns to look over the other shoulder
 const BRAKE_LEAN = 0.3;     // rad, sitting back onto the heels
 const BRAKE_SQUAT = 0.6;    // knee bend while braking
 const BRAKE_STEP = 0.12;    // m the back foot slides toward the tail when braking
@@ -67,7 +69,7 @@ export class RiderPose {
       const a = l.foot.getWorldPosition(new THREE.Vector3());
       l.l1 = t.distanceTo(k); l.l2 = k.distanceTo(a);
     }
-    this.s = { lean: 0, steer: 0, slide: 0, crouch: 0, brake: 0, air: 0 }; // smoothed reaction amounts
+    this.s = { lean: 0, steer: 0, slide: 0, switched: 0, crouch: 0, brake: 0, air: 0 }; // smoothed reaction amounts
 
     // AnimationMixer only writes a bone when its animated value changes, so bones that hold
     // still in the clip would keep last frame's reaction and it would pile up. We save the
@@ -100,22 +102,23 @@ export class RiderPose {
 
     // The physics tips the board onto its edge; the body leans further on top of that.
     // Positive tips her toward her heels (board +X), and state.lean is + for toe side.
-    let leanTarget = grounded ? -MAX_LEAN * st.lean : 0;
+    let leanTarget = grounded ? -MAX_LEAN * st.lean * st.stance : 0; // in switch, right is her heel side
     // Heel side: riders drop the hips and keep the torso fairly upright rather than hanging back.
     if (leanTarget > 0) leanTarget *= HEEL_LEAN;
-    // How far the board has swung out past the direction of travel (+ = nose to her right).
+    // How far the board has swung out past the direction of travel (+ = to the right).
     const slideTarget = grounded && st.speed > 1 ? THREE.MathUtils.clamp(-st.slipAngle, -1.4, 1.4) : 0;
     const targets = {
       lean: leanTarget,
       steer: grounded ? st.edge : inp.steer,
       slide: slideTarget,
+      switched: st.stance < 0 ? 1 : 0,
       crouch: inp.tuck ? 1 : 0,
       brake: grounded ? st.skid : 0,
       air: grounded ? 0 : 1,
     };
-    const rate = { lean: 14, steer: 9, slide: 12, crouch: 9, brake: 14, air: 6 };
+    const rate = { lean: 14, steer: 9, slide: 12, switched: 10, crouch: 9, brake: 14, air: 6 };
     for (const k in targets) this.s[k] += (targets[k] - this.s[k]) * (1 - Math.exp(-rate[k] * dt));
-    const { lean, steer, slide, crouch, brake, air } = this.s;
+    const { lean, steer, slide, switched, crouch, brake, air } = this.s;
     const squat = Math.min(1, Math.max(crouch, air * AIR_CROUCH, brake * BRAKE_SQUAT) + CARVE_SQUAT * Math.abs(lean) / MAX_LEAN);
 
     this.touched.forEach((bone, i) => {
@@ -135,7 +138,7 @@ export class RiderPose {
     // Braking: the back foot (nearer the tail, -Z) steps back toward the tail to stomp on it.
     if (brake > 0.001) {
       const z = (l) => this.group.worldToLocal(_v.copy(l.ankle)).z;
-      const back = z(this.legs[0]) < z(this.legs[1]) ? this.legs[0] : this.legs[1];
+      const back = (z(this.legs[0]) - z(this.legs[1])) * st.stance < 0 ? this.legs[0] : this.legs[1];
       const front = back === this.legs[0] ? this.legs[1] : this.legs[0];
       // Slide along the board itself (it may be tilted nose-up), from the front foot toward the back one.
       const step = _v.subVectors(back.ankle, front.ankle).normalize().multiplyScalar(BRAKE_STEP * brake);
@@ -145,7 +148,7 @@ export class RiderPose {
 
     // Whole body tips over the board's long axis: toward the turn's inside, and back onto the heels when braking.
     // A positive angle about +Z tips the head toward -X (her toes).
-    const heel = THREE.MathUtils.clamp(-st.lean * 2, 0, 1); // only sit back when the heel edge is the one digging in
+    const heel = THREE.MathUtils.clamp(-st.lean * st.stance * 2, 0, 1); // only sit back when the heel edge is the one digging in
     const tip = -lean - brake * heel * BRAKE_LEAN;
     const zAxis = _w.set(0, 0, 1);
     const qTip = this.toWorld(zAxis, tip, new THREE.Quaternion());
@@ -166,8 +169,8 @@ export class RiderPose {
     const yUp = new THREE.Vector3(0, 1, 0);
     // In a skid the hips and board swing round underneath her while she keeps facing where she is going.
     const lead = 1 - brake;
-    rotateWorld(this.chest, this.toWorld(yUp, -STEER_TWIST * steer * lead + SKID_COUNTER * slide, _q.clone()));
-    rotateWorld(this.head, this.toWorld(yUp, -HEAD_TWIST * steer * lead + SKID_LOOK * slide, _q.clone()));
+    rotateWorld(this.chest, this.toWorld(yUp, -STEER_TWIST * steer * lead + SKID_COUNTER * slide - SWITCH_CHEST * switched, _q.clone()));
+    rotateWorld(this.head, this.toWorld(yUp, -HEAD_TWIST * steer * lead + SKID_LOOK * slide - SWITCH_HEAD * switched, _q.clone()));
 
     // Arms: pulled in when tucking, raised for balance in the air.
     const xAxis = new THREE.Vector3(1, 0, 0);

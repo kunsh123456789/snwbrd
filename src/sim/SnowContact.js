@@ -60,6 +60,13 @@ export class SnowContact {
     _f.copy(s.velocity).multiplyScalar(-0.5 * SNOW.airDensity * cda * s.speed);
     if (s.speed > 0.01) r.applyForce(_f, null, 0x66aaff);
 
+    // In the air, whichever end is pointing down the line becomes the leading end, so a 180 lands switch.
+    if (!s.grounded && s.speed > 1) {
+      const along = s.forward.dot(s.velocity) / s.speed;
+      if (Math.abs(along) > 0.1) s.stance = Math.sign(along);
+      s.lead.copy(s.forward).multiplyScalar(s.stance);
+    }
+
     s.slip = s.slipAngle = s.scrub = s.pathRate = 0;
     if (!s.grounded) return;
     _n.copy(s.groundNormal);
@@ -71,7 +78,7 @@ export class SnowContact {
     _vp.divideScalar(v);
     _side.crossVectors(_n, _vp);
 
-    const angle = Math.atan2(s.forward.dot(_side), s.forward.dot(_vp));
+    const angle = Math.atan2(s.lead.dot(_side), s.lead.dot(_vp));
     const sin = Math.sin(angle), cos = Math.cos(angle);
     s.slipAngle = angle;
     s.slip = v > 0.5 ? Math.abs(sin) : 0;
