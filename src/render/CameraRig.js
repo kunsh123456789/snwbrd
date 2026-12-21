@@ -4,7 +4,9 @@ const UP = new THREE.Vector3(0, 1, 0);
 
 /** Chase camera that follows the direction of travel, smoothed. Set `front` to ride ahead of her, looking back. */
 export class CameraRig {
-  constructor(camera, riderView) {
+  constructor(camera, riderView, ground) {
+    this.ground = ground;          // height of a world position above the snow
+    this.up = new THREE.Vector3(0, 1, 0); // the lie of the land, smoothed: rollers and lips don't nod the camera
     this.camera = camera;
     this.view = riderView;
     this.distance = 6;
@@ -33,7 +35,7 @@ export class CameraRig {
     const pos = this.view.group.position;
 
     // Heading: velocity along the snow when moving; when stopped, keep looking the way we were.
-    const { velocity: v, groundNormal: n } = rider.state;
+    const { velocity: v } = rider.state, n = this.up.lerp(rider.state.groundNormal, snap ? 1 : 1 - Math.exp(-1.5 * dt)).normalize();
     this._dir.copy(v).addScaledVector(n, -v.dot(n));
     if (this._dir.lengthSq() < 1) {
       this._dir.copy(snap ? rider.state.forward : this.heading);
@@ -59,6 +61,8 @@ export class CameraRig {
       this.camera.position.copy(pos).add(this._dir);
       this.target.lerp(this._desired.copy(pos).addScaledVector(UP, 0.72), this.frontMix);
     } else this.frontPos = null;
+    const clear = 1.1 - this.ground(this.camera.position); // over a crest, not through it
+    if (clear > 0) this.camera.position.y += clear;
     this.camera.lookAt(this.target);
     this.camera.rotateX(this.tilt * (1 - this.frontMix));
 

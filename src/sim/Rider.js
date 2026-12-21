@@ -103,6 +103,7 @@ export class Rider {
 
   /** Place the rider on a slope, nose pointing downhill, at rest. */
   resetOnSlope(slope, x, s, height) {
+    height += this.physics.bumps?.terrain ? this.physics.bumps.height(x, s, this.state.snow) : 0;
     const pos = slope.surfacePoint(x, s).addScaledVector(slope.normal, BOARD.halfExtents.y + height);
     this.teleport(pos, slope.rotation);
   }

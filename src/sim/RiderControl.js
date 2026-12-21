@@ -158,6 +158,8 @@ export class RiderControl {
       }
     }
     _alpha.addScaledVector(s.up, C.spinResponse * (target - spin));
+    const { bumps } = this.rider.physics;
+    if (bumps?.terrain) this.lastGroundNormal.lerp(bumps.landing(s.position, s.velocity, _n), 0.02).normalize(); // turn to meet the landing
     this.balance(s, this.lastGroundNormal, s.up, C.airBalanceScale);
   }
 

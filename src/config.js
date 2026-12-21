@@ -8,7 +8,7 @@ export const PHYSICS = {
 
 export const SLOPE = {
   angleDeg: 18,               // pitch of the slope; downhill is world +Z
-  width: 80,
+  width: 110,
   length: 800,
   thickness: 1,
   friction: 0.04,             // base (isotropic) snow friction on the slope collider

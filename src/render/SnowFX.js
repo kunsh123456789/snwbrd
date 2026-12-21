@@ -40,7 +40,8 @@ class Spray {
     this.max = max;
     this.next = 0;
     this.debt = 0;
-    this.depth = 0;           // of the snow around the rider, where grains drop back in
+    this.up = new THREE.Vector3(0, 1, 0);
+    this.depth = 0;           // top of the snow around the rider, along `up`: where grains drop back in
     this.pos = new Float32Array(max * 3);
     this.vel = new Float32Array(max * 3);
     this.look = new Float32Array(max * 2); // size, alpha
@@ -109,7 +110,7 @@ class Spray {
 
   update(dt) {
     const { pos, vel, life, span, look, size } = this;
-    const n = this.field.slope.normal, depth = this.depth;
+    const n = this.up, depth = this.depth;
     for (let i = 0; i < this.max; i++) {
       if (life[i] <= 0) { look[i * 2 + 1] = 0; continue; }
       life[i] -= dt;
@@ -226,8 +227,7 @@ class Snowfall {
 export class SnowFX {
   constructor(scene, riderView, slope, renderer, sunDir, map, bumps) {
     this.view = riderView;
-    this.field = new SnowField(scene, slope, renderer, sunDir, map);
-    this.field.bumps = bumps;
+    this.field = new SnowField(scene, slope, renderer, sunDir, map, bumps);
     this.lumps = new Lumps(this.field);
     this.spray = new Spray(this.field, this.lumps);
     this.snowfall = new Snowfall();
@@ -254,7 +254,9 @@ export class SnowFX {
     this.field.print(group, s, impact);
     this.field.update(group);
     const at = this.field.local(group.position, _d);
-    this.spray.depth = this.field.depthAt(at.x, at.z);
+    const top = this.field.depthAt(at.x, at.z) - at.y;
+    this.spray.up.copy(s.groundNormal);
+    this.spray.depth = s.groundNormal.dot(group.position) + top * s.groundNormal.dot(this.field.slope.normal);
     this.spray.emit(dt, group, s);
     this.spray.update(dt);
     this.lumps.update(dt);

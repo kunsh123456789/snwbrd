@@ -4,8 +4,8 @@ import { lumpTexture, lumpsAt, LUMP_GLSL } from '../sim/lumps.js';
 import { HAZE_GLSL } from './Scenery.js';
 
 /**
- * Snow with real depth. The physics slope stays a flat plane; the snow you see lies on top of
- * it, so the board rides down inside it. A square "print" texture that travels with the rider
+ * Snow with real depth. The physics slope stays a flat plane; the generated terrain (see Terrain.js) and the
+ * snow you see lie on top of it, so the board rides down inside the snow. A square "print" texture that travels with the rider
  * remembers how the snow was pushed around:
  *
  *   R  how far it is pressed down (0 untouched, 1 down to the base)
@@ -26,7 +26,8 @@ const POWDER_DEPTH = 0.25;         // and where it is powder
 const ICE_DEPTH = 0.014;          // and on ice
 const WINDOW = 40;                // m covered by the print texture, centred on the rider
 const TEXELS = 2048;              // ~2 cm each
-const SNAP = 0.64;                // m, the mesh moves in whole steps so its vertices don't swim
+const SNAP = 0.64;                // m, the print window moves in whole steps
+const STEP = 1.28;                // m, and so does the mesh, so its vertices don't swim
 const MAX_STAMPS = 160;
 const STAMP_STEP = 0.05;          // m between board prints
 
@@ -42,6 +43,8 @@ const HEIGHT_GLSL = `${LUMP_GLSL}
     float inside = 1.0 - smoothstep(${(WINDOW / 2 - 3).toFixed(1)}, ${(WINDOW / 2 - 1).toFixed(1)}, max(d.x, d.y));
     return inside > 0.0 ? texture2D(uPrint, p / ${WINDOW.toFixed(1)}).rgb * inside : vec3(0.0);
   }
+  uniform sampler2D uTerrain;
+  vec4 terrain(vec2 p) { return textureLod(uTerrain, (p - uBounds.xy) / (uBounds.zw - uBounds.xy), 0.0); } // height, slope across, slope downhill, sunlight
   vec2 snowKind(vec2 p) { return texture2D(uKind, (p - uBounds.xy) / (uBounds.zw - uBounds.xy)).rg; } // powder, ice
   float snowDepth(vec2 k) { return ${SNOW_DEPTH.toFixed(3)} + ${(POWDER_DEPTH - SNOW_DEPTH).toFixed(3)} * k.x - ${(SNOW_DEPTH - ICE_DEPTH).toFixed(3)} * k.y; }
   float lumpAmount(vec2 k) { return 1.0 + 0.35 * k.x - 0.9 * k.y; } // drifts in powder, almost none on ice
@@ -57,8 +60,14 @@ const HEIGHT_GLSL = `${LUMP_GLSL}
     float fresh = max(snowDepth(k) + lumpAmount(k) * lumps(p, 0.03), 0.012);
     return mix(fresh + (0.075 + 0.06 * k.x) * (1.0 - 0.93 * k.y) * pr.g, (pr.r > 0.0 ? rideHeight(p, k, fresh) : 0.0) + 0.004 + 0.012 * pr.b * (1.0 - k.y), pr.r);
   }
-  // Height above the base. px is the size of a pixel (or vertex) here: detail finer than that is left out.
+  // From far off, where neither tracks nor grain can be seen.
+  float snowSmooth(vec2 p, float px) {
+    vec2 k = snowKind(p), e = min(p - uBounds.xy, uBounds.zw - p);
+    return max(snowDepth(k) + lumpAmount(k) * lumps(p, px), 0.012) * smoothstep(0.0, 0.6, min(e.x, e.y));
+  }
+  // Height above the terrain. px is the size of a pixel (or vertex) here: detail finer than that is left out.
   float snowHeight(vec2 p, float px) {
+    if (px > 0.25) return snowSmooth(p, px);
     vec3 pr = snowPrint(p);
     vec2 k = snowKind(p);
     float rough = 1.0 - k.y;
@@ -75,16 +84,27 @@ const HEIGHT_GLSL = `${LUMP_GLSL}
     return h * smoothstep(0.0, 0.6, min(e.x, e.y));
   }`;
 
-/** Grid lines: an even, fine centre, then cells that grow with distance. */
-function axis(fine, half, reach) {
-  const out = [0];
-  let step = fine, x = 0;
-  while (x < reach) { if (x >= half) step *= 1.11; x += step; out.push(x); }
-  return [...out.slice(1).reverse().map((v) => -v), ...out];
+/**
+ * Grid lines: an even, fine centre, then cells that grow to STEP. From there to `even` they are exactly that, so
+ * when the mesh moves on they land on the same spots and the hills ahead don't shimmer. After that they grow again.
+ */
+function side(even, reach, max) {
+  const out = [];
+  let step = 0.04, x = 0;
+  while (x < 3.59) out.push(x += step);
+  while (step < STEP / 1.14) out.push(x += step *= 1.14);
+  out.push(x = Math.ceil(x / STEP) * STEP);
+  while (x < even) out.push(x += STEP);
+  for (step = STEP; x < reach;) out.push(x += step = Math.min(step * 1.09, max));
+  return out;
 }
+const axis = (behind, ahead) => [...behind.reverse().map((v) => -v), 0, ...ahead];
 
 export class SnowField {
-  constructor(scene, slope, renderer, sunDir, map) {
+  constructor(scene, slope, renderer, sunDir, map, bumps) {
+    this.bumps = bumps;
+    this.terrain = bumps.terrain;
+    this.terrainVersion = -1;
     this.renderer = renderer;
     this.map = map;
     this.kind = new THREE.DataTexture(map.data, map.cols, map.rows, THREE.RGFormat);
@@ -107,7 +127,9 @@ export class SnowField {
 
   buildSurface(scene, sunDir) {
     const { width, length } = this.slope.cfg;
-    const ax = axis(0.04, 3.6, width), az = axis(0.04, 3.6, 240);
+    const ax = axis(side(16, width, 5), side(16, width, 5)), az = axis(side(10, 40, 4), side(56, length, 12));
+    this.land = new THREE.DataTexture(null, this.terrain.cols, this.terrain.rows, THREE.RGBAFormat, THREE.HalfFloatType);
+    this.land.magFilter = this.land.minFilter = THREE.LinearFilter;
     const pos = new Float32Array(ax.length * az.length * 3), nor = new Float32Array(pos.length);
     const index = [];
     az.forEach((z, j) => ax.forEach((x, i) => {
@@ -123,6 +145,7 @@ export class SnowField {
     this.uniforms = {
       uPrint: { value: this.target.texture },
       uKind: { value: this.kind },
+      uTerrain: { value: this.land },
       uLumps: { value: lumpTexture() },
       uBumps: { value: 0 },
       uSky: { value: new THREE.Color(0.62, 0.60, 0.68) },
@@ -140,7 +163,7 @@ export class SnowField {
         .replace('#include <begin_vertex>', `
           vSnow = clamp(position.xz + uMesh, uBounds.xy, uBounds.zw);
           vec2 away = abs(position.xz);
-          vec3 transformed = vec3(vSnow.x, snowHeight(vSnow, 0.05 + 0.1 * max(0.0, max(away.x, away.y) - 3.6)), vSnow.y);`);
+          vec3 transformed = vec3(vSnow.x, terrain(vSnow).r + snowHeight(vSnow, 0.05 + 0.1 * max(0.0, max(away.x, away.y) - 3.6)), vSnow.y);`);
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <common>', `#include <common>
           varying vec2 vSnow; uniform vec3 uSun; uniform vec3 uSky; uniform mat3 uToWorld;\n${HAZE_GLSL}${HEIGHT_GLSL}
@@ -178,19 +201,21 @@ export class SnowField {
           float px = max(max(length(dFdx(vSnow)), length(dFdy(vSnow))), dot(vViewPosition, vViewPosition) * mix(0.0002, 0.0009, smoothstep(18.0, 50.0, length(vViewPosition))));
           float e = clamp(px, 0.012, 1.0);
           float h0 = snowHeight(vSnow, px);
+          vec4 land = terrain(vSnow);
           vec3 nLocal = normalize(vec3(
-            snowHeight(vSnow - vec2(e, 0), px) - snowHeight(vSnow + vec2(e, 0), px), 2.0 * e,
-            snowHeight(vSnow - vec2(0, e), px) - snowHeight(vSnow + vec2(0, e), px)));
+            snowHeight(vSnow - vec2(e, 0), px) - snowHeight(vSnow + vec2(e, 0), px) - 2.0 * e * land.g, 2.0 * e,
+            snowHeight(vSnow - vec2(0, e), px) - snowHeight(vSnow + vec2(0, e), px) - 2.0 * e * land.b));
           normal = normalize((viewMatrix * vec4(uToWorld * nLocal, 0.0)).xyz);
           // March toward the sun: trench walls and piles shade the snow next to them.
           float sunlit = 1.0, sky = 1.0;
           vec3 pr0 = snowPrint(vSnow);
           float reach = 1.0 - smoothstep(16.0, 34.0, length(vViewPosition));
-          if (reach > 0.0) {
+          if (reach > 0.0 && land.a > 0.01) {
             float s0 = snowShape(vSnow) + clamp(0.35 * (h0 - snowShape(vSnow)), -0.006, 0.02) + 0.005 + 0.0006 * length(vViewPosition); // never start inside the snow
+            float rise = uSun.y - dot(land.gb, uSun.xz); // the sun stands lower over ground that tips away from it
             float t = 0.02 + 0.03 * sHash(gl_FragCoord.xy); // start at a random step so the edge is soft, not banded
             for (int i = 0; i < 14; i++) {
-              float over = snowShape(vSnow + uSun.xz * t) - (s0 + uSun.y * t);
+              float over = snowShape(vSnow + uSun.xz * t) - (s0 + rise * t);
               sunlit = min(sunlit, 1.0 - smoothstep(0.0, 0.006 + 0.05 * t, over)); // softer the further the shadow falls
               if (sunlit < 0.01) break;
               t *= 1.36; t += 0.012;
@@ -199,7 +224,8 @@ export class SnowField {
             float around = 0.125 * (snowShape(vSnow + vec2(0.09, 0)) + snowShape(vSnow - vec2(0.09, 0)) + snowShape(vSnow + vec2(0, 0.09)) + snowShape(vSnow - vec2(0, 0.09))
               + snowShape(vSnow + vec2(0.24, 0.24)) + snowShape(vSnow - vec2(0.24, 0.24)) + snowShape(vSnow + vec2(0.24, -0.24)) + snowShape(vSnow - vec2(0.24, -0.24)));
             sky = 1.0 - reach * clamp((around - s0) * 6.0, 0.0, 0.5);
-          }`)
+          }
+          sunlit *= clamp(land.a, 0.0, 1.0); // hills, banks and trees, traced once when the terrain was made`)
         .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
           // Snow lets light through, so shade is blue and never black.
           reflectedLight.directDiffuse *= mix(vec3(0.05, 0.07, 0.12), vec3(1.0), sunlit);
@@ -222,6 +248,7 @@ export class SnowField {
     this.mesh = new THREE.Mesh(geo, mat);
     this.mesh.quaternion.copy(this.slope.rotation);
     this.mesh.receiveShadow = true;
+    this.mesh.renderOrder = 1; // after trees and rider: it is the costliest thing to draw, so what they hide is skipped
     this.mesh.frustumCulled = false;
     scene.add(this.mesh);
   }
@@ -278,14 +305,14 @@ export class SnowField {
     this.queued = 0;
   }
 
-  /** How deep the untouched snow is here. Takes slope coordinates. */
+  /** Top of the untouched snow, above the flat slope. Takes slope coordinates. */
   depthAt(x, s) {
     const k = this.map.sample(x, s, this._k ??= {});
-    return Math.max(0.012, SNOW_DEPTH + (POWDER_DEPTH - SNOW_DEPTH) * k.powder - (SNOW_DEPTH - ICE_DEPTH) * k.ice + (1 + 0.35 * k.powder - 0.9 * k.ice) * lumpsAt(x, s));
+    return this.terrain.height(x, s) + Math.max(0.012, SNOW_DEPTH + (POWDER_DEPTH - SNOW_DEPTH) * k.powder - (SNOW_DEPTH - ICE_DEPTH) * k.ice + (1 + 0.35 * k.powder - 0.9 * k.ice) * lumpsAt(x, s));
   }
 
   /** The bottom of a track. */
-  trackAt(x, s) { return 0.004 + (this.bumps?.on ? Math.max(0, this.bumps.height(x, s, this.map.sample(x, s, this._k ??= {})) - 0.012) : 0); }
+  trackAt(x, s) { return this.terrain.height(x, s) + 0.004 + Math.max(0, this.bumps.lumps(x, s, this.map.sample(x, s, this._k ??= {})) - 0.012); }
 
   /** World position -> (x across, height above the base, s downhill). */
   local(world, out = new THREE.Vector3()) { return out.copy(world).applyQuaternion(this.toLocal); }
@@ -317,7 +344,7 @@ export class SnowField {
   /** Print the board's path since the last frame. `impact` (m/s) deepens the piles on landing. */
   print(group, st, impact) {
     const p = this.local(group.position);
-    if (!st.grounded || (this.bumps?.on && st.groundDistance > 0.13)) { this.prev = null; return; } // skipping over a hollow leaves a gap
+    if (!st.grounded || st.groundDistance > 0.13) { this.prev = null; return; } // skipping over a hollow leaves a gap
     const f = new THREE.Vector3(0, 0, 1).applyQuaternion(group.quaternion).applyQuaternion(this.toLocal);
     const a = Math.atan2(f.x, f.z);
     const jumped = this.prev && Math.hypot(p.x - this.prev.x, p.z - this.prev.z) > 4; // teleported, not ridden
@@ -343,7 +370,12 @@ export class SnowField {
   /** Follow the rider, wipe the snow that scrolls into the window, then draw the queued prints. */
   update(group) {
     if (this.mapVersion !== this.map.version) { this.mapVersion = this.map.version; this.kind.needsUpdate = true; }
-    this.uniforms.uBumps.value = this.bumps?.on ? 1 : 0;
+    if (this.terrainVersion !== this.terrain.version) {
+      this.terrainVersion = this.terrain.version;
+      this.land.image.data = this.terrain.picture(this.uniforms.uSun.value, this.land.image.data ?? undefined);
+      this.land.needsUpdate = true;
+    }
+    this.uniforms.uBumps.value = this.bumps.on ? 1 : 0;
     const p = this.local(group.position);
     const cx = Math.round(p.x / SNAP) * SNAP, cs = Math.round(p.z / SNAP) * SNAP;
     const gl = this.renderer, old = this.center, H = WINDOW / 2;
@@ -359,7 +391,7 @@ export class SnowField {
     }
     old.set(cx, cs);
     this.uniforms.uCenter.value.copy(old);
-    this.uniforms.uMesh.value.copy(old);
+    this.uniforms.uMesh.value.set(Math.round(p.x / STEP) * STEP, Math.round(p.z / STEP) * STEP);
 
     if (this.queued) {
       this.stamps.geometry.instanceCount = this.queued;

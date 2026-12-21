@@ -1,28 +1,26 @@
 import * as THREE from 'three';
-import { rockGeometry, rockMaterial } from '../render/Scenery.js';
 import { RAPIER } from '../physics/PhysicsWorld.js';
 
-// Test obstacles: rocks, each a fixed box to the physics, sitting on the slope. [x across, s downhill, size]
-const BOXES = [
-  [0, 25, 0.6], [-2, 40, 0.8], [2, 55, 0.6], [0, 70, 1.0], [-3, 85, 0.6], [3, 100, 0.8],
-];
-
-/** Adds the test boxes to the physics world and returns a group of their meshes. */
-export function createObstacles(physics, slope) {
-  const group = new THREE.Group();
-  const mat = rockMaterial();
-  for (const [x, s, size] of BOXES) {
-    const p = slope.surfacePoint(x, s).addScaledVector(slope.normal, size / 2);
-    const body = physics.world.createRigidBody(
-      RAPIER.RigidBodyDesc.fixed().setTranslation(p.x, p.y, p.z).setRotation(slope.rotation),
-    );
-    physics.world.createCollider(RAPIER.ColliderDesc.cuboid(size / 2, size / 2, size / 2), body);
-    const mesh = new THREE.Mesh(rockGeometry(s, 3, 0.6), mat);
-    mesh.scale.setScalar(size * 1.08);
-    mesh.position.copy(p);
-    mesh.quaternion.copy(slope.rotation);
-    mesh.castShadow = mesh.receiveShadow = true;
-    group.add(mesh);
+/** The solid parts of the trees and rocks on the generated hill. Drawing them is up to `render/Things.js`. */
+export class Obstacles {
+  constructor(physics, slope, terrain, ground) {
+    Object.assign(this, { physics, slope, terrain, ground, bodies: [] });
+    this.rebuild();
   }
-  return group;
+
+  /** Call after the terrain has been generated again. */
+  rebuild() {
+    const { world } = this.physics;
+    for (const b of this.bodies) world.removeRigidBody(b);
+    const up = new THREE.Vector3(), at = new THREE.Vector3(), turn = new THREE.Quaternion(), axis = new THREE.Vector3(0, 1, 0);
+    this.bodies = this.terrain.things.map((t) => {
+      this.ground.point(t.x, t.s, at);
+      const tree = t.kind === 'tree';
+      if (tree) at.y += 1.5; // trees stand straight up, whatever the hill does
+      else { up.copy(this.slope.normal); at.addScaledVector(up, t.size * 0.28); }
+      const body = world.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(at.x, at.y, at.z).setRotation(turn.setFromAxisAngle(axis, t.turn)));
+      world.createCollider(tree ? RAPIER.ColliderDesc.capsule(1.6, 0.2 * t.size) : RAPIER.ColliderDesc.ball(t.size * 0.46), body);
+      return body;
+    });
+  }
 }

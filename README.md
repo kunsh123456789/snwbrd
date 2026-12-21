@@ -9,7 +9,7 @@ npm run dev        # play at http://localhost:5173
 npm run test:sim   # headless physics checks
 ```
 
-**Controls:** A/D or ←/→ lean and turn · W tuck · S skid / stop (with steer: powerslide) · Space ollie (with steer: spin; a 180 lands switch), W in the air grabs the board · hold C to see her face · T cycles the snow (mixed, all packed, all powder, all ice) · B bumps on/off · R reset · F show forces · M swap rider model
+**Controls:** A/D or ←/→ lean and turn · W tuck · S skid / stop (with steer: powerslide) · Space ollie (with steer: spin; a 180 lands switch), W in the air grabs the board · hold C to see her face · T cycles the snow (mixed, all packed, all powder, all ice) · B bumps on/off · R reset · N new hill · F show forces · M swap rider model
 
 ## How the physics works
 
@@ -35,7 +35,11 @@ All tuning values are in `src/config.js`.
 start-up the graphics card carves the peaks into a height map and traces a ray from every point of it to the sun; riding
 then costs one texture read. The piste (`SnowField.js`, lumps in `lumps.js`) traces its rays live, per pixel, through the
 lumps and the tracks. Riders and rocks use ordinary shadow maps. `Post.js` adds glow, light shafts and colour grading.
-The physics slope is flat; `src/sim/Bumps.js` lifts and tips her over the lumps with a spring (`BUMPS` in config, B in game). If frames come slowly, `Scene.js` lowers the sharpness by itself.
+The physics slope is flat; `src/sim/Bumps.js` lifts and tips her over the terrain and the lumps with a spring (`BUMPS` in config; B in game switches the lumps only).
+
+## Generated hills
+
+`src/sim/Terrain.js` makes a hill from a number: a winding run between banks, steeper and mellower stretches, kickers, tables, rollers and drops, trees and rocks, and where the powder and ice lie. The same number always gives the same hill. The board, snow shader, shadows, camera and scenery all read its one height grid. Add a kind of jump in `FEATURES`. `npm run test:terrain` rides 16 of them from top to bottom (`HILLS=1` prints a table). If frames come slowly, `Scene.js` lowers the sharpness by itself.
 
 ## Snow types
 
@@ -118,7 +122,7 @@ into the ride yet.
 src/
   config.js            tuning constants
   physics/             Rapier init + world wrapper (pre/post-step hooks)
-  sim/                 Slope, SnowMap (snow types), Rider (body + force API), SnowContact, RiderControl
+  sim/                 Slope, Terrain (generated hills), Bumps, Obstacles, SnowMap (snow types), Rider (body + force API), SnowContact, RiderControl
   attachments/         Attachment base class + examples
   render/              Three.js scene, views, snow effects, chase camera, force overlay
   core/                fixed-timestep loop, keyboard input

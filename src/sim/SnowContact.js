@@ -35,29 +35,33 @@ export class SnowContact {
     this.ray.dir = { x: -s.up.x, y: -s.up.y, z: -s.up.z };
 
     const { slope, snow, bumps } = r.physics;
-    const rough = !!bumps?.on;
-    const maxToi = BOARD.halfExtents.y + SNOW.contactRay + (rough ? 0.4 : 0);
     const hit = r.physics.world.castRayAndGetNormal(
-      this.ray, maxToi, true, undefined, undefined, undefined, r.body,
+      this.ray, BOARD.halfExtents.y + SNOW.contactRay, true, undefined, undefined, undefined, r.body,
     );
 
     s.grounded = false;
     s.groundDistance = Infinity;
     s.normalForce = 0;
     this.onLumps = false;
-    if (hit && hit.normal.y > 0.2) {
-      s.grounded = true;
+    let solid = hit && hit.normal.y > 0.2;
+    if (solid) {
       s.groundDistance = hit.timeOfImpact - BOARD.halfExtents.y;
       s.groundNormal.copy(hit.normal);
-      if (snow) snow.sample(s.position.x, slope.distanceAlong(s.position), s.snow);
-      if (rough && hit.collider.handle === slope.collider.handle) {
-        // The snow stands higher than the flat slope under it. Close to it counts as on it; well clear is a jump.
-        const x = s.position.x, d = slope.distanceAlong(s.position);
-        s.groundDistance = slope.normal.dot(s.position) - BOARD.halfExtents.y - bumps.height(x, d, s.snow);
-        if (s.groundDistance > SNOW.contactRay) { s.grounded = false; s.groundDistance = Infinity; return; }
+    }
+    if (bumps?.active) {
+      // The snow stands higher than the flat slope under it. Close to it counts as on it; well clear is a jump.
+      const x = s.position.x, d = slope.distanceAlong(s.position);
+      if (snow) snow.sample(x, d, s.snow);
+      const above = bumps.above(s.position, s.snow) - BOARD.halfExtents.y;
+      if (solid && hit.collider.handle === slope.collider.handle) { solid = false; s.groundDistance = Infinity; }
+      if (above < SNOW.contactRay && above < s.groundDistance) {
+        solid = this.onLumps = true;
+        s.groundDistance = above;
         bumps.normal(x, d, s.snow, s.groundNormal);
-        this.onLumps = true;
       }
+    } else if (solid && snow) snow.sample(s.position.x, slope.distanceAlong(s.position), s.snow);
+    if (solid) {
+      s.grounded = true;
       // Quasi-static estimate of the normal load; good enough for friction caps.
       const g = -r.physics.gravity.y;
       s.normalForce = s.mass * g * Math.max(0, s.groundNormal.dot(WORLD_UP));
@@ -125,7 +129,12 @@ export class SnowContact {
     const rest = g / (w * w); // squash that carries her weight, so standing still she sits right on the snow
     const squash = rest - s.groundDistance;
     if (squash <= 0) return;
-    const push = Math.min(Math.max(0, w * w * squash - 2 * BUMPS.damping * w * s.velocity.dot(s.groundNormal)), 12 * g);
+    const { bumps, slope } = this.rider.physics;
+    const brace = bumps.brace(s.position.x, slope.distanceAlong(s.position), s.velocity);
+    const down = s.velocity.dot(s.groundNormal);
+    // The deeper a landing folds her legs the harder they brake it, without springing back.
+    const damping = BUMPS.damping + (down < 0 ? 45 * Math.max(0, squash - rest - 0.03) : 0);
+    const push = Math.min(Math.max(0, w * w * squash + brace - 2 * damping * w * down), 25 * g);
     if (push === 0) return;
     this.rider.applyForce(_f.copy(s.groundNormal).multiplyScalar(push * s.mass), null, 0xffffff);
     // Whatever weight the legs carry gets the glide friction the slope's collider would have given.

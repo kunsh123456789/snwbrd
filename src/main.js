@@ -2,11 +2,13 @@ import { initPhysics, PhysicsWorld } from './physics/PhysicsWorld.js';
 import { Slope } from './sim/Slope.js';
 import { SnowMap, SNOW_MODES } from './sim/SnowMap.js';
 import { Rider } from './sim/Rider.js';
-import { createObstacles } from './sim/Obstacles.js';
+import { Terrain } from './sim/Terrain.js';
+import { Obstacles } from './sim/Obstacles.js';
 import { Input } from './core/Input.js';
 import { Loop } from './core/Loop.js';
 import { SceneRenderer } from './render/Scene.js';
 import { RiderView } from './render/RiderView.js';
+import { Things } from './render/Things.js';
 import { CameraRig } from './render/CameraRig.js';
 import { ForceDebug } from './render/ForceDebug.js';
 import { SnowFX } from './render/SnowFX.js';
@@ -23,15 +25,19 @@ const slope = new Slope(physics);
 const snowMap = new SnowMap(slope.cfg);
 physics.slope = slope; // what the board looks up the snow under it with
 physics.snow = snowMap;
-const bumps = physics.bumps = new Bumps(slope, BUMPS.on);
+const terrain = new Terrain(slope.cfg);
+snowMap.patches = terrain.patches;
+snowMap.setMode(snowMap.mode);
+const bumps = physics.bumps = new Bumps(slope, BUMPS.on, terrain);
+const obstacles = new Obstacles(physics, slope, terrain, bumps);
 const rider = new Rider(physics);
 // rider.mount(new Thruster()); // hold E to fire
 
 const gfx = new SceneRenderer(document.getElementById('game'), slope);
-gfx.scene.add(createObstacles(physics, slope));
+const things = new Things(gfx.scene, slope, terrain, bumps);
 const riderView = new RiderView(rider);
 gfx.scene.add(riderView.group);
-const cam = new CameraRig(gfx.camera, riderView);
+const cam = new CameraRig(gfx.camera, riderView, (p) => bumps.above(p, rider.state.snow));
 const snow = new SnowFX(gfx.scene, riderView, slope, gfx.renderer, gfx.sunOffset, snowMap, bumps);
 const forces = new ForceDebug(gfx.scene, rider);
 const input = new Input();
@@ -50,6 +56,16 @@ function reset() {
   snow.clear();
 }
 reset();
+
+/** Make another hill and start at the top of it. The same number always gives the same hill. */
+function newHill(seed = 1 + Math.floor(Math.random() * 9999)) {
+  terrain.generate(seed);
+  snowMap.patches = terrain.patches;
+  snowMap.setMode(snowMap.mode);
+  obstacles.rebuild();
+  things.rebuild();
+  reset();
+}
 
 // The workshop is its own scene; the slope waits, frozen, while it is open.
 let lab = null;
@@ -76,6 +92,7 @@ const loop = new Loop({
     if (input.consume('KeyL')) { startBtn.remove(); if (lab?.active) closeLab(); else openLab(); }
     if (lab?.active) { lab.update(frameTime); lab.render(); return; }
     if (input.consume('KeyR')) reset();
+    if (input.consume('KeyN')) newHill();
     if (input.consume('KeyF')) forces.toggle();
     if (input.consume('KeyT')) { snowMap.setMode(SNOW_MODES[(SNOW_MODES.indexOf(snowMap.mode) + 1) % SNOW_MODES.length]); snow.clear(); }
     if (input.consume('KeyB')) bumps.on = !bumps.on;
@@ -93,6 +110,7 @@ const loop = new Loop({
     const s = rider.state;
     hud.textContent =
       `speed    ${(s.speed * 3.6).toFixed(0).padStart(4)} km/h\n` +
+      `hill     #${terrain.seed} (N)\n` +
       `distance ${slope.distanceAlong(s.position).toFixed(0).padStart(4)} m\n` +
       `ground   ${s.grounded ? 'yes' : 'air'}\n` +
       `snow     ${s.snow.name}${snowMap.mode === 'mixed' ? '' : ' (all)'}\n` +
@@ -105,4 +123,4 @@ const loop = new Loop({
 loop.start();
 
 // Handy for poking at the sim from the browser console.
-window.snwbrd = { gfx, cam, physics, slope, snowMap, bumps, rider, riderView, reset, camera: gfx.camera, get lab() { return lab; } };
+window.snwbrd = { gfx, cam, physics, slope, snowMap, bumps, terrain, newHill, rider, riderView, reset, camera: gfx.camera, get lab() { return lab; } };
