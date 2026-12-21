@@ -90,6 +90,9 @@ export const CONTROL = {
 // Which rider to show: 'sheet' (built from the character sheet) or 'puffer' (the earlier one). M swaps in game.
 export const RIDER_MODEL = 'sheet';
 
+// Lily's face: 'pixel' (big-eyed pixel art) or 'painted' (the earlier smooth one).
+export const FACE_STYLE = 'pixel';
+
 export const START = {
   position: { x: 0, y: 0, z: 6 }, // distance along the slope surface (x across, z down)
   heightAboveSurface: 0.05,

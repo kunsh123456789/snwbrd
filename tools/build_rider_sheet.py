@@ -5,6 +5,7 @@
 
 Reads  assets/models/rider_puffer.blend   (skeleton and Ride animation; never modified)
 Writes assets/models/rider_sheet.blend and .glb, assets/textures/sheet_*.png and sheet_faces/*.jpg
+Add `painted` for the earlier smooth face and its head shape; the default is the pixel face from pixel_face.py.
 Body clips live in rider_clips.py (riding) and lab_clips.py (standing in the lab).
 Axes: she faces -Y, her left is +X, up is +Z. Metres.
 """
@@ -19,7 +20,8 @@ OUT = os.path.join(MODELS, 'lily_lab' if LAB else 'rider_sheet')
 TEX = os.path.join(ROOT, 'assets/textures')
 rnd = random.Random(4)
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import rider_clips, lab_clips
+import rider_clips, lab_clips, pixel_face
+PIXEL = 'painted' not in sys.argv
 
 bpy.ops.wm.open_mainfile(filepath=os.path.join(MODELS, 'rider_puffer.blend'))
 rig = bpy.data.objects['CHAR_rider_rig']
@@ -411,7 +413,9 @@ def paint_face(path, size=None, lid=(1, 1), brow=((0, 0), (0, 0)), mouth='soft',
         for g in (1, -1): stroke([(g * x, z) for x, z in curve([(28, 63), (31, 58), (29, 52)])], 1, '7d4636')
     img = img.resize(size or (W, HH), Image.LANCZOS)
     img.save(path, **({'quality': 88} if path.endswith('.jpg') else {})); return img
-paint_face(os.path.join(TEX, 'sheet_face.png'))
+FACE = os.path.join(TEX, 'sheet_face_pixel.png' if PIXEL else 'sheet_face.png')
+if PIXEL: pixel_face.paint(FACE); pixel_face.paint_all(os.path.join(TEX, 'pixel_faces'))
+else: paint_face(FACE)
 os.makedirs(os.path.join(TEX, 'sheet_faces'), exist_ok=True)
 for name, how in FACES.items():                                          # the game swaps these onto her head
     f = os.path.join(TEX, 'sheet_faces', name + '.jpg')
@@ -426,6 +430,10 @@ def interp(table, z):
     return table[0][1:] if z < table[0][0] else table[-1][1:]
 SHAPE = [(1.600, .014, .078, -.02), (1.606, .027, .088, .012), (1.620, .046, .094, .045), (1.640, .063, .096, .066), (1.662, .074, .097, .082),
          (1.69, .0805, .096, .096), (1.72, .082, .096, .105), (1.76, .083, .096, .108), (1.80, .079, .088, .100), (1.83, .062, .066, .080), (1.85, .032, .034, .044), (1.856, .004, .004, .006)]
+if PIXEL:  # rounder cheeks and a softer jaw
+    soften = {1.606: .032, 1.620: .053, 1.640: .070, 1.662: .0795, 1.69: .083}
+    SHAPE = [(z, soften.get(z, w), f, b) for z, w, f, b in SHAPE]
+NOSE, LIPS = (.45, .15) if PIXEL else (1, 1)
 bump = lambda x, z, cx, cz, sx, sz: math.exp(-((x - cx) / sx) ** 2 - ((z - cz) / sz) ** 2)
 def head_ring(z, n=48):
     w, f, b = interp(SHAPE, z); out = []
@@ -435,11 +443,11 @@ def head_ring(z, n=48):
         y = math.copysign(abs(s) ** (.92 if s > 0 else .84), s) * (b if s > 0 else f)
         if s < 0:
             k = min(1, -s * 1.6)
-            y -= k * (.0195 * bump(x, z, 0, 1.6605, .0085, .010) + .010 * bump(x, z, 0, 1.678, .0062, .018) + .006 * bump(x, z, 0, 1.637, .017, .0075) + .004 * bump(x, z, 0, 1.612, .016, .008))
+            y -= k * (NOSE * (.0195 * bump(x, z, 0, 1.6605, .0085, .010) + .010 * bump(x, z, 0, 1.678, .0062, .018)) + LIPS * .006 * bump(x, z, 0, 1.637, .017, .0075) + .004 * bump(x, z, 0, 1.612, .016, .008))
             y += k * .0055 * (bump(x, z, .041, 1.694, .02, .013) + bump(x, z, -.041, 1.694, .02, .013))
         out.append((x, y, z))
     return out
-face_img = bpy.data.images.load(os.path.join(TEX, 'sheet_face.png')); face_img.pack()
+face_img = bpy.data.images.load(FACE); face_img.pack()
 HD = Part('HEAD', one('head'), mat='SHEET_face', smooth=True, image=face_img)
 zlist = [1.600 + .256 * i / 44 for i in range(45)]
 HD.loft([head_ring(z) for z in zlist], (1, 1, 1), caps=(True, True), vary=0)

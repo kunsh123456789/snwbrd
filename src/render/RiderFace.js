@@ -9,7 +9,23 @@ import grimace from '../../assets/textures/sheet_faces/grimace.jpg?base64';
 import talk from '../../assets/textures/sheet_faces/talk.jpg?base64';
 import wink from '../../assets/textures/sheet_faces/wink.jpg?base64';
 
-const FACES = { neutral, blink, focus, happy, joy, whoa, grimace, talk, wink };
+import px_neutral from '../../assets/textures/pixel_faces/neutral.png?base64';
+import px_blink from '../../assets/textures/pixel_faces/blink.png?base64';
+import px_focus from '../../assets/textures/pixel_faces/focus.png?base64';
+import px_happy from '../../assets/textures/pixel_faces/happy.png?base64';
+import px_joy from '../../assets/textures/pixel_faces/joy.png?base64';
+import px_whoa from '../../assets/textures/pixel_faces/whoa.png?base64';
+import px_grimace from '../../assets/textures/pixel_faces/grimace.png?base64';
+import px_talk from '../../assets/textures/pixel_faces/talk.png?base64';
+import px_wink from '../../assets/textures/pixel_faces/wink.png?base64';
+import { FACE_STYLE } from '../config.js';
+
+// Two sets of the same expressions: 'pixel' (tools/pixel_face.py) and the earlier smooth 'painted' ones.
+const STYLES = {
+  pixel: { type: 'png', neutral: px_neutral, blink: px_blink, focus: px_focus, happy: px_happy, joy: px_joy, whoa: px_whoa, grimace: px_grimace, talk: px_talk, wink: px_wink },
+  painted: { type: 'jpeg', neutral, blink, focus, happy, joy, whoa, grimace, talk, wink },
+};
+const { type: TYPE, ...FACES } = STYLES[FACE_STYLE] ?? STYLES.pixel;
 const BLINK = 0.09;           // s
 const HOLD = 0.35;            // s an expression stays at least, so she doesn't flicker between them
 const STARTLED = new Set(['whoa', 'grimace']); // these come on at once, with no blink in between
@@ -22,10 +38,11 @@ export class RiderFace {
     this.maps = {};
     const loader = new THREE.TextureLoader();
     for (const [name, data] of Object.entries(FACES)) {
-      const t = loader.load(`data:image/jpeg;base64,${data}`, () => { t.ready = true; });
+      const t = loader.load(`data:image/${TYPE};base64,${data}`, () => { t.ready = true; });
       t.flipY = false; // glTF texture coordinates
       t.colorSpace = THREE.SRGBColorSpace;
       t.anisotropy = 4;
+      if (FACE_STYLE === 'pixel') t.magFilter = THREE.NearestFilter; // keep the squares square up close
       this.maps[name] = t;
     }
     this.name = 'neutral';
