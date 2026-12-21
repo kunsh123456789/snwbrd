@@ -26,11 +26,11 @@ TOE = dict(hip=(.02, -.085, -.075), hips=(-7, 4, 0), spine=(-5, 4, 0), chest=(4,
 HEEL = dict(hip=(0, .10, -.13), hips=(13, 0, 0), spine=(11, 5, 0), chest=(6, 12, 3), look=(2, 6, 0),
             L=(.33, -.40, .03), R=(-.36, .10, -.27), eL=(.5, .2, -1), eR=(-.4, .9, -.2))
 TUCK = dict(hip=(0, .075, -.20), hips=(20, 4, 0), spine=(18, 6, 0), chest=(14, 8, 0), look=(4, 5, 0),
-            L=(.10, -.37, -.10), R=(.16, -.36, -.08), eL=(.5, .3, -1), eR=(-.4, .4, -1))
+            L=(.10, -.37, -.10), R=(.10, -.40, .02), eL=(.5, .3, -1), eR=(-.9, .3, -.4))
 TUCK_TOE = dict(hip=(.03, -.05, -.20), hips=(4, 6, 0), spine=(10, 7, 0), chest=(12, 14, -5), look=(-2, 8, 0),
                 L=(.17, -.33, -.37), R=(-.33, .36, .12), eL=(.8, .1, -.6), eR=(-.4, .4, .7))
 TUCK_HEEL = dict(hip=(0, .15, -.265), hips=(25, 2, 0), spine=(20, 6, 0), chest=(12, 14, 3), look=(0, 10, 0),
-                 L=(.13, -.14, -.34), R=(-.27, .37, -.25), eL=(1, -.3, .1), eR=(-.6, .7, .3))
+                 L=(.22, -.43, -.05), R=(-.42, .12, .04), eL=(.8, .1, -.5), eR=(-.3, .8, .5))
 BRAKE = dict(hip=(-.02, .115, -.15), hips=(12, 0, 0), spine=(10, 0, 0), chest=(8, -4, 0), look=(-2, 0, 0), shrug=(.4, 0, 0),
              L=(.42, -.29, .02), R=(-.41, -.29, .05), eL=(.4, .5, -.9), eR=(-.4, .5, -.9))
 AIR = dict(hip=(0, .04, -.17), hips=(12, 0, 0), spine=(8, 0, 0), chest=(-2, 0, 0), look=(5, 0, 0),
@@ -83,7 +83,8 @@ CLIPS = {  # name: (frames, loops, keys)
     'Tuck': (24, True, [(3 * i, shake(TUCK, i, .55)) for i in range(8)]),
     # Tucked carves. Toe: front glove skimming the snow, back arm swept behind like a racer.
     'TuckToe': (24, True, [(3 * i, shake(plus(TUCK_TOE, hip=(0, 0, -.012 * (i % 8 < 4)), R=(0, .02 * (i % 8 < 4), .03 * (i % 8 < 4))), i, .45)) for i in range(8)]),
-    # Heel: sat right down, front hand braced on the knee, back hand trailing over the snow.
+    # Heel: sat right down, front hand leading out over the knee, back arm low and wide behind. The hands stay
+    # high enough to clear the knees, which move as she leans (the legs are re-solved in the game).
     'TuckHeel': (24, True, [(3 * i, shake(plus(TUCK_HEEL, hip=(0, 0, -.012 * (i % 8 < 4)), R=(0, .02 * (i % 8 < 4), -.03 * (i % 8 < 4))), i, .45)) for i in range(8)]),
     # Hockey stop: sat right back against it, arms thrown wide, juddering.
     'Brake': (16, True, [(2 * i, shake(BRAKE, i, 1.0)) for i in range(8)]),
