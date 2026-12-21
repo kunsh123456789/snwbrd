@@ -1,7 +1,14 @@
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import riderModelUrl from '../../assets/models/rider_puffer.glb?url';
 import { BOARD, RIDER } from '../config.js';
 
-/** Board + pill visuals, posed from the rider's interpolated rigid-body state. */
+/**
+ * Rider visuals, posed from the rider's interpolated rigid-body state.
+ *
+ * Shows the rigged snowboarder model (board + rider, playing its riding loop).
+ * The plain board box and pill are drawn until the model has loaded, or if it fails to load.
+ */
 export class RiderView {
   constructor(rider) {
     this.rider = rider;
@@ -21,10 +28,60 @@ export class RiderView {
     pill.position.y = rider.pillCenterY;
     pill.castShadow = true;
 
-    this.group.add(board, pill);
+    this.placeholder = new THREE.Group();
+    this.placeholder.add(board, pill);
+    this.group.add(this.placeholder);
+
+    this.model = null;
+    this.mixer = null;
     this.attachmentViews = new Map();
     this._pos = new THREE.Vector3();
     this._rot = new THREE.Quaternion();
+    this._lastTime = null;
+
+    this.loadModel();
+  }
+
+  loadModel() {
+    new GLTFLoader().load(
+      riderModelUrl,
+      (gltf) => this.onModelLoaded(gltf),
+      undefined,
+      (err) => console.warn('Rider model failed to load; keeping the placeholder.', err),
+    );
+  }
+
+  onModelLoaded(gltf) {
+    const model = gltf.scene;
+    model.traverse((o) => {
+      if (!o.isMesh) return;
+      o.castShadow = true;
+      o.receiveShadow = true;
+      // Skinned meshes move away from their bind-pose bounds; don't let them get culled.
+      if (o.isSkinnedMesh) o.frustumCulled = false;
+    });
+
+    // The model's board nose points along +X; the physics board's nose is local +Z.
+    const pivot = new THREE.Group();
+    pivot.rotation.y = -Math.PI / 2;
+    pivot.add(model);
+
+    // Centre the model's board on the physics board, bottoms flush.
+    pivot.updateMatrixWorld(true);
+    const boardNode = model.getObjectByName('BOARD_snowboard');
+    const box = new THREE.Box3().setFromObject(boardNode ?? model);
+    const centre = box.getCenter(new THREE.Vector3());
+    pivot.position.set(-centre.x, -BOARD.halfExtents.y - box.min.y, -centre.z);
+
+    if (gltf.animations.length) {
+      this.mixer = new THREE.AnimationMixer(model);
+      const clip = THREE.AnimationClip.findByName(gltf.animations, 'Ride') ?? gltf.animations[0];
+      this.mixer.clipAction(clip).play();
+    }
+
+    this.model = pivot;
+    this.group.add(pivot);
+    this.placeholder.visible = false;
   }
 
   /** Add/remove attachment visuals so they match what is mounted. */
@@ -46,5 +103,9 @@ export class RiderView {
     this.rider.getRenderPose(alpha, this._pos, this._rot);
     this.group.position.copy(this._pos);
     this.group.quaternion.copy(this._rot);
+    const now = performance.now() / 1000;
+    const dt = this._lastTime === null ? 0 : Math.min(now - this._lastTime, 0.1);
+    this._lastTime = now;
+    if (this.mixer) this.mixer.update(dt);
   }
 }
