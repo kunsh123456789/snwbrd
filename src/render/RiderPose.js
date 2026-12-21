@@ -10,11 +10,11 @@ import { BOARD } from '../config.js';
  */
 
 const G = 9.81;
-const MAX_LEAN = 0.45;      // rad, carve lean
+const MAX_LEAN = 0.3;       // rad, carve lean
 const LEAN_GAIN = 1.0;      // exaggerates the turn force so carving reads clearly
 const CARVE_SQUAT = 0.3;    // knee bend at full carve lean
-const STEER_LEAN = 0.28;    // rad, lean that comes straight from the steer key, before the board turns
-const STEER_TWIST = 0.3;    // rad, shoulders lead into the turn
+const STEER_LEAN = 0.12;    // rad, lean that comes straight from the steer key, before the board turns
+const STEER_TWIST = 0.2;    // rad, shoulders lead into the turn
 const HEAD_TWIST = 0.3;     // rad, extra head turn to look into the turn
 const BRAKE_LEAN = 0.5;     // rad, sitting back onto the heels
 const BRAKE_SQUAT = 0.6;    // knee bend while braking
@@ -115,7 +115,7 @@ export class RiderPose {
       brake: inp.brake && grounded ? 1 : 0,
       air: grounded ? 0 : 1,
     };
-    const rate = { lean: 9, steer: 8, crouch: 9, brake: 8, air: 6 };
+    const rate = { lean: 3.5, steer: 4, crouch: 9, brake: 8, air: 6 };
     for (const k in targets) this.s[k] += (targets[k] - this.s[k]) * (1 - Math.exp(-rate[k] * dt));
     const { lean, steer, crouch, brake, air } = this.s;
     const squat = Math.min(1, Math.max(crouch, air * AIR_CROUCH, brake * BRAKE_SQUAT) + CARVE_SQUAT * Math.abs(lean) / MAX_LEAN);
