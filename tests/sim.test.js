@@ -98,10 +98,10 @@ function flat(kmh) {
   return { physics, slope, rider };
 }
 const heading = (r) => Math.atan2(r.state.velocity.x, r.state.velocity.z);
-function turnFor(kmh, steer, degrees, maxT = 6) {
+function turnFor(kmh, steer, degrees, maxT = 6, keys = {}) {
   const f = flat(kmh); const r = f.rider; const h0 = heading(r); let t = 0, maxSlip = 0;
   while (t < maxT) {
-    r.input.steer = steer; f.physics.step(); t += f.physics.dt; r.updateState();
+    Object.assign(r.input, keys, { steer }); f.physics.step(); t += f.physics.dt; r.updateState();
     maxSlip = Math.max(maxSlip, r.state.slip);
     if (Math.abs(heading(r) - h0) >= THREE.MathUtils.degToRad(degrees)) break;
   }
@@ -123,15 +123,52 @@ function glide(kmh, seconds) { const f = flat(kmh); run(f.physics, seconds); f.r
   const keep = c.speed / glide(30, c.t);
   check('clean carve keeps >=90% speed', keep >= 0.9, `kept=${(keep * 100).toFixed(0)}% in ${c.t.toFixed(2)}s slip<=${c.maxSlip.toFixed(2)}`);
 }
-{ // over-turning at speed skids and scrubs speed
-  const k = turnFor(55, 1, 90);
-  const keep = k.speed / glide(55, k.t);
-  check('full skid keeps <=70% speed', keep <= 0.7, `kept=${(keep * 100).toFixed(0)}% in ${k.t.toFixed(2)}s slip<=${k.maxSlip.toFixed(2)}`);
+{ // a full-lean turn at speed lets the tail slide; tucking locks it into a clean, wider carve
+  const k = turnFor(65, 1, 60), c = turnFor(65, 1, 60, 6, { tuck: true });
+  check('hard turn at speed slides the tail', k.maxSlip > 0.28 && k.maxSlip < 0.5, `slip<=${k.maxSlip.toFixed(2)}`);
+  check('tucked turn carves instead', c.maxSlip < 0.2 && c.t > k.t, `slip<=${c.maxSlip.toFixed(2)} in ${c.t.toFixed(2)}s vs ${k.t.toFixed(2)}s`);
 }
-{ // edge ramps in about 0.25 s on a keyboard
-  const f = flat(20); const r = f.rider; let t = 0;
-  while (r.state.edge < 0.99 && t < 1) { r.input.steer = 1; f.physics.step(); t += f.physics.dt; }
-  check('full edge in ~0.25 s', t > 0.2 && t < 0.3, `t=${t.toFixed(2)}s`);
+{ // powerslide: brake + steer still turns, but scrubs hard
+  const k = turnFor(55, 1, 60, 6, { brake: true });
+  const keep = k.speed / glide(55, k.t);
+  check('powerslide turns and scrubs speed', keep < 0.75 && k.t < 2 && k.maxSlip > 0.6, `60 deg in ${k.t.toFixed(2)}s, kept=${(keep * 100).toFixed(0)}% slip<=${k.maxSlip.toFixed(2)}`);
+}
+{ // lean has weight but answers at once
+  const f = flat(30); const r = f.rider; let t = 0, first = 0;
+  while (r.state.edge < 0.9 && t < 1) {
+    r.input.steer = 1; f.physics.step(); t += f.physics.dt; r.updateState();
+    if (!first && r.state.slipAngle < -0.03) first = t;
+  }
+  check('board moves within 0.1 s, full lean in ~0.35 s', first > 0 && first < 0.1 && t > 0.25 && t < 0.45, `first=${(first * 1000).toFixed(0)}ms lean=${t.toFixed(2)}s`);
+}
+{ // hockey stop from 40 km/h
+  const f = flat(40); const r = f.rider; let t = 0, side = 0; const p0 = r.state.position.clone();
+  while (r.state.speed > 0.5 && t < 5) {
+    r.input.brake = true; f.physics.step(); t += f.physics.dt; r.updateState();
+    if (!side && Math.abs(r.state.slipAngle) > 1.05) side = t;
+  }
+  const d = r.state.position.distanceTo(p0);
+  check('hockey stop: board sideways in ~0.3 s', side > 0.1 && side < 0.4, `t=${side.toFixed(2)}s`);
+  check('hockey stop: ~8 m from 40 km/h', d > 6 && d < 11, `d=${d.toFixed(1)}m in ${t.toFixed(1)}s`);
+}
+{ // stopping on the hill holds, then letting go swings the nose back downhill
+  const { physics, slope, rider } = setup();
+  run(physics, 3); run(physics, 4, () => { rider.input.brake = true; });
+  rider.updateState();
+  const v = rider.state.speed, side = Math.abs(rider.state.right.dot(slope.downhill));
+  run(physics, 1, () => { rider.input.brake = false; }); rider.updateState();
+  const nose = rider.state.forward.dot(slope.downhill);
+  check('holds an edge on the hill', v < 0.3 && side > 0.9, `speed=${v.toFixed(2)} sideways=${side.toFixed(2)}`);
+  check('release swings downhill', nose > 0.98 && rider.state.speed > 1, `nose=${nose.toFixed(2)}`);
+}
+{ // letting go straightens out by itself, and a held turn traverses instead of climbing
+  const { physics, slope, rider } = setup(); run(physics, 4);
+  run(physics, 0.8, () => { rider.input.steer = 1; }); run(physics, 0.5, () => { rider.input.steer = 0; });
+  rider.updateState();
+  check('releasing lines the board back up', rider.state.slip < 0.05, `slip=${rider.state.slip.toFixed(2)}`);
+  let climb = 0;
+  run(physics, 2.2, () => { rider.input.steer = 1; rider.updateState(); climb = Math.max(climb, -rider.state.velocity.dot(slope.downhill)); });
+  check('held turn never climbs', climb <= 0.05, `uphill=${climb.toFixed(2)} m/s`);
 }
 
 { // reversing a carve responds quickly (arcade)
@@ -141,15 +178,15 @@ function glide(kmh, seconds) { const f = flat(kmh); run(f.physics, seconds); f.r
   check('reversal starts within 0.15 s', t < 0.15, `t=${(t * 1000).toFixed(0)}ms`);
 }
 
-{ // 30 s of random keyboard play: never tips over or leaves the snow on its own, turns go the way you press
+for (const brakes of [false, true]) { // 30 s of random keyboard play: never tips over or leaves the snow on its own, turns go the way you press
   const physics = new PhysicsWorld(); const slope = new Slope(physics, { width: 4000 }); const rider = new Rider(physics);
   rider.resetOnSlope(slope, 0, 6, START.heightAboveSurface);
   let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  let steer = 0, hold = 0, minUp = 1, airT = 0, wrong = 0, turns = 0, prevHead = 0;
+  let steer = 0, brake = false, hold = 0, minUp = 1, airT = 0, wrong = 0, turns = 0, prevHead = 0;
   const n = Math.round(30 / physics.dt);
   for (let i = 0; i < n; i++) {
-    if ((hold -= physics.dt) <= 0) { steer = [-1, 0, 1][Math.floor(rnd() * 3)]; hold = 0.15 + rnd() * 1.2; }
-    rider.input.steer = steer; rider.input.brake = false; physics.step(); rider.updateState();
+    if ((hold -= physics.dt) <= 0) { steer = [-1, 0, 1][Math.floor(rnd() * 3)]; hold = 0.15 + rnd() * 1.2; brake = brakes && rnd() < 0.3; }
+    rider.input.steer = steer; rider.input.brake = brake; physics.step(); rider.updateState();
     const s = rider.state;
     minUp = Math.min(minUp, s.up.dot(slope.normal));
     if (!s.grounded) airT += physics.dt;
@@ -161,9 +198,9 @@ function glide(kmh, seconds) { const f = flat(kmh); run(f.physics, seconds); f.r
     }
     if (i % 12 === 0) prevHead = head;
   }
-  check('random play: never tips over', minUp > 0.8, `min up·n=${minUp.toFixed(2)}`);
-  check('random play: stays on the snow', airT < 0.1, `airborne=${airT.toFixed(2)}s`);
-  check('random play: turns go the pressed way', wrong <= turns * 0.05, `wrong=${wrong}/${turns}`);
+  check(`random play${brakes ? ' + brakes' : ''}: never tips over`, minUp > 0.8, `min up·n=${minUp.toFixed(2)}`);
+  check(`random play${brakes ? ' + brakes' : ''}: stays on the snow`, airT < 0.1, `airborne=${airT.toFixed(2)}s`);
+  check(`random play${brakes ? ' + brakes' : ''}: turns go the pressed way`, wrong <= turns * 0.05, `wrong=${wrong}/${turns}`);
 }
 
 console.log(failures ? `\n${failures} failure(s)` : '\nall passed');

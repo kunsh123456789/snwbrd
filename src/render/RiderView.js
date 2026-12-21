@@ -5,7 +5,7 @@ import riderModelB64 from '../../assets/models/rider_puffer.glb?base64';
 import { BOARD, RIDER } from '../config.js';
 import { RiderPose } from './RiderPose.js';
 
-const NOSE_LIFT = 0.3; // rad the board's nose comes up at full brake
+const NOSE_LIFT = 0.08; // rad the board's nose comes up at full brake (small: the board is sideways and on its edge)
 
 /**
  * Rider visuals, posed from the rider's interpolated rigid-body state.

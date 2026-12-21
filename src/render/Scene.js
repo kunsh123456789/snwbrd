@@ -8,13 +8,13 @@ export class SceneRenderer {
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(0xcfd6dc);
-    this.scene.fog = new THREE.Fog(0xcfd6dc, 60, 260);
+    this.scene.background = new THREE.Color(0xb4c8de);
+    this.scene.fog = new THREE.Fog(0xb4c8de, 45, 230);
 
     this.camera = new THREE.PerspectiveCamera(65, 1, 0.1, 1000);
 
-    this.scene.add(new THREE.HemisphereLight(0xffffff, 0x8a9096, 1.6));
-    const sun = new THREE.DirectionalLight(0xffffff, 1.8);
+    this.scene.add(new THREE.HemisphereLight(0xdfeaff, 0x98a4b4, 1.5));
+    const sun = new THREE.DirectionalLight(0xfff1dc, 2.0);
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
     const sc = sun.shadow.camera;

@@ -1,6 +1,6 @@
 # snwbrd
 
-Physics-based downhill snowboarding: one grey slope, one pill rider on a board.
+Physics-based downhill snowboarding: one snowy slope, one rider on a board.
 Three.js for rendering, [Rapier](https://rapier.rs) for rigid-body physics.
 
 ```bash
@@ -9,19 +9,21 @@ npm run dev        # play at http://localhost:5173
 npm run test:sim   # headless physics checks
 ```
 
-**Controls:** A/D or ←/→ steer · W tuck · S brake · Space ollie · R reset · F show forces
+**Controls:** A/D or ←/→ lean and turn · W tuck · S skid / stop (with steer: powerslide) · Space ollie · R reset · F show forces
 
 ## How the physics works
 
 The board and the pill are **one dynamic rigid body with two colliders**. Nothing sets its
 pose directly. Each fixed step (120 Hz), forces and torques are applied in this order:
 
-1. **`SnowContact`** – a ray finds the snow. Rapier's friction is the same in all directions,
-   so the board's sideways grip is added as a force. A turn happens because the board
-   rotates and its edge redirects the momentum. Braking and air drag are handled here too.
-2. **`RiderControl`** – the rider's "muscles". PD controllers ask for an angular acceleration
-   to stay balanced, lean into turns and twist the board. That acceleration is turned into
-   torque with the body's full inertia tensor (`rider.torqueFor`), so it still works when
+1. **`SnowContact`** – a ray finds the snow, then the **slip angle** (how far the board points
+   away from where she is travelling) decides the forces. A small angle bends her path and
+   costs almost no speed (a carve); a big one ploughs snow and scrubs speed (a skid); fully
+   sideways just stops her. Air drag is handled here too.
+2. **`RiderControl`** – the rider's "muscles". Steer rolls her onto an edge through a spring,
+   and the lean sets the slip angle. Leaning fast, turning hard at speed or braking pushes the
+   tail out further. PD controllers turn that into an angular acceleration, and
+   `rider.torqueFor` turns it into torque with the full inertia tensor, so it still works when
    the mass layout changes.
 3. **Attachments** – each mounted attachment's `update()`.
 
@@ -63,7 +65,7 @@ src/
   physics/             Rapier init + world wrapper (pre/post-step hooks)
   sim/                 Slope, Rider (body + force API), SnowContact, RiderControl
   attachments/         Attachment base class + examples
-  render/              Three.js scene, views, chase camera, force overlay
+  render/              Three.js scene, views, snow effects, chase camera, force overlay
   core/                fixed-timestep loop, keyboard input
 tests/sim.test.js      headless physics checks (no browser)
 ```

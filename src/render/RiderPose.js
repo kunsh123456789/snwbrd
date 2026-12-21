@@ -9,15 +9,14 @@ import { BOARD } from '../config.js';
  * Board frame (the RiderView group): +Z is the nose, +Y is up, the rider faces -X (toe side).
  */
 
-const G = 9.81;
 const MAX_LEAN = 0.3;       // rad, carve lean
-const LEAN_GAIN = 1.0;      // exaggerates the turn force so carving reads clearly
 const CARVE_SQUAT = 0.3;    // knee bend at full carve lean
 const HEEL_LEAN = 0.5;      // heel-side lean is half of toe-side
-const STEER_LEAN = 0.06;    // rad, lean that comes straight from the steer key, before the board turns
 const STEER_TWIST = 0.2;    // rad, shoulders lead into the turn
 const HEAD_TWIST = 0.3;     // rad, extra head turn to look into the turn
-const BRAKE_LEAN = 0.5;     // rad, sitting back onto the heels
+const SKID_COUNTER = 0.45;  // share of a skid the shoulders undo to stay facing the travel direction
+const SKID_LOOK = 0.4;      // and the head on top of that
+const BRAKE_LEAN = 0.3;     // rad, sitting back onto the heels
 const BRAKE_SQUAT = 0.6;    // knee bend while braking
 const BRAKE_STEP = 0.12;    // m the back foot slides toward the tail when braking
 const TUCK_DROP = 0.13;     // m the hips sink at full crouch
@@ -68,7 +67,7 @@ export class RiderPose {
       const a = l.foot.getWorldPosition(new THREE.Vector3());
       l.l1 = t.distanceTo(k); l.l2 = k.distanceTo(a);
     }
-    this.s = { lean: 0, steer: 0, crouch: 0, brake: 0, air: 0 }; // smoothed reaction amounts
+    this.s = { lean: 0, steer: 0, slide: 0, crouch: 0, brake: 0, air: 0 }; // smoothed reaction amounts
 
     // AnimationMixer only writes a bone when its animated value changes, so bones that hold
     // still in the clip would keep last frame's reaction and it would pile up. We save the
@@ -99,29 +98,24 @@ export class RiderPose {
     const st = rider.state, inp = rider.input;
     const grounded = !!st.grounded;
 
-    // A rider balances along gravity plus the turn's centripetal acceleration (a = w x v).
-    // Lean is the roll, about the board's long axis, from the board's up to that direction,
-    // so it adds to however far the physics has already tipped the board onto its edge.
-    let leanTarget = 0;
-    if (grounded) {
-      _v.crossVectors(st.angularVelocity, st.velocity).multiplyScalar(LEAN_GAIN).add(_w.set(0, G, 0));
-      _v.applyQuaternion(this.group.getWorldQuaternion(_qg).invert());
-      // Steer right (+1) carves onto the toe edge (turn centre toward -X), left onto the heel edge,
-      // so lean straight away from the key press instead of waiting for the board to come round.
-      leanTarget = THREE.MathUtils.clamp(Math.atan2(_v.x, _v.y) - STEER_LEAN * (st.edge ?? inp.steer), -MAX_LEAN, MAX_LEAN);
-      // Heel side (+): riders drop the hips and keep the torso fairly upright rather than hanging back.
-      if (leanTarget > 0) leanTarget *= HEEL_LEAN;
-    }
+    // The physics tips the board onto its edge; the body leans further on top of that.
+    // Positive tips her toward her heels (board +X), and state.lean is + for toe side.
+    let leanTarget = grounded ? -MAX_LEAN * st.lean : 0;
+    // Heel side: riders drop the hips and keep the torso fairly upright rather than hanging back.
+    if (leanTarget > 0) leanTarget *= HEEL_LEAN;
+    // How far the board has swung out past the direction of travel (+ = nose to her right).
+    const slideTarget = grounded && st.speed > 1 ? THREE.MathUtils.clamp(-st.slipAngle, -1.4, 1.4) : 0;
     const targets = {
       lean: leanTarget,
-      steer: grounded ? (st.edge ?? inp.steer) : inp.steer,
+      steer: grounded ? st.edge : inp.steer,
+      slide: slideTarget,
       crouch: inp.tuck ? 1 : 0,
-      brake: inp.brake && grounded ? 1 : 0,
+      brake: grounded ? st.skid : 0,
       air: grounded ? 0 : 1,
     };
-    const rate = { lean: 3.5, steer: 4, crouch: 9, brake: 8, air: 6 };
+    const rate = { lean: 14, steer: 9, slide: 12, crouch: 9, brake: 14, air: 6 };
     for (const k in targets) this.s[k] += (targets[k] - this.s[k]) * (1 - Math.exp(-rate[k] * dt));
-    const { lean, steer, crouch, brake, air } = this.s;
+    const { lean, steer, slide, crouch, brake, air } = this.s;
     const squat = Math.min(1, Math.max(crouch, air * AIR_CROUCH, brake * BRAKE_SQUAT) + CARVE_SQUAT * Math.abs(lean) / MAX_LEAN);
 
     this.touched.forEach((bone, i) => {
@@ -151,7 +145,8 @@ export class RiderPose {
 
     // Whole body tips over the board's long axis: toward the turn's inside, and back onto the heels when braking.
     // A positive angle about +Z tips the head toward -X (her toes).
-    const tip = -lean - brake * BRAKE_LEAN;
+    const heel = THREE.MathUtils.clamp(-st.lean * 2, 0, 1); // only sit back when the heel edge is the one digging in
+    const tip = -lean - brake * heel * BRAKE_LEAN;
     const zAxis = _w.set(0, 0, 1);
     const qTip = this.toWorld(zAxis, tip, new THREE.Quaternion());
     const pivot = this.group.localToWorld(new THREE.Vector3(0, -BOARD.halfExtents.y, 0));
@@ -169,8 +164,10 @@ export class RiderPose {
 
     // Shoulders and head lead into the turn: the board yaws negative about up when steering right.
     const yUp = new THREE.Vector3(0, 1, 0);
-    rotateWorld(this.chest, this.toWorld(yUp, -STEER_TWIST * steer, _q.clone()));
-    rotateWorld(this.head, this.toWorld(yUp, -HEAD_TWIST * steer, _q.clone()));
+    // In a skid the hips and board swing round underneath her while she keeps facing where she is going.
+    const lead = 1 - brake;
+    rotateWorld(this.chest, this.toWorld(yUp, -STEER_TWIST * steer * lead + SKID_COUNTER * slide, _q.clone()));
+    rotateWorld(this.head, this.toWorld(yUp, -HEAD_TWIST * steer * lead + SKID_LOOK * slide, _q.clone()));
 
     // Arms: pulled in when tucking, raised for balance in the air.
     const xAxis = new THREE.Vector3(1, 0, 0);

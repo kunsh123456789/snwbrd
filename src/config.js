@@ -29,33 +29,48 @@ export const RIDER = {
 };
 
 // Snow / board interaction, applied as forces each step in SnowContact.
+// Everything hangs off the slip angle: how far the board points away from where she is travelling.
 export const SNOW = {
   contactRay: 0.3,            // how far below the base still counts as on the snow (covers edging)
-  edgeGrip: 40,               // 1/s: how fast sideways slip is killed while carving
-  edgeGripMu: 1.6,            // max sideways grip force as a fraction of the normal force
-  skidMu: 0.25,              // speed-scrubbing friction (fraction of normal force) at a fully sideways skid
-  brakeMu: 0.35,              // extra friction (fraction of normal force) when braking
+  bite: 5,                    // 1/s, how strongly a slipping board bends her path (lower = driftier)
+  gripMu: 1.35,               // most turning force the edge can hold, as a fraction of the normal force
+  skidMu: 1.0,                // speed scrubbed by a fully sideways board (fraction of normal force)
+  skidCurve: 1.9,             // >1 keeps small slip angles nearly free, so carves hold speed
   airDensity: 1.2,
   dragArea: 0.45,             // Cd*A when standing (m^2)
   tuckDragArea: 0.22,         // Cd*A when tucked
 };
 
-// Rider "muscles": torques that keep the pill balanced and steer the board.
+// Rider "muscles": lean onto an edge, push the tail around, stay balanced.
 export const CONTROL = {
-  balanceStiffness: 160,      // 1/s^2, how hard the rider stays aligned with the ground
-  balanceDamping: 22,         // 1/s
-  airBalanceScale: 0.35,      // weaker self-righting in the air
+  balanceStiffness: 420,      // 1/s^2, how hard the body is held at its lean
+  balanceDamping: 38,         // 1/s
+  airBalanceScale: 0.25,      // weaker self-righting in the air
   maxYawRate: 2.2,            // rad/s spin rate at full steer in the air
-  // Carving (arcade): steer sets the edge, the edge sets the turn, grip decides carve vs skid.
-  edgeRate: 4,                // 1/s, edge input ramps 0 -> full in 0.25 s on a keyboard
-  carveRadius: 9,             // m, turn radius at full edge once above the pivot speed (~30 km/h)
-  maxEdgeDeg: 30,             // deg, most the board tips onto its edge (arcade: reads well, never lies flat)
-  pivotRate: 0.9,             // rad/s, turn rate at full edge when slow (below ~30 km/h), so slow riding still turns
-  maxTurnAccel: 22,           // m/s^2, the most turn you can ask for; beyond the edge's grip the tail skids
-  heelSide: 0.88,             // heel-side turns are a bit wider and hold a bit less
-  yawResponse: 40,            // 1/s, how quickly the yaw rate follows input
-  yawIntegral: 200,           // 1/s^2, removes steady lag from snow friction
-  yawIntegralMax: 0.3,        // rad, anti-windup clamp
+
+  // Leaning
+  leanSpeed: 11,              // 1/s, spring that rolls her from edge to edge (~0.35 s to full lean)
+  maxEdgeDeg: 30,             // deg the board tips onto its edge at full lean (the body leans further)
+  heelSide: 0.92,             // heel-side turns are a bit wider
+
+  // Turning
+  turnRadius: 9,              // m, turn radius at full lean at medium speed
+  slowTurnRate: 0.9,          // rad/s, turn rate at full lean when slow
+  maxTurnAccel: 10.5,         // m/s^2, so turns open up as she goes faster
+  tuckTurn: 0.7,              // tucked turns are wider but don't skid
+  traverseDeg: 78,            // deg from the fall line where a held turn settles into a traverse
+
+  // Skidding
+  kickDeg: 1.8,               // deg of extra tail slide per 1/s of lean speed: the kick that starts a turn
+  washDeg: 14,                // deg of extra tail slide in a full-lean turn at high speed
+  washSpeed: [9, 19],         // m/s, where that slide starts and is fully in
+  slideDeg: 42,               // deg the board swings out with brake + steer (powerslide)
+  stopDeg: 80,                // deg the board swings out with brake alone (hockey stop)
+  skidSpeed: 12,              // 1/s, how quickly the brake skid comes in and out
+  swingGain: 11,              // 1/s, how hard the board is pulled to its slip angle
+  maxSwing: 6,                // rad/s, fastest the board can be swung around
+  yawResponse: 40,            // 1/s, how quickly the yaw rate follows the swing
+
   ollieImpulse: 300,          // N*s along the ground normal
   ollieCooldown: 0.4,         // s
 };

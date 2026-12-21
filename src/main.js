@@ -9,6 +9,7 @@ import { createSlopeView } from './render/SlopeView.js';
 import { RiderView } from './render/RiderView.js';
 import { CameraRig } from './render/CameraRig.js';
 import { ForceDebug } from './render/ForceDebug.js';
+import { SnowFX } from './render/SnowFX.js';
 import { START } from './config.js';
 // Example attachment, not mounted by default:
 // import { Thruster } from './attachments/examples/Thruster.js';
@@ -26,6 +27,7 @@ gfx.scene.add(createObstacles(physics, slope));
 const riderView = new RiderView(rider);
 gfx.scene.add(riderView.group);
 const cam = new CameraRig(gfx.camera, riderView);
+const snow = new SnowFX(gfx.scene, riderView);
 const forces = new ForceDebug(gfx.scene, rider);
 const input = new Input();
 const hud = document.getElementById('hud');
@@ -39,6 +41,7 @@ function reset() {
   rider.updateState();
   riderView.update(1);
   cam.snap();
+  snow.clear();
 }
 reset();
 
@@ -55,6 +58,7 @@ const loop = new Loop({
 
     riderView.update(alpha);
     cam.update(frameTime);
+    snow.update(frameTime, gfx.camera, gfx.renderer.domElement.height);
     gfx.followSun(riderView.group.position);
     forces.update();
     gfx.render();

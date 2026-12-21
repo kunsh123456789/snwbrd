@@ -4,46 +4,28 @@ Direction: **arcade**. It should be forgiving, snappy and easy to carve, while s
 
 Every mechanic has a **feel spec** with target numbers, checked by `npm run test:sim`. The numbers below are starting targets that get tuned by playing.
 
-## Phase 1: Carving and skidding (done)
+## Phases 1 and 2: Leaning, carving, skidding and stopping (done)
 
-Measured by `npm run test:sim`, after the jank fix:
-- full-edge radius at 30 km/h: 8.4 m (widened from 6 m; 6 m was twitchy on a keyboard);
-- clean carve keeps 96% of its speed;
-- a full turn at 55 km/h skids and keeps 65%;
-- full edge in 0.25 s, and a reversal starts in 0.1 s;
-- the board tips onto its edge by at most 30°;
-- 30 s of random key mashing: she never tips over or leaves the snow, and turns always go the pressed way.
+The first, yaw-rate based version was scrapped because the board and the travel direction were locked together, so she turned like a car on rails. Now:
 
-Tuning lives in `CONTROL` and `SNOW` in `src/config.js`: `carveRadius`, `maxTurnAccel`, `edgeGripMu`, `skidMu`, `edgeRate`, `heelSide`, `pivotRate` and `maxEdgeDeg`.
+- **Steer leans her.** The lean is a spring, so it has weight and passes through flat between edges.
+- **The lean points the board into the turn, ahead of where she is travelling.** That slip angle is what bends her path. Every turn starts with a small kick of the tail.
+- **Carve vs skid:** a small slip angle is nearly free; a big one scrubs speed. Holding a full lean at high speed washes the tail out. Tucking (W) locks the board into a wider, clean carve.
+- **Brake (S)** swings the board sideways: a hockey stop alone, a powerslide with steer. Letting go swings it back downhill.
+- A held turn settles into a traverse instead of climbing back up the hill.
+- Shoulders and head stay facing the travel direction while the board slides out underneath her.
 
-- The steer input sets the **edge angle**; it no longer sets a turn rate directly. The board's sidecut turns that edge angle into a turn radius (`R ≈ sidecut · cos(edge)`). More tilt gives a tighter turn.
-- **Carve vs skid:**
-  - If you ask for more turn than the edge can hold, the tail breaks loose and slides.
-  - A carve keeps your speed; a skid scrubs it.
-  - Arcade: the edge holds generously, and a skid recovers by itself once you ease off.
-- Heel-side and toe-side differ slightly.
-- Analog input (gamepad stick) maps to edge angle. Keyboard ramps it in.
-
-Feel spec:
-| Check | Target |
+Measured by `npm run test:sim`:
+| Check | Now |
 | --- | --- |
-| Full-carve turn radius at 30 km/h | ≈ 6 m |
-| Speed kept through a full clean carve | ≥ 90% |
-| Speed kept through a full skid | ≤ 70% |
-| Time from key press to full edge | ≈ 0.25 s |
+| Turn radius at 30 km/h, full lean | 9.1 m |
+| Speed kept through a 90° turn at 30 km/h | 92% |
+| Speed kept through a 60° powerslide at 55 km/h | 67% |
+| Board starts moving after a key press | 0.07 s |
+| Full lean | 0.36 s |
+| Hockey stop from 40 km/h (flat) | 8.0 m, sideways in 0.25 s |
 
-## Phase 2: Hockey stop
-
-- Holding S swings the board across the fall line and digs in the uphill edge.
-- Stopping force scales with how sideways the board is and how hard it is edged.
-- The existing brake animation fits this: the back foot steps back and the nose lifts.
-- Releasing S swings the board back downhill.
-
-Feel spec:
-| Check | Target |
-| --- | --- |
-| Stopping distance from 40 km/h | ≈ 8 m |
-| Board swing to sideways | ≈ 0.3 s |
+Tuning lives in `SNOW` and `CONTROL` in `src/config.js`. To make it driftier, lower `bite` or raise `washDeg`; for snappier edge changes, raise `leanSpeed`.
 
 ## Phase 3: Jumps
 
@@ -70,9 +52,5 @@ Feel spec:
 ## Then
 
 - **Snow types:** powder (slower, softer turns), ice (fast, low grip) and packed (the current snow). Each plugs into the Phase 1 grip model as a grip and drag multiplier.
-- **Snow visuals:**
-  1. snow surface;
-  2. spray from the edge, driven by grip force and skid speed;
-  3. board tracks;
-  4. falling snow.
+- **Snow visuals** (done): groomed surface, spray off the edge driven by the skid, board tracks, falling snow. In `SlopeView.js` and `SnowFX.js`.
 - Score and trick system, once the goal of the game is decided.

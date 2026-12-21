@@ -13,8 +13,8 @@ const _q = new THREE.Quaternion();
  * with two colliders. Everything that moves it does so through forces and
  * torques, in this order each physics step:
  *
- *   1. SnowContact   - edge grip, braking and air drag
- *   2. RiderControl  - balance and steering torques, ollie impulse
+ *   1. SnowContact   - turning and skidding forces, air drag
+ *   2. RiderControl  - lean, tail swing and balance torques, ollie impulse
  *   3. attachments   - whatever each mounted Attachment applies
  *
  * Attachments add their own colliders to the same body, so their mass shifts
@@ -73,8 +73,13 @@ export class Rider {
       groundNormal: new THREE.Vector3(0, 1, 0),
       groundDistance: Infinity,
       normalForce: 0,
-      edge: 0,                 // -1 heel .. +1 toe, ramped from the steer input
-      slip: 0,                 // sideways fraction of the board's velocity (0 carve, 1 sideways)
+      edge: 0,                 // steering lean, -1 heel (left) .. +1 toe (right)
+      lean: 0,                 // how far she is tipped over, same signs, including brake skids
+      skid: 0,                 // 0..1, how much of a brake skid is in
+      slipAngle: 0,            // rad from travel direction to board nose, + = nose to the left
+      slip: 0,                 // |sin(slipAngle)|: 0 tracking cleanly, 1 fully sideways
+      scrub: 0,                // m/s^2 of speed the skid is taking off
+      pathRate: 0,             // rad/s her direction of travel is turning, + = left
     };
 
     /** Forces applied during the last step, for the debug overlay. */
