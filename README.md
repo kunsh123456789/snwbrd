@@ -97,7 +97,8 @@ into the ride yet.
 - **Board** choices are length, flex and edges. Only length and weight affect the test sheet's numbers so far.
 - **Lily** (`LabGuide.js`) is `assets/models/lily_lab.glb`: the rider's head and rig with a lab coat
   (`tools/lab_outfit.py`) and standing clips (`tools/lab_clips.py`). Rebuild with `python tools/build_rider_sheet.py lab`.
-- **Dialogue** is all in `lines.js`, as `[text, expression, body clip]`.
+- **Dialogue** is all in `lines.js`, as `[text, expression, body clip]`. She is arrogant, bored and very sure of herself,
+  but each line still teaches something true about the board.
 - **Room** is `LabRoom.js`, built from small coloured shapes merged by `Kit.js`.
 
 `npm run test:lab` checks the board maths against hand calculations.

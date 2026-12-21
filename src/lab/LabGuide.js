@@ -14,7 +14,7 @@ export class LabGuide {
   constructor(onReady) {
     this.group = new THREE.Group();
     this.actions = {};
-    this.mood = 'neutral';
+    this.mood = 'bored';
     this.talking = false;
     this.watch = null;                   // world point she turns her head to
     this.turn = new THREE.Vector2();
@@ -40,8 +40,8 @@ export class LabGuide {
       src.tracks = src.tracks.filter((t) => !/^(hair|bun|root)/.test(t.name) && (t.name.endsWith('.quaternion') || t.name === 'hips.position'));
       this.actions[src.name.slice(3)] = this.mixer.clipAction(src);
     }
-    this.actions.Cheer.setLoop(THREE.LoopOnce);
-    this.actions.Cheer.clampWhenFinished = true;
+    this.actions.Flip.setLoop(THREE.LoopOnce);
+    this.actions.Flip.clampWhenFinished = true;
     this.mixer.addEventListener('finished', () => this.play('Idle'));
     this.play('Idle');
     this.mixer.update(0);
@@ -82,7 +82,7 @@ export class LabGuide {
     this.mixer.update(dt);
     // turn her head toward what the player is doing, on top of the clip
     let yaw = 0, pitch = 0;
-    if (this.watch && this.name !== 'Cheer') {
+    if (this.watch && this.name !== 'Flip') {
       this.head.getWorldPosition(_v);
       _v.subVectors(this.watch, _v).applyQuaternion(_q.copy(this.group.quaternion).invert());
       yaw = THREE.MathUtils.clamp(Math.atan2(_v.x, _v.z), -1.05, 0.7);
@@ -107,8 +107,8 @@ export class LabGuide {
     if (!f) return;
     f.nextBlink -= dt; f.shut -= dt;
     const closed = this.mood === 'joy' || this.mood === 'wink' || this.mood === 'grimace';
-    if (f.nextBlink < 0) { if (!closed) f.shut = 0.1; f.nextBlink = 2 + Math.random() * 3; }
+    if (f.nextBlink < 0) { if (!closed) f.shut = 0.17; f.nextBlink = 2.5 + Math.random() * 3; }
     const flap = this.talking && Math.sin(this.time * 21) + 0.6 * Math.sin(this.time * 33.7) > 0.1;
-    f.show(f.shut > 0 ? 'blink' : flap && !closed ? 'talk' : this.mood);
+    f.show(f.shut > 0 ? 'blink' : flap && !closed ? 'drawl' : this.mood);
   }
 }

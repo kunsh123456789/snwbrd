@@ -36,7 +36,7 @@ export class Lab {
     this.ui = new LabUI({
       choices: CHOICES,
       choice: this.board.choice,
-      onChoose: (key, i) => { this.board.choose(key, i); this.sound.clunk(0.6); this.ui.setStats(this.board.stats); this.tell(CHOICES[key].options[i].say, 'neutral', 'Talk'); },
+      onChoose: (key, i) => { this.board.choose(key, i); this.sound.clunk(0.6); this.ui.setStats(this.board.stats); this.tell(CHOICES[key].options[i].say, i % 2 ? 'bored' : 'smug', 'Talk'); },
       onStrip: () => this.strip(),
       onRide,
       onSound: () => (this.sound.on = !this.sound.on),
@@ -150,14 +150,14 @@ export class Lab {
     if (!fresh && this.line && this.line.shown < this.line.text.length) { this.line.shown = this.line.text.length; return; } // first press finishes the sentence
     const l = this.queue.shift();
     if (!l) { if (!fresh) this.hush(); return; }
-    const [text, mood = 'neutral', body = 'Talk'] = l;
+    const [text, mood = 'bored', body = 'Talk'] = l;
     this.line = { text: text.replace(/\*/g, ''), shown: 0, wait: 0 };
     this.guide.mood = mood;
     this.guide.play(body);
     this.ui.setMore(this.queue.length > 0);
   }
 
-  hush() { this.line = null; this.ui.bubble(null); this.guide.mood = 'neutral'; this.guide.talking = false; if (this.guide.name !== 'Cheer') this.guide.play('Idle'); }
+  hush() { this.line = null; this.ui.bubble(null); this.guide.mood = 'bored'; this.guide.talking = false; if (this.guide.name !== 'Flip') this.guide.play('Idle'); }
 
   speak(dt) {
     const l = this.line, g = this.guide;

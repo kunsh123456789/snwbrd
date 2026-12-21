@@ -1,4 +1,4 @@
-"""Lily's frame and lab clothes, built with the tools in build_rider_sheet.py: a white coat slipped off her shoulders, over a fitted top, denim shorts and long socks, and goggles."""
+"""Lily's frame and lab clothes, built with the tools in build_rider_sheet.py: a white coat slipped off her shoulders, over a tight long-sleeved top, denim shorts and long socks, and goggles."""
 import math
 from mathutils import Vector
 
@@ -30,36 +30,24 @@ def build(g):
         return {'hips': 1 - t, f'thigh.{side(v)}': t}
 
     SKIN = g['SKIN']
-    # ---------------------------------------------------------------- top: fitted, wide neckline, three buttons, a cream layer under it
+    # ---------------------------------------------------------------- top: tight, plain black, long sleeves
     T = [(.985, .128, .098, .104), (1.03, .114, .090, .092), (1.08, .101, .083, .083), (1.125, .096, .081, .081), (1.17, .100, .084, .084), (1.215, .109, .089, .090), (1.25, .117, .093, .094),
          (1.28, .125, .099, .098), (1.305, .131, .104, .101), (1.33, .135, .107, .103), (1.355, .138, .107, .104), (1.38, .139, .104, .104)]
     K = Part('TOP', w_torso)
     rows = [ring(0, 0, *t, n=30, jitter=.002) for t in T]
-    def neck(lift, w, f, b):  # the neckline: level at the front with a small notch, higher behind
-        out = []
-        for x, y, z in ring(0, 0, 0, w, f, b, n=30):
-            front = max(0, -y / f)
-            out.append((x, y, 1.416 + lift - .014 * (1 - front) - .016 * max(0, 1 - abs(x) / .035) * (y < 0)))
-        return out
-    K.loft(rows + [neck(0, .137, .099, .101), neck(.003, .131, .093, .096)], KNIT, vary=.06)
-    def front(z):
-        for (z0, _, f0, _), (z1, _, f1, _) in zip(T, T[1:]):
-            if z0 <= z <= z1: return -(f0 + (f1 - f0) * (z - z0) / (z1 - z0))
-        return -T[-1][2]
-    for z in (1.385, 1.362, 1.339): K.box((0, front(z) - .002, z), (.009, .006, .009), lin('55555c'))
-    U = Part('CAMI', w_torso)
-    U.loft([ring(0, 0, z, w, f, b, n=30) for z, w, f, b in ((1.35, .130, .102, .096), (1.385, .131, .099, .096))] + [[(x * .96, y * .955, z + .009) for x, y, z in neck(0, .134, .099, .096)]], lin('efe6d6'), vary=.03)
+    # over the shoulders to a plain round neckline, a little lower at the front
+    def collar(w, f, b, z): return [(x, y, z - .014 * max(0, -y / f)) for x, y, _ in ring(0, 0, 0, w, f, b, n=30)]
+    K.loft(rows + [ring(0, 0, 1.405, .140, .099, .101, n=30), ring(0, .002, 1.430, .135, .089, .097, n=30), ring(0, .004, 1.455, .115, .079, .089, n=30), collar(.088, .068, .080, 1.474), collar(.082, .061, .074, 1.472)], KNIT, vary=.06)
+
     # shoulders and collarbones
     N = Part('SKIN_chest', w_torso)
     N.loft([ring(0, .002 * i, z, w, f, b, n=20) for i, (z, w, f, b) in enumerate(((1.36, .128, .092, .092), (1.40, .132, .089, .092), (1.428, .128, .080, .088), (1.452, .108, .070, .080), (1.474, .078, .056, .068), (1.498, .052, .046, .054), (1.525, .041, .041, .046), (1.552, .038, .039, .043)))], SKIN, vary=.02)
-    # bare shoulders, then the top's long sleeves
-    A0 = Part('SKIN_arms', w_arm, smooth=True)
-    J0 = Part('SKIN_joint', g['sided']('upper_arm'), smooth=True)
-    E = Part('TOP_sleeves', w_arm)
+    # tight long sleeves, right up over the shoulders
+    J0 = Part('TOP_shoulders', g['sided']('upper_arm'), smooth=True)
+    E = Part('TOP_sleeves', w_arm, smooth=True)
     for s in (1, -1):
-        A0.loft([g['tube_x'](s, x, r, 14) for x, r in ((.085, .046), (.12, .050), (.16, .051), (.20, .048), (.25, .045))], SKIN, vary=.0)
-        J0.loft([[(s * (.158 + .049 * math.cos(p)), .049 * math.sin(p) * math.cos(q), 1.385 + .049 * math.sin(p) * math.sin(q)) for q in [2 * math.pi * k / 14 for k in range(14)]] for p in [math.pi * k / 8 for k in range(1, 8)]], SKIN, caps=(True, True), vary=.0)
-        E.loft([g['tube_x'](s, x, r, 12) for x, r in ((.204, .046), (.202, .053), (.222, .054), (.224, .050), (.27, .049), (.33, .048))], KNIT, vary=.06)
+        J0.loft([[(s * (.158 + .053 * math.cos(p)), .053 * math.sin(p) * math.cos(q), 1.385 + .053 * math.sin(p) * math.sin(q)) for q in [2 * math.pi * k / 14 for k in range(14)]] for p in [math.pi * k / 8 for k in range(1, 8)]], KNIT, caps=(True, True), vary=.0)
+        E.loft([g['tube_x'](s, x, r, 14) for x, r in ((.085, .049), (.12, .053), (.16, .054), (.20, .051), (.25, .049), (.33, .048))], KNIT, vary=.0)
 
     # ---------------------------------------------------------------- denim shorts with rolled cuffs, bare knees, long cream socks
     DENIM, PALE, SOCK = lin('43608a'), lin('8ea6c4'), lin('ece4d4')
@@ -165,6 +153,6 @@ def build(g):
         c = Vector((.106 * math.sin(a), .012 + .125 * math.cos(a) , 1.842 - .062 * back)); d = Vector((math.sin(a), math.cos(a), 0))
         strap.append([c + Vector((0, 0, h)) + d * k for h, k in ((-.011, 0), (-.011, .006), (.011, .006), (.011, 0))])
     O.loft(strap, INK, caps=(True, True), vary=.06)
-    for p in (K, U, N): fit_torso(p)
-    for p in (A0, J0, E, S): fit_arms(p)
-    return (K, U, N, A0, J0, E, Q, V, M, O2, C, D, S, W, O)
+    for p in (K, N): fit_torso(p)
+    for p in (J0, E, S): fit_arms(p)
+    return (K, N, J0, E, Q, V, M, O2, C, D, S, W, O)

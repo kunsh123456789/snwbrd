@@ -20,10 +20,15 @@ EXPRESSIONS = {   # lid: how open (her left, her right). brow: (raise mm, tilt: 
     'whoa': dict(lid=(1.1, 1.1), brow=((9, 3), (9, 3)), mouth='open', small=1),
     'grimace': dict(lid=(0, .7), brow=((-6, -5), (3, 7)), mouth='grit'),
     'talk': dict(mouth='talk'),
+    # Lily in the lab
+    'bored': dict(lid=(.60, .60), brow=((-3, 1), (-3, 1)), mouth='flat'),
+    'smug': dict(lid=(.68, .62), brow=((9, 0), (-4, -3)), mouth='smirk'),
+    'eyeroll': dict(lid=(.74, .74), brow=((2, 3), (2, 3)), mouth='flat', gaze=(6, 13)),
+    'drawl': dict(lid=(.62, .62), brow=((-1, 0), (-1, 0)), mouth='talk'),
     'wink': dict(lid=(-1, .95), brow=((-3, 0), (6, 0)), mouth='smirk', blush=1),
 }
 
-def paint(path, lid=(.95, .95), brow=((0, 0), (0, 0)), mouth='soft', blush=0, small=0):
+def paint(path, lid=(.95, .95), brow=((0, 0), (0, 0)), mouth='soft', blush=0, small=0, gaze=(0, 0)):
     w, h = GRID[0] * SUB, GRID[1] * SUB; k = w / 200
     img = Image.new('RGB', (w, h), '#' + C['skin']); d = ImageDraw.Draw(img)
     P = lambda p: (w / 2 + p[0] * k, h - p[1] * k)
@@ -62,7 +67,7 @@ def paint(path, lid=(.95, .95), brow=((0, 0), (0, 0)), mouth='soft', blush=0, sm
                 eye = Image.fromarray(np.minimum(np.asarray(eye), np.asarray(cover)))
             layer = Image.new('RGB', (w, h), '#' + C['white']); keep = d; d = ImageDraw.Draw(layer)
             poly([(g * (X - 40), top - 9), (g * X, top - 7), (g * (X + 40), top - 9), (g * (X + 40), 250), (g * (X - 40), 250)], 'dim')
-            ix, iz, r = g * (X - 2.5), Z - 1.5, .8 if small else 1
+            ix, iz, r = g * (X - 2.5) + gaze[0], Z - 1.5 + gaze[1], .8 if small else 1
             poly(ell(ix, iz, 18 * r, 33 * r), 'rim'); poly(ell(ix, iz, 14.8 * r, 29.5 * r), 'iris')
             poly(ell(ix, iz - 15 * r, 11 * r, 11 * r), 'glow'); poly(ell(ix, iz + 2, 9.4 * r, 15.5 * r), 'pupil')
             poly(ell(ix - 6 * r, min(iz + 12 * r, top - 14), 6.4, 7.4), 'white'); poly(ell(ix + 7 * r, iz - 12 * r, 3.3, 3.6), 'white')   # both lights from the same side
@@ -85,6 +90,7 @@ def paint(path, lid=(.95, .95), brow=((0, 0), (0, 0)), mouth='soft', blush=0, sm
     smile = lambda a, z, dip: [(x * a / 10, z + dip * (x * x / 100 - 1)) for x in range(-10, 11, 2)]
     if mouth == 'soft': line(smile(15, 53, 5.5), 'lip', 3.6)
     elif mouth == 'set': line([(-11, 50), (11, 50)], 'lip', 3)
+    elif mouth == 'flat': line([(-10, 48.5), (0, 51), (10, 49.5)], 'lip', 3.4)
     elif mouth == 'smirk': line([(-10, 50), (-2, 48.5), (7, 50), (15, 56)], 'lip', 3)
     elif mouth == 'grit':
         poly([(-16, 55), (16, 55), (14, 43), (-14, 43)], 'ink'); poly([(-13, 52.5), (13, 52.5), (11, 45.5), (-11, 45.5)], 'white')
