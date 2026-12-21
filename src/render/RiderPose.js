@@ -10,8 +10,11 @@ import { BOARD } from '../config.js';
  */
 
 const G = 9.81;
-const MAX_LEAN = 0.42;      // rad, carve lean
-const BRAKE_LEAN = 0.26;    // rad, sitting back onto the heels
+const MAX_LEAN = 0.6;       // rad, carve lean
+const LEAN_GAIN = 1.5;      // exaggerates the turn force so carving reads clearly
+const CARVE_SQUAT = 0.55;   // knee bend at full carve lean
+const BRAKE_LEAN = 0.5;     // rad, sitting back onto the heels
+const BRAKE_SQUAT = 0.6;    // knee bend while braking
 const TUCK_DROP = 0.13;     // m the hips sink at full crouch
 const AIR_CROUCH = 0.75;    // crouch amount while airborne
 
@@ -95,7 +98,7 @@ export class RiderPose {
     // so it adds to however far the physics has already tipped the board onto its edge.
     let leanTarget = 0;
     if (grounded) {
-      _v.crossVectors(st.angularVelocity, st.velocity).add(_w.set(0, G, 0));
+      _v.crossVectors(st.angularVelocity, st.velocity).multiplyScalar(LEAN_GAIN).add(_w.set(0, G, 0));
       _v.applyQuaternion(this.group.getWorldQuaternion(_qg).invert());
       leanTarget = THREE.MathUtils.clamp(Math.atan2(_v.x, _v.y), -MAX_LEAN, MAX_LEAN);
     }
@@ -108,7 +111,7 @@ export class RiderPose {
     const rate = { lean: 7, crouch: 9, brake: 8, air: 6 };
     for (const k in targets) this.s[k] += (targets[k] - this.s[k]) * (1 - Math.exp(-rate[k] * dt));
     const { lean, crouch, brake, air } = this.s;
-    const squat = Math.max(crouch, air * AIR_CROUCH);
+    const squat = Math.min(1, Math.max(crouch, air * AIR_CROUCH, brake * BRAKE_SQUAT) + CARVE_SQUAT * Math.abs(lean) / MAX_LEAN);
 
     this.touched.forEach((bone, i) => {
       this.clean[i].p.copy(bone.position);
@@ -138,7 +141,7 @@ export class RiderPose {
     rotateWorld(this.hips, qTip);
 
     // Upper body: fold forward when crouching, straighten a little when braking.
-    const fold = 0.32 * crouch + 0.18 * air - 0.12 * brake;
+    const fold = 0.32 * crouch + 0.18 * air + 0.1 * brake;
     rotateWorld(this.spine, this.toWorld(zAxis, fold * 0.6, _q.clone()));
     rotateWorld(this.chest, this.toWorld(zAxis, fold * 0.4, _q.clone()));
 
@@ -147,6 +150,11 @@ export class RiderPose {
     const lower = 0.45 * crouch - 0.35 * air;
     rotateWorld(this.arms.L, this.toWorld(xAxis, lower, _q.clone()));
     rotateWorld(this.arms.R, this.toWorld(xAxis, -lower, _q.clone()));
+    // Braking: arms reach forward (toward her front, -X) to counter sitting back.
+    const yAxis = new THREE.Vector3(0, 1, 0);
+    const reach = 0.55 * brake;
+    rotateWorld(this.arms.L, this.toWorld(yAxis, -reach, _q.clone()));
+    rotateWorld(this.arms.R, this.toWorld(yAxis, reach, _q.clone()));
 
     // Legs: two-bone IK back to the planted feet, knees bending the way the animation had them.
     for (const l of this.legs) this.solveLeg(l);
