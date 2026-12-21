@@ -49,13 +49,14 @@ export class RiderFace {
       if (Math.abs(st.angularVelocity.dot(st.up)) > 2.5) return 'focus';
       return anim.airTime < 0.3 || anim.airTime > 1.4 ? 'whoa' : 'happy';
     }
-    if (shot?.name === 'Land' && shot.strength > 0.8 && shot.t < 0.25) return 'grimace';
+    if (shot?.name === 'Land' && shot.strength > 0.8 && shot.t < 0.25) return st.snow.powder > 0.5 ? 'happy' : 'grimace';
     if (anim.stopped > 0.7) {
       const t = anim.pairs.Idle[0].time; // she looks round at us from 2.9 s, then does a little bounce
       return t > 3.4 && t < 4.0 ? 'wink' : t > 2.8 && t < 5.4 ? 'happy' : 'neutral';
     }
     if (inp.tuck || (st.skid > 0.5 && st.speed > 2) || Math.abs(st.lean) > 0.6) return 'focus';
-    return st.speed > 13 ? 'happy' : 'neutral';
+    if (st.snow.ice > 0.5 && st.speed > 8) return st.slip > 0.35 ? 'grimace' : 'focus';
+    return st.speed > (st.snow.powder > 0.5 ? 6 : 13) ? 'happy' : 'neutral';
   }
 
   update(dt, st, inp, anim) {

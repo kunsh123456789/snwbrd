@@ -12,8 +12,13 @@ import { BOARD } from '../config.js';
  *
  * The surface mesh is displaced by it, and lighting, shadow and tint are worked out per pixel
  * from the same height, so every trench wall and pile catches the sun.
+ *
+ * What kind of snow lies where comes from the same SnowMap the physics uses: powder lies deep and
+ * billowy, ice is a hard blue glaze the board only scratches.
  */
 export const SNOW_DEPTH = 0.085;  // m of loose snow above the base
+const POWDER_DEPTH = 0.2;         // and where it is powder
+const ICE_DEPTH = 0.014;          // and on ice
 const WINDOW = 40;                // m covered by the print texture, centred on the rider
 const TEXELS = 2048;              // ~2 cm each
 const SNAP = 0.64;                // m, the mesh moves in whole steps so its vertices don't swim
@@ -21,7 +26,7 @@ const MAX_STAMPS = 160;
 const STAMP_STEP = 0.05;          // m between board prints
 
 const HEIGHT_GLSL = `
-  uniform sampler2D uPrint; uniform vec2 uCenter; uniform vec4 uBounds;
+  uniform sampler2D uPrint; uniform sampler2D uKind; uniform vec2 uCenter; uniform vec4 uBounds;
   float sHash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
   float sNoise(vec2 p) {
     vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -32,23 +37,29 @@ const HEIGHT_GLSL = `
     float inside = 1.0 - smoothstep(${(WINDOW / 2 - 3).toFixed(1)}, ${(WINDOW / 2 - 1).toFixed(1)}, max(d.x, d.y));
     return inside > 0.0 ? texture2D(uPrint, p / ${WINDOW.toFixed(1)}).rgb * inside : vec3(0.0);
   }
+  vec2 snowKind(vec2 p) { return texture2D(uKind, (p - uBounds.xy) / (uBounds.zw - uBounds.xy)).rg; } // powder, ice
+  float snowDepth(vec2 k) { return ${SNOW_DEPTH.toFixed(3)} + ${(POWDER_DEPTH - SNOW_DEPTH).toFixed(3)} * k.x - ${(SNOW_DEPTH - ICE_DEPTH).toFixed(3)} * k.y; }
   // Just the trenches and piles, without the noise: cheap enough to sample many times for shadows.
   float snowShape(vec2 p) {
     vec3 pr = snowPrint(p);
-    return mix(${SNOW_DEPTH.toFixed(3)} + 0.075 * pr.g, 0.004 + 0.012 * pr.b, pr.r);
+    vec2 k = snowKind(p);
+    return mix(snowDepth(k) + (0.075 + 0.06 * k.x) * (1.0 - 0.93 * k.y) * pr.g, 0.004 + 0.012 * pr.b * (1.0 - k.y), pr.r);
   }
   // Height above the base. px is the size of a pixel (or vertex) here: detail finer than that is left out.
   float snowHeight(vec2 p, float px) {
     vec3 pr = snowPrint(p);
+    vec2 k = snowKind(p);
+    float rough = 1.0 - k.y, set = 1.0 - max(k.x, k.y); // ice is smooth; only packed snow holds the groomer's lines
     float soft = sNoise(p * vec2(0.55, 0.35)) - 0.5;
     float lumps = sNoise(p * 2.3 + 17.0) - 0.5;
     float grain = 0.0, fine = 0.0, groomed = 0.0;
     if (px < 0.09) grain = (sNoise(p * 11.0) - 0.5) * (1.0 - smoothstep(0.03, 0.09, px));
     if (px < 0.024) fine = (sNoise(p * 42.0) - 0.5) * (1.0 - smoothstep(0.008, 0.024, px));
     if (px < 0.06 && pr.r < 0.99) groomed = sin(p.x * 48.0 + 1.5 * soft) * (1.0 - smoothstep(0.025, 0.06, px)) * smoothstep(0.25, 0.6, sNoise(p * vec2(0.35, 0.12) + 5.0));
-    float fresh = ${SNOW_DEPTH.toFixed(3)} + 0.045 * soft + 0.018 * lumps + 0.007 * grain + 0.0022 * fine + 0.0028 * groomed;
-    float pile = pr.g < 0.01 ? 0.0 : pr.g * (0.075 + 0.05 * (sNoise(p * 7.0) - 0.4) + 0.035 * grain + 0.012 * fine);
-    float base = 0.004 + 0.002 * fine + pr.b * (0.012 + 0.022 * grain + 0.008 * fine);
+    float billow = k.x < 0.01 ? 0.0 : k.x * (0.085 * (sNoise(p * vec2(0.42, 0.3) + 31.0) - 0.5) + 0.05 * (sNoise(p * vec2(1.15, 0.8) + 9.0) - 0.5));
+    float fresh = snowDepth(k) + billow + rough * (0.045 * soft + 0.018 * lumps + 0.007 * (1.0 - 0.75 * k.x) * grain + 0.0022 * fine) + k.y * (0.012 * soft + 0.004 * lumps) * (1.0 - smoothstep(0.08, 0.35, px)) + 0.0028 * groomed * set;
+    float pile = pr.g < 0.01 ? 0.0 : pr.g * (0.075 + 0.06 * k.x + 0.05 * (sNoise(p * 7.0) - 0.4) + 0.035 * grain + 0.012 * fine) * (1.0 - 0.93 * k.y);
+    float base = 0.004 + 0.002 * fine + pr.b * rough * (0.012 + 0.022 * grain + 0.008 * fine);
     float h = mix(fresh + pile, base, pr.r);
     vec2 e = min(p - uBounds.xy, uBounds.zw - p); // taper to nothing at the edge of the slope
     return h * smoothstep(0.0, 0.6, min(e.x, e.y));
@@ -63,8 +74,13 @@ function axis(fine, half, reach) {
 }
 
 export class SnowField {
-  constructor(scene, slope, renderer, sunDir) {
+  constructor(scene, slope, renderer, sunDir, map) {
     this.renderer = renderer;
+    this.map = map;
+    this.kind = new THREE.DataTexture(map.data, map.cols, map.rows, THREE.RGFormat);
+    this.kind.magFilter = this.kind.minFilter = THREE.LinearFilter;
+    this.kind.unpackAlignment = 1;
+    this.mapVersion = -1;
     this.slope = slope;
     this.toLocal = slope.rotation.clone().invert();
     this.center = new THREE.Vector2(1e9, 1e9);
@@ -96,6 +112,8 @@ export class SnowField {
 
     this.uniforms = {
       uPrint: { value: this.target.texture },
+      uKind: { value: this.kind },
+      uSky: { value: new THREE.Color(0xb4c8de) },
       uCenter: { value: new THREE.Vector2() },
       uMesh: { value: new THREE.Vector2() },
       uBounds: { value: new THREE.Vector4(-width / 2, 0, width / 2, length) },
@@ -113,7 +131,41 @@ export class SnowField {
           vec3 transformed = vec3(vSnow.x, snowHeight(vSnow, 0.05 + 0.1 * max(0.0, max(away.x, away.y) - 3.6)), vSnow.y);`);
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <common>', `#include <common>
-          varying vec2 vSnow; uniform vec3 uSun; uniform mat3 uToWorld;\n${HEIGHT_GLSL}`)
+          varying vec2 vSnow; uniform vec3 uSun; uniform vec3 uSky; uniform mat3 uToWorld;\n${HEIGHT_GLSL}
+          // Cracks frozen into the ice: the borders between irregular plates. w is the line width in cells.
+          float sCrack(vec2 p, float w) {
+            vec2 c = floor(p), f = p - c; float a = 9.0, b = 9.0;
+            for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+              vec2 g = vec2(i, j); float d = length(g + 0.1 + 0.8 * vec2(sHash(c + g), sHash(c + g + 71.0)) - f);
+              if (d < a) { b = a; a = d; } else if (d < b) b = d;
+            }
+            return 1.0 - smoothstep(0.0, w, b - a);
+          }`)
+        .replace('#include <color_fragment>', `#include <color_fragment>
+          vec2 kind = snowKind(vSnow);
+          vec3 scuff = snowPrint(vSnow);
+          float pxc = max(length(dFdx(vSnow)), length(dFdy(vSnow)));
+          float near = 1.0 - smoothstep(0.02, 0.12, pxc);
+          // Groomed passes, a machine's width each, stay visible down the hill; powder is plain bright white with soft drifts.
+          float pass = vSnow.x / 5.5 + 0.12 * sNoise(vec2(vSnow.y * 0.05, floor(vSnow.x / 5.5)));
+          float seam = 1.0 - smoothstep(0.0, 0.03 + pxc / 5.5, abs(fract(pass) - 0.5) * 2.0);
+          float set = 1.0 - max(kind.x, kind.y);
+          diffuseColor.rgb *= 1.0 - set * (0.075 + 0.045 * step(1.0, mod(pass + 0.5, 2.0)) + 0.05 * seam) * (1.0 - scuff.r);
+          float drift = sNoise(vSnow * vec2(0.16, 0.11) + 50.0);
+          diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.86, 0.90, 0.96), vec3(0.96, 0.965, 0.975), smoothstep(0.2, 0.6, drift)), kind.x);
+          if (kind.y > 0.01) {
+            vec2 warp = vSnow + 0.09 * vec2(sNoise(vSnow * 5.0), sNoise(vSnow * 5.0 + 40.0));
+            float depth = sNoise(vSnow * vec2(0.5, 0.28) + 3.0) * 0.65 + mix(sNoise(vSnow * 1.9), 0.5, smoothstep(0.1, 0.4, pxc)) * 0.35;
+            depth = mix(depth, 0.5, smoothstep(0.5, 2.5, pxc)); // patterns finer than a pixel average out instead of sparkling
+            vec3 glaze = mix(vec3(0.20, 0.42, 0.60), vec3(0.50, 0.70, 0.82), depth);
+            float cracks = near < 0.01 ? 0.0 : near * max(sCrack(warp * 0.42, 0.014 + pxc) * smoothstep(0.3, 0.5, sNoise(vSnow * 0.7)), 0.55 * sCrack(warp * 1.3 + 9.0, 0.02 + pxc * 2.5) * smoothstep(0.45, 0.65, sNoise(vSnow * 0.9 + 20.0)));
+            float frost = mix(smoothstep(0.62, 0.85, sNoise(vSnow * vec2(1.3, 0.5) + 70.0)), 0.14, smoothstep(0.12, 0.6, pxc)) * 0.55;       // wind-blown dusting
+            float scratch = scuff.r * (0.3 + 0.45 * scuff.b) * (0.45 + 0.55 * sNoise(vSnow * 60.0) * near); // where the board has been
+            glaze = mix(glaze, vec3(0.88, 0.93, 0.97), clamp(0.55 * cracks + frost + scratch, 0.0, 1.0));
+            diffuseColor.rgb = mix(diffuseColor.rgb, glaze, kind.y);
+          }`)
+        .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+          roughnessFactor = mix(roughnessFactor, 0.24 + 0.4 * scuff.r, kind.y);`)
         .replace('#include <normal_fragment_maps>', `
           float px = max(length(dFdx(vSnow)), length(dFdy(vSnow)));
           float e = clamp(px, 0.012, 1.0);
@@ -146,7 +198,10 @@ export class SnowField {
           vec2 cell = floor(vSnow * 130.0);
           float facet = sHash(cell + 3.0);
           float glint = step(0.994, sHash(cell)) * smoothstep(0.9, 1.0, sin(facet * 60.0 + dot(vViewPosition, vec3(3.0, 5.0, 2.0))));
-          outgoingLight += glint * 0.8 * sunlit * (1.0 - smoothstep(4.0, 12.0, dist));
+          outgoingLight += glint * (0.8 + 0.7 * kind.x) * (1.0 - kind.y) * sunlit * (1.0 - smoothstep(4.0, 12.0, dist));
+          // Ice mirrors the sky, more the flatter you look at it.
+          float graze = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 3.0);
+          outgoingLight = mix(outgoingLight, uSky, kind.y * (0.06 + 0.5 * graze) * (1.0 - 0.6 * scuff.r));
           #include <opaque_fragment>`);
     };
     this.mesh = new THREE.Mesh(geo, mat);
@@ -208,6 +263,12 @@ export class SnowField {
     this.queued = 0;
   }
 
+  /** How deep the untouched snow is here. Takes slope coordinates. */
+  depthAt(x, s) {
+    const k = this.map.sample(x, s, this._k ??= {});
+    return SNOW_DEPTH + (POWDER_DEPTH - SNOW_DEPTH) * k.powder - (SNOW_DEPTH - ICE_DEPTH) * k.ice;
+  }
+
   /** World position -> (x across, height above the base, s downhill). */
   local(world, out = new THREE.Vector3()) { return out.copy(world).applyQuaternion(this.toLocal); }
 
@@ -263,6 +324,7 @@ export class SnowField {
 
   /** Follow the rider, wipe the snow that scrolls into the window, then draw the queued prints. */
   update(group) {
+    if (this.mapVersion !== this.map.version) { this.mapVersion = this.map.version; this.kind.needsUpdate = true; }
     const p = this.local(group.position);
     const cx = Math.round(p.x / SNAP) * SNAP, cs = Math.round(p.z / SNAP) * SNAP;
     const gl = this.renderer, old = this.center, H = WINDOW / 2;

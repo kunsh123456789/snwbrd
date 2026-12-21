@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { RAPIER } from '../physics/PhysicsWorld.js';
 import { BOARD, RIDER } from '../config.js';
+import { blend } from './SnowMap.js';
 import { SnowContact } from './SnowContact.js';
 import { RiderControl } from './RiderControl.js';
 
@@ -72,6 +73,7 @@ export class Rider {
       grounded: false,
       groundNormal: new THREE.Vector3(0, 1, 0),
       groundDistance: Infinity,
+      snow: blend(0, 0),       // the snow under her: weights (powder, ice), its name and multipliers. Packed until the map says otherwise
       normalForce: 0,
       stance: 1,               // 1 = nose first (facing right), -1 = switch, tail first (facing left)
       lead: new THREE.Vector3(), // the end of the board that goes first: forward * stance

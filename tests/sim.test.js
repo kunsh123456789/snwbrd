@@ -1,6 +1,7 @@
 // Headless physics checks: node tests/sim.test.js
 import * as THREE from 'three';
 import { initPhysics, PhysicsWorld } from '../src/physics/PhysicsWorld.js';
+import { SnowMap } from '../src/sim/SnowMap.js';
 import { Slope } from '../src/sim/Slope.js';
 import { Rider } from '../src/sim/Rider.js';
 import { Thruster } from '../src/attachments/examples/Thruster.js';
@@ -85,11 +86,12 @@ function check(name, ok, info) {
   check('unmount restores mass', Math.abs(t.rider.state.mass - base.rider.state.mass) < 1e-3, '');
 }
 
-// ---------------------------------------------------------------- feel specs (docs/MECHANICS_PLAN.md)
+// ---------------------------------------------------------------- feel specs
 // Flat snow, rider launched at a set speed, so the slope's pull doesn't skew the numbers.
-function flat(kmh) {
+function flat(kmh, snow = null) {
   const physics = new PhysicsWorld();
   const slope = new Slope(physics, { angleDeg: 0 });
+  if (snow) Object.assign(physics, { slope, snow: new SnowMap(slope.cfg, snow) });
   const rider = new Rider(physics);
   rider.resetOnSlope(slope, 0, 20, START.heightAboveSurface);
   run(physics, 0.3);
@@ -206,8 +208,44 @@ for (const steer of [1, -1]) { // a 180 lands switch and stays switch; a second 
 { const a = spin(4, 0.12); check('a tap does not spin her round', a.rider.state.stance === 1, `turned=${a.turned.toFixed(0)} deg`); }
 { const a = spin(4, 2); check('holding steer all the way round still lands upright', a.rider.state.up.dot(a.slope.normal) > 0.95, `turned=${a.turned.toFixed(0)} deg landing slip=${a.landSlip.toFixed(2)}`); }
 
-for (const brakes of [false, true]) { // 30 s of random keyboard play: never tips over or leaves the snow on its own, turns go the way you press
+{ // each kind of snow has its own feel
+  const feel = {};
+  for (const type of ['packed', 'powder', 'ice']) {
+    const stop = flat(40, type); let t = 0; const p0 = stop.rider.state.position.clone();
+    while (stop.rider.state.speed > 0.5 && t < 12) { stop.rider.input.brake = true; stop.physics.step(); t += stop.physics.dt; stop.rider.updateState(); }
+    const turn = flat(35, type); run(turn.physics, 0.5, () => { turn.rider.input.steer = 1; }); turn.rider.updateState();
+    const h0 = heading(turn.rider), v0 = turn.rider.state.speed; run(turn.physics, 0.3, () => { turn.rider.input.steer = 1; }); turn.rider.updateState();
+    const R = (0.5 * (v0 + turn.rider.state.speed) * 0.3) / Math.abs(heading(turn.rider) - h0);
+    const physics = new PhysicsWorld(), slope = new Slope(physics, { length: 4000 }), rider = new Rider(physics);
+    Object.assign(physics, { slope, snow: new SnowMap(slope.cfg, type) });
+    rider.resetOnSlope(slope, 0, 6, START.heightAboveSurface); run(physics, 25); rider.updateState();
+    feel[type] = { stop: stop.rider.state.position.distanceTo(p0), R, top: rider.state.speed * 3.6, slip: turn.rider.state.slip };
+    // Stopping on the hill has to stay possible everywhere.
+    const h = setup(); Object.assign(h.physics, { slope: h.slope, snow: new SnowMap(h.slope.cfg, type) });
+    run(h.physics, 4); let ht = 0; h.rider.updateState(); const hv = h.rider.state.speed;
+    while (h.rider.state.speed > 0.5 && ht < 15) { h.rider.input.brake = true; h.physics.step(); ht += h.physics.dt; h.rider.updateState(); }
+    feel[type].hill = ht; feel[type].hv = hv * 3.6;
+  }
+  const { packed: a, powder: p, ice: i } = feel;
+  const show = (k, u) => `packed=${a[k].toFixed(1)} powder=${p[k].toFixed(1)} ice=${i[k].toFixed(1)}${u}`;
+  check('powder is slower, ice is faster', p.top < a.top * 0.85 && p.top > 40 && i.top > a.top * 1.02, show('top', ' km/h'));
+  check('ice takes much longer to stop, powder less', p.stop < a.stop && i.stop > a.stop * 1.6 && i.stop < 30, show('stop', ' m'));
+  check('turns are wider in powder, widest on ice', p.R > a.R * 1.02 && i.R > p.R * 1.1 && i.R < 35, show('R', ' m'));
+  check('ice turns slide', i.slip > a.slip * 1.4, `slip ${show('slip', '')}`);
+  check('she can always stop on the hill', i.hill < 9 && p.hill < 3, show('hill', ` s, from ${a.hv.toFixed(0)}/${p.hv.toFixed(0)}/${i.hv.toFixed(0)} km/h`));
+}
+{ // the map: patches, blending and the plain modes
+  const m = new SnowMap(); const names = new Set(); let jump = 0;
+  for (let s = 0; s < 800; s += 0.5) for (const x of [-20, 0, 20]) {
+    const q = m.sample(x, s), r = m.sample(x, s + 0.1); names.add(q.name);
+    jump = Math.max(jump, Math.abs(q.powder - r.powder), Math.abs(q.ice - r.ice));
+  }
+  check('the hill has all three snows, blended at the edges', names.size === 3 && jump < 0.2 && m.sample(0, 6).name === 'packed', `biggest step per 10 cm=${jump.toFixed(2)}`);
+}
+
+for (const [brakes, snow] of [[false], [true], [true, 'powder'], [true, 'ice']]) { // 30 s of random keyboard play: never tips over or leaves the snow on its own, turns go the way you press
   const physics = new PhysicsWorld(); const slope = new Slope(physics, { width: 4000 }); const rider = new Rider(physics);
+  if (snow) Object.assign(physics, { slope, snow: new SnowMap(slope.cfg, snow) });
   rider.resetOnSlope(slope, 0, 6, START.heightAboveSurface);
   let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
   let steer = 0, brake = false, hold = 0, minUp = 1, airT = 0, wrong = 0, turns = 0, prevHead = 0;
@@ -226,9 +264,9 @@ for (const brakes of [false, true]) { // 30 s of random keyboard play: never tip
     }
     if (i % 12 === 0) prevHead = head;
   }
-  check(`random play${brakes ? ' + brakes' : ''}: never tips over`, minUp > 0.8, `min up·n=${minUp.toFixed(2)}`);
-  check(`random play${brakes ? ' + brakes' : ''}: stays on the snow`, airT < 0.1, `airborne=${airT.toFixed(2)}s`);
-  check(`random play${brakes ? ' + brakes' : ''}: turns go the pressed way`, wrong <= turns * 0.05, `wrong=${wrong}/${turns}`);
+  check(`random play${brakes ? ' + brakes' : ''}${snow ? ` on ${snow}` : ''}: never tips over`, minUp > 0.8, `min up·n=${minUp.toFixed(2)}`);
+  check(`random play${brakes ? ' + brakes' : ''}${snow ? ` on ${snow}` : ''}: stays on the snow`, airT < 0.1, `airborne=${airT.toFixed(2)}s`);
+  check(`random play${brakes ? ' + brakes' : ''}${snow ? ` on ${snow}` : ''}: turns go the pressed way`, wrong <= turns * 0.05, `wrong=${wrong}/${turns}`);
 }
 
 console.log(failures ? `\n${failures} failure(s)` : '\nall passed');

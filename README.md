@@ -9,7 +9,7 @@ npm run dev        # play at http://localhost:5173
 npm run test:sim   # headless physics checks
 ```
 
-**Controls:** A/D or ←/→ lean and turn · W tuck · S skid / stop (with steer: powerslide) · Space ollie (with steer: spin; a 180 lands switch), W in the air grabs the board · hold C to see her face · R reset · F show forces · M swap rider model
+**Controls:** A/D or ←/→ lean and turn · W tuck · S skid / stop (with steer: powerslide) · Space ollie (with steer: spin; a 180 lands switch), W in the air grabs the board · hold C to see her face · T cycles the snow (mixed, all packed, all powder, all ice) · R reset · F show forces · M swap rider model
 
 ## How the physics works
 
@@ -28,6 +28,20 @@ pose directly. Each fixed step (120 Hz), forces and torques are applied in this 
 3. **Attachments** – each mounted attachment's `update()`.
 
 All tuning values are in `src/config.js`.
+
+## Snow types
+
+`src/sim/SnowMap.js` lays patches of powder and ice over the packed hill. The physics and the snow
+shader read the same map, so what you see is what you ride on.
+
+| | Packed | Powder | Ice |
+| --- | --- | --- | --- |
+| Top speed, straight down | 96 km/h | 71 km/h | 100 km/h |
+| Stop from 40 km/h (flat) | 8 m | 7 m | 14 m |
+| Turn radius at 35 km/h | 9 m | 12 m | 16 m |
+| Feel | crisp | slow edge changes, floaty, big plumes | the tail slides out, edges barely hold |
+
+The numbers behind this are `SNOW_TYPES` in `src/config.js`; `npm run test:sim` checks them.
 
 ## Attachments
 
@@ -75,7 +89,7 @@ The `sheet` rider has her own animations:
 src/
   config.js            tuning constants
   physics/             Rapier init + world wrapper (pre/post-step hooks)
-  sim/                 Slope, Rider (body + force API), SnowContact, RiderControl
+  sim/                 Slope, SnowMap (snow types), Rider (body + force API), SnowContact, RiderControl
   attachments/         Attachment base class + examples
   render/              Three.js scene, views, snow effects, chase camera, force overlay
   core/                fixed-timestep loop, keyboard input

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { BOARD } from '../config.js';
-import { SnowField, SNOW_DEPTH } from './SnowField.js';
+import { SnowField } from './SnowField.js';
 
 const HALF_LEN = BOARD.halfExtents.z, HALF_WID = BOARD.halfExtents.x;
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3();
@@ -40,6 +40,7 @@ class Spray {
     this.max = max;
     this.next = 0;
     this.debt = 0;
+    this.depth = 0;           // of the snow around the rider, where grains drop back in
     this.pos = new Float32Array(max * 3);
     this.vel = new Float32Array(max * 3);
     this.look = new Float32Array(max * 2); // size, alpha
@@ -67,43 +68,48 @@ class Spray {
     if (!s.grounded || s.speed < 1) return;
     const across = _a.copy(s.velocity).dot(s.right); // m/s the board slides sideways
     const power = Math.abs(across) * (0.3 + 0.12 * s.scrub) * Math.max(0.25, Math.abs(s.lean));
-    // Even a flat board kicks up a little powder.
-    this.debt = Math.min(this.debt + Math.min(power * 190 + s.speed * 3, 2200) * dt, 130);
+    const { powder, ice } = s.snow;
+    // Even a flat board kicks up a little; in powder it throws a wake. Ice only gives up a few chips.
+    const amount = (power * 190 * (1 + 0.6 * powder) + s.speed * (3 + 95 * powder)) * (1 - 0.88 * ice);
+    this.debt = Math.min(this.debt + Math.min(amount, 2200) * dt, 130);
     const out = Math.sign(across);
     for (; this.debt >= 1; this.debt--) {
       // Right lean loads the right-hand edge, which is local -X (or +X in switch).
       _b.set(-Math.sign(s.lean || 1) * s.stance * HALF_WID, 0.03, rand(-1, 0.75) * HALF_LEN)
         .applyQuaternion(group.quaternion).add(group.position);
       _b.addScaledVector(s.velocity, -Math.random() * dt); // spread along the frame's travel
-      const push = Math.min(Math.abs(across), 11);
+      const push = Math.min(Math.abs(across), 11), wake = powder * Math.min(1, s.speed / 12);
       _c.copy(s.velocity).multiplyScalar(rand(0.35, 0.75))
         .addScaledVector(s.right, out * push * rand(0.1, 0.5))
-        .addScaledVector(s.groundNormal, rand(0.3, 1) * (0.7 + push * 0.36));
-      _c.x += rand(-0.6, 0.6); _c.z += rand(-0.6, 0.6);
+        .addScaledVector(s.groundNormal, rand(0.3, 1) * (0.7 + push * 0.36 + 1.5 * wake));
+      const fan = 0.6 + 0.9 * wake; // the wake opens out to both sides
+      _c.x += rand(-fan, fan); _c.z += rand(-fan, fan);
       const kind = Math.random();
-      if (kind < 0.07 && power > 0.15) this.lumps.spawn(_b, _c.multiplyScalar(rand(0.55, 0.9)), 0.008 + 0.034 * Math.random() ** 2.5);
-      else if (kind < 0.3) this.spawn(_b, _c, rand(0.16, 0.42), rand(0.6, 1.2)); // hanging mist
+      if (ice > 0.5) this.spawn(_b, _c, rand(0.006, 0.022), rand(0.25, 0.6)); // hard little chips
+      else if (kind < 0.07 * (1 - 0.6 * powder) && power > 0.15) this.lumps.spawn(_b, _c.multiplyScalar(rand(0.55, 0.9)), 0.008 + 0.034 * Math.random() ** 2.5);
+      else if (kind < 0.3 + 0.25 * powder) this.spawn(_b, _c, rand(0.16, 0.42) * (1 + 0.45 * powder), rand(0.6, 1.2) * (1 + 0.4 * powder)); // hanging mist
       else this.spawn(_b, _c, rand(0.012, 0.05), rand(0.5, 1.1));
     }
   }
 
   /** Puff on landing, scaled by how hard she came down. */
   burst(group, s, impact) {
-    const n = Math.min(320, impact * 80);
+    const { powder, ice } = s.snow;
+    const n = Math.min(520, impact * 80 * (1 + 1.2 * powder) * (1 - 0.8 * ice));
     for (let i = 0; i < n; i++) {
       _b.set(rand(-1, 1) * HALF_WID, 0, rand(-1, 1) * HALF_LEN).applyQuaternion(group.quaternion).add(group.position);
       const a = Math.random() * Math.PI * 2, r = rand(0.5, 2.2);
       _c.copy(s.velocity).multiplyScalar(0.6);
       _c.x += Math.cos(a) * r; _c.z += Math.sin(a) * r;
-      _c.addScaledVector(s.groundNormal, rand(0.4, 0.5 + impact * 0.5));
-      if (Math.random() < 0.15) this.lumps.spawn(_b, _c, 0.01 + 0.035 * Math.random() ** 2);
-      else this.spawn(_b, _c, Math.random() < 0.35 ? rand(0.15, 0.4) : rand(0.015, 0.06), rand(0.5, 1));
+      _c.addScaledVector(s.groundNormal, rand(0.4, 0.5 + impact * (0.5 + 0.35 * powder)));
+      if (Math.random() < 0.15 * (1 - ice)) this.lumps.spawn(_b, _c, 0.01 + 0.035 * Math.random() ** 2);
+      else this.spawn(_b, _c, Math.random() < (0.35 + 0.2 * powder) * (1 - ice) ? rand(0.15, 0.4) * (1 + 0.5 * powder) : rand(0.015, 0.06), rand(0.5, 1));
     }
   }
 
   update(dt) {
     const { pos, vel, life, span, look, size } = this;
-    const n = this.field.slope.normal;
+    const n = this.field.slope.normal, depth = this.depth;
     for (let i = 0; i < this.max; i++) {
       if (life[i] <= 0) { look[i * 2 + 1] = 0; continue; }
       life[i] -= dt;
@@ -113,9 +119,9 @@ class Spray {
       vel[j] *= drag; vel[j + 2] *= drag;
       vel[j + 1] = vel[j + 1] * drag - (mist ? 2.2 : 9) * dt;
       for (let c = 0; c < 3; c++) pos[j + c] += vel[j + c] * dt;
-      if (!mist && pos[j] * n.x + pos[j + 1] * n.y + pos[j + 2] * n.z < SNOW_DEPTH) life[i] = 0; // back into the snow
+      if (!mist && pos[j] * n.x + pos[j + 1] * n.y + pos[j + 2] * n.z < depth) life[i] = 0; // back into the snow
       look[i * 2] = size[i] * (mist ? 1 + 2 * (1 - k) : 1);
-      look[i * 2 + 1] = mist ? 0.2 * k * Math.min(1, (1 - k) * 8 + 0.3) : Math.min(1, k * 2.5) * 0.95;
+      look[i * 2 + 1] = mist ? 0.24 * k * Math.min(1, (1 - k) * 8 + 0.3) : Math.min(1, k * 2.5) * 0.95;
     }
     this.geo.attributes.position.needsUpdate = true;
     this.geo.attributes.look.needsUpdate = true;
@@ -167,7 +173,7 @@ class Lumps {
       const spin = Math.min(o.v.length(), 8) * dt * 2;
       o.r.x += spin; o.r.z += spin * 0.7;
       const q = field.local(o.p, _d);
-      const floor = (field.pressed(q.x, q.z) ? 0.004 : SNOW_DEPTH - 0.004) + o.size * 0.35;
+      const floor = (field.pressed(q.x, q.z) ? 0.004 : field.depthAt(q.x, q.z) - 0.004) + o.size * 0.35;
       if (q.y < floor) { // soft snow: a dull hop at most, then it sticks
         o.p.addScaledVector(n, floor - q.y);
         const down = o.v.dot(n);
@@ -218,9 +224,9 @@ class Snowfall {
 
 /** All moving snow. Purely visual: it reads rider.state and never touches the physics. */
 export class SnowFX {
-  constructor(scene, riderView, slope, renderer, sunDir) {
+  constructor(scene, riderView, slope, renderer, sunDir, map) {
     this.view = riderView;
-    this.field = new SnowField(scene, slope, renderer, sunDir);
+    this.field = new SnowField(scene, slope, renderer, sunDir, map);
     this.lumps = new Lumps(this.field);
     this.spray = new Spray(this.field, this.lumps);
     this.snowfall = new Snowfall();
@@ -246,6 +252,8 @@ export class SnowFX {
     }
     this.field.print(group, s, impact);
     this.field.update(group);
+    const at = this.field.local(group.position, _d);
+    this.spray.depth = this.field.depthAt(at.x, at.z);
     this.spray.emit(dt, group, s);
     this.spray.update(dt);
     this.lumps.update(dt);

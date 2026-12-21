@@ -41,6 +41,16 @@ export const SNOW = {
   tuckDragArea: 0.22,         // Cd*A when tucked
 };
 
+// How each kind of snow changes the numbers above and below. Everything is a multiplier except `drag` and `suck`.
+export const SNOW_TYPES = {
+  //         bite: how sharply she turns   grip: most turning force   skid: how hard a sideways board scrubs
+  //         drag: m/s^2 always on   suck: 1/s, drag that grows with speed   lean: edge-to-edge quickness
+  //         wash: how readily the tail slides out   pop: ollie strength   turn: how fast a lean asks her to turn
+  packed: { bite: 1, grip: 1, skid: 1, drag: 0, suck: 0, lean: 1, wash: 1, pop: 1, turn: 1 },
+  powder: { bite: 0.72, grip: 0.85, skid: 1.25, drag: 0.2, suck: 0.05, lean: 0.78, wash: 0.5, pop: 0.88, turn: 0.82 },
+  ice: { bite: 0.5, grip: 0.42, skid: 0.5, drag: -0.25, suck: 0, lean: 1.05, wash: 1.7, pop: 1, turn: 1 },
+};
+
 // Rider "muscles": lean onto an edge, push the tail around, stay balanced.
 export const CONTROL = {
   balanceStiffness: 420,      // 1/s^2, how hard the body is held at its lean

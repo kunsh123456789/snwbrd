@@ -17,7 +17,8 @@ const WORLD_UP = new THREE.Vector3(0, 1, 0);
  *   - a big angle saturates the grip, ploughs snow and scrubs speed (a skid);
  *   - fully sideways barely turns her at all, it just stops her (a hockey stop).
  *
- * RiderControl chooses the angle; this turns it into forces.
+ * RiderControl chooses the angle; this turns it into forces. The kind of snow under her (state.snow)
+ * scales them: powder is slow and soft, ice barely holds an edge.
  */
 export class SnowContact {
   constructor(rider) {
@@ -45,6 +46,8 @@ export class SnowContact {
       s.grounded = true;
       s.groundDistance = hit.timeOfImpact - BOARD.halfExtents.y;
       s.groundNormal.copy(hit.normal);
+      const { slope, snow } = r.physics;
+      if (snow) snow.sample(s.position.x, slope.distanceAlong(s.position), s.snow);
       // Quasi-static estimate of the normal load; good enough for friction caps.
       const g = -r.physics.gravity.y;
       s.normalForce = s.mass * g * Math.max(0, s.groundNormal.dot(WORLD_UP));
@@ -85,17 +88,21 @@ export class SnowContact {
 
     // Turning: the edge pushes across the board; the part across her path bends it toward the nose.
     const load = s.normalForce / s.mass; // m/s^2
-    const edgePush = Math.min(SNOW.bite * v * Math.abs(sin), SNOW.gripMu * load);
+    const edgePush = Math.min(SNOW.bite * s.snow.bite * v * Math.abs(sin), SNOW.gripMu * s.snow.grip * load);
     const turn = edgePush * Math.sign(sin) * cos;
 
     // Skidding: the part along her path is snow being ploughed. It never reverses the motion.
-    const plough = SNOW.skidMu * load * Math.abs(sin) ** SNOW.skidCurve;
+    const plough = SNOW.skidMu * s.snow.skid * load * Math.abs(sin) ** SNOW.skidCurve;
     const scrub = Math.min(plough, (0.3 * v) / dt);
     s.scrub = scrub;
 
     // Applied at the centre of mass: the rider's balance already accounts for them (see RiderControl).
     r.applyForce(_f.copy(_side).multiplyScalar(turn * s.mass), null, 0x44dd66);
     if (scrub > 0.01) r.applyForce(_f.copy(_vp).multiplyScalar(-scrub * s.mass), null, 0xffaa22);
+
+    // Wading through powder, or gliding on ice (which gives back some of the base friction).
+    const wade = s.snow.drag * Math.min(1, v / 2) + s.snow.suck * v * (r.input.tuck ? 0.8 : 1);
+    if (Math.abs(wade) > 0.005) r.applyForce(_f.copy(_vp).multiplyScalar(-wade * s.mass), null, 0xbb88ff);
 
     const pull = r.physics.gravity.y * _side.y; // gravity drags her path back toward the fall line
     s.pathRate = (turn + pull) / Math.max(v, 1);

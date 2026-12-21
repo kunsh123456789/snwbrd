@@ -11,6 +11,7 @@ import { RiderHair } from './RiderHair.js';
 
 const MODELS = { sheet: sheetB64, puffer: pufferB64 };
 
+const POWDER_LIFT = 0.07; // rad it planes up at speed in powder
 const NOSE_LIFT = 0.08; // rad the board's nose comes up at full brake (small: the board is sideways and on its edge)
 
 /**
@@ -162,10 +163,13 @@ export class RiderView {
     if (this.anim) this.anim.update(dt, this.rider);
     if (this.tilt && this.pose) {
       // Lift the leading end, about the trailing one.
-      const lead = this.rider.state.stance, z = BOARD.halfExtents.z * lead;
+      const st = this.rider.state;
+      const float = st.grounded ? POWDER_LIFT * st.snow.powder * Math.min(1, st.speed / 10) : 0;
+      this.float = (this.float ?? 0) + (float - (this.float ?? 0)) * (1 - Math.exp(-6 * dt));
+      const lead = st.stance, z = BOARD.halfExtents.z * lead;
       this.tilt.position.z = -z;
       this.tilt.children[0].position.z = z;
-      this.tilt.rotation.x = -NOSE_LIFT * lead * this.pose.s.brake;
+      this.tilt.rotation.x = -lead * (NOSE_LIFT * this.pose.s.brake + this.float);
     }
     if (this.pose) this.pose.update(dt, this.rider);
     if (this.face) this.face.update(dt, this.rider.state, this.rider.input, this.anim);

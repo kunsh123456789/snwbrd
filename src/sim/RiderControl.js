@@ -60,7 +60,7 @@ export class RiderControl {
 
     // --- ollie
     if (inp.jump && s.grounded && this.ollieTimer === 0) {
-      const j = C.ollieImpulse;
+      const j = C.ollieImpulse * s.snow.pop;
       r.applyImpulse({ x: s.groundNormal.x * j, y: s.groundNormal.y * j, z: s.groundNormal.z * j });
       this.ollieTimer = C.ollieCooldown;
     }
@@ -68,7 +68,7 @@ export class RiderControl {
 
   /** Critically damped spring from edge to edge, plus the brake skid fading in and out. */
   updateLean(dt, inp, s) {
-    const k = C.leanSpeed;
+    const k = C.leanSpeed * s.snow.lean;
     this.edgeVel += (k * k * (inp.steer - this.edge) - 2 * k * this.edgeVel) * dt;
     this.edge += this.edgeVel * dt;
 
@@ -103,6 +103,7 @@ export class RiderControl {
     let rate = Math.max(v / C.turnRadius, C.slowTurnRate);
     rate = Math.min(rate, C.maxTurnAccel / Math.max(v, 1));
     if (this.edge * s.stance < 0) rate *= C.heelSide;
+    rate *= s.snow.turn;
     if (inp.tuck) rate *= C.tuckTurn;
     // A held turn settles into a traverse instead of climbing back up the hill.
     let room = 1;
@@ -114,8 +115,8 @@ export class RiderControl {
     const ask = lean * (rate * room + resist);
 
     // --- slip angle that gives that turn (inverse of SnowContact), plus the skids
-    let slip = 0.5 * Math.asin(Math.min(0.9, (2 * ask) / SNOW.bite));
-    if (!inp.tuck) slip += degToRad(C.washDeg) * lean * lean * room * smoothstep(v, ...C.washSpeed);
+    let slip = 0.5 * Math.asin(Math.min(0.9, (2 * ask) / (SNOW.bite * s.snow.bite)));
+    if (!inp.tuck) slip += degToRad(C.washDeg) * s.snow.wash * lean * lean * room * smoothstep(v, ...C.washSpeed);
     let slipTarget = dir * slip;
     if (!inp.tuck) slipTarget -= degToRad(C.kickDeg) * this.edgeVel * smoothstep(v, 1, 5);
     const steering = Math.min(1, Math.abs(inp.steer)) * room;
