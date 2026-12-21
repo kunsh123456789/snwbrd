@@ -53,6 +53,7 @@ const loop = new Loop({
   render(alpha, frameTime) {
     if (input.consume('KeyR')) reset();
     if (input.consume('KeyF')) forces.toggle();
+    if (input.consume('KeyM')) riderView.nextModel();
 
     riderView.update(alpha);
     cam.update(frameTime);

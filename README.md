@@ -9,7 +9,7 @@ npm run dev        # play at http://localhost:5173
 npm run test:sim   # headless physics checks
 ```
 
-**Controls:** A/D or ←/→ lean and turn · W tuck · S skid / stop (with steer: powerslide) · Space ollie (with steer: spin; a 180 lands switch) · R reset · F show forces
+**Controls:** A/D or ←/→ lean and turn · W tuck · S skid / stop (with steer: powerslide) · Space ollie (with steer: spin; a 180 lands switch) · R reset · F show forces · M swap rider model
 
 ## How the physics works
 
@@ -56,6 +56,12 @@ rider.mount(new Fin());
 
 `src/attachments/examples/Thruster.js` is a worked example. It isn't mounted; uncomment
 the two lines in `src/main.js` to try it (hold E).
+
+## Rider models
+
+`RIDER_MODEL` in `src/config.js` picks the rider: `sheet` (built from the character sheet) or
+`puffer` (the earlier one, untouched). Both share one skeleton, so either works with every pose.
+`tools/build_rider_sheet.py` rebuilds the `sheet` model.
 
 ## Layout
 

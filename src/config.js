@@ -77,6 +77,9 @@ export const CONTROL = {
   ollieCooldown: 0.4,         // s
 };
 
+// Which rider to show: 'sheet' (built from the character sheet) or 'puffer' (the earlier one). M swaps in game.
+export const RIDER_MODEL = 'sheet';
+
 export const START = {
   position: { x: 0, y: 0, z: 6 }, // distance along the slope surface (x across, z down)
   heightAboveSurface: 0.05,
