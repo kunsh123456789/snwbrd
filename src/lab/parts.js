@@ -81,24 +81,24 @@ export const CHOICES = {
   length: {
     name: 'Length', start: 1,
     options: [
-      { label: 'Short', scale: 0.88, say: 'Short. Turns fast, twitchy at speed. Sounds exhausting.' },
-      { label: 'Medium', scale: 1, say: 'Medium. Good at everything, best at nothing. Couldn\'t be me.' },
+      { label: 'Short', scale: 0.88, say: 'Short. Turns fast, twitchy at speed. Fun, if you\'re awake.' },
+      { label: 'Medium', scale: 1, say: 'Medium. Good at everything, best at nothing. A very sensible choice.' },
       { label: 'Long', scale: 1.14, say: 'Long. Steady, floats in powder, turns when it feels like it. I relate.' },
     ],
   },
   flex: {
     name: 'Flex', start: 1,
     options: [
-      { label: 'Bendy', rods: 0, mass: 0, say: 'Bendy. Nice pop off jumps. Folds when you need grip. Typical.' },
-      { label: 'Medium', rods: 1, mass: 0.2, say: 'One rod. A sensible amount of bend. Yawn.' },
-      { label: 'Stiff', rods: 2, mass: 0.4, say: 'Two rods. Holds on ice, and you\'ll feel every bump. Beauty is pain.' },
+      { label: 'Bendy', rods: 0, mass: 0, say: 'Bendy. Nice pop off jumps. Folds a bit when you need grip.' },
+      { label: 'Medium', rods: 1, mass: 0.2, say: 'One rod. Just enough bend. Nice.' },
+      { label: 'Stiff', rods: 2, mass: 0.4, say: 'Two rods. Holds on ice, and you\'ll feel every bump. Worth it.' },
     ],
   },
   edges: {
     name: 'Edges', start: 0,
     options: [
-      { label: 'Smooth', teeth: false, say: 'Smooth edges. They glide, and they forgive crooked landings. You\'ll want that.' },
-      { label: 'Toothed', teeth: true, say: 'Teeth. They bite ice. They also bite when you land sideways. So, don\'t.' },
+      { label: 'Smooth', teeth: false, say: 'Smooth edges. They glide, and they forgive crooked landings. Good pick.' },
+      { label: 'Toothed', teeth: true, say: 'Teeth. They bite ice. They also bite when you land sideways. So land straight. You can do it.' },
     ],
   },
 };

@@ -29,6 +29,14 @@ pose directly. Each fixed step (120 Hz), forces and torques are applied in this 
 
 All tuning values are in `src/config.js`.
 
+## The look of the slope
+
+`src/render/Scenery.js` makes the sky, the peaks, the shoulders of the hill and the rocks. The sun never moves, so at
+start-up the graphics card carves the peaks into a height map and traces a ray from every point of it to the sun; riding
+then costs one texture read. The piste (`SnowField.js`, lumps in `lumps.js`) traces its rays live, per pixel, through the
+lumps and the tracks. Riders and rocks use ordinary shadow maps. `Post.js` adds glow, light shafts and colour grading.
+The lumps are for the eye only: the physics slope is still flat. If frames come slowly, `Scene.js` lowers the sharpness by itself.
+
 ## Snow types
 
 `src/sim/SnowMap.js` lays patches of powder and ice over the packed hill. The physics and the snow
@@ -97,9 +105,9 @@ into the ride yet.
 - **Board** choices are length, flex and edges. Only length and weight affect the test sheet's numbers so far.
 - **Lily** (`LabGuide.js`) is `assets/models/lily_lab.glb`: the rider's head and rig with a lab coat
   (`tools/lab_outfit.py`) and standing clips (`tools/lab_clips.py`). Rebuild with `python tools/build_rider_sheet.py lab`.
-- **Dialogue** is all in `lines.js`, as `[text, expression, body clip]`. She is arrogant, bored and very sure of herself,
-  but the building lines still teach something true about the board. She looks down on the player and shrugs off
-  what happened to her earlier assistants. The story: her snow machine blew up and scattered its pieces over the mountain.
+- **Dialogue** is all in `lines.js`, as `[text, expression, body clip]`. She is arrogant and a little put-upon, but she likes the player,
+  smiles a lot and praises good work, and the building lines all teach something true about the board. Unfortunate things
+  happened to her earlier assistants. The story: her snow machine blew up and scattered its pieces over the mountain.
 - **Room** is `LabRoom.js`, built from small coloured shapes merged by `Kit.js`.
 
 `npm run test:lab` checks the board maths against hand calculations.

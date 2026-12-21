@@ -25,7 +25,7 @@ physics.snow = snowMap;
 const rider = new Rider(physics);
 // rider.mount(new Thruster()); // hold E to fire
 
-const gfx = new SceneRenderer(document.getElementById('game'));
+const gfx = new SceneRenderer(document.getElementById('game'), slope);
 gfx.scene.add(createObstacles(physics, slope));
 const riderView = new RiderView(rider);
 gfx.scene.add(riderView.group);
@@ -84,7 +84,7 @@ const loop = new Loop({
     snow.update(frameTime, gfx.camera, gfx.renderer.domElement.height);
     gfx.followSun(riderView.group.position);
     forces.update();
-    gfx.render();
+    gfx.render(frameTime);
 
     fps += (1 / Math.max(frameTime, 1e-3) - fps) * 0.05;
     const s = rider.state;
@@ -101,4 +101,4 @@ const loop = new Loop({
 loop.start();
 
 // Handy for poking at the sim from the browser console.
-window.snwbrd = { physics, slope, snowMap, rider, riderView, reset, camera: gfx.camera, get lab() { return lab; } };
+window.snwbrd = { gfx, cam, physics, slope, snowMap, rider, riderView, reset, camera: gfx.camera, get lab() { return lab; } };

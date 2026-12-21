@@ -1,74 +1,74 @@
 /**
- * What Lily says. She is brilliant, knows it, and is bored of explaining it: dry, short, never impressed for long,
- * but every line still tells the player something true about the board.
- * She looks down on the player, who is the latest in a run of assistants. Terrible things happened to the others, and
- * she only minds the parts that inconvenienced her.
+ * What Lily says. She is brilliant, knows it, and acts put-upon about having to teach: but she likes the player, smiles a
+ * lot, and says so when they do well. The teasing is about herself or the board, hardly ever about them.
+ * Every building line tells the player something true about the board.
+ * The player is the latest in a run of assistants. Unfortunate things happened to the others; she'd rather keep this one.
  * The story so far: her snow machine blew up, its pieces are scattered over the mountain, and it left the snow strange.
  * A line is [text, expression, body]. Lists of lines play in order; repeated ones take turns.
  */
 export const HELLO = [
-  ['Oh. The new assistant. I\'m Lily, the genius. You\'re the help.', 'smug', 'Talk'],
-  ['My snow machine blew up. The pieces are all over the mountain, and the snow\'s been strange ever since.', 'bored', 'Talk'],
-  ['The last assistant was standing next to it. Terrible. I had to replace the rug.', 'eyeroll', 'Think'],
-  ['So you\'ll build a board that can get my pieces back. Drag a part to a glowing ring. Even you can manage that.', 'bored', 'Point'],
-  ['If the stand tips, your weight\'s in the wrong place. Mine never tips.', 'smug', 'Talk'],
+  ['Finally, my new assistant! I\'m Lily. Yes, the genius. You can be impressed, I\'ll wait.', 'happy', 'Talk'],
+  ['So. My snow machine blew up. The pieces are all over the mountain, and the snow\'s been strange ever since.', 'eyeroll', 'Talk'],
+  ['My last assistant was standing next to it. We don\'t talk about the rug. You, I\'d like to keep.', 'smug', 'Think'],
+  ['Let\'s build a board that can get my pieces back. Drag a part to a glowing ring. You\'ll be fine, you\'ve got me.', 'happy', 'Point'],
+  ['If the stand tips, the weight\'s in the wrong place. Mine tipped too, once. Tell no one.', 'wink', 'Talk'],
 ];
 
-export const FIRST_SNAP = [['It clicked. Congratulations, you\'ve matched a toddler. Pull it off if you change your mind.', 'smug', 'Flip']];
+export const FIRST_SNAP = [['Yes! Good job! See, I knew I picked a good one. Pull it off again if you change your mind.', 'joy', 'Flip']];
 
 export const ON_SNAP = {
   weight: {
-    nose: ['Weight on the nose. Holds a line, dives off every jump. The last one dived too. Once.', 'bored', 'Think'],
-    tail: ['Weight on the tail. Nose stays up in powder. Fine. That\'s actually right.', 'smug', 'Talk'],
-    middle: ['In the middle, so it still spins quickly. I\'d have done that. Obviously.', 'smug', 'Talk'],
+    nose: ['Weight on the nose. Holds a line beautifully, but it\'ll dive off jumps. Lean back for me, okay?', 'content', 'Think'],
+    tail: ['Weight on the tail, so the nose floats in powder. Yes! That\'s exactly what I\'d do.', 'happy', 'Talk'],
+    middle: ['In the middle, so it still spins quickly. Ooh, clever. Almost me-clever.', 'smug', 'Talk'],
   },
   tank: {
-    nose: ['A full tank on the nose. It\'ll steer like a wheelbarrow. Lovely.', 'eyeroll', 'Worry'],
-    tail: ['Tank on the tail. The slosh turns up late, after you\'ve turned. Like most people.', 'bored', 'Think'],
-    middle: ['Tank in the middle. You\'ll stop. The water won\'t. Do keep up.', 'bored', 'Talk'],
+    nose: ['A full tank on the nose? It\'ll steer like a wheelbarrow. Brave, though. I like brave.', 'eyeroll', 'Worry'],
+    tail: ['Tank on the tail. The slosh turns up late, after you\'ve turned. Get ready for it and you\'ll look amazing.', 'content', 'Think'],
+    middle: ['Tank in the middle, good spot. Just remember: you\'ll stop, and the water won\'t.', 'happy', 'Talk'],
   },
   fin: {
-    'under the nose': ['A fin at the front. So it fights you every turn. Did you think, or did your hands just do that?', 'eyeroll', 'Worry'],
-    'under the tail': ['Fin under the tail. Straight as an arrow, hates skidding. Right. By accident, I assume.', 'smug', 'Talk'],
+    'under the nose': ['A fin at the front will fight you every turn. Ugh, I did the same thing once. Try the tail.', 'eyeroll', 'Point'],
+    'under the tail': ['Fin under the tail! Straight as an arrow, and it hates skidding. Good job, really.', 'happy', 'Talk'],
   },
-  outrigger: ['Training wheels. That side can\'t tip now. It can\'t lean much either.', 'smug', 'Talk'],
+  outrigger: ['That side can\'t tip now. It can\'t lean as much either, but hey, you\'ll stay in one piece.', 'content', 'Talk'],
   spoiler: {
-    nose: ['Spoiler on the nose. More bite up front, if you ever get up to speed.', 'smug', 'Think'],
-    tail: ['Spoiler on the tail. Grips harder the faster you go. It also looks good. I have taste.', 'smug', 'Flip'],
-    middle: ['The air behind your legs is a mess. Put it on an end. I\'ll wait.', 'bored', 'Point'],
+    nose: ['Spoiler on the nose. More bite up front once you\'re going fast. And you will be.', 'smug', 'Think'],
+    tail: ['Spoiler on the tail! Grips harder the faster you go, and it looks fantastic. You\'ve got taste. Like me.', 'happy', 'Flip'],
+    middle: ['Close! The air behind your legs is a mess, though. Try it on an end.', 'content', 'Point'],
   },
   claw: {
-    'under the nose': ['A claw under the nose. That\'s an anchor. You\'ve built a boat.', 'eyeroll', 'Worry'],
-    'under the tail': ['Claw under the tail. It\'s a brake. An assistant of mine skipped the brake. Lovely funeral, I hear.', 'smug', 'Talk'],
-    'right edge': ['Drop that claw and you whip round to the right. Try to look like you meant it.', 'smug', 'Point'],
-    'left edge': ['Drop that claw and you whip round to the left. Try to look like you meant it.', 'smug', 'Point'],
+    'under the nose': ['A claw under the nose is... an anchor. Okay, that one made me laugh. Try the tail?', 'joy', 'Point'],
+    'under the tail': ['Claw under the tail, so you\'ve got a brake. Thank you. I worry. Slightly. Don\'t make it a thing.', 'smug', 'Talk'],
+    'right edge': ['Drop that claw and you whip round to the right. It looks so cool. You\'re welcome.', 'happy', 'Point'],
+    'left edge': ['Drop that claw and you whip round to the left. It looks so cool. You\'re welcome.', 'happy', 'Point'],
   },
 };
-export const STACKED = ['A tower. The higher the weight, the sooner you fall over. Do it outside. I just mopped.', 'smug', 'Think'];
-export const PAIR = ['One on each side. Level, and it can\'t tip. Huh. I must be a good teacher.', 'smug', 'Flip'];
+export const STACKED = ['Ooh, a tower. The higher the weight, the sooner you fall over, so be careful with it. And you.', 'smug', 'Think'];
+export const PAIR = ['One on each side! Level, and it can\'t tip. Good job! I\'m a wonderful teacher.', 'joy', 'Flip'];
 
 export const BALANCE = {
-  nose: [['See it dip? Nose is too heavy. Put something on the tail. I shouldn\'t have to say it.', 'eyeroll', 'Worry'], ['Still nose-heavy. It\'ll dig in when you land, and you won\'t stop when it does. Your problem.', 'bored', 'Point']],
-  tail: [['It\'s sat back on its tail. Floats well, won\'t grip up front. Pick one.', 'bored', 'Point'], ['Tail-heavy. Great in powder, useless everywhere else. We all have flaws. Well, you do.', 'smug', 'Think']],
-  side: [['It\'s leaning. It\'ll drift that way the whole run. Even it out, please.', 'eyeroll', 'Worry'], ['Still lopsided. There is another edge. It\'s on the other side.', 'bored', 'Point']],
-  level: [['Dead level. I was about to look away, too.', 'smug', 'Flip'], ['Balanced. You might outlive the last one. Don\'t let it go to your head.', 'bored', 'Talk']],
+  nose: [['See it dip? The nose is too heavy. Pop something on the tail. Easy fix.', 'content', 'Point'], ['Still a bit nose-heavy, so it\'ll dig in when you land. You\'re close, keep going.', 'content', 'Think']],
+  tail: [['It\'s sat back on its tail. Floats well, but it won\'t grip up front. Your call, boss. Kidding. I\'m the boss.', 'smug', 'Point'], ['Tail-heavy. Gorgeous in powder, slippery everywhere else. We all have our moods.', 'content', 'Think']],
+  side: [['It\'s leaning, so it\'ll drift that way the whole run. Even it out? For me?', 'content', 'Point'], ['Still a little lopsided. Try the other edge. You\'ve nearly got it.', 'content', 'Point']],
+  level: [['Yes! Dead level! Look at that! ...I mean. Yes. Good.', 'joy', 'Flip'], ['Balanced. Good job! Don\'t tell anyone I smiled.', 'happy', 'Flip'], ['Perfect again? Fine, I\'m impressed. Enjoy it, it\'s rare.', 'happy', 'Talk']],
 };
 
-export const STRIPPED = ['All gone. Honestly, an improvement.', 'smug', 'Talk'];
+export const STRIPPED = ['Fresh start! I do that too. Usually after an explosion.', 'happy', 'Talk'];
 export const MISSED = {
-  top: ['That bolts onto the top. Top. The bit facing up.', 'bored', 'Point'],
-  side: ['That clamps to an edge. The rings on the sides. They glow. I made them glow for you.', 'eyeroll', 'Point'],
-  under: ['That goes underneath. Drag up or down to tilt the board and look.', 'bored', 'Point'],
+  top: ['So close! That one bolts onto the top.', 'content', 'Point'],
+  side: ['That clamps to an edge. Look for the rings on the sides. I made them glow for you.', 'content', 'Point'],
+  under: ['That goes underneath. Drag up or down to tilt the board and have a look.', 'content', 'Point'],
 };
 export const QUIET = [
-  ['Drag the empty space to turn the board. Or keep staring at me. The last one did, right up until the cliff.', 'smug', 'Flip'],
-  ['Weights stack. So do mistakes. So did my assistants, briefly.', 'bored', 'Talk'],
-  ['Heavy ends spin slowly, and stop slowly. One assistant is technically still spinning.', 'smug', 'Think'],
-  ['I had an assistant who tested the ice with his tongue. That was in March. We don\'t use that door now.', 'bored', 'Talk'],
-  ['Every part costs you something. If you can\'t see what, that\'s a you problem.', 'bored', 'Talk'],
-  ['Do I miss them? One of them made excellent coffee. So, a little.', 'smug', 'Think'],
-  ['If something goes wrong out there, try to land the board softly. It\'s expensive. You\'re not.', 'bored', 'Point'],
-  ['Powder, ice, all of it. My machine did that. Even my accidents are impressive.', 'smug', 'Flip'],
-  ['One went out for a piece of the machine and never came back. Neither did my good gloves.', 'eyeroll', 'Worry'],
-  ['Take your time. I\'ve only got a brilliant mind going to waste.', 'eyeroll', 'Talk'],
+  ['Drag the empty space to turn the board. Or keep looking at me. I get it.', 'wink', 'Flip'],
+  ['Weights stack, by the way. Try it. I\'m curious what you\'ll do.', 'happy', 'Talk'],
+  ['Heavy ends spin slowly, and stop slowly. My second assistant found that out. He\'s probably still spinning.', 'smug', 'Think'],
+  ['You\'re already my favourite assistant. The bar was low, but still.', 'happy', 'Talk'],
+  ['Every part gives you something and costs you something. Work out both and you\'re basically me.', 'smug', 'Talk'],
+  ['I had one who licked the ice to test it. Sweet boy. We don\'t use that door now.', 'eyeroll', 'Think'],
+  ['If it goes wrong out there, save yourself, not the board. I can build another board.', 'content', 'Talk'],
+  ['Powder, ice, all of it: my machine did that. Even my accidents are impressive.', 'smug', 'Flip'],
+  ['Someone went out for a piece and never came back. So wear a hat. And come back.', 'content', 'Worry'],
+  ['Take your time. I\'m not bored. This is just my face.', 'smug', 'Talk'],
 ];

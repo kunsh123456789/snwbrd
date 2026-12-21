@@ -21,6 +21,7 @@ EXPRESSIONS = {   # lid: how open (her left, her right). brow: (raise mm, tilt: 
     'grimace': dict(lid=(0, .7), brow=((-6, -5), (3, 7)), mouth='grit'),
     'talk': dict(mouth='talk'),
     # Lily in the lab
+    'content': dict(lid=(.74, .74), brow=((2, 1), (2, 1)), mouth='smirk'),   # how she looks when nothing is going on
     'bored': dict(lid=(.60, .60), brow=((-3, 1), (-3, 1)), mouth='flat'),
     'smug': dict(lid=(.68, .62), brow=((9, 0), (-4, -3)), mouth='smirk'),
     'eyeroll': dict(lid=(.74, .74), brow=((2, 3), (2, 3)), mouth='flat', gaze=(6, 13)),

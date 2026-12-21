@@ -18,6 +18,7 @@ import px_whoa from '../../assets/textures/pixel_faces/whoa.png?base64';
 import px_grimace from '../../assets/textures/pixel_faces/grimace.png?base64';
 import px_talk from '../../assets/textures/pixel_faces/talk.png?base64';
 import px_wink from '../../assets/textures/pixel_faces/wink.png?base64';
+import px_content from '../../assets/textures/pixel_faces/content.png?base64';
 import px_bored from '../../assets/textures/pixel_faces/bored.png?base64';
 import px_smug from '../../assets/textures/pixel_faces/smug.png?base64';
 import px_eyeroll from '../../assets/textures/pixel_faces/eyeroll.png?base64';
@@ -26,8 +27,8 @@ import { FACE_STYLE } from '../config.js';
 
 // Two sets of the same expressions: 'pixel' (tools/pixel_face.py) and the earlier smooth 'painted' ones.
 const STYLES = {
-  pixel: { type: 'png', neutral: px_neutral, blink: px_blink, focus: px_focus, happy: px_happy, joy: px_joy, whoa: px_whoa, grimace: px_grimace, talk: px_talk, wink: px_wink, bored: px_bored, smug: px_smug, eyeroll: px_eyeroll, drawl: px_drawl },
-  painted: { type: 'jpeg', neutral, blink, focus, happy, joy, whoa, grimace, talk, wink, bored: neutral, smug: wink, eyeroll: focus, drawl: talk },
+  pixel: { type: 'png', neutral: px_neutral, blink: px_blink, focus: px_focus, happy: px_happy, joy: px_joy, whoa: px_whoa, grimace: px_grimace, talk: px_talk, wink: px_wink, content: px_content, bored: px_bored, smug: px_smug, eyeroll: px_eyeroll, drawl: px_drawl },
+  painted: { type: 'jpeg', neutral, blink, focus, happy, joy, whoa, grimace, talk, wink, content: neutral, bored: neutral, smug: wink, eyeroll: focus, drawl: talk },
 };
 const { type: TYPE, ...FACES } = STYLES[FACE_STYLE] ?? STYLES.pixel;
 const BLINK = 0.09;           // s

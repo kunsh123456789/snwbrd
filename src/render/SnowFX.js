@@ -10,7 +10,7 @@ const rand = (a, b) => a + Math.random() * (b - a);
 function pointsMaterial(declarations, vertex, uniforms = {}) {
   return new THREE.ShaderMaterial({
     transparent: true, depthWrite: false,
-    uniforms: { uPx: { value: 800 }, uColor: { value: new THREE.Color(0xffffff) }, ...uniforms },
+    uniforms: { uPx: { value: 800 }, uColor: { value: new THREE.Color(1.5, 1.18, 0.86) }, ...uniforms },
     vertexShader: `uniform float uPx; varying float vAlpha; ${declarations}
       void main() {
         vec3 p; float size; float alpha; ${vertex}
@@ -25,8 +25,8 @@ function pointsMaterial(declarations, vertex, uniforms = {}) {
         float a = vAlpha * (1.0 - smoothstep(0.35, 1.0, r));
         if (a < 0.01) discard;
         // Lit like a tiny puff: bright toward the sun, blue underneath.
-        float lit = 0.5 + 0.5 * dot(normalize(vec2(-0.75, -0.65)), gl_PointCoord * 2.0 - 1.0);
-        gl_FragColor = vec4(mix(vec3(0.62, 0.74, 0.92), uColor, smoothstep(0.1, 0.65, lit)), a);
+        float lit = 0.5 + 0.5 * dot(normalize(vec2(-0.45, -0.9)), gl_PointCoord * 2.0 - 1.0);
+        gl_FragColor = vec4(mix(vec3(0.40, 0.50, 0.74), uColor, smoothstep(0.1, 0.75, lit)), a);
         #include <colorspace_fragment>
       }`,
   });
@@ -199,7 +199,7 @@ class Lumps {
 
 /** Falling snow: a box of flakes that wraps around the camera, animated on the GPU. */
 class Snowfall {
-  constructor(count = 1800) {
+  constructor(count = 900) {
     const pos = new Float32Array(count * 3);
     for (let i = 0; i < pos.length; i++) pos[i] = Math.random();
     const geo = new THREE.BufferGeometry();

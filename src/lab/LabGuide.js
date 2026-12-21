@@ -14,7 +14,7 @@ export class LabGuide {
   constructor(onReady) {
     this.group = new THREE.Group();
     this.actions = {};
-    this.mood = 'bored';
+    this.mood = 'content';
     this.talking = false;
     this.watch = null;                   // world point she turns her head to
     this.turn = new THREE.Vector2();
@@ -109,6 +109,6 @@ export class LabGuide {
     const closed = this.mood === 'joy' || this.mood === 'wink' || this.mood === 'grimace';
     if (f.nextBlink < 0) { if (!closed) f.shut = 0.17; f.nextBlink = 2.5 + Math.random() * 3; }
     const flap = this.talking && Math.sin(this.time * 21) + 0.6 * Math.sin(this.time * 33.7) > 0.1;
-    f.show(f.shut > 0 ? 'blink' : flap && !closed ? 'drawl' : this.mood);
+    f.show(f.shut > 0 ? 'blink' : flap && !closed ? (this.mood === 'happy' ? 'talk' : 'drawl') : this.mood);
   }
 }

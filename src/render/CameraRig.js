@@ -14,6 +14,7 @@ export class CameraRig {
     this.target = new THREE.Vector3();
     this._desired = new THREE.Vector3();
     this._dir = new THREE.Vector3();
+    this.tilt = 0.25;              // rad, looks up from her toward the mountains
     this.baseFov = camera.fov;
     this.roll = 0;
     this.front = false;
@@ -59,6 +60,7 @@ export class CameraRig {
       this.target.lerp(this._desired.copy(pos).addScaledVector(UP, 0.72), this.frontMix);
     } else this.frontPos = null;
     this.camera.lookAt(this.target);
+    this.camera.rotateX(this.tilt * (1 - this.frontMix));
 
     // Bank slightly into the lean and widen with speed.
     const s = rider.state;

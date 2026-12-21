@@ -121,6 +121,13 @@ export class RiderView {
     back.add(pivot);
     this.tilt.add(back);
 
+    // The low sun only skims the snow but hits her full in the face, so she takes less of it and more of the sky.
+    model.traverse((o) => { if (o.isMesh) o.material.onBeforeCompile = (sh) => {
+      sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+        reflectedLight.directDiffuse *= vec3(0.40, 0.46, 0.58);
+        reflectedLight.indirectDiffuse *= vec3(1.45, 1.25, 1.05);`);
+    }; });
+
     this.model = pivot;
     this.group.add(this.tilt);
     this.placeholder.visible = false;

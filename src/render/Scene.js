@@ -1,29 +1,39 @@
 import * as THREE from 'three';
+import { Scenery, SUN, SUN_ON_SNOW, SUN_COLOR } from './Scenery.js';
+import { Post } from './Post.js';
 
 export class SceneRenderer {
-  constructor(canvas) {
+  constructor(canvas, slope) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.scale = Math.min(window.devicePixelRatio, 2);
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
 
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(0xb4c8de);
-    this.scene.fog = new THREE.Fog(0xb4c8de, 45, 230);
+    this.scene.fog = new THREE.Fog(0x9aa3bd, 90, 1900);
 
-    this.camera = new THREE.PerspectiveCamera(65, 1, 0.1, 1000);
+    this.camera = new THREE.PerspectiveCamera(65, 1, 0.3, 14000);
 
-    this.scene.add(new THREE.HemisphereLight(0xcfe0fb, 0xb4c4da, 1.65));
-    const sun = new THREE.DirectionalLight(0xfff0dc, 3.6);
+    this.scene.add(new THREE.HemisphereLight(new THREE.Color(0.40, 0.56, 0.95), new THREE.Color(0.66, 0.62, 0.68), 1.4));
+    const sun = new THREE.DirectionalLight(SUN_COLOR, 6.6);
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
     const sc = sun.shadow.camera;
-    sc.left = -15; sc.right = 15; sc.top = 15; sc.bottom = -15; sc.near = 1; sc.far = 80;
+    sc.left = -15; sc.right = 15; sc.top = 15; sc.bottom = -15; sc.near = 1; sc.far = 90;
     sun.shadow.bias = -0.0005;
+    sun.shadow.normalBias = 0.015;
     this.sun = sun;
-    this.sunOffset = new THREE.Vector3(-26, 17, 5); // low, from the side: it rakes across the snow and shows its shape;
+    this.sunOffset = SUN_ON_SNOW.clone().multiplyScalar(45);
     this.scene.add(sun, sun.target);
 
+    // Fill on whoever stands on the snow. It shines level from up the hill, so it slides over the snow without touching it.
+    const fill = new THREE.DirectionalLight(0xa9c2ff, 2.6);
+    fill.position.set(-0.5, 0.02, -1);
+    this.scene.add(fill);
+
+    this.scenery = new Scenery(this.scene, this.renderer, slope);
+    this.post = new Post(this.renderer, SUN);
+    this.slow = 0;
     this.resize();
     window.addEventListener('resize', () => this.resize());
   }
@@ -37,12 +47,28 @@ export class SceneRenderer {
   resize() {
     const w = window.innerWidth;
     const h = window.innerHeight;
+    this.renderer.setPixelRatio(this.scale);
     this.renderer.setSize(w, h, false);
+    this.post.resize(this.renderer.domElement.width, this.renderer.domElement.height);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
   }
 
-  render() {
-    this.renderer.render(this.scene, this.camera);
+  /** On a slower graphics card, give up sharpness before smoothness. */
+  watchSpeed() {
+    const now = performance.now(), dt = (now - (this.last ?? now)) / 1000;
+    this.last = now;
+    if (dt > 1.5) return; // a pause, such as another tab or the lab, not a slow frame
+    this.slow = dt > 1 / 42 ? this.slow + dt : Math.max(0, this.slow - 2 * dt);
+    if (this.slow < 2.5 || this.scale <= 0.6) return;
+    this.slow = 0;
+    this.scale = Math.max(0.6, this.scale * 0.8);
+    this.resize();
+  }
+
+  render(dt = 0) {
+    this.watchSpeed();
+    this.scenery.update(dt);
+    this.post.render(this.scene, this.camera);
   }
 }
