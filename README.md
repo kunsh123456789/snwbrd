@@ -65,7 +65,7 @@ the two lines in `src/main.js` to try it (hold E).
 
 The `sheet` rider has her own animations:
 
-- **Body:** poses over time in `tools/rider_clips.py`, baked into the model by the build script. `src/render/RiderAnimator.js` blends them (cruise, idle, toe and heel carves, tuck, brake, air, grab, spins, plus one-off pop, land, celebrate and wobble) and mirrors them for switch.
+- **Body:** poses over time in `tools/rider_clips.py`, baked into the model by the build script. `src/render/RiderAnimator.js` blends them (cruise, idle, toe and heel carves, tuck, tucked carves, brake, air, grabs, spins, plus one-off pop, land, celebrate and wobble) and mirrors them for switch.
 - **Face:** expressions are painted by the build script (`FACES`; run it with `faces` to repaint) and chosen in `src/render/RiderFace.js`.
 - **Hair:** `src/render/RiderHair.js` swings the strands and bun with wind and movement.
 

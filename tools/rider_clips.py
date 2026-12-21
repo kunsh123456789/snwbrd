@@ -27,12 +27,18 @@ HEEL = dict(hip=(0, .10, -.13), hips=(13, 0, 0), spine=(11, 5, 0), chest=(6, 12,
             L=(.33, -.40, .03), R=(-.36, .10, -.27), eL=(.5, .2, -1), eR=(-.4, .9, -.2))
 TUCK = dict(hip=(0, .075, -.20), hips=(20, 4, 0), spine=(18, 6, 0), chest=(14, 8, 0), look=(4, 5, 0),
             L=(.10, -.37, -.10), R=(.16, -.36, -.08), eL=(.5, .3, -1), eR=(-.4, .4, -1))
+TUCK_TOE = dict(hip=(.03, -.05, -.20), hips=(4, 6, 0), spine=(10, 7, 0), chest=(12, 14, -5), look=(-2, 8, 0),
+                L=(.17, -.33, -.37), R=(-.33, .36, .12), eL=(.8, .1, -.6), eR=(-.4, .4, .7))
+TUCK_HEEL = dict(hip=(0, .15, -.265), hips=(25, 2, 0), spine=(20, 6, 0), chest=(12, 14, 3), look=(0, 10, 0),
+                 L=(.13, -.14, -.34), R=(-.27, .37, -.25), eL=(1, -.3, .1), eR=(-.6, .7, .3))
 BRAKE = dict(hip=(-.02, .115, -.15), hips=(12, 0, 0), spine=(10, 0, 0), chest=(8, -4, 0), look=(-2, 0, 0), shrug=(.4, 0, 0),
              L=(.42, -.29, .02), R=(-.41, -.29, .05), eL=(.4, .5, -.9), eR=(-.4, .5, -.9))
 AIR = dict(hip=(0, .04, -.17), hips=(12, 0, 0), spine=(8, 0, 0), chest=(-2, 0, 0), look=(5, 0, 0),
            L=(.43, -.10, .20), R=(-.43, -.10, .22), eL=(.3, .6, -.9), eR=(-.3, .6, -.9))
 GRAB = dict(hip=(.02, .06, -.29), hips=(26, -8, -4), spine=(22, -14, -6), chest=(16, -16, -6), look=(-4, 8, 0),
-            R=(.13, -.17, -.49), eR=(-1, -.2, -.1), L=(.33, .22, .33), eL=(.2, 1, -.3))
+            R=(.13, -.12, -.45), eR=(-1, -.2, -.1), L=(.33, .22, .33), eL=(.2, 1, -.3))
+BACK_GRAB = dict(hip=(-.15, .04, -.29), hips=(16, 4, -14), spine=(14, 6, -12), chest=(10, 8, -10), look=(0, 28, 4),
+                 R=(-.09, .03, -.41), eR=(-.6, .8, .2), L=(.35, .08, .38), eL=(.3, .9, -.3))
 SPIN = dict(hip=(0, .03, -.14), hips=(6, 12, 0), spine=(4, 16, 0), chest=(2, 20, 0), look=(4, 38, 0),
             L=(.16, -.02, -.30), R=(.20, -.34, -.04), eL=(.7, .8, -.2), eR=(-.7, -.2, -.6))
 
@@ -49,6 +55,8 @@ def yaw_flip(p):
     """The same spin wound up the other way: arms trade jobs."""
     f = lambda v: (-v[0], v[1], v[2]); r = lambda v: (v[0], -v[1], -v[2])
     return {**{k: r(p[k]) for k in ('hips', 'spine', 'chest', 'look')}, 'hip': f(p['hip']), 'L': f(p['R']), 'R': f(p['L']), 'eL': f(p['eR']), 'eR': f(p['eL'])}
+
+FRONT_GRAB = but(yaw_flip(BACK_GRAB), L=(.04, -.02, -.44))    # the riding stance isn't symmetrical, so this hand is aimed on its own
 
 CLIPS = {  # name: (frames, loops, keys)
     # Riding along: knees soak up the snow, arms float a beat behind.
@@ -73,6 +81,10 @@ CLIPS = {  # name: (frames, loops, keys)
                              (27, plus(HEEL, hip=(0, 0, .008), L=(.01, 0, -.02), R=(-.01, 0, .03), look=(-2, 2, 0)))]),
     # Tuck: folded small, hands together in front, humming with speed.
     'Tuck': (24, True, [(3 * i, shake(TUCK, i, .55)) for i in range(8)]),
+    # Tucked carves. Toe: front glove skimming the snow, back arm swept behind like a racer.
+    'TuckToe': (24, True, [(3 * i, shake(plus(TUCK_TOE, hip=(0, 0, -.012 * (i % 8 < 4)), R=(0, .02 * (i % 8 < 4), .03 * (i % 8 < 4))), i, .45)) for i in range(8)]),
+    # Heel: sat right down, front hand braced on the knee, back hand trailing over the snow.
+    'TuckHeel': (24, True, [(3 * i, shake(plus(TUCK_HEEL, hip=(0, 0, -.012 * (i % 8 < 4)), R=(0, .02 * (i % 8 < 4), -.03 * (i % 8 < 4))), i, .45)) for i in range(8)]),
     # Hockey stop: sat right back against it, arms thrown wide, juddering.
     'Brake': (16, True, [(2 * i, shake(BRAKE, i, 1.0)) for i in range(8)]),
     # In the air: knees up, arms out and circling for balance.
@@ -81,6 +93,9 @@ CLIPS = {  # name: (frames, loops, keys)
                        (27, plus(AIR, L=(0, .12, -.03), R=(0, .02, .10), chest=(0, -4, -3), hip=(0, 0, .012)))]),
     # Tuck held in the air: back hand grabs the toe edge, front arm thrown up behind.
     'Grab': (32, True, [(0, GRAB), (16, plus(GRAB, hip=(0, 0, -.012), L=(-.03, .03, .05), chest=(0, -4, 0), look=(-4, 5, 5)))]),
+    # Grabbing through a spin: edge by the back foot while looking over the nose, or by the front foot looking over the tail.
+    'GrabOpen': (24, True, [(0, BACK_GRAB), (12, plus(BACK_GRAB, hip=(0, 0, -.012), L=(-.03, .04, .04), look=(-3, 5, 0)))]),
+    'GrabClosed': (24, True, [(0, FRONT_GRAB), (12, plus(FRONT_GRAB, hip=(0, 0, -.012), R=(.03, .04, .04), look=(-3, -5, 0)))]),
     # Spinning, wound up with the head leading. Open = turning to the nose side, Closed = the other way.
     'SpinOpen': (20, True, [(0, SPIN), (10, plus(SPIN, hip=(0, 0, -.012), chest=(0, 5, 0), look=(0, 6, 0)))]),
     'SpinClosed': (20, True, [(0, yaw_flip(SPIN)), (10, yaw_flip(plus(SPIN, hip=(0, 0, -.012), chest=(0, 5, 0), look=(0, 6, 0))))]),
