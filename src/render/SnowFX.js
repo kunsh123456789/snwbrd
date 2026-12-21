@@ -173,7 +173,7 @@ class Lumps {
       const spin = Math.min(o.v.length(), 8) * dt * 2;
       o.r.x += spin; o.r.z += spin * 0.7;
       const q = field.local(o.p, _d);
-      const floor = (field.pressed(q.x, q.z) ? 0.004 : field.depthAt(q.x, q.z) - 0.004) + o.size * 0.35;
+      const floor = (field.pressed(q.x, q.z) ? field.trackAt(q.x, q.z) : field.depthAt(q.x, q.z) - 0.004) + o.size * 0.35;
       if (q.y < floor) { // soft snow: a dull hop at most, then it sticks
         o.p.addScaledVector(n, floor - q.y);
         const down = o.v.dot(n);
@@ -224,9 +224,10 @@ class Snowfall {
 
 /** All moving snow. Purely visual: it reads rider.state and never touches the physics. */
 export class SnowFX {
-  constructor(scene, riderView, slope, renderer, sunDir, map) {
+  constructor(scene, riderView, slope, renderer, sunDir, map, bumps) {
     this.view = riderView;
     this.field = new SnowField(scene, slope, renderer, sunDir, map);
+    this.field.bumps = bumps;
     this.lumps = new Lumps(this.field);
     this.spray = new Spray(this.field, this.lumps);
     this.snowfall = new Snowfall();

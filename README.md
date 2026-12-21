@@ -9,7 +9,7 @@ npm run dev        # play at http://localhost:5173
 npm run test:sim   # headless physics checks
 ```
 
-**Controls:** A/D or ←/→ lean and turn · W tuck · S skid / stop (with steer: powerslide) · Space ollie (with steer: spin; a 180 lands switch), W in the air grabs the board · hold C to see her face · T cycles the snow (mixed, all packed, all powder, all ice) · R reset · F show forces · M swap rider model
+**Controls:** A/D or ←/→ lean and turn · W tuck · S skid / stop (with steer: powerslide) · Space ollie (with steer: spin; a 180 lands switch), W in the air grabs the board · hold C to see her face · T cycles the snow (mixed, all packed, all powder, all ice) · B bumps on/off · R reset · F show forces · M swap rider model
 
 ## How the physics works
 
@@ -35,7 +35,7 @@ All tuning values are in `src/config.js`.
 start-up the graphics card carves the peaks into a height map and traces a ray from every point of it to the sun; riding
 then costs one texture read. The piste (`SnowField.js`, lumps in `lumps.js`) traces its rays live, per pixel, through the
 lumps and the tracks. Riders and rocks use ordinary shadow maps. `Post.js` adds glow, light shafts and colour grading.
-The lumps are for the eye only: the physics slope is still flat. If frames come slowly, `Scene.js` lowers the sharpness by itself.
+The physics slope is flat; `src/sim/Bumps.js` lifts and tips her over the lumps with a spring (`BUMPS` in config, B in game). If frames come slowly, `Scene.js` lowers the sharpness by itself.
 
 ## Snow types
 

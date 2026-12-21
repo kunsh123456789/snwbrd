@@ -51,6 +51,14 @@ export const SNOW_TYPES = {
   ice: { bite: 0.5, grip: 0.42, skid: 0.5, drag: -0.25, suck: 0, lean: 1.05, wash: 1.7, pop: 1, turn: 1 },
 };
 
+// Riding over the lumps (B switches it off in game). Her legs are a spring between the snow and her weight.
+export const BUMPS = {
+  on: true,
+  lift: 0.1,                  // m above the base that the snow carries her on average
+  spring: 15,                 // 1/s, stiffness of the legs: higher follows the snow more tightly and throws her more
+  damping: 0.75,              // 1 stops a bounce at once, 0 never
+};
+
 // Rider "muscles": lean onto an edge, push the tail around, stay balanced.
 export const CONTROL = {
   balanceStiffness: 420,      // 1/s^2, how hard the body is held at its lean

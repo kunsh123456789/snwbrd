@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
-import { lumpTexture, LUMP_GLSL } from './lumps.js';
+import { lumpTexture, LUMP_GLSL } from '../sim/lumps.js';
 
 /**
  * Everything beyond the piste: a sunset sky, a range of jagged peaks round a misty valley, the

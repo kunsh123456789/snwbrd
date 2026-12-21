@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { BOARD } from '../config.js';
-import { lumpTexture, lumpsAt, LUMP_GLSL } from './lumps.js';
+import { BOARD, BUMPS } from '../config.js';
+import { lumpTexture, lumpsAt, LUMP_GLSL } from '../sim/lumps.js';
 import { HAZE_GLSL } from './Scenery.js';
 
 /**
@@ -45,11 +45,17 @@ const HEIGHT_GLSL = `${LUMP_GLSL}
   vec2 snowKind(vec2 p) { return texture2D(uKind, (p - uBounds.xy) / (uBounds.zw - uBounds.xy)).rg; } // powder, ice
   float snowDepth(vec2 k) { return ${SNOW_DEPTH.toFixed(3)} + ${(POWDER_DEPTH - SNOW_DEPTH).toFixed(3)} * k.x - ${(SNOW_DEPTH - ICE_DEPTH).toFixed(3)} * k.y; }
   float lumpAmount(vec2 k) { return 1.0 + 0.35 * k.x - 0.9 * k.y; } // drifts in powder, almost none on ice
+  // How high the snow carries the board (see Bumps.js): the bottom of a track. Never above the snow it was pressed from.
+  uniform float uBumps;
+  float rideHeight(vec2 p, vec2 k, float fresh) {
+    return uBumps < 0.5 ? 0.0 : clamp(${BUMPS.lift.toFixed(3)} * (1.0 - k.y) + (1.0 - 0.3 * k.x) * (1.0 - 0.9 * k.y) * rideLumps(p) - 0.012, 0.0, max(fresh - 0.012, 0.0));
+  }
   // The lumps, trenches and piles without the fine grain: cheap enough to sample many times for shadows.
   float snowShape(vec2 p) {
     vec3 pr = snowPrint(p);
     vec2 k = snowKind(p);
-    return mix(max(snowDepth(k) + lumpAmount(k) * lumps(p, 0.03), 0.012) + (0.075 + 0.06 * k.x) * (1.0 - 0.93 * k.y) * pr.g, 0.004 + 0.012 * pr.b * (1.0 - k.y), pr.r);
+    float fresh = max(snowDepth(k) + lumpAmount(k) * lumps(p, 0.03), 0.012);
+    return mix(fresh + (0.075 + 0.06 * k.x) * (1.0 - 0.93 * k.y) * pr.g, (pr.r > 0.0 ? rideHeight(p, k, fresh) : 0.0) + 0.004 + 0.012 * pr.b * (1.0 - k.y), pr.r);
   }
   // Height above the base. px is the size of a pixel (or vertex) here: detail finer than that is left out.
   float snowHeight(vec2 p, float px) {
@@ -63,7 +69,7 @@ const HEIGHT_GLSL = `${LUMP_GLSL}
     if (px < 0.024) fine = (sNoise(p * 42.0) - 0.5) * (1.0 - smoothstep(0.008, 0.024, px));
     float fresh = max(snowDepth(k) + lumpAmount(k) * lumps(p, px), 0.012) + rough * (0.012 * (1.0 - 0.6 * k.x) * grain + 0.0026 * fine) + k.y * (0.012 * soft + 0.004 * lump) * (1.0 - smoothstep(0.08, 0.35, px));
     float pile = pr.g < 0.01 ? 0.0 : pr.g * (0.075 + 0.06 * k.x + 0.05 * (sNoise(p * 7.0) - 0.4) + 0.035 * grain + 0.012 * fine) * (1.0 - 0.93 * k.y);
-    float base = 0.004 + 0.002 * fine + pr.b * rough * (0.012 + 0.022 * grain + 0.008 * fine);
+    float base = (pr.r > 0.0 ? rideHeight(p, k, fresh) : 0.0) + 0.004 + 0.002 * fine + pr.b * rough * (0.012 + 0.022 * grain + 0.008 * fine);
     float h = mix(fresh + pile, base, pr.r);
     vec2 e = min(p - uBounds.xy, uBounds.zw - p); // taper to nothing at the edge of the slope
     return h * smoothstep(0.0, 0.6, min(e.x, e.y));
@@ -118,6 +124,7 @@ export class SnowField {
       uPrint: { value: this.target.texture },
       uKind: { value: this.kind },
       uLumps: { value: lumpTexture() },
+      uBumps: { value: 0 },
       uSky: { value: new THREE.Color(0.62, 0.60, 0.68) },
       uCenter: { value: new THREE.Vector2() },
       uMesh: { value: new THREE.Vector2() },
@@ -277,6 +284,9 @@ export class SnowField {
     return Math.max(0.012, SNOW_DEPTH + (POWDER_DEPTH - SNOW_DEPTH) * k.powder - (SNOW_DEPTH - ICE_DEPTH) * k.ice + (1 + 0.35 * k.powder - 0.9 * k.ice) * lumpsAt(x, s));
   }
 
+  /** The bottom of a track. */
+  trackAt(x, s) { return 0.004 + (this.bumps?.on ? Math.max(0, this.bumps.height(x, s, this.map.sample(x, s, this._k ??= {})) - 0.012) : 0); }
+
   /** World position -> (x across, height above the base, s downhill). */
   local(world, out = new THREE.Vector3()) { return out.copy(world).applyQuaternion(this.toLocal); }
 
@@ -307,7 +317,7 @@ export class SnowField {
   /** Print the board's path since the last frame. `impact` (m/s) deepens the piles on landing. */
   print(group, st, impact) {
     const p = this.local(group.position);
-    if (!st.grounded) { this.prev = null; return; }
+    if (!st.grounded || (this.bumps?.on && st.groundDistance > 0.13)) { this.prev = null; return; } // skipping over a hollow leaves a gap
     const f = new THREE.Vector3(0, 0, 1).applyQuaternion(group.quaternion).applyQuaternion(this.toLocal);
     const a = Math.atan2(f.x, f.z);
     const jumped = this.prev && Math.hypot(p.x - this.prev.x, p.z - this.prev.z) > 4; // teleported, not ridden
@@ -333,6 +343,7 @@ export class SnowField {
   /** Follow the rider, wipe the snow that scrolls into the window, then draw the queued prints. */
   update(group) {
     if (this.mapVersion !== this.map.version) { this.mapVersion = this.map.version; this.kind.needsUpdate = true; }
+    this.uniforms.uBumps.value = this.bumps?.on ? 1 : 0;
     const p = this.local(group.position);
     const cx = Math.round(p.x / SNAP) * SNAP, cs = Math.round(p.z / SNAP) * SNAP;
     const gl = this.renderer, old = this.center, H = WINDOW / 2;

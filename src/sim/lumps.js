@@ -20,6 +20,13 @@ function noise(u, v, cx, cy, seed) {
   return (hash(x0, y0, seed) * (1 - a) + hash(x1, y0, seed) * a) * (1 - b) + (hash(x0, y1, seed) * (1 - a) + hash(x1, y1, seed) * a) * b;
 }
 
+/** Averages blocks of k by k: the same picture the graphics card uses from further away. */
+function shrink(h, k) {
+  const n = N / k, out = new Float32Array(n * n);
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) out[Math.floor(j / k) * n + Math.floor(i / k)] += h[j * N + i] / (k * k);
+  return out;
+}
+
 let tile = null;
 function build() {
   const h = new Float32Array(N * N), half = new Uint16Array(N * N);
@@ -36,18 +43,24 @@ function build() {
   texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
   texture.magFilter = THREE.LinearFilter; texture.minFilter = THREE.LinearMipmapLinearFilter;
   texture.generateMipmaps = true; texture.anisotropy = 8; texture.needsUpdate = true;
-  return { h, texture };
+  return { h, texture, wide: shrink(h, 16), far: shrink(h, 4) };
 }
 export const lumpTexture = () => (tile ??= build()).texture;
 
-function read(x, s) {
-  const { h } = (tile ??= build()), w = (v) => ((v % N) + N) % N;
-  const u = (x / LUMP_TILE) * N - 0.5, v = (s / LUMP_TILE) * N - 0.5, i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j;
-  const at = (p, q) => h[w(q) * N + w(p)];
+function read(x, s, h = (tile ??= build()).h, n = N) {
+  const w = (v) => ((v % n) + n) % n;
+  const u = (x / LUMP_TILE) * n - 0.5, v = (s / LUMP_TILE) * n - 0.5, i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j;
+  const at = (p, q) => h[w(q) * n + w(p)];
   return (at(i, j) * (1 - a) + at(i + 1, j) * a) * (1 - b) + (at(i, j + 1) * (1 - a) + at(i + 1, j + 1) * a) * b;
 }
 /** Height of the lumps on packed snow, in metres. The same sum as `lumps` below. */
 export const lumpsAt = (x, s) => LUMP_HEIGHT.small * read(x, s) + LUMP_HEIGHT.big * read((x * TURN[0] - s * TURN[1]) * BIG, (x * TURN[1] + s * TURN[0]) * BIG);
+
+/** What is left of the lumps under something as long as a board. The same sum as `rideLumps` below. */
+export function rideLumpsAt(x, s) {
+  const t = (tile ??= build());
+  return LUMP_HEIGHT.small * read(x, s, t.wide, N / 16) + LUMP_HEIGHT.big * read((x * TURN[0] - s * TURN[1]) * BIG, (x * TURN[1] + s * TURN[0]) * BIG, t.far, N / 4);
+}
 
 /** px is the size of a pixel or vertex cell in metres: anything finer is averaged away. */
 export const LUMP_GLSL = `
@@ -57,4 +70,8 @@ export const LUMP_GLSL = `
     vec2 q = vec2(p.x * ${TURN[0]} - p.y * ${TURN[1]}, p.x * ${TURN[1]} + p.y * ${TURN[0]}) * ${BIG};
     return ${LUMP_HEIGHT.small} * textureLod(uLumps, p / ${LUMP_TILE.toFixed(1)}, lod).r
       + ${LUMP_HEIGHT.big} * textureLod(uLumps, q / ${LUMP_TILE.toFixed(1)}, max(lod - 2.12, 0.0)).r;
+  }
+  float rideLumps(vec2 p) {
+    vec2 q = vec2(p.x * ${TURN[0]} - p.y * ${TURN[1]}, p.x * ${TURN[1]} + p.y * ${TURN[0]}) * ${BIG};
+    return ${LUMP_HEIGHT.small} * textureLod(uLumps, p / ${LUMP_TILE.toFixed(1)}, 4.0).r + ${LUMP_HEIGHT.big} * textureLod(uLumps, q / ${LUMP_TILE.toFixed(1)}, 2.0).r;
   }`;

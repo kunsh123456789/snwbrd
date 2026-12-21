@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { RAPIER } from '../physics/PhysicsWorld.js';
-import { BOARD, SNOW } from '../config.js';
+import { BOARD, BUMPS, SNOW } from '../config.js';
 
 const _n = new THREE.Vector3();
 const _side = new THREE.Vector3();
@@ -34,7 +34,9 @@ export class SnowContact {
     this.ray.origin = { x: _origin.x, y: _origin.y, z: _origin.z };
     this.ray.dir = { x: -s.up.x, y: -s.up.y, z: -s.up.z };
 
-    const maxToi = BOARD.halfExtents.y + SNOW.contactRay;
+    const { slope, snow, bumps } = r.physics;
+    const rough = !!bumps?.on;
+    const maxToi = BOARD.halfExtents.y + SNOW.contactRay + (rough ? 0.4 : 0);
     const hit = r.physics.world.castRayAndGetNormal(
       this.ray, maxToi, true, undefined, undefined, undefined, r.body,
     );
@@ -42,12 +44,20 @@ export class SnowContact {
     s.grounded = false;
     s.groundDistance = Infinity;
     s.normalForce = 0;
+    this.onLumps = false;
     if (hit && hit.normal.y > 0.2) {
       s.grounded = true;
       s.groundDistance = hit.timeOfImpact - BOARD.halfExtents.y;
       s.groundNormal.copy(hit.normal);
-      const { slope, snow } = r.physics;
       if (snow) snow.sample(s.position.x, slope.distanceAlong(s.position), s.snow);
+      if (rough && hit.collider.handle === slope.collider.handle) {
+        // The snow stands higher than the flat slope under it. Close to it counts as on it; well clear is a jump.
+        const x = s.position.x, d = slope.distanceAlong(s.position);
+        s.groundDistance = slope.normal.dot(s.position) - BOARD.halfExtents.y - bumps.height(x, d, s.snow);
+        if (s.groundDistance > SNOW.contactRay) { s.grounded = false; s.groundDistance = Infinity; return; }
+        bumps.normal(x, d, s.snow, s.groundNormal);
+        this.onLumps = true;
+      }
       // Quasi-static estimate of the normal load; good enough for friction caps.
       const g = -r.physics.gravity.y;
       s.normalForce = s.mass * g * Math.max(0, s.groundNormal.dot(WORLD_UP));
@@ -73,6 +83,7 @@ export class SnowContact {
     s.slip = s.slipAngle = s.scrub = s.pathRate = 0;
     if (!s.grounded) return;
     _n.copy(s.groundNormal);
+    if (this.onLumps) this.carry(s);
 
     // Velocity in the snow plane, and the direction to her left of it.
     _vp.copy(s.velocity).addScaledVector(_n, -s.velocity.dot(_n));
@@ -106,5 +117,18 @@ export class SnowContact {
 
     const pull = r.physics.gravity.y * _side.y; // gravity drags her path back toward the fall line
     s.pathRate = (turn + pull) / Math.max(v, 1);
+  }
+
+  /** Her legs: a spring that holds her up on the lumps. It only ever pushes, so a crest can throw her clear. */
+  carry(s) {
+    const g = -this.rider.physics.gravity.y * s.groundNormal.y, w = BUMPS.spring;
+    const rest = g / (w * w); // squash that carries her weight, so standing still she sits right on the snow
+    const squash = rest - s.groundDistance;
+    if (squash <= 0) return;
+    const push = Math.min(Math.max(0, w * w * squash - 2 * BUMPS.damping * w * s.velocity.dot(s.groundNormal)), 12 * g);
+    if (push === 0) return;
+    this.rider.applyForce(_f.copy(s.groundNormal).multiplyScalar(push * s.mass), null, 0xffffff);
+    // Whatever weight the legs carry gets the glide friction the slope's collider would have given.
+    if (s.speed > 0.05) this.rider.applyForce(_f.copy(s.velocity).multiplyScalar(-BOARD.friction * push * s.mass / s.speed), null, 0x888888);
   }
 }

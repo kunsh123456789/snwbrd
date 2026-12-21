@@ -5,6 +5,7 @@ import { SnowMap } from '../src/sim/SnowMap.js';
 import { Slope } from '../src/sim/Slope.js';
 import { Rider } from '../src/sim/Rider.js';
 import { Thruster } from '../src/attachments/examples/Thruster.js';
+import { Bumps } from '../src/sim/Bumps.js';
 import { START } from '../src/config.js';
 
 await initPhysics();
@@ -267,6 +268,33 @@ for (const [brakes, snow] of [[false], [true], [true, 'powder'], [true, 'ice']])
   check(`random play${brakes ? ' + brakes' : ''}${snow ? ` on ${snow}` : ''}: never tips over`, minUp > 0.8, `min up·n=${minUp.toFixed(2)}`);
   check(`random play${brakes ? ' + brakes' : ''}${snow ? ` on ${snow}` : ''}: stays on the snow`, airT < 0.1, `airborne=${airT.toFixed(2)}s`);
   check(`random play${brakes ? ' + brakes' : ''}${snow ? ` on ${snow}` : ''}: turns go the pressed way`, wrong <= turns * 0.05, `wrong=${wrong}/${turns}`);
+}
+
+{ // riding over the lumps
+  const ride = (on, mode, seconds, drive) => {
+    const a = setup(); a.physics.slope = a.slope; a.physics.snow = new SnowMap(a.slope.cfg, mode); a.physics.bumps = new Bumps(a.slope, on);
+    let air = 0, minUp = 1, lo = 9, hi = -9, sink = 0, top = 0;
+    run(a.physics, seconds, (t) => {
+      drive?.(a.rider, t); a.rider.updateState(); const s = a.rider.state; if (t < 1) return;
+      if (!s.grounded) air += a.physics.dt; else sink = Math.min(sink, s.groundDistance);
+      const h = a.slope.normal.dot(s.position); lo = Math.min(lo, h); hi = Math.max(hi, h); minUp = Math.min(minUp, s.up.dot(a.slope.normal)); top = Math.max(top, s.speed * 3.6);
+    });
+    return { ...a, air, minUp, travel: hi - lo, sink, top, along: a.slope.distanceAlong(a.rider.state.position), x: a.rider.state.position.x };
+  };
+  const weave = (r, t) => { const x = r.state.position.x; r.input.steer = Math.abs(x) > 18 ? Math.sign(x) : Math.sin(t * 1.7) > 0 ? 1 : -1; r.input.tuck = t % 7 > 5; r.input.brake = t % 9 > 8; };
+  { // jumping, and switching in the middle of a run
+    let jumped = false; const j = ride(true, 'packed', 6, (r, t) => { if (t > 3 && !jumped) { r.input.jump = jumped = true; } });
+    check('bumps: she can still jump, and lands upright', j.air > 0.25 && j.air < 1.5 && j.minUp > 0.9, `air=${j.air.toFixed(2)} s`);
+    const sw = ride(true, 'packed', 12, (r, t) => { r.physics.bumps.on = Math.floor(t) % 2 === 0; });
+    check('bumps: switching mid-ride does not upset her', sw.minUp > 0.9 && sw.air < 0.3, `min up·n=${sw.minUp.toFixed(2)} air=${sw.air.toFixed(2)} s`);
+  }
+  for (const mode of ['packed', 'powder', 'ice']) {
+    const on = ride(true, mode, 14), off = ride(false, mode, 14), w = ride(true, mode, 25, weave);
+    const info = `up/down=${(on.travel * 100).toFixed(0)} cm (off ${(off.travel * 100).toFixed(1)}) top=${on.top.toFixed(0)} (off ${off.top.toFixed(0)}) km/h drift=${on.x.toFixed(1)} m air=${on.air.toFixed(2)}/${w.air.toFixed(2)} s sink=${(on.sink * 100).toFixed(0)} cm`;
+    check(`bumps on ${mode}: felt when on, flat when off`, on.travel > (mode === 'ice' ? 0.003 : 0.06) && off.travel < 0.02, info);
+    check(`bumps on ${mode}: about as fast, and she keeps her line`, Math.abs(on.top / off.top - 1) < 0.12 && Math.abs(on.x) < 6, '');
+    check(`bumps on ${mode}: weaving hard stays up and on the snow`, w.minUp > 0.7 && w.air < 1.5 && Math.abs(w.x) < 38, `min up·n=${w.minUp.toFixed(2)} air=${w.air.toFixed(2)} s`);
+  }
 }
 
 console.log(failures ? `\n${failures} failure(s)` : '\nall passed');
