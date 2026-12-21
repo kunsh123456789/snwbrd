@@ -107,11 +107,11 @@ export class RiderPose {
       _v.applyQuaternion(this.group.getWorldQuaternion(_qg).invert());
       // Steer right (+1) carves onto the toe edge (turn centre toward -X), left onto the heel edge,
       // so lean straight away from the key press instead of waiting for the board to come round.
-      leanTarget = THREE.MathUtils.clamp(Math.atan2(_v.x, _v.y) - STEER_LEAN * inp.steer, -MAX_LEAN, MAX_LEAN);
+      leanTarget = THREE.MathUtils.clamp(Math.atan2(_v.x, _v.y) - STEER_LEAN * (st.edge ?? inp.steer), -MAX_LEAN, MAX_LEAN);
     }
     const targets = {
       lean: leanTarget,
-      steer: inp.steer,
+      steer: grounded ? (st.edge ?? inp.steer) : inp.steer,
       crouch: inp.tuck ? 1 : 0,
       brake: inp.brake && grounded ? 1 : 0,
       air: grounded ? 0 : 1,

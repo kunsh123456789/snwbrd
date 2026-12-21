@@ -22,10 +22,12 @@ export class RiderControl {
     this.lastGroundNormal = new THREE.Vector3(0, 1, 0);
     this.ollieTimer = 0;
     this.yawErrorSum = 0;
+    this.edge = 0;
   }
 
   reset() {
     this.yawErrorSum = 0;
+    this.edge = 0;
     this.lastGroundNormal.set(0, 1, 0).applyQuaternion(this.rider.body.rotation());
     this.ollieTimer = 0;
   }
@@ -65,11 +67,23 @@ export class RiderControl {
     _alpha.copy(_err).multiplyScalar(CONTROL.balanceStiffness * scale)
       .addScaledVector(_wPerp, -CONTROL.balanceDamping * Math.sqrt(scale));
 
-    // --- steering: drive the yaw rate about the body's up axis
-    // A real edge can only hold so much sideways force, so tight turns at
-    // speed are impossible; cap the asked-for turn rate accordingly.
-    const maxYaw = Math.min(CONTROL.maxYawRate, CONTROL.maxTurnAccel / Math.max(s.speed, 0.1));
-    const targetYaw = -inp.steer * maxYaw; // steer > 0 turns right
+    // --- steering: the input sets the edge, the edge sets the turn
+    // Edge ramps toward the (possibly analog) steer input, so a keyboard tap gives a partial edge.
+    const de = inp.steer - this.edge, step = CONTROL.edgeRate * dt;
+    this.edge += Math.abs(de) <= step ? de : Math.sign(de) * step;
+    s.edge = this.edge;
+    let targetYaw;
+    if (s.grounded) {
+      // Carve: yaw rate = v / R at full edge, at least a pivot rate when slow. The ask is capped,
+      // but above the edge's grip (SnowContact) the board out-turns its path and the tail skids.
+      const e = Math.abs(this.edge), side = this.edge >= 0 ? 1 : CONTROL.heelSide;
+      const v = Math.max(s.speed, 0.1);
+      let yaw = e * Math.max(v / CONTROL.carveRadius, CONTROL.pivotRate) * side;
+      yaw = Math.min(yaw, Math.max(CONTROL.maxTurnAccel * side / v, CONTROL.pivotRate * e));
+      targetYaw = -Math.sign(this.edge) * yaw; // steer > 0 turns right
+    } else {
+      targetYaw = -inp.steer * CONTROL.maxYawRate;
+    }
     const yawRate = s.angularVelocity.dot(yawAxis);
     const yawAuthority = s.grounded ? 1 : 0.3;
     const yawErr = targetYaw - yawRate;

@@ -31,8 +31,9 @@ export const RIDER = {
 // Snow / board interaction, applied as forces each step in SnowContact.
 export const SNOW = {
   contactRay: 0.3,            // how far below the base still counts as on the snow (covers edging)
-  edgeGrip: 14,               // 1/s: how fast sideways slip is killed while carving
-  edgeGripMu: 1.2,            // max sideways grip force as a fraction of the normal force
+  edgeGrip: 40,               // 1/s: how fast sideways slip is killed while carving
+  edgeGripMu: 1.6,            // max sideways grip force as a fraction of the normal force
+  skidMu: 0.25,              // speed-scrubbing friction (fraction of normal force) at a fully sideways skid
   brakeMu: 0.35,              // extra friction (fraction of normal force) when braking
   airDensity: 1.2,
   dragArea: 0.45,             // Cd*A when standing (m^2)
@@ -44,8 +45,13 @@ export const CONTROL = {
   balanceStiffness: 160,      // 1/s^2, how hard the rider stays aligned with the ground
   balanceDamping: 22,         // 1/s
   airBalanceScale: 0.35,      // weaker self-righting in the air
-  maxYawRate: 2.2,            // rad/s target turn rate at full steer (low speed)
-  maxTurnAccel: 7,            // m/s^2, caps turn rate at speed (yawRate <= this / speed)
+  maxYawRate: 2.2,            // rad/s spin rate at full steer in the air
+  // Carving (arcade): steer sets the edge, the edge sets the turn, grip decides carve vs skid.
+  edgeRate: 4,                // 1/s, edge input ramps 0 -> full in 0.25 s on a keyboard
+  carveRadius: 6,             // m, turn radius at full edge (holds up to ~30 km/h)
+  pivotRate: 1.6,             // rad/s, minimum turn rate at full edge, so slow riding still turns
+  maxTurnAccel: 22,           // m/s^2, the most turn you can ask for; beyond the edge's grip the tail skids
+  heelSide: 0.88,             // heel-side turns are a bit wider and hold a bit less
   yawResponse: 40,            // 1/s, how quickly the yaw rate follows input
   yawIntegral: 200,           // 1/s^2, removes steady lag from snow friction
   yawIntegralMax: 0.3,        // rad, anti-windup clamp

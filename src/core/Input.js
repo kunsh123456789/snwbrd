@@ -33,6 +33,18 @@ export class Input {
     riderInput.tuck = this.has('KeyW', 'ArrowUp');
     riderInput.brake = this.has('KeyS', 'ArrowDown');
     if (this.consume('Space')) riderInput.jump = true;
+
+    // Gamepad: left stick is an analog edge (partial tilt = wider carve); A ollie, B/LT brake, RT tuck.
+    const pad = navigator.getGamepads?.().find((g) => g && g.connected);
+    if (pad) {
+      const x = pad.axes[0] ?? 0, dead = 0.15;
+      if (Math.abs(x) > dead) riderInput.steer = Math.sign(x) * (Math.abs(x) - dead) / (1 - dead);
+      const btn = (i) => pad.buttons[i]?.pressed;
+      if (btn(1) || btn(6)) riderInput.brake = true;
+      if (btn(7)) riderInput.tuck = true;
+      if (btn(0) && !this.padJump) riderInput.jump = true;
+      this.padJump = btn(0);
+    }
     riderInput.keys = this.down;
   }
 }

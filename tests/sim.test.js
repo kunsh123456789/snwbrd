@@ -85,5 +85,54 @@ function check(name, ok, info) {
   check('unmount restores mass', Math.abs(t.rider.state.mass - base.rider.state.mass) < 1e-3, '');
 }
 
+// ---------------------------------------------------------------- feel specs (docs/MECHANICS_PLAN.md)
+// Flat snow, rider launched at a set speed, so the slope's pull doesn't skew the numbers.
+function flat(kmh) {
+  const physics = new PhysicsWorld();
+  const slope = new Slope(physics, { angleDeg: 0 });
+  const rider = new Rider(physics);
+  rider.resetOnSlope(slope, 0, 20, START.heightAboveSurface);
+  run(physics, 0.3);
+  rider.body.setLinvel({ x: 0, y: 0, z: kmh / 3.6 }, true);
+  rider.updateState();
+  return { physics, slope, rider };
+}
+const heading = (r) => Math.atan2(r.state.velocity.x, r.state.velocity.z);
+function turnFor(kmh, steer, degrees, maxT = 6) {
+  const f = flat(kmh); const r = f.rider; const h0 = heading(r); let t = 0, maxSlip = 0;
+  while (t < maxT) {
+    r.input.steer = steer; f.physics.step(); t += f.physics.dt; r.updateState();
+    maxSlip = Math.max(maxSlip, r.state.slip);
+    if (Math.abs(heading(r) - h0) >= THREE.MathUtils.degToRad(degrees)) break;
+  }
+  return { speed: r.state.speed, t, maxSlip };
+}
+function glide(kmh, seconds) { const f = flat(kmh); run(f.physics, seconds); f.rider.updateState(); return f.rider.state.speed; }
+
+{ // carve radius at 30 km/h, full edge
+  const f = flat(30); const r = f.rider;
+  run(f.physics, 0.5, () => { r.input.steer = 1; });
+  r.updateState(); const h0 = heading(r), v0 = r.state.speed;
+  run(f.physics, 0.3, () => { r.input.steer = 1; });
+  r.updateState();
+  const w = Math.abs(heading(r) - h0) / 0.3, v = 0.5 * (v0 + r.state.speed), R = v / w;
+  check('carve radius ~6 m at 30 km/h', R > 4.5 && R < 8, `R=${R.toFixed(1)}m slip=${r.state.slip.toFixed(2)}`);
+}
+{ // a clean carve keeps speed; compare against gliding straight for the same time
+  const c = turnFor(30, 1, 90);
+  const keep = c.speed / glide(30, c.t);
+  check('clean carve keeps >=90% speed', keep >= 0.9, `kept=${(keep * 100).toFixed(0)}% in ${c.t.toFixed(2)}s slip<=${c.maxSlip.toFixed(2)}`);
+}
+{ // over-turning at speed skids and scrubs speed
+  const k = turnFor(55, 1, 90);
+  const keep = k.speed / glide(55, k.t);
+  check('full skid keeps <=70% speed', keep <= 0.7, `kept=${(keep * 100).toFixed(0)}% in ${k.t.toFixed(2)}s slip<=${k.maxSlip.toFixed(2)}`);
+}
+{ // edge ramps in about 0.25 s on a keyboard
+  const f = flat(20); const r = f.rider; let t = 0;
+  while (r.state.edge < 0.99 && t < 1) { r.input.steer = 1; f.physics.step(); t += f.physics.dt; }
+  check('full edge in ~0.25 s', t > 0.2 && t < 0.3, `t=${t.toFixed(2)}s`);
+}
+
 console.log(failures ? `\n${failures} failure(s)` : '\nall passed');
 process.exit(failures ? 1 : 0);

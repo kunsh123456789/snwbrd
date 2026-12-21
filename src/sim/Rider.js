@@ -73,6 +73,8 @@ export class Rider {
       groundNormal: new THREE.Vector3(0, 1, 0),
       groundDistance: Infinity,
       normalForce: 0,
+      edge: 0,                 // -1 heel .. +1 toe, ramped from the steer input
+      slip: 0,                 // sideways fraction of the board's velocity (0 carve, 1 sideways)
     };
 
     /** Forces applied during the last step, for the debug overlay. */

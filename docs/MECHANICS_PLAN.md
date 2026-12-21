@@ -4,7 +4,15 @@ Direction: **arcade**. It should be forgiving, snappy and easy to carve, while s
 
 Every mechanic has a **feel spec** with target numbers, checked by `npm run test:sim`. The numbers below are starting targets that get tuned by playing.
 
-## Phase 1: Carving and skidding
+## Phase 1: Carving and skidding (done)
+
+Measured by `npm run test:sim`:
+- full-edge radius at 30 km/h: 4.7 m;
+- clean carve keeps 94% of its speed;
+- a full turn at 55 km/h skids and keeps 47%;
+- full edge in 0.25 s.
+
+Tuning lives in `CONTROL` and `SNOW` in `src/config.js`: `carveRadius`, `maxTurnAccel`, `edgeGripMu`, `skidMu`, `edgeRate` and `heelSide`.
 
 - The steer input sets the **edge angle**; it no longer sets a turn rate directly. The board's sidecut turns that edge angle into a turn radius (`R ≈ sidecut · cos(edge)`). More tilt gives a tighter turn.
 - **Carve vs skid:**

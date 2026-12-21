@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { RAPIER } from '../physics/PhysicsWorld.js';
-import { BOARD, SNOW } from '../config.js';
+import { BOARD, SNOW, CONTROL } from '../config.js';
 
 const _n = new THREE.Vector3();
 const _lat = new THREE.Vector3();
@@ -56,6 +56,7 @@ export class SnowContact {
     _f.copy(s.velocity).multiplyScalar(-0.5 * SNOW.airDensity * cda * s.speed);
     if (s.speed > 0.01) r.applyForce(_f, null, 0x66aaff);
 
+    s.slip = 0;
     if (!s.grounded) return;
     _n.copy(s.groundNormal);
 
@@ -68,10 +69,20 @@ export class SnowContact {
       _lat.normalize();
       const vLat = _vp.dot(_lat);
       let impulse = -vLat * s.mass * (1 - Math.exp(-SNOW.edgeGrip * dt));
-      const maxImpulse = SNOW.edgeGripMu * s.normalForce * dt;
+      const side = (s.edge ?? 0) < 0 ? CONTROL.heelSide : 1;
+      const maxImpulse = SNOW.edgeGripMu * side * s.normalForce * dt;
+      s.slip = s.speed > 0.5 ? Math.abs(vLat) / s.speed : 0; // 0 = clean carve, 1 = fully sideways
       impulse = THREE.MathUtils.clamp(impulse, -maxImpulse, maxImpulse);
       _f.copy(_lat).multiplyScalar(impulse / dt);
       r.applyForce(_f, s.position, 0x44dd66);
+    }
+
+    // Skidding: a board sliding sideways scrapes snow and scrubs speed (a clean carve doesn't).
+    const vpLen0 = _vp.length();
+    if (s.slip > 0.15 && vpLen0 > 0.05) {
+      const mag = Math.min(SNOW.skidMu * s.slip * s.normalForce, (vpLen0 * s.mass) / dt);
+      _f.copy(_vp).multiplyScalar(-mag / vpLen0);
+      r.applyForce(_f, s.position, 0xffaa22);
     }
 
     // Braking: extra snow friction against the direction of travel.
