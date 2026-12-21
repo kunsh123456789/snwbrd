@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import riderModelUrl from '../../assets/models/rider_puffer.glb?url';
+// Inlined (base64) so the game is a single bundle with no separate model file to serve.
+import riderModelB64 from '../../assets/models/rider_puffer.glb?base64';
 import { BOARD, RIDER } from '../config.js';
 
 /**
@@ -43,12 +44,13 @@ export class RiderView {
   }
 
   loadModel() {
-    new GLTFLoader().load(
-      riderModelUrl,
-      (gltf) => this.onModelLoaded(gltf),
-      undefined,
-      (err) => console.warn('Rider model failed to load; keeping the placeholder.', err),
-    );
+    const fail = (err) => console.warn('Rider model failed to load; keeping the placeholder.', err);
+    try {
+      const bytes = Uint8Array.from(atob(riderModelB64), (c) => c.charCodeAt(0));
+      new GLTFLoader().parse(bytes.buffer, '', (gltf) => this.onModelLoaded(gltf), fail);
+    } catch (err) {
+      fail(err);
+    }
   }
 
   onModelLoaded(gltf) {
