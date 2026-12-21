@@ -17,8 +17,8 @@ def P(base=None, **k):
 STAND = but(REST, hip=(.028, .005, -.018), hips=(0, -4, -3), chest=(-1, -2, 4))                                      # weight on one leg
 TALK = but(STAND, R=(-.17, -.27, -.17), eR=(-.8, .4, -.8), look=(0, 2, 0))
 POINT = but(REST, hip=(-.02, .005, -.02), hips=(0, -10, 2), spine=(0, -8, 0), chest=(2, -10, -3), look=(6, -46, -4), R=(-.44, -.21, -.07), eR=(-.3, .6, -1))
-THINK = but(STAND, chest=(4, -8, 2), look=(8, -38, -7), R=(.105, -.185, .085), eR=(-.6, -.1, -1), shrug=(.15, 0, 0))
-WORRY = but(REST, hip=(.02, .02, -.02), spine=(-4, 0, 0), chest=(-5, -8, 5), look=(4, -34, 8), shrug=(.9, 0, 0), R=(-.015, .02, .335), eR=(-1, -.1, .2))
+THINK = but(STAND, chest=(4, -8, 2), look=(8, -38, -7), R=(.105, -.190, .052), eR=(-.6, -.1, -1), shrug=(.15, 0, 0))
+WORRY = but(REST, hip=(.02, .02, -.02), spine=(-4, 0, 0), chest=(-5, -8, 5), look=(4, -34, 8), shrug=(.9, 0, 0), R=(.045, .035, .250), eR=(-1, -.05, .35))
 
 CLIPS = {
     'LabIdle': (144, True, [(0, STAND), (20, P(STAND, hip=(0, 0, -.004), chest=(-1.5, 0, 0), look=(-1, 4, 2))), (40, P(STAND, look=(0, 6, 3))),

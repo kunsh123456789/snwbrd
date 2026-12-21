@@ -40,6 +40,18 @@ for s, g in (('L', 1), ('R', -1)):
     hair_bone(f'hair1.{s}', 'head', (g * .083, -.069, 1.725), (g * .085, -.077, 1.605))
     hair_bone(f'hair2.{s}', f'hair1.{s}', (g * .085, -.077, 1.605), (g * .069, -.100, 1.488), True)
 hair_bone('bun', 'head', (0, .120, 1.800), (0, .185, 1.850))
+if LAB:  # Lily's own frame: shoulders up and out, head a little lower. lab_outfit.py moves the meshes to match.
+    import lab_outfit
+    for s, g in (('L', 1), ('R', -1)):
+        out = Vector((g * lab_outfit.WIDER, 0, lab_outfit.HIGHER))
+        for n in ('shoulder', 'upper_arm', 'forearm', 'hand'): eb[f'{n}.{s}'].use_connect = False
+        eb[f'shoulder.{s}'].head += out * .5; eb[f'shoulder.{s}'].tail += out
+        for n in ('upper_arm', 'forearm', 'hand'): eb[f'{n}.{s}'].head += out; eb[f'{n}.{s}'].tail += out
+    down = Vector((0, 0, -lab_outfit.HEAD_DROP))
+    eb['neck'].tail += down
+    for b in eb:
+        if b.name == 'head' or b.name == 'bun' or b.name.startswith('hair'):
+            b.use_connect = False; b.head += down; b.tail += down
 bpy.ops.object.mode_set(mode='OBJECT')
 
 # ------------------------------------------------------------------ colour
@@ -553,10 +565,12 @@ for i in range(knot, len(R.v)): R.own[i] = w_bun(R.v[i])
 lock([(-.036, .108, 1.800), (-.030, .098, 1.856), (.004, .096, 1.880), (.032, .102, 1.858), (.036, .110, 1.800)], (.004, .006, .006, .006, .004), .008, .75, n=8)  # the strand tied round it
 
 if LAB:
-    import lab_outfit
-    top = lab_outfit.build(globals())
+    top = lab_outfit.build(globals()); lab_outfit.fit_arms(G)
 else: top = (J, J2, S)
 for p in (*top, *(() if LAB else (H, L)), G, B, K, KE, R): p.build()
+if LAB:
+    for n in ('HEAD', 'EARS', 'HAIR', 'GOGGLES'):
+        for v in bpy.data.objects[n].data.vertices: v.co.z -= lab_outfit.HEAD_DROP
 
 # ------------------------------------------------------------------ board: same size and place, new shape and graphic
 def paint_board(path):
