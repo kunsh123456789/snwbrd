@@ -3,6 +3,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 // Inlined (base64) so the game is a single bundle with no separate model file to serve.
 import riderModelB64 from '../../assets/models/rider_puffer.glb?base64';
 import { BOARD, RIDER } from '../config.js';
+import { RiderPose } from './RiderPose.js';
 
 /**
  * Rider visuals, posed from the rider's interpolated rigid-body state.
@@ -35,6 +36,7 @@ export class RiderView {
 
     this.model = null;
     this.mixer = null;
+    this.pose = null;
     this.attachmentViews = new Map();
     this._pos = new THREE.Vector3();
     this._rot = new THREE.Quaternion();
@@ -84,6 +86,7 @@ export class RiderView {
     this.model = pivot;
     this.group.add(pivot);
     this.placeholder.visible = false;
+    this.pose = new RiderPose(model, this.group);
   }
 
   /** Add/remove attachment visuals so they match what is mounted. */
@@ -108,6 +111,8 @@ export class RiderView {
     const now = performance.now() / 1000;
     const dt = this._lastTime === null ? 0 : Math.min(now - this._lastTime, 0.1);
     this._lastTime = now;
+    if (this.pose) this.pose.restore();
     if (this.mixer) this.mixer.update(dt);
+    if (this.pose) this.pose.update(dt, this.rider);
   }
 }

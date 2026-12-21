@@ -1,0 +1,184 @@
+import * as THREE from 'three';
+import { BOARD } from '../config.js';
+
+/**
+ * Procedural reactions layered on top of the rider's animation each frame:
+ * lean into turns, crouch when tucking, sit back when braking, tuck the knees in the air.
+ * Feet stay planted on the board: the legs are re-solved with two-bone IK after the body moves.
+ *
+ * Board frame (the RiderView group): +Z is the nose, +Y is up, the rider faces -X (toe side).
+ */
+
+const G = 9.81;
+const MAX_LEAN = 0.42;      // rad, carve lean
+const BRAKE_LEAN = 0.26;    // rad, sitting back onto the heels
+const TUCK_DROP = 0.13;     // m the hips sink at full crouch
+const AIR_CROUCH = 0.75;    // crouch amount while airborne
+
+const _v = new THREE.Vector3();
+const _w = new THREE.Vector3();
+const _q = new THREE.Quaternion();
+const _qp = new THREE.Quaternion();
+const _qg = new THREE.Quaternion();
+const _qgi = new THREE.Quaternion();
+
+function findBone(root, name) {
+  // GLTFLoader strips '.' from node names ("thigh.L" -> "thighL").
+  return root.getObjectByName(name) ?? root.getObjectByName(name.replace(/\./g, ''));
+}
+
+/** Rotate a bone by a world-space rotation about its own origin. */
+function rotateWorld(bone, qWorld) {
+  bone.parent.getWorldQuaternion(_qp);
+  _q.copy(_qp).invert().multiply(qWorld).multiply(_qp);
+  bone.quaternion.premultiply(_q);
+  bone.updateMatrixWorld(true);
+}
+
+export class RiderPose {
+  constructor(model, group) {
+    this.group = group;
+    const b = (n) => findBone(model, n);
+    this.hips = b('hips');
+    this.spine = b('spine');
+    this.chest = b('chest');
+    this.arms = { L: b('upper_arm.L'), R: b('upper_arm.R') };
+    this.legs = ['L', 'R'].map((s) => ({
+      thigh: b(`thigh.${s}`), shin: b(`shin.${s}`), foot: b(`foot.${s}`),
+      ankle: new THREE.Vector3(), knee: new THREE.Vector3(), footQ: new THREE.Quaternion(),
+      l1: 0, l2: 0,
+    }));
+    this.ok = !!(this.hips && this.spine && this.chest && this.arms.L && this.arms.R &&
+      this.legs.every((l) => l.thigh && l.shin && l.foot));
+    if (!this.ok) { console.warn('RiderPose: rig bones not found; reactions disabled.'); return; }
+
+    model.updateMatrixWorld(true);
+    for (const l of this.legs) {
+      const t = l.thigh.getWorldPosition(new THREE.Vector3());
+      const k = l.shin.getWorldPosition(new THREE.Vector3());
+      const a = l.foot.getWorldPosition(new THREE.Vector3());
+      l.l1 = t.distanceTo(k); l.l2 = k.distanceTo(a);
+    }
+    this.s = { lean: 0, crouch: 0, brake: 0, air: 0 }; // smoothed reaction amounts
+
+    // AnimationMixer only writes a bone when its animated value changes, so bones that hold
+    // still in the clip would keep last frame's reaction and it would pile up. We save the
+    // clean animated pose before adding reactions and put it back before the next mixer update.
+    this.touched = [this.hips, this.spine, this.chest, this.arms.L, this.arms.R,
+      ...this.legs.flatMap((l) => [l.thigh, l.shin, l.foot])];
+    this.clean = this.touched.map((bone) => ({ p: bone.position.clone(), q: bone.quaternion.clone() }));
+  }
+
+  /** Put back the un-reacted animated pose. Call before the animation mixer updates. */
+  restore() {
+    if (!this.ok) return;
+    this.touched.forEach((bone, i) => {
+      bone.position.copy(this.clean[i].p);
+      bone.quaternion.copy(this.clean[i].q);
+    });
+  }
+
+  /** Board-frame rotation -> world-space rotation. */
+  toWorld(axis, angle, out) {
+    this.group.getWorldQuaternion(_qg);
+    _qgi.copy(_qg).invert();
+    return out.setFromAxisAngle(axis, angle).premultiply(_qg).multiply(_qgi);
+  }
+
+  update(dt, rider) {
+    if (!this.ok) return;
+    const st = rider.state, inp = rider.input;
+    const grounded = !!st.grounded;
+
+    // A rider balances along gravity plus the turn's centripetal acceleration (a = w x v).
+    // Lean is the roll, about the board's long axis, from the board's up to that direction,
+    // so it adds to however far the physics has already tipped the board onto its edge.
+    let leanTarget = 0;
+    if (grounded) {
+      _v.crossVectors(st.angularVelocity, st.velocity).add(_w.set(0, G, 0));
+      _v.applyQuaternion(this.group.getWorldQuaternion(_qg).invert());
+      leanTarget = THREE.MathUtils.clamp(Math.atan2(_v.x, _v.y), -MAX_LEAN, MAX_LEAN);
+    }
+    const targets = {
+      lean: leanTarget,
+      crouch: inp.tuck ? 1 : 0,
+      brake: inp.brake && grounded ? 1 : 0,
+      air: grounded ? 0 : 1,
+    };
+    const rate = { lean: 7, crouch: 9, brake: 8, air: 6 };
+    for (const k in targets) this.s[k] += (targets[k] - this.s[k]) * (1 - Math.exp(-rate[k] * dt));
+    const { lean, crouch, brake, air } = this.s;
+    const squat = Math.max(crouch, air * AIR_CROUCH);
+
+    this.touched.forEach((bone, i) => {
+      this.clean[i].p.copy(bone.position);
+      this.clean[i].q.copy(bone.quaternion);
+    });
+
+    this.group.updateMatrixWorld(true);
+
+    // Remember where the animation put the feet and knees; feet stay there.
+    for (const l of this.legs) {
+      l.foot.getWorldPosition(l.ankle);
+      l.foot.getWorldQuaternion(l.footQ);
+      l.shin.getWorldPosition(l.knee);
+    }
+
+    // Whole body tips over the board's long axis: toward the turn's inside, and back onto the heels when braking.
+    // A positive angle about +Z tips the head toward -X (her toes).
+    const tip = -lean - brake * BRAKE_LEAN;
+    const zAxis = _w.set(0, 0, 1);
+    const qTip = this.toWorld(zAxis, tip, new THREE.Quaternion());
+    const pivot = this.group.localToWorld(new THREE.Vector3(0, -BOARD.halfExtents.y, 0));
+    const hipPos = this.hips.getWorldPosition(new THREE.Vector3());
+    hipPos.sub(pivot).applyQuaternion(qTip).add(pivot);
+    hipPos.add(_v.set(0, -TUCK_DROP * squat, 0).applyQuaternion(this.group.getWorldQuaternion(_qg)));
+    this.hips.position.copy(this.hips.parent.worldToLocal(hipPos));
+    this.hips.updateMatrixWorld(true);
+    rotateWorld(this.hips, qTip);
+
+    // Upper body: fold forward when crouching, straighten a little when braking.
+    const fold = 0.32 * crouch + 0.18 * air - 0.12 * brake;
+    rotateWorld(this.spine, this.toWorld(zAxis, fold * 0.6, _q.clone()));
+    rotateWorld(this.chest, this.toWorld(zAxis, fold * 0.4, _q.clone()));
+
+    // Arms: pulled in when tucking, raised for balance in the air.
+    const xAxis = new THREE.Vector3(1, 0, 0);
+    const lower = 0.45 * crouch - 0.35 * air;
+    rotateWorld(this.arms.L, this.toWorld(xAxis, lower, _q.clone()));
+    rotateWorld(this.arms.R, this.toWorld(xAxis, -lower, _q.clone()));
+
+    // Legs: two-bone IK back to the planted feet, knees bending the way the animation had them.
+    for (const l of this.legs) this.solveLeg(l);
+  }
+
+  solveLeg(l) {
+    const H = l.thigh.getWorldPosition(new THREE.Vector3());
+    const A = l.ankle;
+    const toA = A.clone().sub(H);
+    let d = toA.length();
+    const u = toA.divideScalar(d);
+    d = Math.min(d, l.l1 + l.l2 - 1e-4);
+    const a = (l.l1 * l.l1 - l.l2 * l.l2 + d * d) / (2 * d);
+    const h = Math.sqrt(Math.max(l.l1 * l.l1 - a * a, 0));
+    const pole = l.knee.clone().sub(H);
+    pole.addScaledVector(u, -pole.dot(u));
+    if (pole.lengthSq() < 1e-8) pole.set(0, 0, 1);
+    pole.normalize();
+    const K = H.clone().addScaledVector(u, a).addScaledVector(pole, h);
+
+    const aim = (bone, child, target) => {
+      const from = bone.getWorldPosition(new THREE.Vector3());
+      const d0 = child.getWorldPosition(new THREE.Vector3()).sub(from).normalize();
+      const d1 = target.clone().sub(from).normalize();
+      rotateWorld(bone, new THREE.Quaternion().setFromUnitVectors(d0, d1));
+    };
+    aim(l.thigh, l.shin, K);
+    aim(l.shin, l.foot, A);
+
+    // Foot keeps its planted orientation.
+    l.foot.parent.getWorldQuaternion(_qp);
+    l.foot.quaternion.copy(_qp.invert().multiply(l.footQ));
+    l.foot.updateMatrixWorld(true);
+  }
+}
