@@ -1,0 +1,26 @@
+# Building the story, piece by piece
+
+The story itself is in STORY.md. Nothing here is started. Each step ends with something to play, and the next one waits until it has been played and liked.
+
+**There already** (counting the other branch): the machine blowing up, the village, the lab and its basement with the skier, the chairlift ride (about 15 seconds, seen from outside), Snowdrop, Long Shadow and The Icebox as generated runs, rails and logs, tricks, the score at the end of a run, saving, flex and edges at the bench (free from the start).
+
+**Missing:** story progress, A/B choices, first person with hands, parts to find, hand-placed obstacles, slopes 4 to 8, the garage, the Backroad.
+
+| Step | What is built | Done when |
+| --- | --- | --- |
+| 0. One game | bring the two branches together; all tests | nothing from either is lost |
+| 1. Choices and memory | A/B box (black, white text, shards); story progress in the save; old saves carry on; a hidden way to jump to any chapter for testing | one lab scene (On Your Knees) plays, and is remembered |
+| 2. His eyes | first-person camera and hands: look round, drop, turn, hold things | The Punishment and The Bucket play |
+| 3. **Snowdrop, complete** | lift 1 in first person with all its choices (the ride lasts as long as the talk, and can be skipped); wider slope with three lanes, bumps in a row, snowmen; the crank handle; bring it to the lab; wax | lift, slope, part, lab, upgrade: the whole loop, once |
+| 4. Her and him | The Stamp; Orders; Eyes up, piggy; the Leash meter; the bag | they work on Snowdrop and in the village |
+| 5. Slopes 2 and 3 | slalom and fallen trees, banked corners, ice bridge; lifts 2 and 3; edges and flex become things to earn; The M Word | |
+| 6. Slopes 4 and 5 | half-pipe, quarter-pipe, rooftops, lift cable, rail lines, groomer; lifts 4 and 5; stance and weight; the tow rope | |
+| 7. Slopes 6 to 8 | off-road: rock gaps, split boulder, snowballs, giant pipe, icicles, avalanche; night and fog; lifts 6 to 8; board shape and headlamp | all eight parts can be found |
+| 8. Side missions | in batches of five or six, with the lab scenes and While she's distracted; can be done in between steps 5 to 7 | |
+| 9. The garage and the Backroad | the garage, the old woman, riding in first person, the camp, the ninth part | |
+| 10. The end of Act 1 | the confrontation, the basement, the backstory, lights out | Act 1 plays from start to finish |
+| 11. Acts 2 and 3 | plan them first: only the outline is there. The swap uses the riding from step 9 | |
+
+**Hardest:** step 2 (there are no first-person hands yet), the half-pipe and the giant pipe (the snow is one height per spot, so it cannot fold over itself: a pipe to ride upside down in needs its own way of riding), and riding in first person without making people sick.
+
+**To settle on the way:** flex and edges are free now. *Suggested:* a new game earns them, and somebody who has them keeps them.
