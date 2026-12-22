@@ -261,10 +261,10 @@ export class Finale {
     const s = this.shots[this.i]; dt *= s.rate?.(this.t) ?? 1;
     this.time += dt; this.t += dt;
     s.go(Math.min(this.t, s.secs), dt);
-    const { walker: w, village, lift } = this.resort;
+    const { walker: w, village, lift, gondola } = this.resort;
     w.update(dt); this.board(dt);
     this.crowd.update(dt); this.machine.update(dt);
-    village.update(dt, true); lift.update(dt);
+    village.update(dt, true); lift.update(dt); gondola.update(dt);
     if (this.i < 5) this.sound.clap(dt, this.crowd.mood === 'cheer' ? 1 : Math.max(0, 0.7 - this.crowd.since));
     if (this.t >= s.secs && !this.closing) this.next();
   }

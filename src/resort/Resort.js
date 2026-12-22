@@ -4,6 +4,7 @@ import { LEAP } from '../config.js';
 import { Walker, turnTo } from './Walker.js';
 import { inside } from './walls.js';
 import { Lift, LIFT_LENGTH } from './Lift.js';
+import { Gondola } from './Gondola.js';
 import { FarHill } from './snow.js';
 import { ResortUI } from './ResortUI.js';
 import { RUNS, TERRACE } from './runs.js';
@@ -27,7 +28,7 @@ export class Resort {
     this.lamp = 0;                                      // 1 while the title's light still lies on the snow
     const { slope, terrain, fx: { field } } = hill;
     this.village = new Village(scene);
-    this.lift = new Lift(scene);
+    this.lift = new Lift(scene); this.gondola = new Gondola(scene);
     const { uTerrain, uBounds, uGroomed } = field.uniforms;
     this.far = new FarHill(scene, slope, terrain, { uTerrain, uBounds, uGroomed });
     this.yard = new Yard(physics, this.walls());
@@ -48,6 +49,7 @@ export class Resort {
       { id: 'lift', at: at(...v.liftSpot), text: 'Take the chairlift' },
       { id: 'map', at: at(19.8, -19.6), text: 'Look at the piste map' },
       { id: 'gate', at: at(...v.gate), text: null, note: 'The boundary gate is locked.' },
+      { id: 'gondola', at: at(...v.gondolaSpot), text: null, note: 'The gondola isn\'t open yet. Take the chairlift, on the other side of the slope.' },
     ];
     this.marker = new THREE.Mesh(new THREE.OctahedronGeometry(0.24), new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 1.6, 0.4) }));
     this.marker.scale.y = 1.5; this.marker.visible = false;
@@ -205,7 +207,7 @@ export class Resort {
 
   update(dt) {
     dt = Math.min(dt, 0.1);
-    this.village.update(dt, this.active);
+    this.village.update(dt, this.active); this.gondola.update(dt);
     const w = this.walker, riding = this.mode === 'lift';
     if (!this.active) { this.lift.update(dt); return; }
     if (this.title) {
