@@ -26,6 +26,7 @@ import { START, BUMPS } from './config.js';
 import { Save } from './core/Save.js';
 import { TitleMenu } from './title/TitleMenu.js';
 import { Intro } from './intro/Intro.js';
+import { Finale } from './movie/Finale.js';
 // Example attachment, not mounted by default:
 // import { Thruster } from './attachments/examples/Thruster.js';
 
@@ -58,12 +59,12 @@ const snow = new SnowFX(gfx.scene, riderView, slope, gfx.renderer, gfx.sunOffset
 hill.fx = snow;
 const forces = new ForceDebug(gfx.scene, rider);
 const input = new Input();
-const look = new Look(gfx.renderer.domElement, () => !lab?.active && !resort.title && !(resort.active && resort.ui.choosing));
+const look = new Look(gfx.renderer.domElement, () => !lab?.active && !resort.title && !(resort.active && resort.ui.choosing) && !finale.on);
 const hud = document.getElementById('hud');
 // The title screen. Inside an embedded frame keys only arrive after a click; its buttons give that click.
 const play = (b) => { b?.blur(); window.focus(); look.lock(); chatter.hush(); if (save.progress.introDone) resort.begin(); else firstSlope(); };
 const setting = {
-  mouse: (v) => { look.speed = v; }, picture: (v) => gfx.setPicture(v), sound: (v) => lab?.setSound(v),
+  mouse: (v) => { look.speed = v; }, picture: (v) => gfx.setPicture(v), sound: (v) => { lab?.setSound(v); finale.sound.on = v; },
   bumps: (v) => { yard.bumps.on = bumps.on = v; },
 };
 const menu = new TitleMenu({
@@ -102,14 +103,14 @@ function reset() {
   cam.snap();
   snow.clear();
 }
-const intro = new Intro({ rider, camera: gfx.camera, say: (text, face) => chatter.say(text, face), onOver: () => save.note({ introDone: true }) });
+const intro = new Intro({ rider, camera: gfx.camera, say: (text, face) => chatter.say(text, face), onOver: () => save.note({ introDone: true }), onHome: () => { riding(false); finale.start(); } });
 /** How the game begins: straight to the top of an easy slope, and over the edge. */
-function firstSlope() { resort.ui.fade(() => { resort.leave(); riding(true); newHill(FIRST.seed, FIRST); intro.start(); look.take(); input.pressed.clear(); }); }
+function firstSlope() { resort.ui.fade(() => { resort.leave(); riding(true); newHill(FIRST.seed, FIRST); finale.settle(false); intro.start(); look.take(); input.pressed.clear(); }); }
 let run = null; // the marked run she is on, or null on a random hill
 
 /** Make another hill and start at the top of it. The same number always gives the same hill. */
 function newHill(seed = 1 + Math.floor(Math.random() * 9999), marked = null) {
-  intro.stop();
+  intro.stop(); finale.stop(); finale.settle();
   run = marked;
   terrain.generate(seed, run?.style);
   snowMap.patches = terrain.patches;
@@ -153,6 +154,11 @@ yard = resort.yard;
 yard.fx = new SnowFX(gfx.scene, riderView, yard.slope, gfx.renderer, VILLAGE_SUN, yard.map, yard.bumps, resort.trod);
 yard.fx.snowfall.object.visible = false; // the hill's follows the camera everywhere
 yard.fx.field.base.removeFromParent();
+/** What happens at the bottom of the first slope. */
+const finale = new Finale({
+  scene: gfx.scene, camera: gfx.camera, resort, fx: yard.fx, say: (text, face) => chatter.say(text, face), hush: () => chatter.hush(), gone: () => save.progress.introDone,
+  onEnd: () => resort.ui.fade(() => { finale.stop(); chatter.hush(); resort.enter('scene'); }),
+});
 cam.blocked = (x, y, z) => place === yard && inside(x, y - TERRACE.y, z, resort.walker.walls);
 reset();
 
@@ -165,6 +171,7 @@ function hopOff() {
 }
 function freeRide() { if (!resort.active) return; resort.leave(); riding(true); newHill(); }
 function toVillage(where) {
+  finale.stop();
   if (!run || (where === 'title' && run !== RUNS[0])) newHill(RUNS[0].seed, RUNS[0]); // the resort's own hill, not the random one
   riding(false);
   resort.enter(where);
@@ -176,7 +183,7 @@ function scenery(dt, z) {
   hill.fx.show(onHill); resort.far.mesh.visible = !onHill;
   yard.fx.show(inYard); resort.village.hole.value = inYard ? 1 : 0;
   const lamp = resort.active ? resort.lamp : 0, village = smoothstep(z, 690, SEAM - 2); // the title has the village's sun, and shade fine enough to see close by
-  gfx.light(Math.max(village, lamp), village * (1 - lamp), Math.max(lamp, intro.close));
+  gfx.light(Math.max(village, lamp), village * (1 - lamp), Math.max(lamp, intro.close, finale.on ? 0.7 : 0));
   const at = resort.active ? resort.walker.position : riderView.group.position;
   if (onHill && on !== hill) hill.fx.settle(dt, at);
   if (inYard && on !== yard) yard.fx.settle(dt, at);
@@ -195,7 +202,7 @@ function faceToFace(head) {
 }
 function chat(dt) {
   if (lab?.active) { chatter.poke(); chatter.hush(); }
-  else if (resort.title) { chatter.poke(); chatter.next = Math.max(chatter.next, 40); if (chatter.line) chatter.update(dt); }
+  else if (resort.title || finale.on) { chatter.poke(); chatter.next = Math.max(chatter.next, 40); if (chatter.line) chatter.update(dt); }
   else {
     if (input.down.size || (!resort.active && rider.state.speed > 2)) chatter.poke(); // holding a key, or coasting along
     if (!resort.ui.fading && !resort.ui.choosing) {
@@ -232,11 +239,13 @@ const loop = new Loop({
   render(alpha, frameTime) {
     resort.ui.update(frameTime);
     chat(Math.min(frameTime, 0.1));
-    if (input.consume('KeyL') && !resort.ui.fading) { if (resort.title) { menu.close(); resort.enter('lab'); } if (lab?.active) closeLab(); else openLab(); }
+    if (input.consume('KeyL') && !resort.ui.fading && !finale.on) { if (resort.title) { menu.close(); resort.enter('lab'); } if (lab?.active) closeLab(); else openLab(); }
     if (input.pressed.has('Escape') && !resort.title && !resort.ui.fading && !resort.ui.choosing && !look.locked && performance.now() - freed > 400) { input.consume('Escape'); toTitle(); }
     if (lab?.active) { lab.update(frameTime); lab.render(); return; }
-    resort.update(frameTime);
+    if (finale.on) { if (input.consume('Enter')) finale.skip(); look.take(); finale.update(frameTime); } else resort.update(frameTime);
     if (intro.on && input.consume('Enter')) intro.skip();
+    if (intro.on) finale.await(frameTime, riderView.group.position.z);
+    if (!finale.on) finale.machine.update(Math.min(frameTime, 0.05), resort.active || riderView.group.position.z > 500);
     intro.update(frameTime, resort.active ? resort.walker.position.z > SEAM : place === yard, !resort.active);
     if (resort.active) {
       gfx.followSun(resort.walker.position);
@@ -289,4 +298,4 @@ const loop = new Loop({
 loop.start();
 
 // Handy for poking at the sim from the browser console.
-window.snwbrd = { save, intro, firstSlope, menu, toTitle, gfx, cam, physics, slope, snowMap, bumps, terrain, newHill, resort, toVillage, RUNS, input, look, chatter, get place() { return place === yard ? 'yard' : 'hill'; }, yard, hill, hopOff, rider, riderView, reset, camera: gfx.camera, get lab() { return lab; } };
+window.snwbrd = { save, finale, intro, firstSlope, menu, toTitle, gfx, cam, physics, slope, snowMap, bumps, terrain, newHill, resort, toVillage, RUNS, input, look, chatter, get place() { return place === yard ? 'yard' : 'hill'; }, yard, hill, hopOff, rider, riderView, reset, camera: gfx.camera, get lab() { return lab; } };

@@ -146,6 +146,36 @@ RIDER['Title'] = (288, True, [
     (166, _rub(.105, .02, 12, .002, **_glance)), (178, _rub(-.02, 0, -14, -.004, **_glance)), (190, _rub(.01, .01, 12, -.002, look=(6, 2, 0))), (204, P(TITLE, chest=(-3, 0, 0), look=(-3, 4, 2), shrug=(.12, 0, 0))),
     (232, P(TITLE, look=(1, 5, -3))), (260, P(TITLE, chest=(-2, 0, 1), look=(0, 2, -1), shrug=(.08, 0, 0)))])
 
+# The scene at the end of the first slope (src/movie): in through the finish, a cheer, her board shoved at someone without a look, and then the sky.
+FISTS = dict(curlL=(62, 74, 40), curlR=(62, 74, 40))
+WIDE = dict(fL=(.12, 0, 0), fR=(-.12, 0, 0))                      # feet where the bindings are
+GLIDE = B(P(STAND, hip=(0, .03, -.13), hips=(10, 6, 0), spine=(6, 6, 0), chest=(2, 8, 0), look=(2, 62, 0)), **WIDE, L=(.36, -.16, -.20), R=(-.34, -.06, -.22), eL=(.4, .6, -.8), eR=(-.4, .6, -.8))
+DIG = B(P(STAND, hip=(0, .17, -.24), hips=(16, 0, 0), spine=(12, 0, 0), chest=(6, 0, 0), look=(-6, 6, 0), shrug=(.3, 0, 0)), **WIDE, L=(.44, -.20, .06), R=(-.44, -.16, .10), eL=(.4, .5, -.9), eR=(-.4, .5, -.9))
+ONBOARD = B(P(STAND, hip=(0, .01, -.03)), **WIDE)
+YES = B(P(ONBOARD, hip=(0, -.03, .045), hips=(-5, 0, 0), spine=(-6, 0, 0), chest=(-10, 0, 0), look=(-10, 0, 0), shrug=(.7, 0, 0)), **FISTS, R=(-.17, -.08, .49), eR=(-1, .2, 0), L=(.17, -.08, .49), eL=(1, .2, 0))
+DIP = B(P(ONBOARD, hip=(0, .05, -.13), hips=(10, 0, 0), spine=(6, 0, 0), chest=(5, 0, 0), look=(2, 0, 0)), **FISTS, R=(-.20, -.24, .02), eR=(-.7, .4, -1), L=(.20, -.24, .02), eL=(.7, .4, -1))
+WAVE = B(P(ONBOARD, hip=(.030, 0, -.004), hips=(-2, 0, -5), chest=(-5, -8, 7), look=(-6, -14, -8), shrug=(.3, 0, 0)), **{k: v for k, v in rider_clips.POISE.items() if k in ('gripL', 'curlL', 'eL')}, R=(-.20, -.12, .44), eR=(-1, .2, -.1), curlR=(4, 6, 0))
+HOLDING = dict(R=(-.115, -.03, -.455), eR=(-.6, 1, -.2), curlR=(56, 66, 20))         # her board, upright at her right side
+SHOVE = B(P(STAND, hip=(-.035, -.02, -.012), hips=(0, -8, 4), spine=(0, -8, 0), chest=(-4, -16, -5), look=(-7, 62, 7), shrug=(.2, 0, 0)), R=(-.44, -.17, -.06), eR=(-.4, .8, -.7), curlR=(-10, 4, 0), L=(.16, .05, -.45), curlL=(16, 24, 6))
+SKY = B(P(STAND, hip=(0, .03, -.02), hips=(-2, 0, 0), spine=(-4, 0, 0), chest=(-8, 0, 0), look=(-44, 0, 0), shrug=(.35, 0, 0)), L=(.20, -.10, -.42), R=(-.20, -.10, -.42), curlL=(6, 10, 0), curlR=(6, 10, 0), fL=(.02, .06, 0), fR=(-.03, -.05, 0))
+HANDS = B(P(SKY, hip=(0, .02, -.05), look=(20, 0, 0), shrug=(.9, 0, 0)), L=(.012, .015, .262), R=(-.012, .015, .262), eL=(1, -.35, .10), eR=(-1, -.35, .10), curlL=(24, 30, 6), curlR=(24, 30, 6))
+def hold_arm(c, u): return {**arms('walk', .125)(c, u), **HOLDING}
+RIDER.update({
+    'Arrive': (84, False, [(0, GLIDE), (12, P(GLIDE, hip=(0, 0, -.025), L=(0, 0, .04))), (24, P(GLIDE, hip=(0, 0, .010), R=(0, 0, .05))), (36, P(GLIDE, hip=(0, .02, -.04))), (44, DIG), (52, P(DIG, hip=(0, .015, -.035), L=(0, 0, .05), R=(0, 0, .05))),
+                           (62, P(DIG, hip=(0, -.05, .06))), (72, P(ONBOARD, hip=(0, 0, .02), chest=(-3, 0, 0))), (84, ONBOARD)]),
+    'Cheer': (88, False, [(0, ONBOARD), (6, DIP), (12, YES), (17, P(YES, hip=(0, 0, .008), chest=(-2, 6, 3), look=(-2, -6, 4))), (23, P(DIP, hip=(0, 0, .03))), (29, P(YES, chest=(0, -8, -3), look=(0, 8, -4))), (34, YES),
+                          (40, P(DIP, hip=(0, 0, .05))), (46, P(YES, hip=(0, 0, .01))), (54, YES), (64, WAVE), (69, P(WAVE, R=(-.10, 0, -.03))), (74, P(WAVE, R=(.05, 0, .01))), (79, P(WAVE, R=(-.10, 0, -.03))), (88, WAVE)]),
+    'Carry': gait('walk', STAND, hold_arm),
+    'Shove': (60, False, [(0, B(STAND, **HOLDING)), (7, B(P(STAND, chest=(0, 6, 2), look=(-3, 20, 2)), R=(-.13, -.06, -.36), eR=(-.6, 1, -.3), curlR=HOLDING['curlR'])), (13, SHOVE), (15, P(SHOVE, R=(-.015, 0, .01), chest=(0, -3, 0))), (24, P(SHOVE, R=(.05, 0, -.01), look=(-2, 4, 2))),
+                          (32, B(P(STAND, chest=(-3, 4, 2), look=(-6, 34, 5)), R=(-.20, -.26, -.10), eR=(-.8, .5, -.6), curlR=(30, 40, 8))), (37, B(P(STAND, chest=(-3, 4, 2), look=(-6, 30, 5)), R=(-.30, -.28, -.02), eR=(-.8, .5, -.6), curlR=(-12, 0, 0))),      # and brushes it off
+                          (48, STAND), (60, STAND)]),
+    'LookUp': (72, False, [(0, STAND), (4, P(STAND, hip=(0, .02, .012), chest=(-7, 0, 0), look=(-4, 0, 0), shrug=(1, 0, 0), L=(.05, -.04, .06), R=(-.05, -.04, .06))), (12, P(STAND, chest=(-1, 0, 0), look=(2, 24, 0), shrug=(.4, 0, 0))), (22, P(STAND, look=(0, -20, 0), shrug=(.3, 0, 0))),
+                           (36, SKY), (54, P(SKY, look=(-3, 0, 3), chest=(-1, 0, 0))), (72, P(SKY, look=(-2, 0, 0)))]),
+    'Despair': (72, False, [(0, SKY), (4, B(P(STAND, hip=(0, .10, -.17), hips=(16, 0, 0), spine=(12, 0, 0), chest=(8, 0, 0), look=(10, 0, 0), shrug=(1, 0, 0)), L=(-.04, -.34, .16), R=(.04, -.34, .16), eL=(1, .1, -.6), eR=(-1, .1, -.6))),
+                            (12, B(P(STAND, hip=(0, .09, -.14), hips=(12, 0, 0), spine=(9, 0, 0), chest=(5, 0, 0), look=(4, 0, 0), shrug=(.8, 0, 0)), L=(-.02, -.33, .10), R=(.02, -.33, .10), eL=(1, .1, -.6), eR=(-1, .1, -.6))),
+                            (26, HANDS), (40, P(HANDS, hip=(0, 0, -.012), look=(-2, 5, 4))), (56, P(HANDS, look=(0, -5, -4))), (72, P(HANDS, hip=(0, 0, -.02), look=(3, 0, 0)))]),
+})
+
 # Lily carries her clipboard on her left arm; only the right one swings, loosely. Chin up, hips doing the work.
 def lily_arm(which):
     right = arms(which, .13); run = which != 'walk'

@@ -99,7 +99,7 @@ export class Resort {
     (_v.z > SEAM ? this.yard : this.hill).fx.field.step(_v, w.heading + 0.1 * side);
   }
 
-  /** `where`: 'gate' to begin at the entrance, 'finish' after a run, 'lab' out of the basement door. */
+  /** `where`: 'gate' to begin at the entrance, 'finish' after a run, 'lab' out of the basement door, 'scene' where the film leaves her. */
   enter(where = 'gate') {
     this.title = where === 'title';
     document.body.classList.toggle('at-title', this.title);
@@ -111,9 +111,9 @@ export class Resort {
     this.glide = null; this.lamp = +this.title;
     this.show(true);
     if (this.title) { this.input.pressed.clear(); this.shot.place(); for (const n in this.walker.w) this.walker.w[n] = +(n === 'Title'); return; }
-    const L = this.village.lodgeAt.rot, [x, z, h] = where === 'finish' ? [0, -61, 0] : where === 'lab' ? [this.spots[0].at.x + Math.sin(L) * 2.4, this.spots[0].at.z - TERRACE.z + Math.cos(L) * 2.4, L] : [0, 61.5, Math.PI];
+    const L = this.village.lodgeAt.rot, [x, z, h] = where === 'finish' ? [0, -61, 0] : where === 'lab' ? [this.spots[0].at.x + Math.sin(L) * 2.4, this.spots[0].at.z - TERRACE.z + Math.cos(L) * 2.4, L] : where === 'scene' ? [0, -45, 0] : [0, 61.5, Math.PI];
     this.walker.place(x, TERRACE.y, z + TERRACE.z, h);
-    if (where !== 'finish') this.yaw = where === 'lab' ? h : Math.PI; else this.yaw = 0;
+    if (where !== 'finish' && where !== 'scene') this.yaw = where === 'lab' ? h : Math.PI; else this.yaw = 0;
     this.pitch = 0.14; this.distance = 3.6;
     this.input.pressed.clear();
     this.follow(1, true);

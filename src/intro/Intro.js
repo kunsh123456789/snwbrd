@@ -13,8 +13,8 @@ const _o = new THREE.Vector3(), _t = new THREE.Vector3(), _q = new THREE.Quatern
 
 /** The start of the game: Lily at the top of an easy slope, over the edge, and the controls one by one on the way down. */
 export class Intro {
-  constructor({ rider, camera, say, onOver }) {
-    Object.assign(this, { rider, camera, say, onOver });
+  constructor({ rider, camera, say, onOver, onHome }) {
+    Object.assign(this, { rider, camera, say, onOver, onHome });
     this.on = false;
     this.t = 0;
     this.lessons = new Lessons(say);
@@ -24,7 +24,7 @@ export class Intro {
 
   /** She is standing at the top; the world waits for her until `OFF`. */
   start() {
-    this.on = true; this.t = 0; this.home = false; this.told = false;
+    this.on = true; this.t = 0; this.told = false;
     this.lessons.start();
     this.rider.calm = CALM;
     document.body.classList.add('in-intro');
@@ -54,8 +54,7 @@ export class Intro {
     this.t += Math.min(dt, 0.05); // building the hill takes a moment, and must not eat the shot
     if (before < OFF && this.t >= OFF) this.dropIn();
     if (this.filming) return this.show(null);
-    if (home && !this.home) { this.home = true; this.over(); }
-    if (this.home) { if (riding) this.show({ caps: ['Q'], text: 'Take the board off', done: [0] }); else this.stop(); return; }
+    if (home) { this.over(); this.stop(); return this.onHome(); }
     if (!riding) return this.show(null);
     this.lessons.update(dt, this.rider);
     if (this.lessons.over) { this.over(); return this.show(null); }

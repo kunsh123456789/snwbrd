@@ -7,7 +7,7 @@ import { softenSun } from '../render/RiderView.js';
 import { pushOut } from './walls.js';
 
 export const WALK = 2.1, SPRINT = 9;                    // m/s
-const METRES = { Walk: 1.76, Run: 3.40, Sprint: 5.20, Dash: 4.20 };               // one loop of each clip carries her this far (tools/walk_clips.py)
+const METRES = { Walk: 1.76, Run: 3.40, Sprint: 5.20, Dash: 4.20, Carry: 1.76 };               // one loop of each clip carries her this far (tools/walk_clips.py)
 const RUNNING = 3.5;                                    // m/s from which she leaps onto the board
 const AIR = 11, HOP = 0.42;                             // that leap: frames in the air, metres up
 const PATIENCE = 1;                                     // s she just stands there before she gets bored
@@ -31,7 +31,8 @@ export class Walker {
     this.seatHeight = 0.8; this.seatForward = -0.1;
     this.still = 0;                                     // s since she stopped
     this.effort = 0;                                    // 0..1, driving hard to get up to a sprint
-    this.w = { Stand: 0, Rest: 1, Walk: 0, Run: 0, Sprint: 0, Dash: 0, Sit: 0, Mount: 0, Leap: 0, Stow: 0, Title: 0 };
+    this.w = { Stand: 0, Rest: 1, Walk: 0, Run: 0, Sprint: 0, Dash: 0, Sit: 0, Mount: 0, Leap: 0, Stow: 0, Title: 0, Arrive: 0, Cheer: 0, Carry: 0, Shove: 0, LookUp: 0, Despair: 0 };
+    this.part = null;                                   // a clip of the film she is in: { name, t } (src/movie)
     this.lean = this.pitch = 0;                         // rad, into a turn and into speeding up
     this.shot = null;                                   // getting on or off the board: { name, t, heading }
     scene.add(this.group);
@@ -191,9 +192,10 @@ export class Walker {
     if (this.seated || this.shot) this.lean = this.pitch = 0;
     this.model.rotation.set(this.pitch, 0, this.lean);
     const speed = Math.hypot(this.velocity.x, this.velocity.z), go = smoothstep(speed, 0.1, 0.9), run = smoothstep(speed, 2.2, 4.8), sprint = smoothstep(speed, 5, 8);
-    this.still = speed > 0.3 || this.shot || this.seated || this.titling ? 0 : this.still + dt;
-    const want = { Stand: 0, Rest: 0, Walk: 0, Run: 0, Sprint: 0, Dash: 0, Sit: 0, Mount: 0, Leap: 0, Stow: 0, Title: 0 };
-    if (this.titling) want.Title = 1;
+    this.still = speed > 0.3 || this.shot || this.seated || this.titling || this.part ? 0 : this.still + dt;
+    const want = {}; for (const n in this.w) want[n] = 0;
+    if (this.part) { want[this.part.name] = 1; this.part.t += dt; }
+    else if (this.titling) want.Title = 1;
     else if (this.shot) want[this.shot.name] = 1;
     else if (this.seated) want.Sit = 1;
     else {
@@ -207,6 +209,7 @@ export class Walker {
       a.setEffectiveWeight(this.w[n]);
       if (METRES[n]) a.time = this.phase * a.getClip().duration; // the gaits share one step, so the feet agree while they blend
       else if (n === this.shot?.name) a.time = Math.min(this.shot.t, a.getClip().duration - 1e-3);
+      else if (n === this.part?.name) a.time = Math.min(this.part.t, a.getClip().duration - 1e-3);
       else if (n === 'Stand' && this.w.Stand < 0.02) a.time = 0;                                                  // she has to stand a while before she sighs
       a.setEffectiveTimeScale(n === 'Stand' || n === 'Rest' || n === 'Sit' || n === 'Title' ? 1 : 0);
     }
