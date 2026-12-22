@@ -26,6 +26,8 @@ export class LabSound {
     g.connect(c.destination); o.start(t); wob.start(t); o.stop(t + long + 0.3); wob.stop(t + long + 0.3);
   }
   /** She hums to herself. */
+  /** The skier, through the floor. */
+  mmf() { [190, 235, 290].forEach((f, i) => this.tone(f, f * 1.12, 0.17, 0.09, 'triangle', i * 0.15)); }
   hum() { [392, 440, 494, 392, 330, 392].forEach((f, i) => { this.tone(f, f * 0.995, 0.24, 0.05, 'triangle', i * 0.2); this.tone(f * 2, f * 1.99, 0.18, 0.01, 'sine', i * 0.2); }); }
   /** Glass. */
   glass() { this.rec('crack', 0.7, 1.7); this.rec('metal', 0.3, 1.9); for (let i = 0; i < 9; i++) { const f = 2400 + 3200 * Math.random(); this.tone(f, f * 0.96, 0.12 + 0.25 * Math.random(), 0.035, 'sine', 0.01 + 0.05 * i * Math.random()); } }

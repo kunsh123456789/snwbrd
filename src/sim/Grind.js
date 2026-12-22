@@ -12,11 +12,11 @@ const _at = new THREE.Vector3(), _dir = new THREE.Vector3(), _up = new THREE.Vec
 
 /**
  * Sliding along a rail. Coming down on one, or riding onto its low end, takes hold of her: from then until she jumps or it ends the rail
- * decides where she is, not the snow. `physics.park` has the lines. Tricks.js says what it is worth and which way round she stands on it.
+ * decides where she is, not the snow. A fallen tree has branches: ride into one and she is off it (`snag`). `physics.park` has the lines. Tricks.js says what it is worth and which way round she stands on it.
  */
 export class Grind {
   constructor(rider) { this.rider = rider; this.reset(); }
-  reset() { this.on = null; this.rest = 0; this.style = 'flat'; this.side = 1; this.ghost(0); }
+  reset() { this.on = null; this.snag = false; this.rest = 0; this.style = 'flat'; this.side = 1; this.ghost(0); }
   /** For so long she goes through the side fences, whose solid part is taller than what you see. */
   ghost(t) { const g = t > 0 ? GROUPS.ghost : GROUPS.rider; this.through = t; if (g !== this.groups) { this.groups = g; this.rider.boardCollider?.setCollisionGroups(g); this.rider.pillCollider?.setCollisionGroups(g); } }
 
@@ -31,7 +31,8 @@ export class Grind {
     const g = this.on; g.t += dt;
     if (g.quit) return this.leave(false);
     if (r.input.jump) return this.leave(true);
-    g.u += g.v * g.way * dt;
+    const was = g.u; g.u += g.v * g.way * dt;
+    if (g.line.branches?.some((b) => (was - b) * (g.u - b) <= 0)) { g.v *= 0.6; this.snag = true; return this.leave(false); }
     if (g.u <= 0 || g.u >= g.line.total || (g.line.kind === 'fence' && g.t > FENCE_TIME)) return this.leave(false);
     park.point(g.line, g.u, _at, _dir).y += BOARD.halfExtents.y + 0.02; _dir.multiplyScalar(g.way);
     g.v = clamp(g.v + (-_dir.y * 9.81 * 0.75 - 0.35) * dt, 5, 31);

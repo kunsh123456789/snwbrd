@@ -78,6 +78,7 @@ export const PARTS = {
   },
 };
 
+/** `earned`: she has to be given it first (Story.tools). */
 export const CHOICES = {
   length: {
     name: 'Length', start: 1,
@@ -88,7 +89,7 @@ export const CHOICES = {
     ],
   },
   flex: {
-    name: 'Flex', start: 1,
+    name: 'Flex', start: 1, earned: true,
     options: [
       { label: 'Bendy', rods: 0, mass: 0, say: 'Bendy. Nice pop off jumps. Folds a bit when you need grip.' },
       { label: 'Medium', rods: 1, mass: 0.2, say: 'One rod. Just enough bend. Nice.' },
@@ -96,13 +97,13 @@ export const CHOICES = {
     ],
   },
   edges: {
-    name: 'Edges', start: 0,
+    name: 'Edges', start: 0, earned: true,
     options: [
       { label: 'Smooth', teeth: false, say: 'Smooth edges. They glide, and they forgive crooked landings. Good pick.' },
       { label: 'Toothed', teeth: true, say: 'Teeth. They bite ice. They also bite when you land sideways. So land straight. You can do it.' },
     ],
   },
-  /** Only once she has the crank handle. It has to be rubbed on, see Lab.rubIn(). */
+  /** It has to be rubbed on, see Lab.rubIn(). */
   wax: { name: 'Wax', start: 0, earned: true, options: [{ label: 'Bare' }, { label: 'Waxed', rub: true }] },
 };
 

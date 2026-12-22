@@ -5,7 +5,7 @@ const LOUD = 0.6;
 export function mix(place) {
   return {
     village: { gain: 1.3, tone: 16000 }, inside: { gain: 1.5, tone: 5200 }, lift: { gain: 1.4, tone: 16000 }, ride: { gain: 1.5, tone: 18000 },
-    lab: { gain: 1, tone: 1500 }, jukebox: { gain: 0, tone: 1500 }, paused: { gain: 0.85, tone: 800 }, none: { gain: 0, tone: 800 },
+    lab: { gain: 1, tone: 1500 }, jukebox: { gain: 0, tone: 1500 }, paused: { gain: 0.85, tone: 800 }, none: { gain: 0, tone: 800 }, cut: { gain: 0, tone: 1500 },
   }[place];
 }
 
@@ -28,7 +28,7 @@ export class Music {
   set(volume) { this.volume = volume; this.all?.gain.setTargetAtTime(LOUD * volume ** 1.6, this.ctx.currentTime, 0.1); }
   update(place) {
     if (!this.ctx || place === this.place) return;
-    const m = mix(place), t = this.ctx.currentTime, slow = place === 'none' || this.place === 'none' ? 1.6 : place === 'paused' || this.place === 'paused' ? 0.15 : 0.9; this.place = place;
+    const m = mix(place), t = this.ctx.currentTime, slow = place === 'cut' ? 0.02 : place === 'none' || this.place === 'none' ? 1.6 : place === 'paused' || this.place === 'paused' ? 0.15 : 0.9; this.place = place;
     this.g.gain.setTargetAtTime(m.gain, t, slow); this.f.frequency.setTargetAtTime(m.tone, t, slow / 2);
   }
 }

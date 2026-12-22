@@ -1,7 +1,7 @@
 const best = (a = {}, b = {}) => ({ points: Math.max(a.points ?? 0, b.points ?? 0), time: Math.min(a.time ?? 1e9, b.time ?? 1e9) });
 
 /** How far the story is in both: jumped about in later (`turn`) counts alone. */
-function tale(a, b) { if (!a || !b) return a ?? b ?? null; if ((a.turn ?? 0) !== (b.turn ?? 0)) return (a.turn ?? 0) > (b.turn ?? 0) ? a : b; return { ...b, ...a, at: Math.max(a.at ?? 0, b.at ?? 0), told: { ...b.told, ...a.told }, got: { ...b.got, ...a.got }, bag: { ...b.bag, ...a.bag } }; }
+function tale(a, b) { if (!a || !b) return a ?? b ?? null; if ((a.turn ?? 0) !== (b.turn ?? 0)) return (a.turn ?? 0) > (b.turn ?? 0) ? a : b; return { ...b, ...a, at: Math.max(a.at ?? 0, b.at ?? 0), told: { ...b.told, ...a.told }, got: { ...b.got, ...a.got }, bag: { ...b.bag, ...a.bag }, ...((a.kept ?? b.kept) === undefined ? {} : { kept: !!(a.kept || b.kept) }) }; }
 
 /**
  * Two saves of the same game made one. Nothing done in either is lost, unless one of them started over since (`era`): then only that one counts.

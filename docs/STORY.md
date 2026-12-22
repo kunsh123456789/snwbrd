@@ -72,10 +72,11 @@ First to build, when it is time (*suggested*): half-pipe, rail lines, banked cor
 
 Lily is the star. He is behind her with the bags.
 
-1. **Orders.** In the middle of a run Lily shouts one: "Left rail. Now." (or "Right rail. Now.") Obey for a boost and a "Good piggy." Disobey and land something better for double: "...I *meant* that."
+1. **Orders.** In the middle of a run Lily shouts one: "Left rail. Now." (or "Right rail. Now.") Obey for a boost and a "Good piggy." Disobey and land something better for double: "...I *meant* that." A jump: "Jump. Now. I didn't say *think*." Snowmen: "Those snowmen. All of them. They know what they did."
 2. **Human tow rope.** She throws him a rope and he is dragged behind her on his stomach. He clears snowmen like a bowling ball, and slows her down on ice.
 3. **While she's distracted.** Lily keeps people busy by being Lily. You sneak behind them as him: keys, notes, the drawer she said not to open.
-4. **Don't tell Lily.** Show her what you find, or hide it in the bag. In the basement she goes through the bag, and what she says depends on what is in it.
+4. **Don't tell Lily.** Show her what you find, or hide it in the bag. *Shown the torn label:* "It's a *label*, piggy. It says this way up. So does my boot." *Shown the photo:* "That's a thumb. Probably yours. It looks needy." In the basement she goes through the bag, and what she says depends on what is in it.
+   Riding round the village, three close shaves in a row: "Relax. I only hit things on *purpose*."
 5. **The swap.** In Act 2 Lily is hurt and he has to ride the board, with her on his back shouting orders. "If you drop me, I'll haunt you." He has done it once before: "Since when can you *ride*?" "...Since the road."
 6. **Eyes up, piggy.** She notices what the camera is looking at, and for how long. The camera never zooms in or lingers by itself, and she is dressed as always: the joke is that he gets caught.
 

@@ -44,6 +44,8 @@ export class Tricks {
     if (this.rider) { this.rider.input.press = 0; this.rider.input.hold = false; this.rider.float = 0; }
   }
 
+  /** How much a landing may be off: a bendy board forgives, a stiff one does not, and teeth bite when she comes down sideways. */
+  get mercy() { const r = this.rider; return [1.35, 1, 0.8][r.flex ?? 1] * (r.teeth ? 0.88 : 1); }
   get busy() { return !!(this.act || this.whirl || this.press || this.rail || this.combo); }
   /** What the combo is multiplied by. */
   get times() { return this.combo ? Math.min(MOST_TIMES, Math.max(1, Math.floor(this.combo.times + 1e-6))) : 1; }
@@ -234,7 +236,7 @@ export class Tricks {
   land(rail = null) {
     this.wasUp = false; this.spin = null;
     const s = this.rider.state, a = this.act, w = this.whirl;
-    const caught = (a && (a.kind === 'grab' ? a.len === Infinity && a.t > 0.2 : a.u < DONE)) || (w && w.u < DONE), across = !rail && Math.abs(s.slipAngle) > SIDEWAYS && s.speed > 4;
+    const caught = (a && (a.kind === 'grab' ? a.len === Infinity && a.t > 0.2 : a.u < 1 - (1 - DONE) * this.mercy)) || (w && w.u < 1 - (1 - DONE) * this.mercy), across = !rail && Math.abs(s.slipAngle) > SIDEWAYS * this.mercy && s.speed > 4;
     for (const x of [a, w]) if (x) x.rush = 5;                                    // whatever is left of it, quickly
     if (!rail && !caught && !across && this.flew > BIG_AIR) this.item('Big air', 300 + 600 * (this.flew - BIG_AIR), { step: 0.5, bonus: true }).label = `Big air ${this.flew.toFixed(1)} s`;
     if (!this.combo) { if (rail) return; if (!across && this.flew > HOPPED) this.burst(hopBurst(this.flew)); return; }
@@ -258,6 +260,14 @@ export class Tricks {
   }
   /** Something she went close by at speed: keeps a combo alive, or starts one. */
   near(kind) { const it = this.item('Close shave', 200, { step: 0.5, bonus: true }); this.on('near', kind); return it; }
+  /** Out of a banked corner, having been so high up it: 0..1. */
+  wall(k) { this.item('High wall', 150 + 450 * k, { step: 0.5, bonus: true }); this.burst(2.5 + 6 * k); this.on('wall', k); }
+  /** Hopped over a branch of a fallen tree. */
+  branch() { this.item('Branch hopped', 250, { step: 0.5, bonus: true }); this.on('branch'); }
+  /** All the way over the ice bridge before it was gone. */
+  bridged() { this.item('Ice bridge', 700, { bonus: true }); this.burst(6); this.on('bridged'); }
+  /** Swept off a fallen tree by a branch. */
+  tripped() { this.combo ??= { items: [], sketchy: false, times: 0, seen: {} }; this.combo.sketchy = true; this.endRail(); this.on('sketchy'); this.bank(); }
   /** Pressed down on a bump, the n-th in a row. One entry that grows. */
   pumped(n) { if (n === 1 || !this.combo?.items.includes(this.pumps)) this.pumps = this.item('Pump', 0, { step: 0.25, bonus: true }); this.pumps.label = n > 1 ? `Pump × ${n}` : 'Pump'; this.pumps.points += (60 + 40 * Math.min(8, n)) * this.pumps.worth; this.since = 0; this.on('pump', n); }
   /** Snowmen: all of a rack, or some. */

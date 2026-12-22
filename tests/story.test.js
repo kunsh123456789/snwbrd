@@ -24,8 +24,8 @@ const stage = () => { const h = { line: null, log: [], eyeAt: null, options: nul
 for (const s of SCENES) {
   const walk = (steps) => steps.flatMap((p) => [p, ...(p.ask ?? []).flatMap((o) => walk(o.then ?? []))]), all = walk(s.play);
   check(`${s.name}: every place, stance and shot it names is there`, AREAS.some((a) => a.id === s.where) && (!s.her?.stance || STANCES[s.her.stance]) && CHAPTERS[s.from]?.ready && all.every((p) => !p.eye || s.shots[p.eye]));
-  const does = ['slap', 'lift', 'closer', 'stop', 'sip', 'hold', 'lower', 'kneel', 'step', 'stomp', 'again', 'grind', 'harder', 'off', 'offer', 'give', null]; check(`${s.name}: his hands know what to do, and end up empty`, all.every((p) => !('do' in p) || does.includes(p.do)) && (!all.some((p) => p.do) || all.at(-1).do === null));
-  check(`${s.name}: always two things to choose from`, all.every((p) => !p.ask || p.ask.length === 2));
+  const does = ['slap', 'lift', 'closer', 'stop', 'sip', 'hold', 'lower', 'kneel', 'step', 'stomp', 'again', 'grind', 'harder', 'off', 'offer', 'give', 'wrench', null]; check(`${s.name}: his hands know what to do, and end up empty`, all.every((p) => !('do' in p) || does.includes(p.do)) && (!all.some((p) => p.do) || all.at(-1).do === null));
+  check(`${s.name}: always ${s.id === 'mword' ? 'three' : 'two'} things to choose from`, all.every((p) => !p.ask || p.ask.length === (s.id === 'mword' ? 3 : 2)));
   check(`${s.name}: ends back on his feet`, all.at(-1).eye === null);
   for (const i of [0, 1]) {
     const h = stage(); let end = null, n = 0; const t = new Telling(s, h, (p) => { end = p; });
@@ -33,15 +33,15 @@ for (const s of SCENES) {
     check(`${s.name}: plays to the end with ${'AB'[i]}`, (all.some((p) => p.ask) ? end?.[0] === 'AB'[i] : end === '') && h.eyeAt === null && !h.options, `${(n / 60).toFixed(1)} s`);
   }
 }
-{ // the talk on the lift, every way through it, against the story file
-  const [L] = LIFTS, text = readFileSync(new URL('../docs/STORY.md', import.meta.url), 'utf8'), part = text.slice(text.indexOf('### Lift 1.'), text.indexOf('### Lift 2.')), plain = (x) => x.replace(/\*/g, ''), heard = new Set(), faces = new Set(), odd = []; let least = 1e9, most = 0;
+for (const L of LIFTS) { // the talk on the lift, every way through it, against the story file
+  const no = +L.id.slice(4), text = readFileSync(new URL('../docs/STORY.md', import.meta.url), 'utf8'), part = text.slice(text.indexOf(`### Lift ${no}.`), text.indexOf(`### Lift ${no + 1}.`)), plain = (x) => x.replace(/\*/g, ''), heard = new Set(), faces = new Set(), odd = []; let least = 1e9, most = 0;
   for (let w = 0; w < 32; w++) {
-    const h = stage(); h.ask = (o) => { h.options = o; for (const x of o ?? []) heard.add(x.text); }; let end = null, n = 0; const t = new Telling(L, h, (p) => { end = p; }); let k = 0;
+    const h = stage(); h.ask = (o) => { h.options = o; for (const x of o ?? []) if (!x.act) heard.add(x.text); }; let end = null, n = 0; const t = new Telling(L, h, (p) => { end = p; }); let k = 0;
     while (end === null && n++ < 30000) { h.tick(t, 1 / 60); if (t.asking) { if (t.options.length === 1) t.pick(0); else t.pick((w >> k++) & 1); } }
     if (end?.length !== 5) odd.push(w); for (const l of h.log) if (!l.startsWith('eye')) heard.add(l); least = Math.min(least, n / 60); most = Math.max(most, n / 60);
   }
-  check('the lift: five choices whichever way it goes', !odd.length, `${least.toFixed(0)} to ${most.toFixed(0)} s without thinking`);
-  const strange = [...heard].filter((l) => !plain(part).includes(plain(l))), written = [...part.matchAll(/"([^"]+)"/g)].map((m) => plain(m[1])).filter((l) => ![...heard].some((x) => plain(x) === l));
+  check(`${L.name}: five choices whichever way it goes`, !odd.length, `${least.toFixed(0)} to ${most.toFixed(0)} s without thinking`);
+  const strange = [...heard].filter((l) => !plain(part).includes(plain(l))), written = [...part.matchAll(/"([^"]+)"/g)].map((m) => plain(m[1])).filter((l) => ![...heard].some((x) => plain(x) === l || plain(x).includes(l)));
   check('every word of it is in the story file, and every word there is said', !strange.length && !written.length, [...strange, ...written].join(' | '));
 }
 { // the crank handle
@@ -90,7 +90,9 @@ for (const s of SCENES) {
 { // the list at the top left
   const save = new Save(store()), s = new Story(save), now = (o = {}) => todo({ at: s.state.at, seenLab: true, told: (id) => s.told(id), has: (p) => s.has(p), on: null, ...o }), next = (o) => now(o).next?.text, seen = [next({ seenLab: false }), next()];
   s.tell('knees', 'A'); seen.push(next()); check('the arrow is over the lift', now().next.to === 'lift' && now().name.startsWith('Snowdrop')); s.reach(1); seen.push(next({ on: 'green' })); check('no lift, no hill', next() === seen[2] && next({ on: 'blue' }) === seen[2]);
-  s.find('crank'); seen.push(next()); s.tell('crank', ''); seen.push(next()); s.find('wax'); check('one step after another, to the end', new Set(seen).size === 6 && now().over && now().steps.length === 4, seen.join(' > '));
+  s.find('crank'); seen.push(next()); s.tell('crank', ''); seen.push(next()); s.find('wax'); check('one step after another, to the end', new Set(seen).size === 6 && now().name.startsWith('Long Shadow') && now().next.to === 'lift', seen.join(' > '));
+  const go = [], part = (id, run, tool) => { go.push(next()); s.climb(run); go.push(next({ on: run })); s.find(id); go.push(next()); s.tell(id, ''); go.push(next()); if (tool) s.find(tool); };
+  part('gauge', 'blue', 'teeth'); check('Long Shadow is done when the edges have been tried', now().name.startsWith('The Icebox')); part('blade', 'black'); s.tell('mword', 'B'); check('The Icebox too, then bend the board, and there is no more yet', next() === undefined || !!s.find('bend') || now().over, [...go, next()].join(' > ')); check('after that the list is done', now().over);
   s.jump(1); check('and back with the story', next() === seen[2]); s.jump(0); check('from the very start too', next({ seenLab: false }) === seen[0]);
 }
 console.log(failed ? `${failed} failed` : 'all passed'); process.exit(failed ? 1 : 0);

@@ -15,16 +15,42 @@ const SNOWDROP = [
 ];
 
 /**
+ * Long Shadow, at sunset: long flats where old snow holds a bare board, and steep bits after them to get it all back. Fallen trees down the
+ * middle, with branches to hop; the tightest slalom on the right, where every tree she nearly touches throws her on; bumps on the left.
+ */
+const fallen = (s, long, ...branches) => ['log', s, 0, { long, branches }], shave = (s, count, every = 14) => ['slalom', s, -1, { count, every, wide: 2.3 }], isles = (...at) => at.flatMap((s) => [['island', s, 0.5], ['island', s + 12, -0.48]]);
+const SHADOW = [
+  shave(74, 8), men(196, -1), shave(306, 8, 13), men(436, -1), shave(572, 8, 13), men(690, 0, 4),
+  bumps(78, 6), bumps(236, 3), bumps(322, 5), bumps(486, 3), bumps(580, 5),
+  ['table', 88, 0, { run: 9, high: 0.9, half: 3.8 }], fallen(140, 46, 17, 33), ['rail', 232, 0, { long: 30 }], ['kicker', 318, 0, { run: 10, high: 1.15, half: 3.6 }],
+  fallen(372, 48, 16, 34), ['rail', 484, 0, { long: 34 }], ['table', 566, 0, { run: 10, high: 1.1, half: 4 }], fallen(618, 48, 15, 32),
+  ...isles(92, 178, 338, 414, 590, 652),
+];
+/**
+ * The Icebox: blue ice from side to side, big corners banked up like a bowl on the outside, and a gorge. Straight on there is a bridge of ice that
+ * breaks behind her, on the right a jump, on the left solid ground, and all the ice in the world.
+ */
+const corner = (s, high = 4.6) => ['corner', s, 0, { long: 62, high }], glass = (s, lane, half, long) => ['ice', s, lane, { half, long }];
+const ICEBOX = [
+  corner(150), corner(263), corner(374, 4), corner(602, 5),
+  glass(108, 0, 9, 20), glass(152, 0, 26, 24), glass(206, 1, 9, 22), glass(262, 0, 26, 24), glass(318, -0.4, 13, 22), glass(376, 0, 26, 20), glass(448, 1, 9, 30), glass(536, 0.7, 13, 26), glass(602, 0, 26, 26), glass(666, -0.5, 14, 26),
+  ['table', 72, 0, { run: 9, high: 1.1, half: 3.8 }], shave(66, 4, 13), ['kicker', 200, 0, { run: 10, high: 1.4, half: 3.6 }], shave(194, 4, 13), ['rail', 302, 0, { long: 26 }], shave(298, 4, 13),
+  ['kicker', 415, -0.72, { run: 10, high: 1.7, half: 3.4 }], ['bridge', 428, 0, { long: 45, half: 2.9, level: 6.6, deep: 5.4 }],
+  men(520, -1), ['kicker', 528, 0, { run: 10, high: 1.5, half: 3.6 }], ['rail', 640, 0, { long: 28 }], shave(642, 4, 13), men(690, 0, 4),
+  ...isles(96, 214, 322), ['island', 446, 0.8], ['island', 546, 0.5], ['island', 648, 0.5],
+];
+
+/**
  * The marked runs of the resort, easiest first. Each is a hill number and a style for `Terrain`: what it leaves out of
  * this list stays as wild as a random hill. `groomed` is how much of the lumps is left (1 = untouched snow).
  */
 export const RUNS = [
   { id: 'green', name: 'Snowdrop', level: 'Green', sign: '●', color: '#2f9a55', seed: 24, about: 'Wide and sunny. Bumps, rails or snowmen: pick a lane.', part: { id: 'crank', name: 'Crank handle', s: 712 },
     style: { lay: SNOWDROP, bends: 0.5, pitch: 0.35, width: 25, banks: 0.3, noise: 0.25, features: ['rollers'], high: 0.4, gap: [70, 110], groomed: 0.2, powder: 0, ice: 0, runRocks: false, rails: true } },
-  { id: 'blue', name: 'Long Shadow', level: 'Blue', sign: '■', color: '#2c6fc4', seed: 57, about: 'Swinging turns, banks and a few jumps.',
-    style: { bends: 1, pitch: 0.75, width: 14, banks: 0.6, noise: 0.5, features: ['rollers', 'table', 'kicker'], high: 0.7, gap: [45, 80], groomed: 0.4, powder: 0.5, ice: 0, runRocks: false, rails: true } },
-  { id: 'black', name: 'The Icebox', level: 'Black', sign: '◆', color: '#23262c', seed: 103, about: 'Steep, narrow and icy. Big drops.',
-    style: { bends: 1.15, pitch: 1.25, width: 11, banks: 0.8, noise: 0.9, features: ['drop', 'kicker', 'table', 'rollers'], high: 1.1, gap: [30, 55], groomed: 0.7, powder: 0.6, ice: 2, runRocks: false, rails: true } },
+  { id: 'blue', name: 'Long Shadow', level: 'Blue', sign: '■', color: '#2c6fc4', seed: 57, about: 'Slalom trees, fallen trees, and long flats that want wax.', part: { id: 'gauge', name: 'Pressure gauge', s: 716 },
+    style: { lay: SHADOW, path: [[13, 52, 0.6]], flats: [[212, 296, 8], [468, 556, 8.5]], pitch: 0.35, width: 22, banks: 0.4, noise: 0.35, groomed: 0.3, powder: 0, ice: 0, runRocks: false, rails: true } },
+  { id: 'black', name: 'The Icebox', level: 'Black', sign: '◆', color: '#23262c', seed: 103, about: 'Blue ice, banked corners and a bridge that breaks.', part: { id: 'blade', name: 'Fan blade', s: 716 },
+    style: { lay: ICEBOX, path: [[16, 36, -2.596]], straight: [415, 482], pitch: 0.6, width: 20, banks: 0.5, noise: 0.5, groomed: 0.4, powder: 0, ice: 0, runRocks: false, rails: true } },
 ];
 /** Where the game begins (src/intro). Not on the piste map: straight, wide and smooth, with small jumps once the lessons are over. */
 export const FIRST = { id: 'first', name: 'First slope', color: '#e0702c', seed: 7,

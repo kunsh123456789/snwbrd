@@ -30,7 +30,7 @@ export class LabUI {
       const buttons = c.options.map((o, i) => { const b = el('button', null, set, o.label); b.type = 'button'; b.addEventListener('click', () => { if (onChoose(key, i) !== false) mark(i); }); return b; });
       const mark = (n) => buttons.forEach((b, i) => b.setAttribute('aria-pressed', i === n));
       mark(choice[key]);
-      (this.marks ??= {})[key] = mark; if (c.earned) { (this.earned ??= []).push(row); row.hidden = true; }
+      (this.marks ??= {})[key] = mark; if (c.earned) { (this.earned ??= {})[key] = row; row.hidden = true; const n = el('i', 'lab-new', row.firstChild, 'New'); n.hidden = true; }
     }
     const stats = el('dl', 'lab-stats', sheet);
     this.stats = {};
@@ -61,8 +61,8 @@ export class LabUI {
     this.hint.textContent = hint ?? (bench ? 'Drag parts onto the board. Drag the room to look around.' : 'Drag to look around. Press things.');
   }
 
-  /** Choices she has to be given first. */
-  earn(yes) { for (const r of this.earned) r.hidden = !yes; }
+  /** Choices she has to be given first. `tools`: { wax, edges, flex }, which of them there are; `fresh`: the one there is since just now. */
+  earn(tools, fresh = null) { for (const [key, r] of Object.entries(this.earned)) { r.hidden = !tools[key]; r.classList.toggle('new', key === fresh); r.querySelector('.lab-new').hidden = key !== fresh; } }
   setSound(on) { this.sound.textContent = on ? 'Sound on' : 'Sound off'; }
   setNarrow(on, small) { this.narrow = on; this.root.classList.toggle('narrow', on); this.root.classList.toggle('small', small && !on); }
 
