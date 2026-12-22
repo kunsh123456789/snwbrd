@@ -48,7 +48,7 @@ export class TitleMenu {
     mine.addEventListener('input', () => { save.set('name', tidy(mine.value)); onSetting('name', save.settings.name); });
     (this.marks ??= []).push(() => { mine.value = save.settings.name ?? ''; }); mine.value = save.settings.name ?? '';
     choice('Picture', 'picture', [['auto', 'Auto'], ['sharp', 'Sharp'], ['fast', 'Fast']]);
-    choice('Painted texture on Lily', 'painted', [[true, 'On'], [false, 'Off']]);
+    choice('Painted characters', 'painted', [[true, 'On'], [false, 'Off']]);
     choice('Sound in the lab', 'sound', [[true, 'On'], [false, 'Off']]);
     choice('Lumpy snow', 'bumps', [[true, 'On'], [false, 'Off']]);
     if (document.fullscreenEnabled) {

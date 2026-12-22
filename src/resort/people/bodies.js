@@ -67,6 +67,7 @@ export class Tailor {
     g.setAttribute('skinIndex', new THREE.BufferAttribute(Uint16Array.from(at.skinIndex.array), 4));
     const sw = new Float32Array(n * 4); for (let i = 0; i < n; i++) for (let k = 0; k < 4; k++) sw[i * 4 + k] = at.skinWeight.getComponent(i, k);
     g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+    g.userData.bare = skin || (name === 'GLOVES' && this.who.skin !== undefined && this.who.wear.gloves === this.who.skin);
     this.list.push(g);
   }
 

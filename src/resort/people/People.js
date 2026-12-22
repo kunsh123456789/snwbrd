@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { TERRACE } from '../runs.js';
 import { Tailor, paintFace, LOOKS } from './bodies.js';
+import { brush, folk, outline, painted } from '../../wardrobe/painted.js';
 import { CAST } from './cast.js';
 import { Stroll } from './Stroll.js';
 import { Talk } from './Talk.js';
@@ -45,16 +46,17 @@ export class People {
     rig.traverse((o) => { if (o.isLight) spare.push(o); }); for (const o of spare) o.removeFromParent();
     rig.getObjectByName('BOARD_snowboard')?.removeFromParent();
     const evening = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n reflectedLight.directDiffuse *= vec3(0.42, 0.46, 0.56); reflectedLight.indirectDiffuse *= vec3(1.35, 1.2, 1.05);'); };
-    const cloth = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, side: THREE.DoubleSide }); cloth.onBeforeCompile = evening;
+    const cloth = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, side: THREE.DoubleSide }); cloth.onBeforeCompile = evening; brush(cloth, 'folk');
     const clips = Object.fromEntries(['Walk', 'Rest'].map((n) => { const c = THREE.AnimationClip.findByName(gltf.animations, n).clone(); c.tracks = c.tracks.filter((t) => !/^(hair|bun|root|BOARD)/.test(t.name) && (t.name.endsWith('.quaternion') || t.name === 'hips.position')).map((t) => calmer(t.clone())); return [n, c]; }));
     const face = head.geometry.clone(); for (const a of Object.keys(face.attributes)) if (/^color/.test(a)) face.deleteAttribute(a);
     const round = new THREE.Sphere(new THREE.Vector3(0, 0.95, 0), 1.35);
-    this.views = this.stroll.people.map((p) => {
+    this.views = this.stroll.people.map((p, n) => {
       const who = p.who, model = clone(rig), at = {}; model.traverse((o) => { if (o.isBone) at[o.name] = o; });
       const skeleton = new THREE.Skeleton(joints.bones.map((b) => at[b.name]), inverses), g = new THREE.Group(), skin = new THREE.MeshStandardMaterial({ map: paintFace(who), roughness: 0.9 }); skin.onBeforeCompile = evening;
       const looks = []; let place = null; root === rig ? place = model : place = model.getObjectByName(root.name);
       for (const [geo, mat] of [[tailor.make(who), cloth], [face, skin]]) { const m = new THREE.SkinnedMesh(geo, mat); m.position.copy(head.position); m.quaternion.copy(head.quaternion); m.scale.copy(head.scale); m.castShadow = m.receiveShadow = true; m.boundingSphere = round; place.add(m); looks.push(m); m.bind(skeleton, head.bindMatrix); }
       g.add(model); g.scale.setScalar(who.size); if (who.big) at.head.scale.setScalar(who.big);
+      folk(looks[0].geometry, tailor.list, n + 1); for (const m of looks) outline(m).boundingSphere = round;
       const stick = tailor.stick; tailor.stick = null;
       if (stick) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.011, 0.9, 6).translate(0, -0.42, 0), new THREE.MeshStandardMaterial({ color: stick, roughness: 0.8 })); c.castShadow = true; g.add(c); at.cane = c; }
       const meshes = looks, mixer = new THREE.AnimationMixer(model), walk = mixer.clipAction(clips.Walk), rest = mixer.clipAction(clips.Rest); walk.play(); rest.play(); walk.setEffectiveTimeScale(0); rest.time = Math.random() * 3;
@@ -72,7 +74,7 @@ export class People {
     this.stroll.update(Math.min(dt, 0.1), l); this.frame++;
     this.views.forEach((v, i) => {
       const far = Math.hypot(camera.position.x - v.p.x, camera.position.z - TERRACE.z - v.p.z); v.g.visible = far < SEEN; v.late += dt;
-      for (const m of v.meshes) m.castShadow = far < 55;
+      for (const m of v.meshes) { m.castShadow = far < 55; m.ink.visible = far < 40 && painted.on.value > 0.5; }
       if (!v.g.visible || (far > NEAR && (this.frame + i) % 3)) return;
       this.pose(v, Math.min(v.late, 0.2)); v.late = 0;
     });

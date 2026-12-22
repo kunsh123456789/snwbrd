@@ -9,24 +9,26 @@ export const painted = { on: { value: 1 }, lines: new Set(), set(on) { this.on.v
 
 const KINDS = { // cell: m, one square of paint; low, high: how far it goes darker and lighter; tint: how much the colour wanders
   cloth: { cell: 0.0125, low: 0.42, high: 1.1, tint: 0.5, tall: 1 }, hair: { cell: 0.010, low: 0.5, high: 0.8, tint: 0.35, tall: 3.2 },
+  folk: { cell: 0.0135, low: 0.55, high: 0.75, tint: 0.3, tall: 1 }, crowd: { cell: 0.0165, low: 0.6, high: 0.6, tint: 0.25, tall: 1 }, // everybody else: a plainer hand than hers
   leather: { cell: 0.0105, low: 0.4, high: 1.1, tint: 0.6, tall: 1 }, skin: { cell: 0.0095, low: 0.9, high: 0.1, tint: 0.1, tall: 1 }, board: { cell: 0.0135, low: 0.72, high: 0.3, tint: 0.25, tall: 1 },
 };
 const kindOf = (o) => (/^HAIR/.test(o.name) ? 'hair' : /BOOT|GLOVE/.test(o.name) ? 'leather' : /EAR|NECK|SKIN|HAND|BODY|LEGS?$/.test(o.name) && !/PANTS/.test(o.name) ? 'skin' : /^SHEET_board/.test(o.material.name) ? 'board' : 'cloth');
 
+/** `folk` geometry says for every corner how bare it is (skin is painted softly) and whose it is, so no two wear the same marks: see `folk` below. */
 function brush(material, kind) {
   const k = KINDS[kind], before = material.onBeforeCompile, f = (n) => n.toFixed(4);
   material.onBeforeCompile = (sh, gl) => {
     before?.call(material, sh, gl); sh.uniforms.uPainted = painted.on;
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPaintP, vPaintN;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvPaintP = position; vPaintN = normal;');
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vPaintP, vPaintN; varying vec2 vPaintWho; ${kind === 'folk' ? 'attribute vec2 paintWho;' : ''}`).replace('#include <begin_vertex>', '#include <begin_vertex>\nvPaintP = position; vPaintN = normal; vPaintWho = ' + ({ folk: 'paintWho', crowd: 'vec2(0.0, float(gl_InstanceID) * 3.0)' }[kind] ?? 'vec2(0.0)') + ';');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec3 vPaintP, vPaintN; uniform float uPainted;
+      varying vec3 vPaintP, vPaintN; varying vec2 vPaintWho; uniform float uPainted;
       float pHash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
       float pNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(pHash(i), pHash(i + vec2(1, 0)), f.x), mix(pHash(i + vec2(0, 1)), pHash(i + 1.0), f.x), f.y); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
       if (uPainted > 0.5) {
         vec3 pn = normalize(vPaintN), pa = abs(pn);
         vec2 puv = pa.y > max(pa.x, pa.z) ? vPaintP.xz + 3.0 : pa.x > pa.z ? vPaintP.zy + 7.0 : vPaintP.xy + 11.0;
-        puv = puv / vec2(${f(k.cell)}, ${f(k.cell * k.tall)});
+        puv = floor(vPaintWho.y + 0.5) * 17.0 + puv / vec2(${f(k.cell)}, ${f(k.cell * k.tall)});
         float fine = 1.0 - smoothstep(0.45, 1.3, max(length(dFdx(puv)), length(dFdy(puv)))); // too far off to see the squares: only the big patches stay
         vec2 cell = floor(puv), soft = mix(puv, cell, fine);
         float patchy = pNoise(soft * 0.115), dab = pNoise(soft * 0.37 + 19.0), grain = pHash(cell + 3.0);
@@ -38,7 +40,7 @@ function brush(material, kind) {
         float moss = step(0.60, pNoise(soft * 0.16 + 41.0)) * step(0.42, dab), rust = step(0.70, pNoise(soft * 0.21 + 77.0)) * step(0.5, pHash(cell + 9.0) * fine + 0.5 * (1.0 - fine));
         tone *= mix(vec3(1.0), mix(vec3(0.90, 0.96, 1.14), vec3(1.10, 1.02, 0.90), v), ${f(k.tint)}); // cool where it is dark, warm where it is light
         tone *= mix(vec3(1.0), vec3(0.74, 1.10, 0.88), moss * ${f(0.8 * k.tint)}); tone *= mix(vec3(1.0), vec3(1.34, 0.92, 0.74), rust * ${f(0.7 * k.tint)});
-        diffuseColor.rgb = tone;
+        diffuseColor.rgb = mix(tone, diffuseColor.rgb * (0.95 + 0.1 * v), vPaintWho.x);
       }`);
   };
   material.customProgramCacheKey = () => `painted-${kind}-${material.name}`;
@@ -58,13 +60,18 @@ function smooth(geometry) {
 const ink = new THREE.MeshBasicMaterial({ color: '#0c090d', side: THREE.BackSide }); ink.name = 'INK';
 ink.onBeforeCompile = (sh) => {
   sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 smoothed;').replace('#include <begin_vertex>', `#include <begin_vertex>
-    transformed += smoothed * clamp(-(modelViewMatrix * vec4(position, 1.0)).z * 0.0015, 0.0016, 0.0085);`);
+    vec4 at = vec4(position, 1.0);
+    #ifdef USE_INSTANCING
+      at = instanceMatrix * at;
+    #endif
+    transformed += smoothed * clamp(-(modelViewMatrix * at).z * 0.0015, 0.0016, 0.0085);`);
 };
 /** An ink line round a mesh: the same mesh a hair bigger, inside out and black. It moves with it by itself. */
 export function outline(mesh) {
   if (!mesh.geometry.attributes.normal) return null;
   smooth(mesh.geometry);
   let l; if (mesh.isSkinnedMesh) { l = new THREE.SkinnedMesh(mesh.geometry, ink); l.bind(mesh.skeleton, mesh.bindMatrix); } else l = new THREE.Mesh(mesh.geometry, ink);
+  if (mesh.isInstancedMesh) { l = new THREE.InstancedMesh(mesh.geometry, ink, mesh.count); l.instanceMatrix = mesh.instanceMatrix; }
   if (mesh.morphTargetInfluences) { l.morphTargetInfluences = mesh.morphTargetInfluences; l.morphTargetDictionary = mesh.morphTargetDictionary; }
   l.name = `INK_${mesh.name}`; l.position.copy(mesh.position); l.quaternion.copy(mesh.quaternion); l.scale.copy(mesh.scale); l.frustumCulled = false; l.visible = painted.on.value > 0.5;
   mesh.parent.add(l); painted.lines.add(l); mesh.ink = l; return l;
@@ -83,5 +90,11 @@ export function paint(...roots) {
     }
     outline(o);
   }
+}
+/** Marks a person's geometry for the `folk` brush, from the pieces it was joined out of. */
+export function folk(geometry, pieces, who) {
+  const out = new Float32Array(geometry.attributes.position.count * 2); let i = 0;
+  for (const g of pieces) for (let n = g.attributes.position.count; n--; i++) { out[i * 2] = g.userData.bare ? 1 : 0; out[i * 2 + 1] = who; }
+  geometry.setAttribute('paintWho', new THREE.BufferAttribute(out, 2));
 }
 export { brush };

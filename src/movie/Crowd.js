@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { brush, outline } from '../wardrobe/painted.js';
 import { calm } from '../resort/calm.js';
 
 const { lerp, clamp } = THREE.MathUtils;
@@ -64,9 +65,9 @@ export class Crowd {
     this.people = places.map(({ x, y, z, turn, ...own }) => ({ at: V(x, y, z), turn, size: 0.93 + 0.13 * rand(), beat: 7.5 + 3 * rand(), phase: rand() * 6.3, act: any(['clap', 'clap', 'clap', 'arms', 'fist']), late: rand() * 0.7, fear: rand(), mix: 0, own: null,
       color: { jacket: any(JACKETS), pants: any(PANTS), hat: any(HATS), skin: any(SKIN), hair: any(HAIR), glove: any(['#23262c', '#3a2f2a', '#e8dfce']), boot: '#2a2624', lens: any(['#f09a3e', '#3fa7c4', '#c8547a']) }, ...own }));
     this.meshes = {};
-    const mat = new THREE.MeshStandardMaterial({ flatShading: true, roughness: 0.85, vertexColors: false });
+    const mat = new THREE.MeshStandardMaterial({ flatShading: true, roughness: 0.85, vertexColors: false }), bare = mat.clone();
     for (const [name, { geo, tint, two }] of Object.entries(PARTS)) {
-      const m = this.meshes[name] = new THREE.InstancedMesh(geo(), name === 'lens' ? new THREE.MeshStandardMaterial({ roughness: 0.2, metalness: 0.3, side: THREE.DoubleSide }) : mat, places.length * (two ? 2 : 1));
+      const m = this.meshes[name] = new THREE.InstancedMesh(geo(), name === 'lens' ? new THREE.MeshStandardMaterial({ roughness: 0.2, metalness: 0.3, side: THREE.DoubleSide }) : name === 'head' ? bare : mat, places.length * (two ? 2 : 1));
       this.people.forEach((p, i) => { const c = new THREE.Color(p.color[tint]); for (let k = 0; k < (two ? 2 : 1); k++) m.setColorAt(i * (two ? 2 : 1) + k, c); });
       m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.userData.two = two; this.group.add(m);
     }
@@ -74,7 +75,8 @@ export class Crowd {
     const skin = () => new THREE.SphereGeometry(0.1215, 12, 10, Math.PI / 2 - 0.86, 1.72, 0.98, 1.36).scale(0.92, 1.1, 0.98).translate(0, 0.14, 0.0015);
     this.masks = ['cheer', 'gasp', 'calm'].map((n) => { const m = new THREE.InstancedMesh(skin(), new THREE.MeshStandardMaterial({ map: this.faces[n], transparent: true, roughness: 0.9, depthWrite: false }), places.length); m.frustumCulled = false; m.userData.kind = n; this.group.add(m); return m; });
     // evening light, taken down as on the houses
-    for (const m of [mat, ...this.masks.map((k) => k.material)]) m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n reflectedLight.directDiffuse *= vec3(0.50, 0.56, 0.66);'); };
+    for (const m of [mat, bare, ...this.masks.map((k) => k.material)]) m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n reflectedLight.directDiffuse *= vec3(0.50, 0.56, 0.66);'); };
+    brush(mat, 'crowd'); brush(bare, 'skin'); for (const n in this.meshes) if (n !== 'lens') outline(this.meshes[n]);
     this.mood = 'cheer'; this.since = 0; this.time = 0;
     this.lookAt = V(0, 60, 0);
     this.update(0);
