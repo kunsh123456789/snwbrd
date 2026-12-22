@@ -10,6 +10,11 @@ import * as THREE from 'three';
 export const EVENING = [0.30, 0.37, 0.54, 1, 0.95, 0.56, 0.27, 0.75, 0.20, 0.31, 0.55, 1, 1, 1, 1, 0, 1, 1, 1, 0, 0, 0, 0, 0];
 export const AIR = { value: new Float32Array(EVENING) };
 
+/** The wind she feels and the firs bend in (x, z: m/s; w: seconds), and what blows past whoever wears the loose clothes (x, y, z; w: how far the folds have run). */
+export const WIND = { value: new THREE.Vector4() }, FLAP = { value: new THREE.Vector4() };
+/** Whoever moves at `v` with the clothes on: how they flutter. */
+export function flutter(dt, v) { const f = FLAP.value, w = WIND.value; f.x = w.x - v.x; f.y = -v.y; f.z = w.z - v.z; f.w = (f.w + dt * (5 + 1.5 * Math.min(Math.hypot(f.x, f.y, f.z), 24))) % 628.3185; }
+
 /** Where the lamps and lit windows of the village throw their light (resort/lamplight.js): which way it comes from (r, g), how much (b), how high up it hangs (a). */
 const dark = new THREE.DataTexture(new Uint8Array([128, 128, 0, 255]), 1, 1); dark.needsUpdate = true; dark.clone = () => dark; // one for all: materials would each take a copy
 export const LAMPS = { value: dark }, LAMPS_AT = { value: new Float32Array([0, -1e6, 0, 0, 1, 1, 0, 0]) }; // its middle, on the ground; how wide and how long

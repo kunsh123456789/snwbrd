@@ -24,7 +24,8 @@ import { Lab } from './lab/Lab.js';
 import { Bumps } from './sim/Bumps.js';
 import { Rails } from './render/Rails.js';
 import { ParkView } from './render/ParkView.js';
-import { dressFirs } from './render/Trees.js';
+import { dressFirs, shaken } from './render/Trees.js';
+import { Shed } from './render/Shed.js';
 import firPicture from '../assets/textures/fir.webp?base64';
 import { Sparks, GOLD, STEEL, SNOWY, EMBER } from './render/Sparks.js';
 import { Resort } from './resort/Resort.js';
@@ -56,6 +57,9 @@ import { VillageSound } from './sound/VillageSound.js';
 import { Tricks } from './tricks/Tricks.js';
 import * as MOVES from './tricks/moves.js';
 import { TrickHUD } from './tricks/TrickHUD.js';
+import { MiniMap } from './hud/MiniMap.js';
+import { Quests } from './hud/Quests.js';
+import { todo } from './story/quests.js';
 import { GOOD, WILD_LANDED, SKETCHY, SHAVED, GRINDING, ON_FIRE, PIGGED, BUMPY } from './tricks/lines.js';
 import { Finale } from './movie/Finale.js';
 import { Story, CHAPTERS } from './story/Story.js';
@@ -243,7 +247,7 @@ function newHill(seed = 1 + Math.floor(Math.random() * 9999), marked = null) {
   snowMap.patches = terrain.patches;
   snowMap.setMode(snowMap.mode);
   obstacles.rebuild();
-  things.rebuild();
+  things.rebuild(); shaken.clear();
   rails.rebuild(run?.color);
   park.rebuild(); parkView.rebuild(run?.color); snowmen.rebuild();
   resort.newHill();
@@ -309,7 +313,9 @@ reset();
 
 resort.waiting = (r) => { if (r.id === 'green') story.reach(1); return story.lift(r.id); };
 resort.onTold = (scene, picked) => story.tell(scene.id, picked);
-resort.errand = () => (story.told('crank') !== undefined ? null : story.has('crank') ? { to: 'lab', say: 'Bring the crank handle to the lab' } : { to: 'lift', say: 'Take the chairlift: the crank handle is somewhere on Snowdrop' });
+/** The story's steps as they stand now, for the list under the map and for the arrow over the place to go. */
+const quests = () => todo({ at: story.state.at, seenLab: resort.seenLab, told: (id) => story.told(id), has: (p) => story.has(p), on: !resort.active && place === hill ? run?.id : null });
+resort.errand = () => quests().next?.to ?? null;
 waxed();
 
 /** On the hill: the snowmen, the bumps, and what lies about. Before each step of the physics. */
@@ -416,6 +422,17 @@ function flourish(dt) {
   if (on && tricks.slid?.full) sparks.burst(p, v, 2, 3, EMBER, { size: 0.09, span: 0.35, keep: 0.4 });
   const fast = calmly.matches || !on ? 0 : 0.4 * THREE.MathUtils.smoothstep(s.speed, 18, 32) + 0.5 * cam.kick + 0.25 * heat; gfx.post.rush.value += (Math.min(1, fast) - gfx.post.rush.value) * (1 - Math.exp(-6 * dt));
   if (tricks.combo && s.grounded && on && tricks.left < 0.4 && (tock -= dt) <= 0) { tock = 0.13; fx.all(ring.hurry(tricks.left / 0.4)); }
+}
+/** The firs she gets into, on the board or on foot: they swing and their snow comes down. Now and then one lets go by itself. */
+const shed = new Shed(), _to = new THREE.Vector3();
+function firs(dt, p, v) {
+  const forest = place === yard || resort.active ? resort.village.forest : things.forest, { fx: snowFx } = place === yard || resort.active ? yard : hill, fast = Math.hypot(v.x, v.z);
+  for (const t of forest.touch(p, v)) {
+    const much = THREE.MathUtils.clamp(0.25 + fast / 16, 0, 1), k = Math.min(0.26 * fast, 3.2) / Math.max(fast, 0.1);
+    shed.add(forest.shake(t, v.x * k, v.z * k, much * 0.9), much, v); fx.play({ name: 'branch', gain: 0.12 + 0.3 * much, rate: 0.8 }); fx.play({ name: 'snow', gain: 0.2 + 0.35 * much, rate: 0.62, delay: 0.16 });
+  }
+  const t = shed.idle(dt, forest, gfx.camera.position, gfx.camera.getWorldDirection(_to)); if (t) shed.add(forest.shake(t, 0.35 * (Math.random() - 0.5), 0.35 * (Math.random() - 0.5), 0.45), 0.3);
+  shed.update(dt, snowFx); shaken.update(dt);
 }
 /** The hand on the camera and what its glass does. `soft`: how far everything behind `her` is out of focus. */
 function film(dt, { still, indoors, ...how }, soft = 0, her = null) {
@@ -536,6 +553,16 @@ save.join(account(), () => {
 window.addEventListener('pagehide', () => save.send());
 toVillage('title');
 
+const PLACES = { lift: 'Lift', lab: 'Lab' };
+const minimap = new MiniMap({ terrain, park, village: resort.village, walls: resort.village.walls, spots: resort.spots.filter((s) => s.id in PLACES).map((s) => ({ id: s.id, name: PLACES[s.id], at: s.at })) }), _ahead = new THREE.Vector3(), questList = new Quests(minimap.root);
+/** The map and the time: while she is out on the hill or in the village, and nothing is being shown. */
+function mapOut(dt) {
+  const foot = resort.active, w = resort.walker, v = rider.state.velocity, on = !lab?.active && !finale.on && !intro.filming && !closet.on && !results.on && !(foot && (resort.title || resort.opening || resort.ui.choosing));
+  gfx.camera.getWorldDirection(_ahead); if (foot || rider.state.speed > 1.5) mapOut.way = foot ? w.heading : Math.atan2(v.x, v.z);
+  minimap.update(dt, { on, map: !(foot && resort.room), p: foot ? w.position : riderView.group.position, yaw: !foot && (cam.frontMix > 0.02 || cam.show) ? null : Math.atan2(_ahead.x, _ahead.z), way: mapOut.way ?? 0, speed: rider.state.speed, foot, goal: foot ? resort.goal : null, ran: !foot && score.on && !intro.on ? score.time : null, sky: gfx.weather.kind });
+  questList.root.hidden = !!intro.on; if (on && !intro.on) questList.update(dt, quests());
+}
+
 let fps = 60, info = false;
 const _chest = new THREE.Vector3();
 // Tab shows the numbers and the keys, and hides them again. Where there are buttons to step through it is left alone.
@@ -567,6 +594,7 @@ const loop = new Loop({
     if (results.on && ['Escape', 'KeyE', 'Enter'].some((k) => input.consume(k))) results.hide();
     chat(Math.min(frameTime, 0.1));
     if (trickHud.update(frameTime, tricks, !resort.active && !lab?.active && !finale.on && !intro.filming, rider.state.speed) && (ticking -= frameTime) <= 0) { ticking = 0.055; fx.play({ name: 'tick', gain: 0.1, rate: 1.5 }); }
+    mapOut(Math.min(frameTime, 0.1));
     boast -= frameTime; slow = Math.max(0, slow - frameTime); loop.rate += ((slow > 0 ? slowTo : 1) - loop.rate) * (1 - Math.exp(-(slow > 0 ? 40 : 9) * frameTime)); if (loop.rate > 0.995) loop.rate = 1;
     if (!resort.active && !lab?.active && (tricks.busy || !rider.state.grounded)) for (const k of ['KeyP', 'KeyQ', 'KeyE']) input.consume(k); // a finger beside the trick keys must not end the run
     if (jukebox.worn && jukebox.playing && !finale.on && input.consume('KeyH')) jukebox.play((jukebox.i + 1) % jukebox.songs.length);
@@ -585,6 +613,7 @@ const loop = new Loop({
     if (resort.active) {
       gfx.followSun(resort.walker.position);
       if (resort.title) menu.slide(resort.shot.at.x, resort.shot.at.y);
+      if (!finale.on) firs(Math.min(frameTime, 0.1), resort.walker.position, resort.walker.velocity);
       scenery(frameTime, resort.walker.position.z);
       snow.snowfall.setPx(gfx.camera, gfx.renderer.domElement.height);
       snow.snowfall.update(frameTime, gfx.camera);
@@ -611,6 +640,7 @@ const loop = new Loop({
     hold.follow(rider.state); if (!intro.filming) film(frameTime * loop.rate, { speed: rider.state.speed }, 0.8 * cam.frontMix, riderView.group.position);
     intro.film(riderView.group.position);
     scenery(frameTime, riderView.group.position.z);
+    firs(Math.min(frameTime, 0.1) * loop.rate, riderView.group.position, rider.state.velocity);
     place.fx.update(frameTime, gfx.camera, gfx.renderer.domElement.height);
     if (place !== hill) { snow.snowfall.setPx(gfx.camera, gfx.renderer.domElement.height); snow.snowfall.update(frameTime, gfx.camera); }
     rails.update(frameTime); parkView.update(frameTime, gfx.camera.position); partView.update(frameTime); sparks.update(Math.min(frameTime, 0.05) * loop.rate, gfx.camera, gfx.renderer.domElement.height);
@@ -637,4 +667,4 @@ const loop = new Loop({
 loop.start();
 
 // Handy for poking at the sim from the browser console.
-window.snwbrd = { SCENES, LIFTS, pump, snowmen, partView, story, park, things, terrain, parkView, sparks, loop, music, jukebox, fx, heard, score, results, snowSound, villageSound, save, closet, wardrobe, finale, intro, firstSlope, menu, toTitle, gfx, cam, hold, physics, slope, snowMap, bumps, terrain, newHill, resort, toVillage, RUNS, input, look, chatter, get place() { return place === yard ? 'yard' : 'hill'; }, yard, hill, hopOff, rider, riderView, reset, tricks, trickHud, MOVES, camera: gfx.camera, get lab() { return lab; } };
+window.snwbrd = { SCENES, LIFTS, quests, pump, snowmen, partView, minimap, shaken, shed, story, park, things, terrain, parkView, sparks, loop, music, jukebox, fx, heard, score, results, snowSound, villageSound, save, closet, wardrobe, finale, intro, firstSlope, menu, toTitle, gfx, cam, hold, physics, slope, snowMap, bumps, terrain, newHill, resort, toVillage, RUNS, input, look, chatter, get place() { return place === yard ? 'yard' : 'hill'; }, yard, hill, hopOff, rider, riderView, reset, tricks, trickHud, MOVES, camera: gfx.camera, get lab() { return lab; } };

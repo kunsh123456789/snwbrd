@@ -5,6 +5,7 @@ import { Body, GRASP, TOP } from '../src/story/Body.js';
 import { Hands, GRIPS, facing } from '../src/story/Hands.js';
 import { RunScore } from '../src/run/RunScore.js';
 import { SCENES } from '../src/story/scenes.js';
+import { todo } from '../src/story/quests.js';
 import { LIFTS } from '../src/story/lifts.js';
 import { readFileSync } from 'node:fs';
 import { Telling } from '../src/story/Telling.js';
@@ -85,5 +86,11 @@ for (const s of SCENES) {
   b.act('kneel'); run(1); check('kneeling, nobody has trodden on anything', !guide.tread && b.flat.every((f) => f === 0)); b.act('step'); run(1.5); const first = b.flat[0]; b.act('stomp'); run(1.5); check('one step, one stomp, flatter', soft === 1 && hard === 1 && first > 0.3 && b.flat[0] === 1);
   const under = guide.tread.at[1] - 0.12; check('the sole is on the hand, off the floor', under > 0.01 && under < 0.035, `${(under * 1000).toFixed(0)} mm`); check('the jar is down', b.jar.visible && b.jar.position.y < 1); b.act('grind'); run(1); check('she turns on it', Math.abs(guide.tread.yaw) > 0.02);
   b.act('off'); run(1.1); check('flat as a pancake', b.flat.every((f) => f === 1) && !guide.tread); run(4); check('and back, with her print on it', b.flat.every((f) => Math.abs(f) < 0.01) && b.hands.both.filter((x) => x.print.visible).length === 1); b.leave(); check('all put away', !b.hands.group.visible && !b.jar.visible);
+}
+{ // the list at the top left
+  const save = new Save(store()), s = new Story(save), now = (o = {}) => todo({ at: s.state.at, seenLab: true, told: (id) => s.told(id), has: (p) => s.has(p), on: null, ...o }), next = (o) => now(o).next?.text, seen = [next({ seenLab: false }), next()];
+  s.tell('knees', 'A'); seen.push(next()); check('the arrow is over the lift', now().next.to === 'lift' && now().name.startsWith('Snowdrop')); s.reach(1); seen.push(next({ on: 'green' })); check('no lift, no hill', next() === seen[2] && next({ on: 'blue' }) === seen[2]);
+  s.find('crank'); seen.push(next()); s.tell('crank', ''); seen.push(next()); s.find('wax'); check('one step after another, to the end', new Set(seen).size === 6 && now().over && now().steps.length === 4, seen.join(' > '));
+  s.jump(1); check('and back with the story', next() === seen[2]); s.jump(0); check('from the very start too', next({ seenLab: false }) === seen[0]);
 }
 console.log(failed ? `${failed} failed` : 'all passed'); process.exit(failed ? 1 : 0);

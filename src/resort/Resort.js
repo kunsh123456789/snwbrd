@@ -222,8 +222,8 @@ export class Resort {
     this.input.pressed.clear(); this.follow(1, true);
   }
 
-  /** `errand`, from main.js: { to, say } what the story wants next, or null. */
-  get goal() { return this.seenLab ? this.errand?.()?.to ?? 'lift' : 'lab'; }
+  /** `errand`, from main.js: where in the village the story goes on, or null. */
+  get goal() { return this.errand?.() ?? 'lift'; }
 
   use() {
     if (this.ui.fading) return;
@@ -357,7 +357,7 @@ export class Resort {
       const { talk } = this.people, person = !this.room && !this.near?.text && !opening && talk.near(w.position.x, w.position.z - TERRACE.z);
       if (person) this.near = { ...this.near, id: 'person', text: 'Talk', person };
       ui.offer(can && !w.busy && this.near?.text);
-      ui.say(this.room ? this.room.name : this.near?.note ?? (w.position.z < SEAM - 30 ? 'Q: put the board on and ride down' : this.seenLab && this.errand?.() ? this.errand().say : this.goal === 'lab' ? 'Go to the lab: the basement door beside the lodge' : 'Take the chairlift, up at the foot of the slope'));
+      ui.say(this.room ? this.room.name : this.near?.note ?? (w.position.z < SEAM - 30 ? 'Q: put the board on and ride down' : ''));
       const g = this.spots.find((p) => p.id === this.goal).at;
       this.marker.visible = !this.room && !opening;
       this.marker.position.set(g.x, g.y + 3.1 + 0.12 * Math.sin(this.village.time * 2.5), g.z); this.marker.rotation.y = this.village.time * 1.5;

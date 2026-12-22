@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { HAZE_GLSL } from './Scenery.js';
+import { WIND } from './air.js';
 
 const NEAR = 48, KEEP = 6;      // m: nearer than this a tree has all its branches; it keeps them a little longer once it has them
 const KINDS = 4, _eye = new THREE.Vector3();
@@ -39,34 +39,39 @@ export function firGeometry(seed, far = false) {
   const g = new THREE.BufferGeometry(); for (const [name, list, size] of [['position', pos, 3], ['normal', nor, 3], ['uv', uv, 2], ['color', shade, 3]]) g.setAttribute(name, new THREE.Float32BufferAttribute(list, size)); g.setIndex(index); return g;
 }
 
+const MANY = 6;                 // firs that shake, or have lost their snow, at one time: the last ones touched
+const SHAKE = { value: Array.from({ length: MANY }, () => new THREE.Vector4(1e6, 1e6, 0, 0)) }, BARE = { value: new Float32Array(MANY) }; // where it stands, how far its top is bent over; how much of its snow is gone
+
+/** Bends with the wind, more the higher up, each in its own time, and with whatever ran into it. */
+const SWAY = `
+  uniform vec4 uWind, uShake[${MANY}]; uniform float uBare[${MANY}]; varying float vBare;
+  vec3 swayed(vec3 p, mat4 at) {
+    vec3 root = (modelMatrix * at[3]).xyz; float t = uWind.w, v = length(uWind.xz), h = max(p.y, 0.0) / 5.0, own = dot(root.xz, vec2(0.13, 0.17)) ; vec2 way = v > 0.01 ? uWind.xz / v : vec2(1.0, 0.0), move = vec2(0.0); vBare = 0.0;
+    float hard = 1.0 - exp(-v / 5.0), gust = 0.5 + 0.5 * sin(own * 0.6 - t * 0.9);
+    move += way * h * h * hard * (0.22 * gust + 0.13 * sin(t * 2.1 + own * 9.0) * (0.4 + gust)) + vec2(-way.y, way.x) * h * h * hard * 0.07 * sin(t * 1.7 + own * 13.0);
+    for (int i = 0; i < ${MANY}; i++) if (abs(root.x - uShake[i].x) + abs(root.z - uShake[i].y) < 0.1) { move += uShake[i].zw * pow(h, 1.4); vBare = uBare[i]; }
+    float bough = length(p.xz); vec3 o = vec3(move.x, 0.0, move.y); mat3 m = mat3(at); o = transpose(m) * o / dot(m[0], m[0]);
+    o.y += bough * bough * (0.035 * hard * sin(t * 5.3 + own * 20.0 + atan(p.z, p.x) * 2.0 + p.y * 3.0) - 0.10 * length(o.xz)); // the tips of the branches nod
+    return p + o;
+  }`;
+
 let made = null;
 export function firMaterial() {
   if (made) return made;
   const map = new THREE.Texture(); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4; map.generateMipmaps = true; map.minFilter = THREE.LinearMipmapLinearFilter;
   const mat = made = new THREE.MeshStandardMaterial({ map, vertexColors: true, roughness: 0.9, side: THREE.DoubleSide, alphaTest: 0.42, alphaToCoverage: true });
   mat.onBeforeCompile = (sh) => {
+    sh.uniforms.uWind = WIND; sh.uniforms.uShake = SHAKE; sh.uniforms.uBare = BARE;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${SWAY}`).replace('#include <begin_vertex>', '#include <begin_vertex>\n#ifdef USE_INSTANCING\n transformed = swayed(transformed, instanceMatrix);\n#endif');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', `#include <common>\n${HAZE_GLSL}`)
+      .replace('#include <common>', '#include <common>\nvarying float vBare;')
       .replace('#include <map_fragment>', `
-        vec2 leaf = vMapUv; float bare = 0.0;
-        if (leaf.x < -0.5) { bare = 1.0; diffuseColor.rgb *= leaf.x < -1.5 ? vec3(0.020, 0.040, 0.026) : vec3(0.085, 0.055, 0.040); }
-        else {
-          if (!gl_FrontFacing) leaf.y -= 0.5; // from below there is no snow on it
-          vec4 t = texture2D(map, leaf); vec2 fine = fwidth(vMapUv) * 1024.0;
-          t.a *= 1.0 + 0.22 * max(0.0, log2(max(fine.x, fine.y))); // the needles do not thin out with distance
-          diffuseColor *= vec4(t.rgb, min(t.a, 1.0));
-        }`)
-      .replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;') // the soft shape, whichever way the sheet faces
-      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
-        #if NUM_DIR_LIGHTS > 0
-          // Sun behind the tree comes through at the edges: green through needles, warm through snow.
-          float into = pow(max(dot(normalize(-vViewPosition), directionalLights[0].direction), 0.0), 5.0) * (1.0 - bare);
-          reflectedLight.directDiffuse += into * 0.10 * vColor.r * directionalLights[0].color * diffuseColor.rgb;
-        #endif
-        float up = clamp(0.5 + 0.5 * (vec4(normal, 0.0) * viewMatrix).y, 0.0, 1.0); reflectedLight.indirectDiffuse *= 0.62 + 0.5 * up;`)
-      .replace('#include <fog_fragment>', `gl_FragColor.rgb = mix(gl_FragColor.rgb, hazeColor(normalize((vec4(-vViewPosition, 0.0) * viewMatrix).xyz)), hazeAt(length(vViewPosition)));`);
+        vec4 leaf = texture2D(map, vMapUv);
+        if (vBare > 0.0) { float snowy = smoothstep(0.05, 0.22, min(leaf.r, min(leaf.g, leaf.b))), keeps = step(0.80, fract(sin(dot(floor(vMapUv * 34.0), vec2(12.99, 78.23))) * 43758.5)); leaf.rgb = mix(leaf.rgb, vec3(0.022, 0.062, 0.036) + 0.035 * leaf.rgb, snowy * vBare * (1.0 - 0.8 * keeps)); }
+        diffuseColor *= leaf;`)
+      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n reflectedLight.directDiffuse *= vec3(0.72, 0.70, 0.74);'); // as calm.js has it
   };
-  mat.customProgramCacheKey = () => 'fir';
+  mat.customProgramCacheKey = () => 'fir'; mat.userData.skin = true; // calm.js is to leave it alone
   return mat;
 }
 
@@ -80,7 +85,19 @@ export class Forest {
     this.kinds = Array.from({ length: KINDS }, (_, k) => [false, true].map((far) => { const m = new THREE.InstancedMesh(firGeometry(k + 1, far), mat, Math.ceil(most / KINDS)); m.castShadow = !far; m.receiveShadow = true; m.frustumCulled = false; m.count = 0; parent.add(m); return m; }));
   }
   /** `list`: matrices. */
-  set(list) { this.at = list.map((m) => ({ m, x: m.elements[12], y: m.elements[13], z: m.elements[14], near: false })); this.eye.set(1e9, 0, 0); }
+  set(list) { this.at = list.map((m) => ({ m, x: m.elements[12], y: m.elements[13], z: m.elements[14], s: Math.hypot(m.elements[0], m.elements[1], m.elements[2]), near: false })); this.eye.set(1e9, 0, 0); }
+  /** Something at `p` moving at `v`, both in the world, with this much room round it: the firs it has just got into. */
+  touch(p, v, room = 0.25) {
+    const o = this.parent.position, x = p.x - o.x, y = p.y - o.y, z = p.z - o.z, hit = [];
+    for (const t of this.at) {
+      if (Math.abs(t.x - x) > 3 || Math.abs(t.z - z) > 3) { t.in = false; continue; }
+      const high = (y + 0.9 - t.y) / (5 * t.s), near = high > -0.2 && high < 1 && Math.hypot(t.x - x, t.z - z) < 1.3 * t.s * (1 - Math.max(0, high)) + room;
+      if (near && !t.in && Math.hypot(v.x, v.z) > 0.8) hit.push(t); t.in = near;
+    }
+    return hit;
+  }
+  /** Give it a push: `x`, `z` m/s at the top. `bare`: how much of its snow comes off. */
+  shake(t, x, z, bare) { const o = this.parent.position; shaken.push(t.x + o.x, t.z + o.z, x, z, bare); return { x: t.x + o.x, y: t.y + o.y, z: t.z + o.z, s: t.s }; }
   update(camera) {
     const eye = _eye.copy(camera).sub(this.parent.position); // the parent stands straight
     if (this.eye.distanceToSquared(eye) < 4) return; this.eye.copy(eye);
@@ -89,3 +106,22 @@ export class Forest {
     for (const k of this.kinds) for (const m of k) { m.visible = m.count > 0; m.instanceMatrix.needsUpdate = true; }
   }
 }
+
+/** The firs that have been pushed: each swings on its own until it is still again. */
+export class Shaken {
+  constructor() { this.list = []; }
+  push(x, z, vx, vz, bare) {
+    let s = this.list.find((o) => Math.abs(o.x - x) + Math.abs(o.z - z) < 0.1); if (s) this.list.splice(this.list.indexOf(s), 1); else s = { x, z, dx: 0, dz: 0, vx: 0, vz: 0, bare: 0, want: 0 };
+    s.vx += vx; s.vz += vz; s.want = Math.min(1, Math.max(s.want, bare)); this.list.push(s); if (this.list.length > MANY) this.list.shift();
+  }
+  clear() { this.list.length = 0; this.write(); }
+  update(dt) {
+    for (const s of this.list) {
+      for (let left = Math.min(dt, 0.1); left > 1e-6; left -= 1 / 120) { const h = Math.min(left, 1 / 120), k = Math.exp(-2.2 * h); s.vx = (s.vx - 70 * s.dx * h) * k; s.vz = (s.vz - 70 * s.dz * h) * k; s.dx += s.vx * h; s.dz += s.vz * h; }
+      const far = Math.hypot(s.dx, s.dz); if (far > 0.75) { s.dx *= 0.75 / far; s.dz *= 0.75 / far; } s.bare += (s.want - s.bare) * (1 - Math.exp(-3.5 * dt));
+    }
+    this.write();
+  }
+  write() { SHAKE.value.forEach((v, i) => { const s = this.list[i]; if (s) v.set(s.x, s.z, s.dx, s.dz); else v.set(1e6, 1e6, 0, 0); BARE.value[i] = s?.bare ?? 0; }); }
+}
+export const shaken = new Shaken();
