@@ -35,4 +35,3 @@
 @media (prefers-reduced-motion: reduce) { :is(#lesson, #tricks .combo, #skip-slope, .resort-prompt, .lab-bar button, #resort .resort-runs button), :is(#lesson, #tricks .combo, #skip-slope, .resort-prompt, .lab-bar button)::before, :is(#lesson, #tricks .combo, #skip-slope, .resort-prompt, .lab-bar button)::after { transition: none !important; } }
 /* where it may be dark behind them */
 .lab-bar button, .resort-prompt, .lab-hint, .lab-tag, .resort-goal { filter: drop-shadow(0 0 1px rgba(248, 241, 234, .95)); }
-@media (max-width: 700px) { .in-intro #tricks .meter { bottom: 170px; } }

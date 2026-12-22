@@ -1,5 +1,7 @@
 import * as THREE from 'three';
-import { Kit, picture, rnd } from './Kit.js';
+import { Kit, picture, rnd } from './bays/Kit.js';
+import { steam } from '../render/Fumes.js';
+import { settle } from '../resort/skins.js';
 import { WING } from './bays/Bay.js';
 
 const WOOD = '#7a5236', DARKWOOD = '#4c3527', STONE = '#6d6a70', PLASTER = '#8a8078', IRON = '#3b4048', BRASS = '#b98a3e', COPPER = '#a8623c', TEAL = '#1f6a6d', ORANGE = '#d9693a', CREAM = '#e9dfc8';
@@ -19,14 +21,15 @@ export class LabRoom {
     this.wall();
     this.clutter();
     this.lights(scene);
+    this.air = settle(this.group, { x: 0, half: 3.7, back: BACK, top: CEIL });
   }
 
   shell() {
     const k = new Kit();
     for (let x = 0; x < 10; x++) for (let z = 0; z < 8; z++) { // flagstones
-      k.box([0.76, 0.06, 0.7], '#5b565a', { at: [LEFT + 0.38 + x * 0.78, -0.03 + rnd(-0.006, 0.004), BACK + 0.35 + z * 0.72], vary: 0.09 });
+      k.box([0.76, 0.06, 0.7], '#5b565a', { skin: 'stone', whole: true, at: [LEFT + 0.38 + x * 0.78, -0.03 + rnd(-0.006, 0.004), BACK + 0.35 + z * 0.72], vary: 0.09 });
     }
-    k.box([8, 0.02, 7], '#35323a', { at: [0, -0.06, 0.6] });
+    k.box([8, 0.02, 7], '#35323a', { skin: 'concrete', at: [0, -0.06, 0.6] });
     // stone courses low on the walls, plaster above
     const course = (len, place) => {
       for (let r = 0; r < 5; r++) {
@@ -38,12 +41,12 @@ export class LabRoom {
         }
       }
     };
-    course(7.6, (s, y, w, h, d) => k.box([w, h, d], STONE, { at: [s, y, BACK + 0.02], vary: 0.13 }));
+    course(7.6, (s, y, w, h, d) => k.box([w, h, d], STONE, { skin: 'stone', at: [s, y, BACK + 0.02], vary: 0.13 }));
     // the walls to the areas either side stop short of the camera, which goes past in front of them (bays/Bay.js)
     const deep = WING - BACK, mid = (WING + BACK) / 2;
-    course(deep, (s, y, w, h, d) => { k.box([d, h, w], STONE, { at: [LEFT, y, s + mid], vary: 0.13 }); k.box([d, h, w], STONE, { at: [RIGHT, y, s + mid], vary: 0.13 }); });
-    k.box([7.6, 2, 0.1], PLASTER, { at: [0, 2.3, BACK - 0.03], vary: 0 });
-    for (const s of [-1, 1]) k.box([0.13, 1.75, deep], PLASTER, { at: [s * 3.77, 2.2, mid], vary: 0 }).box([0.16, CEIL, 0.2], WOOD, { at: [s * 3.77, CEIL / 2, WING], vary: 0.1 }).box([0.16, 0.22, 3], WOOD, { at: [s * 3.77, CEIL - 0.06, WING + 1.4], vary: 0.1 }).box([0.15, 0.03, 3], WOOD, { at: [s * 3.775, 0.012, WING + 1.5], vary: 0.1 });
+    course(deep, (s, y, w, h, d) => { k.box([d, h, w], STONE, { skin: 'stone', at: [LEFT, y, s + mid], vary: 0.13 }); k.box([d, h, w], STONE, { skin: 'stone', at: [RIGHT, y, s + mid], vary: 0.13 }); });
+    k.box([7.6, 2, 0.1], PLASTER, { skin: 'plaster', at: [0, 2.3, BACK - 0.03], vary: 0 });
+    for (const s of [-1, 1]) k.box([0.13, 1.75, deep], PLASTER, { skin: 'plaster', at: [s * 3.77, 2.2, mid], vary: 0 }).box([0.16, CEIL, 0.2], WOOD, { at: [s * 3.77, CEIL / 2, WING], vary: 0.1 }).box([0.16, 0.22, 3], WOOD, { at: [s * 3.77, CEIL - 0.06, WING + 1.4], vary: 0.1 }).box([0.15, 0.03, 3], WOOD, { at: [s * 3.775, 0.012, WING + 1.5], vary: 0.1 });
     k.box([7.6, 0.07, 0.2], DARKWOOD, { at: [0, 1.38, BACK + 0.06] });
     // timber frame
     for (const x of [LEFT + 0.12, -1.62, 1.62, RIGHT - 0.12]) k.box([0.17, CEIL, 0.17], WOOD, { at: [x, CEIL / 2, BACK + 0.1], vary: 0.1 });
@@ -52,7 +55,7 @@ export class LabRoom {
     for (let i = 0; i < 7; i++) k.box([0.16, 0.2, 6], DARKWOOD, { at: [LEFT + 0.5 + i * 1.12, CEIL + 0.02, 0.6], vary: 0.1 });
     k.box([7.8, 0.05, 6.4], '#3a2c25', { at: [0, CEIL + 0.14, 0.6] });
     // round rug under the bench
-    for (const [r, c, y] of [[1.55, '#7c3b35', 0.004], [1.4, CREAM, 0.007], [1.3, TEAL, 0.01], [0.95, '#7c3b35', 0.013]]) k.cyl(r, r, 0.006, c, { at: [-0.1, y, 0.35], sides: 28, vary: 0.04 });
+    for (const [r, c, y] of [[1.55, '#7c3b35', 0.004], [1.4, CREAM, 0.007], [1.3, TEAL, 0.01], [0.95, '#7c3b35', 0.013]]) k.cyl(r, r, 0.006, c, { skin: 'cloth', at: [-0.1, y, 0.35], sides: 28, vary: 0.04 });
     this.group.add(k.build());
   }
 
@@ -79,8 +82,8 @@ export class LabRoom {
     for (const [i, c] of [[0, '#7c3b35'], [1, TEAL], [2, '#c9a24f']]) k.box([0.24, 0.035, 0.17], c, { at: [-1.62, y + 0.02 + i * 0.037, -0.22], rot: [0, 0.2 - i * 0.22, 0] }).box([0.225, 0.026, 0.165], CREAM, { at: [-1.612, y + 0.02 + i * 0.037, -0.215], rot: [0, 0.2 - i * 0.22, 0] });
     k.box([0.028, 0.03, 0.3], IRON, { at: [0.5, y + 0.02, -0.27], rot: [0, 1.1, 0], mat: 'metal' }).torus(0.026, 0.012, IRON, { at: [0.36, y + 0.02, -0.34], rot: [Math.PI / 2, 0, 0], arc: 4.6, mat: 'metal' });
     this.group.add(k.build());
-    this.steam = this.puffs(5, 0xffffff, 0.05);
-    this.steam.position.set(0.72, y + 0.1, -0.22);
+    this.steam = steam({ size: 0.045, high: 0.19, thick: 0.24 }); this.group.add(this.steam.object);
+    this.steam.object.position.set(0.72, y + 0.1, -0.22);
   }
 
   boiler() {
@@ -123,7 +126,7 @@ export class LabRoom {
     k.box([w + 0.18, 0.09, 0.14], WOOD, { at: [x, y + h / 2 + 0.03, z + 0.03] }).box([w + 0.26, 0.07, 0.24], WOOD, { at: [x, y - h / 2 - 0.03, z + 0.07] });
     for (const s of [-1, 0, 1]) k.box([s ? 0.09 : 0.035, h, s ? 0.14 : 0.05], WOOD, { at: [x + s * (w / 2 + 0.03), y, z + 0.03] });
     // snow piled against the glass, and some on the sill
-    for (let i = 0; i < 12; i++) k.ball(rnd(0.09, 0.15), '#dfeaf6', { at: [x - w / 2 + 0.05 + i * 0.096, y - h / 2 + 0.01 + 0.09 * Math.abs(Math.sin(i * 0.55 + 0.6)), z + 0.02], scale: [1, 0.8, 0.25], vary: 0.03 });
+    for (let i = 0; i < 12; i++) k.ball(rnd(0.09, 0.15), '#dfeaf6', { skin: 'snow', at: [x - w / 2 + 0.05 + i * 0.096, y - h / 2 + 0.01 + 0.09 * Math.abs(Math.sin(i * 0.55 + 0.6)), z + 0.02], scale: [1, 0.8, 0.25], vary: 0.03 });
     k.cyl(0.05, 0.04, 0.09, ORANGE, { at: [x + 0.48, y - h / 2 + 0.05, z + 0.13] });
     for (let i = 0; i < 6; i++) k.ball(0.035, '#4d7a45', { at: [x + 0.48 + 0.035 * Math.cos(i), y - h / 2 + 0.13 + 0.03 * (i % 3), z + 0.13 + 0.03 * Math.sin(i)], detail: 0, vary: 0.15 });
     this.group.add(k.build());
@@ -208,18 +211,6 @@ export class LabRoom {
     this.group.add(k.build(), glass.build({ cast: false, receive: false }));
   }
 
-  /** Soft drifting puffs, for steam. */
-  puffs(n, color, size) {
-    const c = document.createElement('canvas'); c.width = c.height = 32;
-    const x = c.getContext('2d'), g = x.createRadialGradient(16, 16, 0, 16, 16, 16);
-    g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 32, 32);
-    this.soft = new THREE.CanvasTexture(c);
-    const grp = new THREE.Group();
-    for (let i = 0; i < n; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.soft, color, transparent: true, depthWrite: false, opacity: 0 })); s.scale.setScalar(size); grp.add(s); }
-    this.group.add(grp);
-    return grp;
-  }
-
   lights(scene) {
     scene.background = new THREE.Color(0x15161c);
     scene.add(new THREE.HemisphereLight(0x9fb6de, 0x6b4a38, 0.95));
@@ -251,6 +242,6 @@ export class LabRoom {
     const a = this.flakes.geometry.attributes.position, { w, h } = this.size;
     this.fall.forEach((f, i) => { f.y -= f.v * dt; if (f.y < -h / 2) f.y = h / 2; a.setXYZ(i, THREE.MathUtils.clamp(f.x + 0.03 * Math.sin(t + f.p), -w / 2, w / 2), f.y, 0); });
     a.needsUpdate = true;
-    this.steam.children.forEach((s, i) => { const u = (t * 0.28 + i / 5) % 1; s.position.set(0.012 * Math.sin(t * 1.4 + i * 2), u * 0.17, 0); s.material.opacity = 0.22 * Math.sin(Math.PI * u); s.scale.setScalar(0.035 + 0.06 * u); });
+    this.steam.rise(t);
   }
 }

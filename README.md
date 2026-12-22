@@ -97,10 +97,37 @@ The `sheet` rider has her own animations:
   that head shape back too, rebuild with `python tools/build_rider_sheet.py painted` (and again with `lab painted`).
 - **Hair:** `src/render/RiderHair.js` swings the strands and bun with wind and movement.
 
+## Snow, trees and what things are made of
+
+- **Groomed lines** down the marked runs, wind ripples and crystals are only light in `SnowField.js`; the board does not feel them. `resort/snow.js` has the same sparkle for the village.
+- **Jumps** on the marked runs have blue dye along the lip and up the sides, also drawn by `SnowField.js`.
+- **Stone, planks, bark, steel, chipped paint** and the snow on them are `render/surfaces.js`: worked out per pixel in metres, no pictures. Used by the boulders, fences, rails and logs.
+- **Cliffs** far off are sharpened in `Scenery.js`; `hazeAt` there is the one haze for everything on the hill. Shadows are softened in `Scene.js`.
+- **The village** is built with `resort/Kit.js`, the lab's Kit plus what each thing is made of. `resort/skins.js` tells that by colour (or by `skin: '…'`) and draws it all as one material: wood, laid stone, plaster, cloth, sheet metal, water. Lit windows have a room behind the glass; `SNOW` boxes become soft drifts. 
+- **The lab** has its own version of that (`lab/bays/Kit.js`): the same materials by lamplight (`homely` in `skins.js`), each room dark in its own corners (`settle`), plus coals, fur, enamel, card, and `coat()` for clothes on hangers. The board's parts and her stool use it too, but in their own true colours (`onBench` in `parts.js`). Lily and the skier in the basement stay as they were.
+- **Light:** `render/Post.js` darkens where things touch (from the depth of the picture, at half size; off when the picture is *fast*, and the first thing to go when the game is slow). `render/Around.js` takes what is all round the village and each room once, for metal, glass and enamel to mirror and for walls to pass light on. Drawn people are marked (`drawn` in `wardrobe/painted.js`) and hardly touched by it.
+- **Fire, smoke and sparks:** every fire is `render/flames.js`; chimney smoke, steam and the film's explosion are `render/Fumes.js` (one drawing for all the clouds); sparks are streaks that cool from white to red (`render/Sparks.js`).
+- **Firs** (`render/Trees.js`): bent sheets with a picture of a branch, whole up to `NEAR` metres away and simpler beyond. The picture is drawn in Blender by `tools/fir_bough.py` (`pip install bpy pillow`).
+
+## Tricks
+
+`src/tricks/`: `moves.js` is the list (name, points, pose), `Tricks.js` the rules, `TrickHUD.js` the screen. Esc has the full list.
+
+- **Combo:** every trick, drift, grind, press and close shave adds its points and one to the multiplier (up to × 25). The bar under it is the time left on the snow to go on; it gets shorter as the combo grows. From × 8 she is on fire (`HOT`).
+- **Flips** go round again while I is held. Landing straight is a Perfect landing. `SPECIALS` are combinations with a name and a big bonus.
+- **Powerslide:** S and a direction. Held long enough it charges, and letting go shoves her forward.
+- **Rails and logs** are laid out by `sim/Park.js` from the hill's own number, so a run always has the same ones, and drawn by `render/ParkView.js`. `sim/Grind.js` holds her on them, and on the side fences of the runs for a few seconds.
+- **The golden pig:** each hill has one, after what Lily calls the player, with wings, high over one of the later jumps.
+- **Feel:** chimes are `ring` in `sound/moments.js` (bells made on the spot, a step higher for each trick), particles `render/Sparks.js`, streaks at speed `rush` in `Post.js`, slow motion `linger` in `main.js`. With reduced motion there is no slow motion, shake or streaking.
+- **Ranks** D to SS on the results sheet: `RANKS` in `run/RunScore.js`.
+- **Tab** shows the numbers (speed, snow, fps) and the keys.
+
+`npm run test:tricks` and `npm run test:park` ride and check all of it; `test:park` also prints what a plain run down each hill is worth.
+
 ## The lab
 
 `src/lab/` is the building half of the game: a basement workshop where parts are dragged onto the board and Lily
-talks you through it. **L** (or the buttons) switches between the lab and the slope. What you build is not carried
+talks you through it. **P** (or the buttons) switches between the lab and the slope. What you build is not carried
 into the ride yet.
 
 - **Parts** (`parts.js`) have no magic stats: each is a mass, a size and the sockets it fits. `LabBoard.js` works out
@@ -114,10 +141,16 @@ into the ride yet.
   happened to her earlier assistants. The story: her snow machine blew up and scattered its pieces over the mountain.
 - **Room** is `LabRoom.js`, built from small coloured shapes merged by `Kit.js`.
 - **Areas:** drag the room (or swipe, press A / D or the arrows, or use the tabs) to move between the bathroom, the closet, Lily's corner,
-  the kitchen, the workbench and the snow study. `Pan.js` is where you are looking and how it glides to a stop; drag the board itself to turn it.
+  the kitchen, the workbench, the snow study and the living room (`bays/living.js`: a fire, and a jukebox, `src/sound/Jukebox.js`, whose records are listed in `songs.js`, and go along to the mountain in her headphones, **H** for the next one; you can add your own from a file, for that visit). `Pan.js` is where you are looking and how it glides to a stop; drag the board itself to turn it.
   Each area beside the bench is a file in `bays/`, a `Bay`: a scene of its own with its own lamps, drawn only while it is in view.
 - **The closet** (`bays/closet.js`) is where Lily's look is changed: `src/wardrobe/Closet.js` is the list of clothes, and the Lily behind the curtain is
   the same `Walker` as in the village.
+- **What she is a fan of** (`bays/fandom.js`, posters in `bays/posters.js`) is scattered through all the areas, drawn in code as homage. Asking the four Marvel things
+  (spider, moon, clock, heart) fills in the empty page in the closet and unlocks a costume (`src/wardrobe/costumes.js`).
+- **Lily comes along**: each area has a `spot` for her, and `src/lab/stances.js` says how she sits or stands there (in the tub, on the closet rug, on her bed, in the
+  rolling chair, stirring and sorting the fridge in the kitchen, warming her hands in the living room and nodding to whatever is on, `src/sound/Beat.js`). `LabGuide.settle` puts her there.
+- **The basement** (`bays/basement.js`) is under the lab: scroll down, press the down arrow, or pull the view up. Nothing on screen mentions it. Its empty floor is `arena`, kept for a quest or minigame.
+- **Poses** for the changing room go in `src/wardrobe/poses.js`; so far there is only her own.
 - **Things to press:** `b.item(id, name, place, size, action)` in a bay, and lines for it under `THINGS` in `lines.js`.
 
 `npm run test:lab` checks the board maths against hand calculations.

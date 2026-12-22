@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { Kit } from './Kit.js';
-import { CHOICES, PARTS } from './parts.js';
+import { Kit } from './bays/Kit.js';
+import { CHOICES, PARTS, onBench } from './parts.js';
 
 const HALF = 0.78, WIDTH = 0.26, BARE_MASS = 4, TOP = 0.017;
 const MAX_STACK = 3;
@@ -58,9 +58,9 @@ export class LabBoard {
     // bindings
     this.bindings = [1, -1].map((s) => {
       const k = new Kit(), dark = '#2b2e35';
-      k.box([0.25, 0.014, 0.1], dark, { at: [0, 0.007, 0] }).cyl(0.045, 0.045, 0.01, '#8d8d94', { at: [0, 0.016, 0], sides: 14, mat: 'metal' });
-      k.box([0.014, 0.11, 0.085], '#454b54', { at: [0.115, 0.07, 0], rot: [0, 0, -0.25] }).box([0.012, 0.03, 0.06], '#454b54', { at: [0.132, 0.135, 0], rot: [0, 0, -0.25] }).box([0.045, 0.035, 0.095], dark, { at: [0.095, 0.035, 0] });
-      for (const [x, y] of [[-0.075, 0.035], [0.035, 0.06]]) k.torus(0.05, 0.01, '#e0703c', { at: [x, 0.012, 0], rot: [0, Math.PI / 2, 0], arc: Math.PI, sides: 10, tube: 4, scale: [1, y / 0.045, 1] });
+      k.box([0.25, 0.014, 0.1], dark, { soft: 0.005, at: [0, 0.007, 0] }).cyl(0.045, 0.045, 0.01, '#8d8d94', { at: [0, 0.016, 0], sides: 32, mat: 'metal' });
+      k.box([0.014, 0.11, 0.085], '#454b54', { skin: 'paint', soft: 0.006, at: [0.115, 0.07, 0], rot: [0, 0, -0.25] }).box([0.012, 0.03, 0.06], '#454b54', { skin: 'paint', soft: 0.005, at: [0.132, 0.135, 0], rot: [0, 0, -0.25] }).box([0.045, 0.035, 0.095], dark, { soft: 0.01, at: [0.095, 0.035, 0] });
+      for (const [x, y] of [[-0.075, 0.035], [0.035, 0.06]]) k.torus(0.05, 0.01, '#e0703c', { at: [x, 0.012, 0], rot: [0, Math.PI / 2, 0], arc: Math.PI, sides: 24, tube: 8, scale: [1, y / 0.045, 1] });
       const b = k.build();
       b.rotation.y = s * 0.2;
       b.position.y = TOP;
@@ -71,7 +71,7 @@ export class LabBoard {
     // stiffening rods, along the top beside the bindings
     this.rods = [[0], [-1, 1]].map((xs) => {
       const k = new Kit();
-      for (const x of xs) k.box([0.014, 0.008, 1.02], '#e0703c', { at: [x * 0.085, TOP + 0.003, 0], vary: 0.02 });
+      for (const x of xs) k.box([0.014, 0.008, 1.02], '#e0703c', { soft: 0.003, at: [x * 0.085, TOP + 0.003, 0], vary: 0.02 });
       const r = k.build(); this.tip.add(r); return r;
     });
     const k = new Kit();
@@ -80,12 +80,13 @@ export class LabBoard {
     this.tip.add(this.teeth);
     // little brass plates mark where parts go
     this.plates = this.sockets.map((s) => {
-      const p = new Kit().cyl(0.024, 0.024, 0.004, '#c4933f', { at: [0, 0.001, 0], sides: 8, mat: 'metal' }).cyl(0.008, 0.008, 0.007, '#454b54', { at: [0, 0.002, 0], sides: 6, mat: 'metal' }).build();
+      const p = new Kit().cyl(0.024, 0.024, 0.004, '#c4933f', { at: [0, 0.001, 0], sides: 32, mat: 'metal' }).cyl(0.008, 0.008, 0.007, '#454b54', { at: [0, 0.002, 0], sides: 6, mat: 'metal' }).build();
       s.at.add(p);
       return p;
     });
-    this.joint = new Kit().box([0.1, 0.02, 0.12], '#454b54', { at: [0, -0.012, 0], mat: 'metal' }).ball(0.036, '#c4933f', { at: [0, -0.045, 0], detail: 2, mat: 'metal' }).build();
+    this.joint = new Kit().box([0.1, 0.02, 0.12], '#454b54', { soft: 0.005, at: [0, -0.012, 0], mat: 'metal' }).ball(0.036, '#c4933f', { at: [0, -0.045, 0], detail: 2, mat: 'metal' }).build();
     this.tip.add(this.joint);
+    onBench(this.tip);
   }
 
   get options() { return Object.fromEntries(Object.entries(CHOICES).map(([k, c]) => [k, c.options[this.choice[k]]])); }

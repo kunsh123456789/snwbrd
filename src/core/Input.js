@@ -58,8 +58,8 @@ export class Input {
     const one = (a, b, more, less) => (more === less ? '' : more ? a : b);
     return {
       dir: one('W', 'S', this.has('KeyW', 'ArrowUp') || y < -0.5, this.has('KeyS', 'ArrowDown') || y > 0.5) + one('A', 'D', this.has('KeyA', 'ArrowLeft') || x < -0.5, this.has('KeyD', 'ArrowRight') || x > 0.5),
-      grab: hit('grab', 2, 'KeyJ', 'Mouse0'), flip: hit('flip', 3, 'KeyK', 'Mouse2'), whirl: hit('whirl', 5, 'KeyI'), wild: hit('wild', 4, 'KeyU'),
-      holding: this.has('KeyJ', 'Mouse0') || btn(2), jump: this.has('Space') || btn(0),
+      grab: hit('grab', 2, 'KeyJ', 'Mouse0'), flip: hit('flip', 3, 'KeyK', 'Mouse2'), whirl: hit('whirl', 5, 'KeyI'), wild: hit('wild', 4, 'KeyL'),
+      holding: this.has('KeyJ', 'Mouse0') || btn(2), whirling: this.has('KeyI') || btn(5), jump: this.has('Space') || btn(0),
     };
   }
 }

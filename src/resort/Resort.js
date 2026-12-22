@@ -196,7 +196,7 @@ export class Resort {
     const w = this.walker;
     w.group.visible = this.marker.visible = false;
     const r = this.room = this.rooms.enter(door), at = (x, z) => new THREE.Vector3(x, TERRACE.y, z + TERRACE.z);
-    this.rooms.look(this.gfx.renderer, this.scene);
+    this.rooms.look(this.gfx.renderer, this.scene); this.gfx.roomLook(r, this.rooms.scene, [w.group]);
     w.group.visible = true; this.rooms.scene.add(w.group); this.gfx.room = this.rooms.scene;
     this.door = door; this.away = this.distance; this.beside = 0; this.people.talk.stop();
     w.walls = { boxes: r.walls.boxes.map((b) => ({ ...b, z: b.z + TERRACE.z })), circles: r.walls.circles.map((c) => ({ ...c, z: c.z + TERRACE.z })), ceiling: r.walls.ceiling }; w.top = INDOORS;

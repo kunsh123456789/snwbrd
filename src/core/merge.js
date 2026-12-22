@@ -11,5 +11,5 @@ export function merge(a, b) {
   if (ea !== eb) return { era: Math.max(ea, eb), at, settings, progress: (ea > eb ? a : b).progress };
   const p = last.progress ?? {}, q = first.progress ?? {}, runs = {};
   for (const id of new Set([...Object.keys(p.runs ?? {}), ...Object.keys(q.runs ?? {})])) runs[id] = best(p.runs?.[id], q.runs?.[id]);
-  return { era: ea, at, settings, progress: { ...q, ...p, introDone: !!(p.introDone || q.introDone), seenLab: !!(p.seenLab || q.seenLab), board: p.board ?? q.board ?? null, best: Math.max(p.best ?? 0, q.best ?? 0), runs } };
+  return { era: ea, at, settings, progress: { ...q, ...p, introDone: !!(p.introDone || q.introDone), seenLab: !!(p.seenLab || q.seenLab), secret: !!(p.secret || q.secret), board: p.board ?? q.board ?? null, best: Math.max(p.best ?? 0, q.best ?? 0), runs } };
 }

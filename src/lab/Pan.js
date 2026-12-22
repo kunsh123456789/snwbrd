@@ -6,6 +6,7 @@ export const AREAS = [
   { id: 'kitchen', name: 'Kitchen', x: -6.7 },
   { id: 'bench', name: 'Workbench', x: 0.1 },
   { id: 'study', name: 'Snow study', x: 6.8 },
+  { id: 'living', name: 'Living room', x: 13 },
 ];
 export const BENCH = AREAS.findIndex((a) => a.id === 'bench');
 const LEAD = 0.28;            // s of a flick's speed that count as distance

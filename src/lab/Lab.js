@@ -6,13 +6,19 @@ import { LabGuide } from './LabGuide.js';
 import { LabUI } from './LabUI.js';
 import { LabSound } from './LabSound.js';
 import { PARTS, CHOICES, buildPart } from './parts.js';
+import { Around } from '../render/Around.js';
+import { reflect } from '../resort/skins.js';
 import { Slap } from './Slap.js';
 import { Pan, AREAS, BENCH } from './Pan.js';
 import { bath } from './bays/bath.js';
 import { closet } from './bays/closet.js';
+import { basement, DEEP, HALF } from './bays/basement.js';
+import { hunt } from './bays/fandom.js';
 import { den } from './bays/den.js';
 import { kitchen } from './bays/kitchen.js';
 import { study } from './bays/study.js';
+import { living } from './bays/living.js';
+import { JukeboxUI } from './JukeboxUI.js';
 import { turnTo } from '../resort/Walker.js';
 import * as SAY from './lines.js';
 
@@ -20,7 +26,7 @@ const STAND = new THREE.Vector3(-0.2, BENCH_TOP + 0.32, -0.1);
 const SNAP_PX = 78;           // how close to a ring, on screen, a held part jumps to it
 const TURN_PX = 30;           // how far off the board a press may land and still turn it
 const REACH = 1.7;            // how much further the lab moves than the hand that drags it
-const AIR = new THREE.Color(0x15161c);
+const AIR = new THREE.Color(0x15161c), DIM = new THREE.Color(0.16, 0.12, 0.10); // DIM: the side of the room we look in from, for what mirrors it
 const GRAB_PX = 34;           // how far off a part a press may land and still pick it up
 /** How to look at what she is changing: how high, how far off, and which way she turns. */
 const VIEWS = { all: [1.13, 3.5, 0.25], legs: [0.6, 2.1, 0.45], head: [1.6, 1.45, 0.3], board: [1.12, 2.5, Math.PI - 0.35] };
@@ -31,12 +37,15 @@ const ease = (t) => 1 - (1 - t) ** 3;
 
 /** The workshop: pick parts off the bench, snap them to the board, and hear what Lily makes of it. */
 export class Lab {
-  constructor(renderer, { fx = null, onRide, onDress = () => {}, onChange = () => {}, onSound = () => {}, saved = null, sound = true, call = (text) => text }) {
+  constructor(renderer, { post, fx = null, jukebox = null, onRide, onDress = () => {}, secret = () => false, onSecret = () => {}, onChange = () => {}, onSound = () => {}, saved = null, sound = true, call = (text) => text }) {
     this.call = call;                    // puts the player's name into what she says
     this.onChange = onChange;
+    this.secret = secret; this.onSecret = onSecret; // the costume hidden in the closet: whether it has been found
     this.onDress = onDress;              // opens the closet's list of clothes: ({ onView, onClose })
+    this.below = false; this.depth = 0; this.side = this.sideTo = 0; // down in the basement or not, how far the camera has sunk, and how far along it has moved there
+    this.jukebox = jukebox; this.tuned = null; // the jukebox, and whether its list is up: { rest } once there is only the room to look at
     this.dressing = null; this.zoom = 0; // what is being looked at in there, and how far the camera has gone to it
-    this.renderer = renderer;
+    this.renderer = renderer; this.post = post;
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(40, 1, 0.1, 30);
     this.room = new LabRoom(this.scene);
@@ -64,7 +73,12 @@ export class Lab {
       areas: AREAS,
       onDress: () => { this.dress(); this.aside(this.turn('thing curtain', SAY.THINGS.curtain)); },
       onArea: (i) => this.go(i),
+      onTune: () => this.tune(),
     });
+    if (jukebox) {
+      this.tuner = new JukeboxUI(jukebox, { onRest: (yes) => { if (this.tuned) this.tuned.rest = yes; }, onClose: () => { this.tuned = null; }, onPress: () => this.sound.clunk(0.5) });
+      jukebox.onSong = (song) => { if (this.active) { this.sound.rec('needle', 0.5); this.sound.rec('jukebox', 0.35); } if (this.active && !this.slap.on && !this.tuned?.rest && !(this.heardOf ??= new Set()).has(song.id)) { this.heardOf.add(song.id); this.aside(song.hers ?? this.turn('own', SAY.OWN_SONG)); } };
+    }
     this.ui.setArea(BENCH, true);
     this.seen = new Set();               // areas she has said something about
     this.makeParts();
@@ -85,7 +99,7 @@ export class Lab {
     window.addEventListener('pointerup', (e) => this.active && this.up(e));
     window.addEventListener('pointercancel', (e) => this.active && this.up(e));
     window.addEventListener('keydown', (e) => { if (this.active && (e.code === 'Space' || e.code === 'Enter') && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); this.next(); } });
-    window.addEventListener('keydown', (e) => { const way = { ArrowLeft: -1, KeyA: -1, ArrowRight: 1, KeyD: 1 }[e.code]; if (this.active && way && !e.repeat && !document.body.classList.contains('paused') && !e.ctrlKey && !e.metaKey && !e.altKey) this.go(this.pan.at + way); });
+    window.addEventListener('keydown', (e) => { const way = { ArrowLeft: -1, KeyA: -1, ArrowRight: 1, KeyD: 1 }[e.code], fall = { ArrowDown: 1, KeyS: 1, PageDown: 1, ArrowUp: -1, KeyW: -1, PageUp: -1 }[e.code]; if (this.active && (way || fall) && !e.repeat && !document.body.classList.contains('paused') && !e.ctrlKey && !e.metaKey && !e.altKey) { if (fall) this.dive(fall > 0); else this.along(way); } });
     el.addEventListener('wheel', (e) => this.active && this.wheel(e), { passive: true });
   }
 
@@ -94,7 +108,9 @@ export class Lab {
   makeBays() {
     const x = (id) => AREAS.find((a) => a.id === id).x;
     this.closet = closet(x('closet')); this.closet.onDress = () => this.dress();
-    this.bays = [bath(x('bath')), this.closet, den(x('den')), kitchen(x('kitchen')), study(x('study'))];
+    hunt.onSecret = (again) => { if (!again) this.onSecret(); return again ? this.turn('secret', SAY.SECRET.slice(1)) : SAY.SECRET[0]; };
+    this.bays = [bath(x('bath')), this.closet, den(x('den')), kitchen(x('kitchen')), study(x('study')), living(x('living')), basement(x('bench'))]; this.lounge = this.bays[5]; this.lounge.onJukebox = () => this.tune(); this.cellar = this.bays[6];
+    ['bath', 'closet', 'den', 'kitchen', 'study', 'living', 'basement'].forEach((id, i) => { this.bays[i].id = id; this.bays[i].sound = this.sound; }); hunt.reveal(this.secret());
     this.home = new THREE.Box3(new THREE.Vector3(-3.85, -0.1, -2.5), new THREE.Vector3(3.85, 3.3, 3.4));
     this.sight = new THREE.Frustum();
     const item = (id, name, at, size) => ({ id, name, box: new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(...at), new THREE.Vector3(...size)) });
@@ -152,11 +168,11 @@ export class Lab {
     this.renderer.toneMappingExposure = 1.15;
     this.pan.jump(BENCH); this.arrive();
     this.resize();
-    if (!this.warm) { this.warm = true; for (const b of this.bays) this.renderer.compileAsync(b.scene, this.camera).catch(() => {}); } // so the first look round does not stutter
+    if (!this.warm) { this.warm = true; for (const b of this.bays) this.post.warm(b.scene, this.camera); } // so the first look round does not stutter
   }
 
   leave() {
-    this.active = false; this.dressing = null; this.zoom = 0; this.closet.dress(false);
+    this.active = false; this.tuner?.close(); this.dressing = null; this.zoom = 0; this.below = false; this.depth = 0; this.closet.dress(false);
     this.slap.stop();
     this.letGo();
     this.drop();
@@ -186,7 +202,10 @@ export class Lab {
   aim() {
     const cam = this.camera, x = this.pan.x, off = Math.abs(x - AREAS[BENCH].x), up = this.lookY === 1.1 ? 0.17 * Math.min(1, off / 3) : 0; // at the bench it looks down a little more
     cam.position.set(x, 1.72, this.away);
-    cam.lookAt(x, this.lookY + up, 0);
+    if (this.depth > 0) { // on the way down, or there
+      const d = this.depth, u = d * d * (3 - 2 * d), room = AREAS[BENCH].x + this.side; _v.set(room, DEEP + 1.95, Math.min(this.away + 0.5, 5)); _w.set(room, DEEP + 1.2, -3);
+      cam.position.set(THREE.MathUtils.lerp(x, _v.x, u), THREE.MathUtils.lerp(1.72, _v.y, u), THREE.MathUtils.lerp(this.away, _v.z, u)); cam.lookAt(THREE.MathUtils.lerp(x, _w.x, u), THREE.MathUtils.lerp(this.lookY + up, _w.y, u), -3 * u);
+    } else cam.lookAt(x, this.lookY + up, 0);
     cam.updateMatrixWorld();
     if (this.zoom > 0) this.mirror();
     this.view = { position: cam.position.clone(), quaternion: cam.quaternion.clone(), fov: cam.fov };
@@ -196,10 +215,24 @@ export class Lab {
     if (this.dressing || this.slap.on) return;
     this.pan.go(AREAS.findIndex((a) => a.id === 'closet')); this.arrive();
     const d = this.dressing = { view: 'all', turn: 0 }; this.close = null; this.closet.dress(true); this.sound.rec('whoosh', 0.2, 0.7);
-    this.onDress({ onView: (view) => { d.view = view; d.turn = 0; }, onClose: () => { this.dressing = null; this.closet.dress(false); } });
+    this.onDress({ onView: (view) => { d.view = view; d.turn = 0; }, onPose: (pose) => { this.closet.pose = pose; d.turn = 0; }, onClose: () => { this.dressing = null; this.closet.dress(false); } });
+  }
+  /** At the jukebox: its list on one side, and the camera close to it. Then, only listening, slowly round the fire. */
+  tune() {
+    if (this.tuned || this.dressing || this.slap.on || !this.tuner) return;
+    this.pan.go(AREAS.findIndex((a) => a.id === 'living')); this.arrive(); this.tuned = { rest: false, t: 0 }; this.close = null; this.sound.rec('whoosh', 0.2, 0.7); this.tuner.open();
+  }
+  get inLiving() { return !this.below && this.pan.area.id === 'living'; }
+  listen(dt) {
+    const d = this.tuned, tall = this.camera.aspect < 1, X = this.lounge.x, k = 1 - Math.exp(-(this.calm ? 30 : d.rest ? 1.1 : 4) * dt); this.zoom += (1 - this.zoom) * (1 - Math.exp(-(this.calm ? 30 : 5) * dt)); this.quiet = 0; d.t += dt;
+    if (d.rest) { const a = this.calm ? 0 : 0.42 * Math.sin(d.t * 0.07); _v.set(X + 0.2 + 2.6 * Math.sin(a), 1.25 + (this.calm ? 0 : 0.12 * Math.sin(d.t * 0.11)), (tall ? 6.1 : 2.8) * Math.cos(a)); _w.set(X + (tall ? -0.38 : 0.1), tall ? 1.1 : 1.02, -0.8); }
+    else if (tall) { const on = this.jukebox.playing; _v.set(X + (on ? -0.5 : 1.2), 1.6, 3.6); _w.set(X + (on ? -0.55 : 1.5), on ? 0.15 : 0.4, -1.5); } // the machine, then her
+    else { const z = 3.3, off = 240 * (z + 1.5) * this.camera.getFilmHeight() / this.camera.getFocalLength() / this.size.h; _v.set(X + 0.75 - off, 1.5, z); _w.set(X + 0.75 - off, 1.05, -1.5); } // both of them, beside the list
+    if (!this.close) this.close = { from: _v.clone(), at: _w.clone() }; else { this.close.from.lerp(_v, k); this.close.at.lerp(_w, k); }
   }
   /** Turn her to what is being changed, and work out where to see it from: the list is on the left, or along the bottom of a tall window. */
   attend(dt) {
+    if (this.tuned) return this.listen(dt);
     const d = this.dressing, k = 1 - Math.exp(-(this.calm ? 30 : 5) * dt); this.zoom += ((d ? 1 : 0) - this.zoom) * k; if (!d && this.zoom < 0.002) this.zoom = 0;
     if (!d) return;
     this.quiet = 0;
@@ -214,19 +247,37 @@ export class Lab {
     const was = _q.copy(cam.quaternion); cam.position.lerp(c.from, u); _m.lookAt(c.from, c.at, cam.up); cam.quaternion.setFromRotationMatrix(_m); cam.quaternion.slerpQuaternions(was, cam.quaternion.clone(), u);
     cam.fov = THREE.MathUtils.lerp(this.fov, 40, u); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
   }
-  get atBench() { return this.pan.at === BENCH; }
+  get atBench() { return this.pan.at === BENCH && !this.below; }
+  /** Down to the basement, or back up. Nothing on the screen says that it is there. */
+  dive(yes) {
+    if (this.slap.on || this.held || this.dressing || this.tuned || yes === this.below) return;
+    this.below = yes; this.sound.rec('whoosh', 0.22, yes ? 0.55 : 0.75); this.queue = []; this.hush(); if (yes) this.side = this.sideTo = 0; this.arrive();
+  }
+  /** One step sideways: to the next area, or along the basement. */
+  along(way) { if (this.below) this.slide(way * 2.4); else this.go(this.pan.at + way); }
+  slide(dx) { const far = Math.max(0, HALF - 2.6 - 0.9 * Math.min(2.6, this.camera.aspect)); this.sideTo = THREE.MathUtils.clamp(this.sideTo + dx, -far, far); }
   go(i) {
-    if (this.slap.on || this.held || this.dressing) return;
+    if (this.slap.on || this.held || this.dressing || this.tuned) return;
+    if (this.below) this.dive(false);
     const was = this.pan.at; if (this.pan.go(i) !== was) this.sound.rec('whoosh', 0.12, 0.8);
     this.arrive();
   }
-  arrive() { if (this.shownArea !== this.pan.at) { this.shownArea = this.pan.at; this.ui.setArea(this.pan.at, this.atBench, this.pan.area.id === 'closet'); if (this.pan.area.id === 'closet') this.renderer.compileAsync(this.closet.scene, this.camera).catch(() => {}); } }
-  /** Sideways on a trackpad: one swipe, one area. */
+  arrive() {
+    const id = this.below ? 'basement' : this.pan.area.id; if (this.shownArea === id) return; this.shownArea = id;
+    this.ui.setArea(this.below ? -1 : this.pan.at, this.atBench, id === 'closet' ? 'dress' : id === 'living' && this.tuner ? 'tune' : null, this.below ? (matchMedia('(hover: hover)').matches ? 'You never saw this. Scroll up to leave.' : 'You never saw this. Swipe down to leave.') : null);
+    const scene = { closet: this.closet, basement: this.cellar }[id]?.scene; if (scene) this.post.warm(scene, this.camera);
+  }
+  /** Sideways on a trackpad: one swipe, one area. Down: the basement. */
   wheel(e) {
+    if (!e.shiftKey && Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+      const now = e.timeStamp, dy = e.deltaY * (e.deltaMode ? 30 : 1); this.fall = now - (this.lastFall ?? 0) < 250 ? (this.fall ?? 0) + dy : dy; this.lastFall = now;
+      if (Math.abs(this.fall) > 60) { const yes = this.fall > 0; this.fall = 0; if (Math.abs(this.depth - (this.below ? 1 : 0)) < 0.2) this.dive(yes); }
+      return;
+    }
     const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.shiftKey ? e.deltaY : 0, now = e.timeStamp;
     if (now - (this.swiped ?? -1e9) < 140) { this.swiped = now; return; } // the same swipe, still running out
     this.swipe = now - (this.lastWheel ?? 0) < 200 ? (this.swipe ?? 0) + d : d; this.lastWheel = now;
-    if (Math.abs(this.swipe) > 40) { this.go(this.pan.at + Math.sign(this.swipe)); this.swipe = 0; this.swiped = now; }
+    if (Math.abs(this.swipe) > 40) { this.along(Math.sign(this.swipe)); this.swipe = 0; this.swiped = now; }
   }
   /** Would a press here take hold of the board? */
   onBoard(x, y) {
@@ -248,11 +299,11 @@ export class Lab {
   /** The thing under the resting pointer, looked up again only when it has moved. */
   hover() {
     const { x, y } = this.pointer, o = (this.under ??= {});
-    if (o.x !== x || o.y !== y || o.at !== this.pan.at) { const it = this.thing(x, y); Object.assign(o, { x, y, at: this.pan.at, it: it && !this.onBoard(x, y) && !(this.atBench && this.onLily(x, y)) ? it : null }); }
+    if (o.x !== x || o.y !== y || o.at !== this.shownArea) { const it = this.thing(x, y); Object.assign(o, { x, y, at: this.shownArea, it: it && !this.onBoard(x, y) && !(this.atBench && this.onLily(x, y)) ? it : null }); }
     return o.it;
   }
   touch(it) {
-    it.press?.(); this.sound.tick(); this.aside(this.turn(`thing ${it.id}`, SAY.THINGS[it.id])); }
+    const line = it.press?.(); this.sound.tick(); this.aside(line ?? this.turn(`thing ${it.id}`, SAY.THINGS[it.id])); }
   /** Say something in between. If she was in the middle of explaining, she goes back to it. */
   aside(line) { this.say([Object.assign([...line], { poke: true }), ...this.waiting]); }
   get waiting() { return this.queue.length ? [...(this.now && !this.now.poke ? [this.now] : []), ...this.queue] : []; }
@@ -262,12 +313,23 @@ export class Lab {
     this.pan.update(dt, this.calm ? 30 : 6.5);
     this.attend(dt);
     if (!this.zoom && this.camera.fov !== this.fov) { this.camera.fov = this.fov; this.camera.updateProjectionMatrix(); }
-    this.aim();
-    const { id } = this.pan.area;
-    if (!this.pan.moving && SAY.VISIT[id] && !this.seen.has(id) && !this.line && !this.queue.length) { this.seen.add(id); this.say([SAY.VISIT[id]]); }
+    const gap = (this.below ? 1 : 0) - this.depth, step = dt / (this.calm ? 0.01 : 1.15); this.depth = Math.abs(gap) <= step ? (this.below ? 1 : 0) : this.depth + Math.sign(gap) * step;
+    this.side += (this.sideTo - this.side) * (1 - Math.exp(-(this.calm ? 30 : 8) * dt));
+    this.aim(); this.follow();
+    const id = this.below ? 'basement' : this.pan.area.id;
+    if (!this.pan.moving && this.depth === (this.below ? 1 : 0) && SAY.VISIT[id] && !this.seen.has(id) && !this.line && !this.queue.length) { this.seen.add(id); this.say([SAY.VISIT[id]]); }
+    const { music } = this.lounge, box = this.jukebox; music.on = !!box?.playing; music.loud = box?.loud ?? 0; music.beat = box?.beat.count ?? 0; this.tuner?.update(dt);
     this.sight.setFromProjectionMatrix(_m.multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse));
-    for (const b of this.bays) { b.seen = this.sight.intersectsBox(b.box); if (b.seen) b.update(dt); }
+    for (const b of this.bays) { b.seen = this.sight.intersectsBox(b.box) && (b !== this.cellar || this.depth > 0); if (b.seen) b.update(dt); }
     if (!this.slap.on && !this.held) { if (!this.atBench) { this.guide.watch = this.camera.position; this.followed = true; } else if (this.followed) { this.followed = false; this.guide.watch = null; } }
+  }
+
+  /** Lily goes where you go: she is in whichever part of the lab is nearest. */
+  follow() {
+    const near = this.depth > 0.5 ? { id: 'basement' } : AREAS.reduce((b, a) => (Math.abs(a.x - this.pan.x) < Math.abs(b.x - this.pan.x) ? a : b)), g = this.guide; g.group.visible = !this.dressing && (this.zoom < 0.05 || near.id !== 'closet');
+    if (!g.mixer || this.slap.on || this.held || near.id === (this.with ?? 'bench')) return;
+    this.with = near.id; const bay = this.bays.find((b) => b.id === near.id); g.settle(bay?.group, bay?.spot);
+    for (const b of this.bays) b.company(b === bay);
   }
 
   setSound(on) { this.sound.on = on; this.ui.setSound(on); }
@@ -323,7 +385,7 @@ export class Lab {
     if (!l) {
       g.talking = false;
       this.quiet += dt;
-      if (this.quiet > 22 && !this.held) this.say([this.turn('quiet', SAY.QUIET)]);
+      if (this.quiet > (this.jukebox?.playing ? 70 : 22) && !this.held) this.say([this.turn('quiet', SAY.QUIET)]);
       return;
     }
     const before = Math.floor(l.shown);
@@ -364,7 +426,7 @@ export class Lab {
     if (!g.head) return;
     if (this.glare > 0) { this.glare -= dt; if (!this.held) g.watch = this.glare > 0 ? this.camera.position : null; }
     const c = this.screen(g.headPoint(_w)), r = this.size.h / this.camera.getFilmHeight() * this.camera.getFocalLength() / this.camera.position.distanceTo(_w) * 0.19; // px
-    const on = !this.held && !this.spin && Math.hypot(this.pointer.x - c.x, this.pointer.y - c.y - r * 0.35) < r * (st.t ? 1.25 : 1);
+    const on = !this.held && !this.spin && !this.tuned && Math.hypot(this.pointer.x - c.x, this.pointer.y - c.y - r * 0.35) < r * (st.t ? 1.25 : 1);
     if (!this.line) st.rest -= dt;
     if (on) {
       st.t += dt; this.quiet = 0;
@@ -395,14 +457,14 @@ export class Lab {
     if (e.button || this.slap.on) return;
     this.sound.wake();
     this.pointer.set(e.clientX, e.clientY);
-    if (this.dressing) { this.spin = { x: e.clientX, y: e.clientY }; return; }
+    if (this.dressing) { this.spin = { x: e.clientX, y: e.clientY }; return; } if (this.tuned) return;
     const part = this.pick(e.clientX, e.clientY);
     if (!part) {
       const at = [e.clientX, e.clientY], lily = this.onLily(...at);
       this.finger = e.pointerId;
       if (!lily && this.onBoard(...at)) { this.spin = { x: at[0], y: at[1] }; return; }
       this.press = { at, lily, thing: lily ? null : this.thing(...at) };
-      this.roam = { x: at[0], t: e.timeStamp }; this.pan.grab();
+      this.roam = { x: at[0], t: e.timeStamp }; if (!this.below) this.pan.grab();
       return;
     }
     this.quiet = 0;
@@ -419,7 +481,7 @@ export class Lab {
     this.pointer.set(e.clientX, e.clientY);
     if (this.roam) {
       const dt = (e.timeStamp - this.roam.t) / 1000;
-      this.pan.drag((this.roam.x - e.clientX) * this.perPx * REACH, dt);
+      const dx = (this.roam.x - e.clientX) * this.perPx * REACH; if (this.below) this.slide(dx * 1.8); else this.pan.drag(dx, dt);
       this.roam.x = e.clientX; this.roam.t = e.timeStamp; this.quiet = 0;
       return;
     }
@@ -436,6 +498,7 @@ export class Lab {
     const p = this.press;
     this.letGo(this.roam && e.timeStamp - this.roam.t > 90);
     if (p && e.type === 'pointerup' && Math.hypot(e.clientX - p.at[0], e.clientY - p.at[1]) < 8) { if (p.lily) this.poke(); else if (p.thing) this.touch(p.thing); } // a click, not a drag
+    const dy = p && e.type === 'pointerup' ? e.clientY - p.at[1] : 0; if (Math.abs(dy) > 80 && Math.abs(dy) > 1.5 * Math.abs(e.clientX - p.at[0])) this.dive(dy < 0); // pulled up like a page
     this.press = this.spin = null;
     this.drop();
   }
@@ -581,7 +644,7 @@ export class Lab {
     for (const s of this.board.sockets) if (s.part) chain(s.part); // parents before what is stacked on them
     for (const p of this.parts) if (!p.socket && p !== this.held) this.place(p, dt);
 
-    const free = !this.held && !this.spin && !this.roam && !this.slap.on && !this.dressing, over = free ? this.pick(this.pointer.x, this.pointer.y) : null;
+    const free = !this.held && !this.spin && !this.roam && !this.slap.on && !this.dressing && !this.tuned, over = free ? this.pick(this.pointer.x, this.pointer.y) : null;
     const thing = free && !over && !this.pan.moving ? this.hover() : null;
     this.renderer.domElement.style.cursor = this.held || this.spin || this.roam ? 'grabbing' : thing ? 'pointer' : 'grab';
     if (!this.held) this.ui.tag(over?.def ?? thing);
@@ -615,7 +678,7 @@ export class Lab {
     this.guide.update(dt);
     this.speak(dt);
     const face = this.screen(this.guide.headPoint(_w));
-    this.ui.moveBubble(face, this.size, this.dressing ? 2 : face.x < 0 ? -1 : face.x > this.size.w ? 1 : 0);
+    this.ui.moveBubble(face, this.size, this.dressing || this.tuned ? 2 : face.x < 0 ? -1 : face.x > this.size.w ? 1 : 0);
   }
 
   /** The surface tries to stay level, overshoots, and settles. */
@@ -633,9 +696,21 @@ export class Lab {
   render() {
     const r = this.renderer, was = r.autoClear;
     this.sight.setFromProjectionMatrix(_m.multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse));
-    const scenes = [...(this.sight.intersectsBox(this.home) ? [this.scene] : []), ...this.bays.filter((b) => this.sight.intersectsBox(b.box)).map((b) => b.scene)];
+    const scenes = [...(this.sight.intersectsBox(this.home) ? [this.scene] : []), ...this.bays.filter((b) => this.sight.intersectsBox(b.box) && (b !== this.cellar || this.depth > 0)).map((b) => b.scene)];
     if (!scenes.length) scenes.push(this.scene);
-    scenes.forEach((s, i) => { s.background = i ? null : AIR; r.autoClear = !i; r.render(s, this.camera); });
+    this.lookRound(scenes);
+    this.post.render(null, this.camera, null, 0, { reach: 0.32, dark: 0.95, lamplit: true, paint: () => scenes.forEach((s, i) => { s.background = i ? null : AIR; r.autoClear = !i; r.render(s, this.camera); }) });
     r.autoClear = was;
+  }
+
+  /** What the brass, the enamel and the varnish mirror: each room taken once, from its middle, when it is first seen. She is not in it. */
+  lookRound(scenes) {
+    if (!this.ready) return;
+    for (const s of scenes) {
+      const a = s.userData.around ??= new Around(96); if (a.on) continue;
+      const b = this.bays.find((b) => b.scene === s), q = b?.room ?? { x: 0, y: 0, half: 3.7, back: -2.3, top: 3.05 }, at = _v.set(q.x, q.y + 1.35, b === this.cellar ? -2 : 0.7);
+      if (a.step(this.renderer, s, at, { hide: [this.guide.group], behind: DIM })) reflect(s, a, at, { min: _w.set(q.x - q.half, q.y, q.back), max: new THREE.Vector3(q.x + q.half, q.top, 3.6) });
+      return; // one side of one room a frame
+    }
   }
 }

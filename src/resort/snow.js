@@ -33,8 +33,12 @@ export function snowMaterial({ land = null, trod = null, turn = null, hole = nul
         }
         normal = normalize((viewMatrix * vec4(uTurn * normalize(vec3(-tip.x - g.x, 1.0, -tip.y - g.y)), 0.0)).xyz);`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n reflectedLight.directDiffuse *= mix(vec3(0.05, 0.07, 0.12), vec3(${land ? '0.80, 0.80, 0.84' : '1.0'}), sun);`)
+      .replace('#include <opaque_fragment>', `
+        float far = length(vViewPosition); vec2 cell = floor(vAt.xz * 256.0 / exp2(max(floor(log2(clamp(px, 0.002, 0.2) * 512.0)), 0.0))); float facet = gH(cell + 3.0); // crystals facing the sun, as on the piste
+        outgoingLight += step(0.9955, gH(cell)) * smoothstep(0.93, 1.0, sin(facet * 60.0 + dot(vViewPosition, vec3(3.0, 5.0, 2.0)) * 2.0 / (1.0 + 0.12 * far))) * (0.5 + 1.8 * facet * facet) * vec3(1.5, 1.42, 1.29) * sun * (1.0 - path) * smoothstep(0.02, 0.2, luminance(reflectedLight.directDiffuse)) * (1.0 - smoothstep(14.0, 38.0, far));
+        #include <opaque_fragment>`)
       .replace('#include <fog_fragment>', `float dist = length(vViewPosition);
-        gl_FragColor.rgb = mix(gl_FragColor.rgb, hazeColor(normalize((vec4(-vViewPosition, 0.0) * viewMatrix).xyz)), 1.0 - exp(-pow(dist / 1500.0, 1.4)));`);
+        gl_FragColor.rgb = mix(gl_FragColor.rgb, hazeColor(normalize((vec4(-vViewPosition, 0.0) * viewMatrix).xyz)), hazeAt(dist));`);
   };
   mat.customProgramCacheKey = () => `snow${land ? 'L' : ''}${trod ? 'T' : ''}`;
   return mat;

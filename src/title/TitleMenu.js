@@ -9,7 +9,7 @@ const button = (parent, text, click, cls) => { const b = el('button', cls, paren
 
 /** The words of the title screen: the game's name, the buttons, and the sheets behind Settings and Restart. */
 export class TitleMenu {
-  constructor({ save, onPlay, onFirst, onRestart, onSetting, onRandomHill, onResume, onAgain, onLeave, onSkip, onTitle }) {
+  constructor({ save, onPlay, onFirst, onRestart, onSetting, onRandomHill, onResume, onAgain, onLeave, onSkip, onUnwear, onTitle }) {
     this.save = save;
     const root = this.root = el('div', null, document.body); root.id = 'title';
     el('h1', 'float', root, 'snwbrd');
@@ -29,6 +29,7 @@ export class TitleMenu {
     this.resumeButton = button(pause, 'Resume', () => this.resume(true));
     const leaving = (text, go) => button(pause, text, () => { this.resume(false); go(); });
     this.againButton = leaving('Restart this run', onAgain); this.leaveButton = leaving('Village', onLeave); this.skipButton = leaving('Skip tutorial slope', onSkip);
+    this.earButton = leaving('Take off headphones', onUnwear);
     button(pause, 'Tricks', () => this.open(this.tricks));
     button(pause, 'Settings', () => this.open(this.settings));
     leaving('Title screen', onTitle);
@@ -67,7 +68,7 @@ export class TitleMenu {
     button(el('div', 'acts', s), 'Done', () => this.close(), 'main');
 
     const list = this.tricks = this.sheet('Tricks'); list.classList.add('wide', 'tall');
-    el('p', null, list, 'In the air, push a direction and press a key. Hold Space to jump higher, and A or D to spin at the same time. On the snow, hold J to ride on one end of the board and keep a combo going. Landed tricks fill the bars that wild ones use up.');
+    el('p', null, list, 'In the air, push a direction and press a key. Hold Space to jump higher, and A or D to spin at the same time. Keep I held to go round again. On the snow, hold J to ride on one end of the board, or S and a direction to powerslide: both keep a combo going. Ride or drop onto a rail, a log or the side fence to grind it, and push a direction to turn on it. Every trick makes the combo multiply; when its bar runs out the points are yours. Landed tricks fill the bars that wild ones use up.');
     trickTable(list);
     button(el('div', 'acts', list), 'Done', () => this.close(), 'main');
 
@@ -90,9 +91,9 @@ export class TitleMenu {
 
   get on() { return !!this.paused || document.body.classList.contains('at-title'); }
   /** `run`: she is on a run that can be started again. `away`: she is somewhere the village can be gone back to from. */
-  pause({ run, away, intro }) {
+  pause({ run, away, intro, worn }) {
     if (this.paused) return;
-    this.paused = performance.now(); this.againButton.hidden = !run; this.leaveButton.hidden = !away; this.skipButton.hidden = !intro;
+    this.paused = performance.now(); this.againButton.hidden = !run; this.leaveButton.hidden = !away; this.skipButton.hidden = !intro; this.earButton.hidden = !worn;
     this.refresh(); document.body.classList.add('paused'); this.resumeButton.focus({ preventScroll: true });
   }
   /** `click`: the mouse did it, so the game may have it back. */
