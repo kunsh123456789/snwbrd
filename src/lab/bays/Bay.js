@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { steam } from '../../render/Fumes.js';
 import { Kit, rnd } from './Kit.js';
 import { settle } from '../../resort/skins.js';
 
@@ -77,10 +78,8 @@ export class Bay {
 
   /** Steam from something hot. */
   steam(x, y, z, size = 0.05, high = 0.2, thick = 0.24) {
-    const c = document.createElement('canvas'); c.width = c.height = 32;
-    const q = c.getContext('2d'), g = q.createRadialGradient(16, 16, 0, 16, 16, 16); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(1, 'rgba(255,255,255,0)'); q.fillStyle = g; q.fillRect(0, 0, 32, 32);
-    const map = new THREE.CanvasTexture(c), puffs = Array.from({ length: 5 }, () => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false, opacity: 0 })); this.group.add(s); return s; }), jet = { more: 0 };
-    this.ticks.push((t, dt) => { jet.more = Math.max(0, jet.more - dt * 0.5); puffs.forEach((s, i) => { const u = (t * 0.28 + i / 5) % 1, m = 1 + jet.more; s.position.set(x + 0.015 * Math.sin(t * 1.4 + i * 2), y + u * high * m, z); s.material.opacity = thick * m * Math.sin(Math.PI * u); s.scale.setScalar(size * (0.7 + 1.2 * u) * m); }); });
+    const s = steam({ size, high, thick }), jet = { more: 0 }; s.object.position.set(x, y, z); this.group.add(s.object);
+    this.ticks.push((t, dt) => { jet.more = Math.max(0, jet.more - dt * 0.5); s.rise(t, jet.more); });
     return jet;
   }
 

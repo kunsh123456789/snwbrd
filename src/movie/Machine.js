@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { Fumes } from '../render/Fumes.js';
 import { Kit } from '../resort/Kit.js';
 import { calm } from '../resort/calm.js';
 import { TERRACE } from '../resort/runs.js';
@@ -8,32 +9,15 @@ const STEEL = '#59636d', IRON = '#30363e', TEAL = '#1f6a6d', CREAM = '#e9dfc8', 
 export const MACHINE = { x: -70, z: TERRACE.z - 1, high: 45 };
 const { smoothstep, lerp } = THREE.MathUtils, V = (x, y, z) => new THREE.Vector3(x, y, z), rand = (a, b) => a + Math.random() * (b - a);
 
-/** A billow: a ball with lumps on it. */
-function billow() {
-  const g = new THREE.IcosahedronGeometry(1, 3), p = g.attributes.position, v = V(), bumps = Array.from({ length: 13 }, (_, i) => { const y = 1 - (2 * i + 1) / 13, a = i * 2.4, r = Math.sqrt(1 - y * y); return V(Math.cos(a) * r, y, Math.sin(a) * r); });
-  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).normalize(); const near = Math.max(...bumps.map((b) => b.dot(v))); v.multiplyScalar(0.72 + 0.34 * Math.sqrt(Math.max(0, (near - 0.72) / 0.28))); p.setXYZ(i, v.x, v.y, v.z); }
-  g.computeVertexNormals(); return g;
-}
-/** Balls of fire, smoke and snow. Each swells, cools from one colour to another, and shrinks away. */
+/** Fire, smoke and snow in the air. Each cloud swells, cools from one colour to another, and thins away. */
 class Puffs {
-  constructor(scene, max, material) {
-    this.mesh = new THREE.InstancedMesh(billow(), material, max); this.mesh.frustumCulled = false; this.mesh.count = 0; scene.add(this.mesh);
-    this.max = max; this.list = []; this.o = new THREE.Object3D(); this.c = new THREE.Color();
-    this.mesh.setColorAt(0, this.c);
-  }
-  add(p, v, life, size, from, to, { fall = 0, drag = 1.2, delay = 0 } = {}) { if (this.list.length < this.max) this.list.push({ p: p.clone(), v: v.clone(), t: -delay, life, size, from, to, fall, drag, spin: rand(0, 6) }); }
+  constructor(max, fire) { this.max = max; this.fire = fire; this.list = []; this.c = new THREE.Color(); }
+  add(p, v, life, size, from, to, { fall = 0, drag = 1.2, delay = 0 } = {}) { if (this.list.length < this.max) this.list.push({ p: p.clone(), v: v.clone(), t: -delay, life, size, from, to, fall, drag, own: Math.random(), fire: this.fire }); }
   update(dt) {
     this.list = this.list.filter((q) => (q.t += dt) < q.life);
-    let n = 0;
-    for (const q of this.list) {
-      if (q.t < 0) continue;
-      const k = q.t / q.life; q.v.multiplyScalar(Math.exp(-q.drag * dt)); q.v.y -= q.fall * dt; q.p.addScaledVector(q.v, dt);
-      this.o.position.copy(q.p); this.o.rotation.set(q.spin, q.spin * 2 + q.t * 0.6, 0); this.o.scale.setScalar(q.size * smoothstep(k, 0, 0.12) * lerp(0.55, 1, Math.sqrt(k)) * (1 - smoothstep(k, 0.55, 1)) + 1e-3); this.o.updateMatrix();
-      this.mesh.setMatrixAt(n, this.o.matrix); this.mesh.setColorAt(n++, this.c.lerpColors(q.from, q.to, smoothstep(k, 0, 0.6)));
-    }
-    this.mesh.count = n; this.mesh.instanceMatrix.needsUpdate = this.mesh.instanceColor.needsUpdate = true;
+    for (const q of this.list) if (q.t >= 0) { q.v.multiplyScalar(Math.exp(-q.drag * dt)); q.v.y -= q.fall * dt; q.p.addScaledVector(q.v, dt); }
   }
-  clear() { this.list = []; this.mesh.count = 0; }
+  clear() { this.list = []; }
 }
 const C = (r, g, b) => new THREE.Color(r, g, b), HOT = C(9, 5.2, 1.6), EMBER = C(2.2, 0.35, 0.05), SOOT = C(0.018, 0.016, 0.02), ASH = C(0.11, 0.10, 0.12), WHITE = C(0.95, 0.97, 1), MIST = C(0.75, 0.82, 0.92), SPARK = C(12, 8, 3), BLUE = C(1.5, 5, 9);
 
@@ -48,8 +32,11 @@ export class Machine {
     this.stub.box([3.2, 0.25, 0.3], IRON, { at: [0.3, 0.3, 0.9], rot: [0, 0.2, 0.35] }).box([2.4, 0.2, 0.25], IRON, { at: [-0.7, 0.6, -0.8], rot: [0.2, 0, -0.6] }).pipe([[0.8, 0, 0.2], [1.1, 1.6, 0.3], [2.1, 2.1, 0.6]], 0.13, STEEL, { mat: 'metal' }).cyl(1.5, 0.9, 1.1, '#23262c', { at: [-0.2, 0.55, 0], open: true, sides: 9 });
     this.stub = this.stub.build(); this.stub.position.y = MACHINE.high; this.group.add(this.stub);
     calm(this.group);
-    this.fire = new Puffs(scene, 420, new THREE.MeshBasicMaterial()); this.smoke = new Puffs(scene, 620, new THREE.MeshStandardMaterial({ roughness: 1 })); this.smoke.mesh.castShadow = false;
-    this.ring = new THREE.Mesh(new THREE.TorusGeometry(1, 0.035, 6, 48), new THREE.MeshBasicMaterial({ color: C(3, 2.4, 2), transparent: true, opacity: 0, depthWrite: false })); this.ring.visible = false; scene.add(this.ring);
+    this.fire = new Puffs(420, 1); this.smoke = new Puffs(620, 0); this.air = new Fumes(1040); this.eye = V(); scene.add(this.air.object);
+    this.air.object.onBeforeRender = (_r, _s, camera) => camera.getWorldPosition(this.eye);
+    this.ring = new THREE.Mesh(new THREE.RingGeometry(0.55, 1.12, 96, 1), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uA: { value: 0 } }, // the push of air: sharp in front, trailing off behind
+      vertexShader: 'varying vec2 vQ; void main() { vQ = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: 'uniform float uA; varying vec2 vQ; void main() { float r = length(vQ), t = atan(vQ.y, vQ.x), w = 0.02 * sin(t * 7.0) + 0.012 * sin(t * 17.0 + 2.0), a = smoothstep(0.58, 1.0, r + w) * smoothstep(1.06, 1.0, r + w); gl_FragColor = vec4(vec3(1.5, 1.42, 1.35), a * a * uA); }' })); this.ring.visible = false; scene.add(this.ring);
     this.light = new THREE.PointLight(0xff8a3c, 0, 260, 1.2); this.light.position.copy(this.top); scene.add(this.light); // lights the snow and faces below
     this.time = 0; this.reset(false);
   }
@@ -84,7 +71,7 @@ export class Machine {
     this.head.visible = !gone; this.stub.visible = gone;
     this.head.position.set(0, MACHINE.high, 0); this.head.rotation.set(0, 0, 0);
     for (const p of this.pieces) { if (p.g.parent !== this.head) this.head.add(p.g); p.g.position.copy(p.home); p.g.rotation.set(0, 0, 0); p.g.visible = true; p.v = null; }
-    this.fire.clear(); this.smoke.clear(); this.ring.visible = false; this.light.intensity = 0;
+    this.fire.clear(); this.smoke.clear(); this.draw(); this.ring.visible = false; this.light.intensity = 0;
   }
 
   /** A burst of fire at a point: `big` 0.3 for a bang, 1 for the lot. */
@@ -107,6 +94,13 @@ export class Machine {
   }
   get centre() { return V(0, 2.6, 0.4).applyMatrix4(this.head.matrixWorld); }
 
+  /** All of it, the farthest first, as last seen. */
+  draw() {
+    const all = [...this.smoke.list, ...this.fire.list].filter((q) => q.t >= 0), a = this.air, c = this.fire.c; a.uniforms.uFlash.value = Math.min(1, (this.flash ?? 0) * 1.4);
+    for (const q of all) q.far = q.p.distanceToSquared(this.eye); all.sort((p, q) => q.far - p.far); a.begin();
+    for (const q of all) { const k = q.t / q.life, small = q.size < 0.3; c.lerpColors(q.from, q.to, smoothstep(k, 0, 0.6)); a.put(q.p.x, q.p.y, q.p.z, q.size * (small ? 1.5 * (1 - 0.6 * k) : 1.75 * smoothstep(k, -0.05, 0.12) * lerp(0.6, 1.25, Math.sqrt(k))), (q.fire ? 1 : 0.9) * smoothstep(k, 0, 0.05) * (1 - smoothstep(k, q.fire ? 0.45 : 0.3, 1)), small ? 0 : k, q.own, c.r, c.g, c.b, q.fire); }
+    a.end();
+  }
   update(dt, working = true) {
     this.time += dt; const t = this.time, s = this.stress;
     if (this.head.visible && !this.blown) {
@@ -126,12 +120,12 @@ export class Machine {
         if ((p.puff -= dt) < 0) { p.puff = 0.055; this.smoke.add(p.g.position, V(rand(-0.6, 0.6), rand(0, 1), rand(-0.6, 0.6)), rand(1.1, 2.3), rand(0.4, 1.0) * p.weight, ASH, ASH, { drag: 1 }); if (this.blown < 1.6) this.fire.add(p.g.position, V(0, 0, 0), 0.4, 0.55 * p.weight, HOT, EMBER); }
         if (p.g.position.y < TERRACE.y - 6) p.g.visible = false;
       }
-      this.ringT += dt; const k = this.ringT / 1.1; this.ring.visible = k < 1; this.ring.scale.setScalar(2 + 62 * (1 - (1 - Math.min(1, k)) ** 2.2)); this.ring.material.opacity = 0.7 * (1 - k); this.ring.rotation.x = 1.25;
+      this.ringT += dt; const k = this.ringT / 1.1; this.ring.visible = k < 1; this.ring.scale.setScalar(2 + 62 * (1 - (1 - Math.min(1, k)) ** 2.2)); this.ring.material.uniforms.uA.value = 0.6 * Math.max(0, 1 - k) ** 1.4; this.ring.rotation.x = 1.25;
       if (this.blown > 0.9) this.head.visible = false;
       if (Math.random() < dt * 14) this.smoke.add(this.top.clone().add(V(rand(-1, 1), 0.5, rand(-1, 1))), V(-1, rand(3, 5), 0.5), rand(3, 5), rand(1, 2.4), SOOT, ASH, { drag: 0.3, fall: -0.4 });
     } else if (this.gone && working && Math.random() < dt * 2.2) this.smoke.add(this.top.clone().add(V(rand(-1, 1), 0.6, rand(-1, 1))), V(-1, rand(1.5, 2.6), 0.5), rand(4, 6), rand(0.6, 1.4), SOOT, ASH, { drag: 0.15, fall: -0.2 }); // the wreck goes on smouldering
     this.flash = Math.max(0, (this.flash ?? 0) - dt * 1.1); this.light.intensity = 5200 * this.flash ** 2 * (0.8 + 0.2 * Math.random());
     this.shake = Math.max(0, this.shake - dt * 0.9);
-    this.fire.update(dt); this.smoke.update(dt);
+    this.fire.update(dt); this.smoke.update(dt); this.draw();
   }
 }

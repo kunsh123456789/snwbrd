@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Kit, picture, rnd } from './bays/Kit.js';
+import { steam } from '../render/Fumes.js';
 import { settle } from '../resort/skins.js';
 import { WING } from './bays/Bay.js';
 
@@ -81,8 +82,8 @@ export class LabRoom {
     for (const [i, c] of [[0, '#7c3b35'], [1, TEAL], [2, '#c9a24f']]) k.box([0.24, 0.035, 0.17], c, { at: [-1.62, y + 0.02 + i * 0.037, -0.22], rot: [0, 0.2 - i * 0.22, 0] }).box([0.225, 0.026, 0.165], CREAM, { at: [-1.612, y + 0.02 + i * 0.037, -0.215], rot: [0, 0.2 - i * 0.22, 0] });
     k.box([0.028, 0.03, 0.3], IRON, { at: [0.5, y + 0.02, -0.27], rot: [0, 1.1, 0], mat: 'metal' }).torus(0.026, 0.012, IRON, { at: [0.36, y + 0.02, -0.34], rot: [Math.PI / 2, 0, 0], arc: 4.6, mat: 'metal' });
     this.group.add(k.build());
-    this.steam = this.puffs(5, 0xffffff, 0.05);
-    this.steam.position.set(0.72, y + 0.1, -0.22);
+    this.steam = steam({ size: 0.045, high: 0.19, thick: 0.24 }); this.group.add(this.steam.object);
+    this.steam.object.position.set(0.72, y + 0.1, -0.22);
   }
 
   boiler() {
@@ -210,18 +211,6 @@ export class LabRoom {
     this.group.add(k.build(), glass.build({ cast: false, receive: false }));
   }
 
-  /** Soft drifting puffs, for steam. */
-  puffs(n, color, size) {
-    const c = document.createElement('canvas'); c.width = c.height = 32;
-    const x = c.getContext('2d'), g = x.createRadialGradient(16, 16, 0, 16, 16, 16);
-    g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 32, 32);
-    this.soft = new THREE.CanvasTexture(c);
-    const grp = new THREE.Group();
-    for (let i = 0; i < n; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.soft, color, transparent: true, depthWrite: false, opacity: 0 })); s.scale.setScalar(size); grp.add(s); }
-    this.group.add(grp);
-    return grp;
-  }
-
   lights(scene) {
     scene.background = new THREE.Color(0x15161c);
     scene.add(new THREE.HemisphereLight(0x9fb6de, 0x6b4a38, 0.95));
@@ -253,6 +242,6 @@ export class LabRoom {
     const a = this.flakes.geometry.attributes.position, { w, h } = this.size;
     this.fall.forEach((f, i) => { f.y -= f.v * dt; if (f.y < -h / 2) f.y = h / 2; a.setXYZ(i, THREE.MathUtils.clamp(f.x + 0.03 * Math.sin(t + f.p), -w / 2, w / 2), f.y, 0); });
     a.needsUpdate = true;
-    this.steam.children.forEach((s, i) => { const u = (t * 0.28 + i / 5) % 1; s.position.set(0.012 * Math.sin(t * 1.4 + i * 2), u * 0.17, 0); s.material.opacity = 0.22 * Math.sin(Math.PI * u); s.scale.setScalar(0.035 + 0.06 * u); });
+    this.steam.rise(t);
   }
 }

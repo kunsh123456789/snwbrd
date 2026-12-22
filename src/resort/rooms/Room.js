@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { flames } from '../../render/flames.js';
 import { Kit, picture, rnd } from '../Kit.js';
 import { indoors } from '../skins.js';
 import { WOOD, DARK, PLANK, PLASTER, IRON, LIT, CREAM, GOLD, lamp } from './furniture.js';
@@ -49,8 +50,8 @@ export class Room {
   }
   /** Flames, and the light they throw. */
   fire(x, y, z, size = 1, light = 9) {
-    const flames = Array.from({ length: 5 }, (_, i) => { const m = new THREE.Mesh(new THREE.ConeGeometry(0.11 * size, 0.5 * size, 5), new THREE.MeshBasicMaterial({ color: i % 2 ? new THREE.Color(5, 1.5, 0.25) : new THREE.Color(6, 3, 0.7), transparent: true, opacity: 0.85, depthWrite: false })); m.position.set(x + (i - 2) * 0.13 * size, y, z + (i % 2) * 0.07); this.group.add(m); return m; });
-    this.fires.push({ flames, y, size, light: this.lights.push([x, y + 0.35, z + 0.75, light, 0xff8a3c]) - 1 });
+    const f = flames(0.62 * size, 0.4 * size, 1.5); f.group.position.set(x, y - 0.06, z + 0.03); this.group.add(f.group);
+    this.fires.push({ flames: f, light: this.lights.push([x, y + 0.35, z + 0.75, light, 0xff8a3c]) - 1 });
   }
 
   shell(floor, wall, low, windows, beams) {
@@ -103,7 +104,7 @@ export class Room {
   update(dt, lights) {
     this.time += dt; const t = this.time;
     for (const f of this.fires) {
-      f.flames.forEach((m, i) => { const s = 0.8 + 0.3 * Math.sin(t * (9 + i * 1.7) + i * 2) + 0.12 * Math.sin(t * 27 + i); m.scale.set(1.15 - 0.2 * s, s * (i === 2 ? 1.4 : 0.9), 1.15 - 0.2 * s); m.position.y = f.y + 0.24 * f.size * m.scale.y; m.rotation.y = t * 2 + i; });
+      f.flames.set(t, 1 + 0.09 * Math.sin(t * 6.7) + 0.05 * Math.sin(t * 12.3));
       if (lights[f.light]) lights[f.light].intensity = this.lights[f.light][3] * (1 + 0.16 * Math.sin(t * 11) + 0.1 * Math.sin(t * 23.7));
     }
   }

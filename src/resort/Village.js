@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { flames } from '../render/flames.js';
+import { Fumes } from '../render/Fumes.js';
 import { Kit, picture, rnd } from './Kit.js';
 import { Forest } from '../render/Trees.js';
 import { snowMaterial } from './snow.js';
@@ -318,7 +320,7 @@ export class Village {
       this.put(t, x, z); this.round(x, z, 1.5);
     }
     // the fire itself
-    this.flames = Array.from({ length: 5 }, (_, i) => { const m = new THREE.Mesh(new THREE.ConeGeometry(0.2 + 0.05 * (i % 3), 0.9, 5), new THREE.MeshBasicMaterial({ color: i % 2 ? new THREE.Color(5, 1.5, 0.25) : new THREE.Color(6, 3, 0.7), transparent: true, opacity: 0.85, depthWrite: false })); m.position.set(Math.cos(i * 1.3) * 0.22 * (i > 0), 0.6, z0 + Math.sin(i * 1.3) * 0.22 * (i > 0)); this.here.add(m); return m; });
+    this.flames = flames(1.25, 0.98, 1.5); this.flames.group.position.set(0, 0.12, z0); this.here.add(this.flames.group);
     this.fire = new THREE.PointLight(0xff8a3c, 0, 16, 1.6); this.fire.position.set(0, 1.1, z0); this.here.add(this.fire); this.fireAt = this.out(0, z0);
   }
 
@@ -476,11 +478,8 @@ export class Village {
     this.forest.set([...spots.map(([x, z, s], i) => { o.position.set(x, sheet(x, z) - 0.05, z); o.rotation.y = i * 2.4; o.scale.setScalar(s); o.updateMatrix(); if (!beyond(x, z)) this.round(x, z, 0.4 * s); return o.matrix.clone(); }), (() => { const [x, z, y, s] = this.tall; o.position.set(x, y + 0.2, z); o.rotation.y = 1; o.scale.setScalar(s); o.updateMatrix(); return o.matrix.clone(); })()]);
   }
 
-  smoke() {
-    const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,255,255,.55)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64);
-    const map = new THREE.CanvasTexture(c);
-    this.puffs = this.chimneys.flatMap((at, i) => Array.from({ length: 7 }, (_, j) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, color: 0xd8c8c0, transparent: true, depthWrite: false })); s.userData = { at, t: (j + i * 0.37) / 7 }; this.group.add(s); return s; }));
-  }
+  /** From the chimneys, all leaning with the same wind. */
+  smoke() { this.fumes = new Fumes(this.chimneys.length * 10); this.group.add(this.fumes.object); }
 
   /** `her`: where she is, { x, z }, for what gets put up again behind her back. */
   update(dt, near, her = null) {
@@ -488,9 +487,11 @@ export class Village {
     const t = this.time;
     this.fire.intensity = near ? 34 + 9 * Math.sin(t * 11) + 6 * Math.sin(t * 23.7) : 0;
     if (!near) return;
-    this.flames.forEach((f, i) => { const k = 0.8 + 0.3 * Math.sin(t * (9 + i * 1.7) + i * 2) + 0.12 * Math.sin(t * 27 + i); f.scale.set(1.15 - 0.2 * k, k * (i ? 0.85 : 1.35), 1.15 - 0.2 * k); f.position.y = 0.2 + 0.42 * f.scale.y; f.rotation.y = t * 2 + i; });
+    this.flames.set(t, 1 + 0.1 * Math.sin(t * 7.3) + 0.06 * Math.sin(t * 13.1));
     for (const [i, f] of this.flags.entries()) { const p = f.geometry.attributes.position; for (let j = 0; j < p.count; j++) p.setZ(j, 0.22 * p.getX(j) * Math.sin(t * 3.1 + i - p.getX(j) * 4)); p.needsUpdate = true; f.geometry.computeVertexNormals(); }
-    for (const s of this.puffs) { const u = s.userData; u.t = (u.t + dt * 0.11) % 1; s.position.set(u.at.x - 2.6 * u.t * u.t, u.at.y + 5.5 * u.t, u.at.z - 1.2 * u.t); s.scale.setScalar(0.7 + 3 * u.t); s.material.opacity = 0.55 * Math.min(1, u.t * 6) * (1 - u.t); }
+    this.fumes.begin();
+    this.chimneys.forEach((at, i) => { for (let j = 0; j < 10; j++) { const u = (t * 0.075 + (j + i * 0.37) / 10) % 1, own = (i * 0.37 + j * 0.618) % 1; this.fumes.put(at.x - 3.6 * u ** 1.6 + 0.25 * u * Math.sin(t * 0.6 + j), at.y + 0.1 + 6 * u ** 0.85, at.z - 1.6 * u, 0.38 + 2.0 * u, 0.62 * Math.min(1, u * 9) * (1 - u) ** 1.25, u, own, 0.80, 0.77, 0.78); } });
+    this.fumes.end();
   }
 }
 

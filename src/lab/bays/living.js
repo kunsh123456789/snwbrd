@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Kit, picture } from './Kit.js';
-import { flames } from './flames.js';
+import { flames } from '../../render/flames.js';
 import { Bay, BACK, HAND } from './Bay.js';
 import * as F from '../../resort/rooms/furniture.js';
 
