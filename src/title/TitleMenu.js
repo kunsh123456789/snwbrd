@@ -9,7 +9,7 @@ const button = (parent, text, click, cls) => { const b = el('button', cls, paren
 
 /** The words of the title screen: the game's name, the buttons, and the sheets behind Settings and Restart. */
 export class TitleMenu {
-  constructor({ save, onPlay, onVillage, onRestart, onSetting, onRandomHill, onLocker, onResume, onAgain, onLeave, onTitle }) {
+  constructor({ save, onPlay, onVillage, onRestart, onSetting, onRandomHill, onLocker, onResume, onAgain, onLeave, onSkip, onTitle }) {
     this.save = save;
     const root = this.root = el('div', null, document.body); root.id = 'title';
     el('h1', 'float', root, 'snwbrd');
@@ -28,7 +28,7 @@ export class TitleMenu {
     el('h2', null, pause, 'Paused');
     this.resumeButton = button(pause, 'Resume', () => this.resume(true));
     const leaving = (text, go) => button(pause, text, () => { this.resume(false); go(); });
-    this.againButton = leaving('Restart this run', onAgain); this.leaveButton = leaving('Village', onLeave);
+    this.againButton = leaving('Restart this run', onAgain); this.leaveButton = leaving('Village', onLeave); this.skipButton = leaving('Skip tutorial slope', onSkip);
     button(pause, 'Tricks', () => this.open(this.tricks));
     button(pause, 'Settings', () => this.open(this.settings));
     leaving('Title screen', onTitle);
@@ -49,7 +49,7 @@ export class TitleMenu {
     (this.marks ??= []).push(() => { mine.value = save.settings.name ?? ''; }); mine.value = save.settings.name ?? '';
     choice('Picture', 'picture', [['auto', 'Auto'], ['sharp', 'Sharp'], ['fast', 'Fast']]);
     choice('Painted characters', 'painted', [[true, 'On'], [false, 'Off']]);
-    choice('Sound in the lab', 'sound', [[true, 'On'], [false, 'Off']]);
+    choice('Sound', 'sound', [[true, 'On'], [false, 'Off']]);
     choice('Lumpy snow', 'bumps', [[true, 'On'], [false, 'Off']]);
     if (document.fullscreenEnabled) {
       const full = button(row('Full screen'), 'Off', () => { (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {}); });
@@ -83,9 +83,9 @@ export class TitleMenu {
 
   get on() { return !!this.paused || document.body.classList.contains('at-title'); }
   /** `run`: she is on a run that can be started again. `away`: she is somewhere the village can be gone back to from. */
-  pause({ run, away }) {
+  pause({ run, away, intro }) {
     if (this.paused) return;
-    this.paused = performance.now(); this.againButton.hidden = !run; this.leaveButton.hidden = !away;
+    this.paused = performance.now(); this.againButton.hidden = !run; this.leaveButton.hidden = !away; this.skipButton.hidden = !intro;
     this.refresh(); document.body.classList.add('paused'); this.resumeButton.focus({ preventScroll: true });
   }
   /** `click`: the mouse did it, so the game may have it back. */

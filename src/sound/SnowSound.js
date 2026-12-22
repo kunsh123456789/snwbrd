@@ -1,0 +1,60 @@
+import glide from './files/glide.mp3?base64';
+import carve from './files/carve.mp3?base64';
+import wind from './files/wind.mp3?base64';
+import land1 from './files/land1.mp3?base64';
+import land2 from './files/land2.mp3?base64';
+import land3 from './files/land3.mp3?base64';
+import { levels, Landing } from './levels.js';
+
+// Where these came from: files/CREDITS.md
+const LOOPS = { glide: [glide, 9], carve: [carve, 8], wind: [wind, 10] }, LANDS = [land1, land2, land3];
+const EDGE = 0.15;            // s of every loop that is there twice, so a decoder's own padding does not matter
+const bytes = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)).buffer;
+
+/** What her board, the wind and the snow sound like. Starts with the first key or click: a browser allows none before that. */
+export class SnowSound {
+  constructor() {
+    this.on = true; this.ctx = null; this.landing = new Landing();
+    for (const e of ['pointerdown', 'keydown']) window.addEventListener(e, () => this.wake(), true);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) this.ctx?.suspend(); else if (this.on) this.ctx?.resume(); });
+  }
+  set(on) { this.on = on; if (!on) this.ctx?.suspend(); else this.ctx?.resume(); }
+  wake() {
+    if (!this.on) return;
+    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+    try { this.ctx = new AudioContext(); } catch { this.on = false; return; }
+    this.build(this.ctx).catch(() => {}); // a sound that will not play must not stop the game
+  }
+
+  async build(ctx) {
+    const get = (b) => ctx.decodeAudioData(bytes(b)), names = Object.keys(LOOPS);
+    const [loops, lands] = await Promise.all([Promise.all(names.map((n) => get(LOOPS[n][0]))), Promise.all(LANDS.map(get))]);
+    const out = this.out = ctx.createGain(), squash = ctx.createDynamicsCompressor(); out.gain.value = 0.9; out.connect(squash).connect(ctx.destination);
+    const voice = (buffer, length, type) => {
+      const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+      s.buffer = buffer; s.loop = true; s.loopStart = EDGE; s.loopEnd = EDGE + length; f.type = type; f.Q.value = 0.5; g.gain.value = 0;
+      s.connect(f).connect(g).connect(out); s.start(0, EDGE + Math.random() * length); return { s, f, g };
+    };
+    this.lands = lands;
+    this.voices = Object.fromEntries(names.map((n, i) => [n, voice(loops[i], LOOPS[n][1], 'lowpass')]));
+    this.voices.glove = voice(loops[0], LOOPS.glide[1], 'highpass');
+  }
+
+  /** `s`: rider.state, or null when she is not riding. `glove`: it runs along the snow. */
+  update(s, glove = false) {
+    const hit = this.landing.update(s);
+    if (!this.voices || !this.on) return;
+    const now = this.ctx.currentTime, want = levels(s, glove);
+    for (const n in this.voices) {
+      const v = this.voices[n], w = want[n]; v.g.gain.setTargetAtTime(w.gain, now, s ? 0.06 : 0.12);
+      if (w.gain > 0) { v.f.frequency.setTargetAtTime(w.tone, now, 0.08); v.s.playbackRate.setTargetAtTime(w.rate, now, 0.1); }
+    }
+    if (hit) this.land(hit);
+  }
+  land(hit) {
+    const c = this.ctx, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+    s.buffer = this.lands[Math.floor(Math.random() * this.lands.length)]; s.playbackRate.value = 0.62 + 0.2 * Math.random(); // slowed down: a snowball is smaller than she is
+    f.type = 'lowpass'; f.frequency.value = 1400 + 3200 * hit; g.gain.value = 0.25 + 0.75 * hit;
+    s.connect(f).connect(g).connect(this.out); s.start();
+  }
+}

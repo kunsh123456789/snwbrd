@@ -13,13 +13,15 @@ const _o = new THREE.Vector3(), _t = new THREE.Vector3(), _q = new THREE.Quatern
 
 /** The start of the game: Lily at the top of an easy slope, over the edge, and the controls one by one on the way down. */
 export class Intro {
-  constructor({ rider, tricks, camera, say, onOver, onHome }) {
-    Object.assign(this, { rider, tricks, camera, say, onOver, onHome });
+  constructor({ rider, tricks, camera, say, onOver, onHome, onLeave }) {
+    Object.assign(this, { rider, tricks, camera, say, onOver, onHome, onLeave });
     this.on = false;
     this.t = 0;
     this.lessons = new Lessons(say);
     const card = this.card = el('div', null, document.body); card.id = 'lesson'; card.setAttribute('role', 'status');
     this.caps = el('span', 'caps', card); this.text = el('span', 'what', card); this.skipping = el('small', null, card, 'Enter skips the lessons');
+    const b = el('button', null, document.body, 'Skip tutorial slope'); b.id = 'skip-slope'; b.type = 'button'; el('kbd', null, b, 'X'); // the key is for when the mouse is caught
+    b.addEventListener('click', () => { b.blur(); onLeave(); });
   }
 
   /** She is standing at the top; the world waits for her until `OFF`. Unless she comes `flying`: then she is off at once, and there is no shot. */
