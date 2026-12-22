@@ -141,15 +141,6 @@ None from the ninth part until the basement.
 - The cushion: "Why does he get a cushion?" / "He's not sitting down this week." / "Mmf." / "He lost a bet. *Twice.*" / "Why twice?" / "Ask him why he wanted a rematch." The skier finds the wall very interesting.
 - The safe word: "What did she do to you?" / "Mmf." / "He knows the safe word." / "...What's the safe word?" / "'Snowboarding is better.'" / "MMF." / "See? He's choosing this."
 
-## Side missions (suggested)
+## Side missions
 
-In the lab you do them yourself. In the village you do them as Lily.
-
-1. **Boot polish** (lab; the owner's idea). Polish her boots to a rhythm. Choices: *polish*, *spit shine*, *lick them*. Lick, and your tongue freezes to the metal buckle; until the next run everything you say is "Thowwy, Lily". "I said *polish*. ...I'm not even mad. I'm *impressed*." Prize: shiny boots.
-2. **Lily says** (lab). Do only what "Lily says". Get it wrong and she uses the spray bottle. "Bad piggy." Prize: a collar for the board. "For the *board*. Relax."
-3. **Furniture** (lab). She needs a footrest while she reads. Hold still for a minute while things go wrong around you. You speak: "Footrests don't talk." Prize: a footstool, "your replacement".
-4. **Yes, ma'am** (village). The flirt begs for lessons. He does exactly what she says, down a course of your choosing. He ends up carrying everybody's skis, and has never been happier.
-5. **Lost property** (village). A box with a fluffy cuff, a riding crop and a very small pair of leather shorts. Find the owners. Everybody denies it. Grandma: "Oh, lovely, there they are."
-6. **Special delivery** (village). Carry Grandma's parcel across the village without breaking anything. It buzzes. "It's for my *back*, dear." It buzzes louder over bumps, and people stare.
-7. **Room 12** (village). The hotel has had complaints about banging in the night. It is the porter, putting up a wardrobe. The scratching behind the wall afterwards is not him. (Points to the yeti.)
-8. **Loser's bet** (village). Race the racer. Whoever loses says "ma'am" to the other all day. Lose, and Lily has to: "I'd rather *die*. ...Ma'am."
+Being picked with the owner. The first idea is theirs: polishing Lily's boots, where you can choose to lick them.
