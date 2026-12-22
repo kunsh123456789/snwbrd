@@ -31,6 +31,10 @@ export class CameraRig {
     this.idle = 9;                 // s since it did
     this.show = this.showMix = 0;  // rad to swing round for a trick worth seeing from the side
     this.blocked = null;           // (x, y, z) => true inside a building
+    this.trunks = null;            // (position, out) => what stands about there, as { x, z, r }, r how wide it is
+    this.aside = 0;                // m it has stepped to its left or right for one of them
+    this.stepping = 0;             // m/s, how fast it does
+    this.above = 0;                // 0 to 1: she is high in the air, so it looks down to where she will land
     this._q = new THREE.Quaternion(); this._side = new THREE.Vector3();
     this.snap();
   }
@@ -47,6 +51,20 @@ export class CameraRig {
   look({ x, y }) {
     if (!x && !y) return;
     this.yaw -= x * 0.0055; this.pitch = clamp(this.pitch + y * 0.004, -0.35, 0.9); this.idle = 0;
+  }
+
+  /** Round the trees, not through them: to the side the way between it and her is freer on. */
+  dodge(dt, snap, pos) {
+    const c = this.camera.position, dx = c.x - pos.x, dz = c.z - pos.z, far = Math.hypot(dx, dz) || 1, nx = -dz / far, nz = dx / far;
+    let want = 0;
+    for (const t of this.trunks(c)) {
+      const along = ((t.x - pos.x) * dx + (t.z - pos.z) * dz) / (far * far); if (along < 0.35 || along > 1 + (t.r + 0.6) / far) continue; // beside her, or already behind it
+      const off = (t.x - pos.x) * nx + (t.z - pos.z) * nz, room = t.r - Math.abs(off - want * Math.min(1, along));
+      if (room > 0) want += (off - want > 0 ? -1 : 1) * room / Math.min(1, along);
+    }
+    want = clamp(want, -2.4, 2.4); const w = want ? 11 : 4; // a step, not a jump: quick to begin with, and slowly back
+    if (snap) { this.aside = want; this.stepping = 0; } else for (let left = Math.min(dt, 0.1); left > 1e-6; left -= 1 / 120) { const h = Math.min(left, 1 / 120); this.stepping += (w * w * (want - this.aside) - 2 * w * this.stepping) * h; this.aside += this.stepping * h; }
+    c.x += nx * this.aside; c.z += nz * this.aside;
   }
 
   update(dt, snap = false) {
@@ -94,6 +112,9 @@ export class CameraRig {
         p.add(pos);
       }
     }
+    if (this.trunks) this.dodge(dt, snap, pos);
+    this.above += ((snap || rider.state.grounded ? 0 : THREE.MathUtils.smoothstep(this.ground(pos), 1.2, 5)) - this.above) * (snap ? 1 : 1 - Math.exp(-3.2 * dt));
+    this.camera.position.y += 0.9 * this.above * (1 - this.frontMix);
     const clear = 1.1 - this.ground(this.camera.position); // over a crest, not through it
     if (clear > 0) this.camera.position.y += clear;
     if (this.blocked) { // in front of a wall, not behind it
@@ -103,7 +124,7 @@ export class CameraRig {
     }
     if (this.shake > 0.002) { const t = this.shakeAt = (this.shakeAt ?? 0) + dt * 47, k = this.shake; this.camera.position.y += k * Math.sin(t); this.target.y += 0.6 * k * Math.sin(t * 1.31 + 1); this.target.x += 0.5 * k * Math.sin(t * 0.83); this.shake *= Math.exp(-7 * dt); }
     this.camera.lookAt(this.target);
-    this.camera.rotateX(this.tilt * (1 - this.frontMix) * (1 - clamp(Math.abs(this.pitch) * 2, 0, 1)));
+    this.camera.rotateX(this.tilt * (1 - 0.55 * this.above) * (1 - this.frontMix) * (1 - clamp(Math.abs(this.pitch) * 2, 0, 1)));
 
     // Bank slightly into the lean and widen with speed.
     const s = rider.state;

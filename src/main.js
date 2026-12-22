@@ -16,6 +16,7 @@ import { Naming } from './core/naming.js';
 import { SceneRenderer, VILLAGE_SUN } from './render/Scene.js';
 import { RiderView } from './render/RiderView.js';
 import { Things } from './render/Things.js';
+import { Operator } from './render/Operator.js';
 import { CameraRig } from './render/CameraRig.js';
 import { ForceDebug } from './render/ForceDebug.js';
 import { SnowFX } from './render/SnowFX.js';
@@ -133,6 +134,7 @@ function trickNews(what, v) {
 // The ground she can ride: the hill, and the village at its foot (`yard`, made with the resort below). `place` is the one under her.
 const hill = { slope, terrain, map: snowMap, bumps, fx: null };
 let place = hill, yard = null;
+const hold = new Operator(gfx.camera);
 const cam = new CameraRig(gfx.camera, riderView, (p) => place.bumps.above(p, rider.state.snow));
 const snow = new SnowFX(gfx.scene, riderView, slope, gfx.renderer, gfx.sunOffset, snowMap, bumps);
 hill.fx = snow;
@@ -152,7 +154,7 @@ const play = async (b) => {
 const setting = {
   mouse: (v) => { look.speed = v; }, picture: (v) => gfx.setPicture(v), sound: (v) => { lab?.setSound(v); finale.sound.on = v; snowSound.set(v); },
   music: (v) => { music.set(v); jukebox.set(v); }, name: (v) => naming.set(v), painted: (v) => painted.set(v),
-  bumps: (v) => { yard.bumps.on = bumps.on = v; }, weather: (v) => { gfx.weather.choose(v); blow(0); },
+  bumps: (v) => { yard.bumps.on = bumps.on = v; }, weather: (v) => { gfx.weather.choose(v); blow(0); }, camera: (v) => { hold.steady = v === 'steady' || calmly.matches; },
 };
 const menu = new TitleMenu({
   story: { chapters: CHAPTERS, scenes: SCENES, now: () => story.state.at, told: (id) => story.told(id), free: () => !intro.on && !finale.on, onJump: (n) => story.jump(n), onPlay: (scene) => playScene(scene) },
@@ -284,6 +286,7 @@ const finale = new Finale({
   onEnd: () => resort.ui.fade(() => { finale.stop(); chatter.hush(); resort.enter('scene'); }),
 });
 finale.sound.fx = fx; finale.sound.applause = (loud) => { if (finale.sound.on) villageSound.clap(loud); };
+cam.trunks = (p) => { const out = [], z0 = p.z - 3, z1 = p.z + 12; if (place === hill) for (const t of things.trunks) if (t.z > z0 && t.z < z1 && Math.abs(t.x - p.x) < 6) out.push(t); return out; };
 cam.blocked = (x, y, z) => place === yard && inside(x, y - TERRACE.y, z, resort.walker.walls);
 reset();
 
@@ -376,6 +379,12 @@ function flourish(dt) {
   if (on && tricks.slid?.full) sparks.burst(p, v, 2, 3, EMBER, { size: 0.09, span: 0.35, keep: 0.4 });
   const fast = calmly.matches || !on ? 0 : 0.4 * THREE.MathUtils.smoothstep(s.speed, 18, 32) + 0.5 * cam.kick + 0.25 * heat; gfx.post.rush.value += (Math.min(1, fast) - gfx.post.rush.value) * (1 - Math.exp(-6 * dt));
   if (tricks.combo && s.grounded && on && tricks.left < 0.4 && (tock -= dt) <= 0) { tock = 0.13; fx.all(ring.hurry(tricks.left / 0.4)); }
+}
+/** The hand on the camera and what its glass does. `soft`: how far everything behind `her` is out of focus. */
+function film(dt, { still, indoors, ...how }, soft = 0, her = null) {
+  const q = gfx.post, w = gfx.weather.state;
+  if (!still) hold.update(dt, { ...how, snowing: indoors ? 0 : w.gale, gust: gfx.weather.gust }); else hold.wet = 0;
+  q.focus.value.set(her ? Math.max(1, gfx.camera.position.distanceTo(her)) : 5, q.fine ? soft : 0); q.wet.value.set(resort.active ? hold.wet : hold.wet * (1 - cam.frontMix), hold.time); // never on her face
 }
 function hearMoments(dt) {
   const from = where({ lab: lab?.active ? (lab.inLiving ? 'living' : 'lab') : null, worn: jukebox.worn, paused: menu.paused, film: finale.on }), record = from !== 'none' && jukebox.playing;
@@ -524,13 +533,15 @@ const loop = new Loop({
     if (!resort.active && !lab?.active && (tricks.busy || !rider.state.grounded)) for (const k of ['KeyP', 'KeyQ', 'KeyE']) input.consume(k); // a finger beside the trick keys must not end the run
     if (jukebox.worn && jukebox.playing && !finale.on && input.consume('KeyH')) jukebox.play((jukebox.i + 1) % jukebox.songs.length);
     if (input.consume('KeyP') && !results.on && !resort.opening && !resort.ui.fading && !finale.on) { if (resort.title) { menu.close(); resort.enter('lab'); } if (lab?.active) closeLab(); else openLab(); }
-    if (lab?.active) { bubbles.update(gfx.camera, false); lab.update(frameTime); lab.render(); return; }
+    if (lab?.active) { film(0, { still: true }); bubbles.update(gfx.camera, false); lab.update(frameTime); lab.render(); return; }
     if (finale.on) { if (input.consume('Enter')) finale.skip(); look.take(); finale.update(frameTime); } else resort.update(frameTime);
     if (intro.on && input.consume('Enter')) intro.skip();
     if (intro.on && input.consume('KeyX')) skipSlope();
     if (intro.on) finale.await(frameTime, riderView.group.position.z);
     if (!finale.on) finale.machine.update(Math.min(frameTime, 0.05), resort.active || riderView.group.position.z > 500);
     intro.update(frameTime, resort.active ? resort.walker.position.z > SEAM : place === yard, !resort.active);
+    if (resort.active && !finale.on) { const w = resort.walker, v = Math.hypot(w.velocity.x, w.velocity.z), free = !resort.title && !resort.opening && resort.mode !== 'lift'; film(frameTime, { speed: v, foot: free ? w.phase : 0, still: !free, indoors: !!resort.room }, free ? 0.75 * resort.beside : 0, w.position); }
+    if (finale.on) film(0, { still: true });
     if (resort.active && resort.room) { resort.people.talk.stop(); bubbles.update(gfx.camera, false); gfx.render(frameTime); input.pressed.clear(); return; }
     if (resort.active) {
       gfx.followSun(resort.walker.position);
@@ -558,6 +569,7 @@ const loop = new Loop({
     if (!intro.filming) cam.look(turn);
     cam.show = tricks.act?.kind === 'wild' && tricks.act.u < 0.8 && cam.idle > 1 ? 0.85 * tricks.act.flip : 0;
     cam.update(frameTime);
+    hold.follow(rider.state); if (!intro.filming) film(frameTime * loop.rate, { speed: rider.state.speed }, 0.8 * cam.frontMix, riderView.group.position);
     intro.film(riderView.group.position);
     scenery(frameTime, riderView.group.position.z);
     place.fx.update(frameTime, gfx.camera, gfx.renderer.domElement.height);
@@ -586,4 +598,4 @@ const loop = new Loop({
 loop.start();
 
 // Handy for poking at the sim from the browser console.
-window.snwbrd = { SCENES, story, park, things, terrain, parkView, sparks, loop, music, jukebox, fx, heard, score, results, snowSound, villageSound, save, closet, wardrobe, finale, intro, firstSlope, menu, toTitle, gfx, cam, physics, slope, snowMap, bumps, terrain, newHill, resort, toVillage, RUNS, input, look, chatter, get place() { return place === yard ? 'yard' : 'hill'; }, yard, hill, hopOff, rider, riderView, reset, tricks, trickHud, MOVES, camera: gfx.camera, get lab() { return lab; } };
+window.snwbrd = { SCENES, story, park, things, terrain, parkView, sparks, loop, music, jukebox, fx, heard, score, results, snowSound, villageSound, save, closet, wardrobe, finale, intro, firstSlope, menu, toTitle, gfx, cam, hold, physics, slope, snowMap, bumps, terrain, newHill, resort, toVillage, RUNS, input, look, chatter, get place() { return place === yard ? 'yard' : 'hill'; }, yard, hill, hopOff, rider, riderView, reset, tricks, trickHud, MOVES, camera: gfx.camera, get lab() { return lab; } };

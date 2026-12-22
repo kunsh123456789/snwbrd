@@ -14,6 +14,31 @@ const THICK = 0.0045;                                   // how much of what you 
 const VERT = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
 const pass = (fragmentShader, uniforms) => new FullScreenQuad(new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: `varying vec2 vUv; ${fragmentShader}`, uniforms, depthTest: false, depthWrite: false }));
 
+/** What the glass does: `soft`, out of focus behind what it is set to, and `drops`, melted snow on it, clear of the middle where she is. */
+const LENS_GLSL = `
+      vec3 soft(vec2 uv, vec3 c) {
+        float d = away(texture2D(uDepth, uv).r), wide = uFocus.y * smoothstep(1.6, 6.5, d / uFocus.x) * 0.0085; if (wide < 0.0004) return c;
+        float turn = 6.2832 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))); vec3 sum = min(c, vec3(8.0)); float w = 1.0;
+        for (int i = 0; i < 20; i++) {
+          float k = sqrt((float(i) + 0.5) / 20.0), a = turn + float(i) * 2.39996; vec2 at = uv + vec2(cos(a) / uAspect, sin(a)) * wide * k;
+          float q = smoothstep(1.3, 1.9, away(texture2D(uDepth, at).r) / uFocus.x); // nothing of what is sharp runs out into it
+          sum += min(texture2D(uTex, at).rgb, vec3(8.0)) * q; w += q;
+        }
+        return sum / w;
+      }
+      vec3 drops(vec2 uv) { // xy: how far the picture is bent, z: the rim's shade
+        vec2 mid = (uv - 0.5) * vec2(1.0, 1.15); float clear_ = smoothstep(0.2, 0.42, length(mid)); vec3 sum = vec3(0.0); if (clear_ <= 0.0) return sum;
+        for (int n = 0; n < 2; n++) {
+          float many = n == 0 ? 7.0 : 15.0; vec2 p = uv * vec2(uAspect, 1.0) * many + float(n) * 17.3, cell = floor(p);
+          vec3 h = fract(sin(vec3(dot(cell, vec2(127.1, 311.7)), dot(cell, vec2(269.5, 183.3)), dot(cell, vec2(419.2, 371.9)))) * 43758.5453);
+          float age = fract(uWet.y / 11.0 + h.z), round_ = floor(uWet.y / 11.0 + h.z); h = fract(h + round_ * vec3(0.37, 0.61, 0.23));
+          float size = (0.12 + 0.2 * h.x) * step(fract(h.x * 7.31 + h.y * 3.17), uWet.x * (n == 0 ? 0.3 : 0.2)) * smoothstep(0.0, 0.03, age) * (1.0 - smoothstep(0.45, 1.0, age)); if (size < 0.01) continue;
+          vec2 o = fract(p) - (0.35 + 0.3 * h.xy); float a = atan(o.y, o.x); o.y *= o.y > 0.0 ? 0.8 : 1.12; float r = length(o) / size * (1.0 + 0.13 * sin(2.0 * a + h.x * 40.0) + 0.09 * sin(3.0 * a + h.y * 40.0)); if (r > 1.0) continue;
+          float edge = 1.0 - smoothstep(0.35, 1.0, r); sum += clear_ * edge * vec3(-o / many * 2.4 / vec2(uAspect, 1.0), 0.10 - 0.22 * o.y / size); // far too near to be sharp: soft at the rim, the sky in its lower half
+        }
+        return sum;
+      }`;
+
 export class Post {
   constructor(renderer, sunDir) {
     this.renderer = renderer;
@@ -28,7 +53,7 @@ export class Post {
     this.a = new THREE.WebGLRenderTarget(1, 1, half);
     this.b = new THREE.WebGLRenderTarget(1, 1, half);
     const sun = { value: new THREE.Vector2() }, aspect = { value: 1 }, px = { value: new THREE.Vector2() };
-    this.sun = sun; this.aspect = aspect; this.px = px; this.shine = { value: 0 }; this.rush = { value: 0 }; // rush: 0 to 1, how much the edges streak outward
+    this.sun = sun; this.aspect = aspect; this.px = px; this.shine = { value: 0 }; this.rush = { value: 0 }; this.focus = { value: new THREE.Vector2(5, 0) }; this.wet = { value: new THREE.Vector2() }; // focus: how far off, and how soft the rest is; wet: how much snow has melted on the glass, and the time // rush: 0 to 1, how much the edges streak outward
     this.pBright = pass(`uniform sampler2D uTex; uniform vec2 uPx;
       void main() {
         vec3 c = vec3(0.0);
@@ -93,9 +118,10 @@ export class Post {
         for (int i = 1; i < 6; i++) { float f = float(i); c += (texture2D(uTex, vUv + uStep * f).rgb + texture2D(uTex, vUv - uStep * f).rgb) * 0.147 * exp(-f * f * 0.1); }
         gl_FragColor = vec4(c, 1.0);
       }`, { uTex: { value: null }, uStep: { value: new THREE.Vector2() } });
-    this.pFinal = pass(`${AIR_GLSL} uniform sampler2D uTex; uniform sampler2D uBloom; uniform sampler2D uRays; uniform float uShine; uniform sampler2D uDepth, uBeams; uniform float uAiry, uRush, uDark, uLamplit; uniform sampler2D uShadow; ${EYE}
-      float shaded(float d) { // from the half-size picture, only from what is as far away
-        vec2 at = vUv * uSize - 0.5, f = fract(at), i = floor(at); float sum = 0.0, w = 0.0;
+    this.pFinal = pass(`${AIR_GLSL} uniform sampler2D uTex; uniform sampler2D uBloom; uniform sampler2D uRays; uniform float uShine; uniform sampler2D uDepth, uBeams; uniform float uAiry, uRush, uDark, uLamplit, uAspect; uniform vec2 uFocus, uWet; uniform sampler2D uShadow; ${EYE}
+      ${LENS_GLSL}
+      float shaded(float d, vec2 uv) { // from the half-size picture, only from what is as far away
+        vec2 at = uv * uSize - 0.5, f = fract(at), i = floor(at); float sum = 0.0, w = 0.0;
         for (int y = 0; y < 2; y++) for (int x = 0; x < 2; x++) { vec2 o = vec2(x, y), s = texture2D(uShadow, (i + o + 0.5) / uSize).rg, k = mix(1.0 - f, f, o); float q = (k.x * k.y + 0.02) / (0.02 + abs(s.g - d) / d); sum += s.r * q; w += q; }
         return sum / w;
       }
@@ -105,21 +131,24 @@ export class Post {
         return clamp(mat3(1.60475, -0.10208, -0.00327, -0.53108, 1.10813, -0.07276, -0.07367, -0.00605, 1.07602) * x, 0.0, 1.0);
       }
       void main() {
-        vec4 seen = texture2D(uTex, vUv); vec3 c = seen.rgb;
+        vec3 drop = uWet.x > 0.01 ? drops(vUv) : vec3(0.0); vec2 uv = clamp(vUv + drop.xy, 0.001, 0.999);
+        vec4 seen = texture2D(uTex, uv); vec3 c = seen.rgb;
+        if (uFocus.y > 0.01) c = soft(uv, c);
         if (uRush > 0.01) {
-          vec2 out_ = vUv - 0.5; float k = uRush * smoothstep(0.2, 0.72, length(out_)) * 0.11, sum = 1.0, at = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
-          for (int i = 0; i < 7; i++) { c += texture2D(uTex, vUv - out_ * k * (float(i) + at) / 7.0).rgb; sum += 1.0; }
+          vec2 out_ = uv - 0.5; float k = uRush * smoothstep(0.2, 0.72, length(out_)) * 0.11, sum = 1.0, at = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+          for (int i = 0; i < 7; i++) { c += texture2D(uTex, uv - out_ * k * (float(i) + at) / 7.0).rgb; sum += 1.0; }
           c /= sum;
         }
         if (uDark > 0.0) { // people are drawn, and take little of it; what shines or stands in the sun takes less
-          float s = shaded(away(texture2D(uDepth, vUv).r)); s = mix(1.0, s, uDark * clamp(seen.a, 0.0, 1.0) * (1.0 - 0.5 * smoothstep(1.1, 3.0, max(c.r, max(c.g, c.b)))));
+          float s = shaded(away(texture2D(uDepth, uv).r), uv); s = mix(1.0, s, uDark * clamp(seen.a, 0.0, 1.0) * (1.0 - 0.5 * smoothstep(1.1, 3.0, max(c.r, max(c.g, c.b)))));
           c *= mix(pow(vec3(s), vec3(1.2, 1.0, 0.72)), pow(vec3(s), vec3(0.92, 1.0, 1.08)), uLamplit); // blue in the shade outdoors, warm by lamplight
         }
         if (uAiry > 0.0) {
-          float z = texture2D(uDepth, vUv).r, d = away(z);
+          float z = texture2D(uDepth, uv).r, d = away(z);
           float gone = z >= 1.0 ? 0.0 : (1.0 - exp(-min(d, 110.0) * ${(THICK * 0.6).toFixed(4)})) * (1.0 - 0.85 * smoothstep(110.0, 320.0, d)); // the peaks have their own
           c = mix(c, c * (1.0 - gone) + uAir[0].rgb * vec3(1.0, 0.973, 0.963) * gone * 0.8 + texture2D(uBeams, vUv).rgb, uAiry);
         }
+        c *= 1.0 + drop.z;
         c += 0.16 * texture2D(uBloom, vUv).rgb + uShine * texture2D(uRays, vUv).rgb;
         if (uLamplit > 0.5) c = film(c * 1.9167); // Lily's rooms, as they are lit: no grading
         else { c = film(c);
@@ -129,7 +158,7 @@ export class Post {
         c = mix(c * 12.92, 1.055 * pow(max(c, 0.0), vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
         c += (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5) / 255.0; // no banding in the sky
         gl_FragColor = vec4(c, 1.0);
-      }`, { uTex: { value: this.scene.texture }, uBloom: { value: this.b.texture }, uRays: { value: this.rays.texture }, uShine: this.shine, uRush: this.rush, uDepth: depth, uBeams: { value: this.beams.texture }, uAiry: air, uShadow: { value: this.shade.texture }, uAir: AIR, uDark: { value: 0 }, uLamplit: { value: 0 }, ...lens });
+      }`, { uTex: { value: this.scene.texture }, uBloom: { value: this.b.texture }, uRays: { value: this.rays.texture }, uShine: this.shine, uRush: this.rush, uFocus: this.focus, uWet: this.wet, uAspect: aspect, uDepth: depth, uBeams: { value: this.beams.texture }, uAiry: air, uShadow: { value: this.shade.texture }, uAir: AIR, uDark: { value: 0 }, uLamplit: { value: 0 }, ...lens });
     this._v = new THREE.Vector3();
   }
 
