@@ -50,10 +50,10 @@ export function closet(x) {
   // what other people leave behind
   const nx = -1.0, nz = -0.42; for (const s of [-1, 1]) k.box([0.72, 0.36, 0.02], '#b28a58', { at: [nx, 0.19, nz + s * 0.24] }).box([0.02, 0.36, 0.48], '#b28a58', { at: [nx + s * 0.36, 0.19, nz] }).box([0.02, 0.2, 0.46], '#c29a68', { at: [nx + s * 0.44, 0.33, nz], rot: [0, 0, -s * 0.9] });
   k.box([0.7, 0.02, 0.46], '#8d6a40', { at: [nx, 0.05, nz] }); for (const [i, c] of [TEAL, '#e6bf4b', '#5b8f4e', '#2a4bb0'].entries()) k.add(new THREE.SphereGeometry(0.5, 9, 6), c, { at: [nx - 0.2 + i * 0.13, 0.31 + 0.02 * (i % 2), nz + 0.08 * Math.sin(i * 2)], rot: [0.3, i, 0.2], scale: [0.34, 0.18, 0.32], vary: 0.07 });
-  for (const s of [-1, 1]) k.box([0.11, 0.4, 0.03], '#5a83b5', { at: [nx + 0.2 + s * 0.07, 0.22, nz + 0.27], rot: [0, 0, s * 0.05], vary: 0.05 }); k.box([0.26, 0.1, 0.1], '#5a83b5', { at: [nx + 0.2, 0.42, nz + 0.22] });                                     // trousers over the edge
+  for (const s of [-1, 1]) k.box([0.1, 0.32, 0.03], '#5a83b5', { at: [nx + 0.25 + s * 0.06, 0.26, nz + 0.27], rot: [0, 0, s * 0.05], vary: 0.05 }); k.box([0.23, 0.1, 0.1], '#5a83b5', { at: [nx + 0.25, 0.42, nz + 0.22] });                                     // trousers over the edge
   k.box([0.09, 0.13, 0.04], ORANGE, { at: [nx - 0.24, 0.45, nz + 0.05], rot: [0.1, 0.3, 0.2] }); for (let i = 0; i < 4; i++) k.box([0.018, 0.08, 0.03], ORANGE, { at: [nx - 0.29 + i * 0.024, 0.545, nz + 0.05], rot: [0.1, 0.3, 0.2] });                                    // one glove, waving
   for (const s of [-1, 1]) k.cyl(0.042, 0.042, 0.012, '#15151a', { at: [nx + 0.02 + s * 0.05, 0.44, nz + 0.1], rot: [1.1, 0, 0] });
-  const mine = picture(300, 120, 0.46, 0.184, (c, W, H) => { c.fillStyle = '#c9a272'; c.fillRect(0, 0, W, H); c.fillStyle = '#23151a'; c.textAlign = 'center'; c.font = `bold 50px ${HAND}`; c.fillText('NOT MINE', W / 2, 62); c.font = `24px ${HAND}`; c.fillText('come and get it', W / 2, 98); }); b.hang(mine, nx - 0.11, 0.17, nz + 0.254);
+  const mine = picture(300, 120, 0.42, 0.168, (c, W, H) => { c.fillStyle = '#c9a272'; c.fillRect(0, 0, W, H); c.fillStyle = '#23151a'; c.textAlign = 'center'; c.font = `bold 50px ${HAND}`; c.fillText('NOT MINE', W / 2, 62); c.font = `24px ${HAND}`; c.fillText('come and get it', W / 2, 98); }); b.hang(mine, nx - 0.12, 0.19, nz + 0.254);
   F.boot(k, nx - 0.62, 0, nz + 0.02, '#8a6a3c');
 
   // the end wall: a mirror to walk past, belts

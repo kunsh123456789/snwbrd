@@ -21,7 +21,8 @@ export function bath(x) {
   // the tub, on feet, full of bubbles
   const tx = -1.3, tz = BACK + 0.78, rim = 0.64;
   const shell = new THREE.CylinderGeometry(0.46, 0.34, 0.5, 26, 1, true); k.add(shell, WHITE, { at: [tx, rim - 0.25, tz], scale: [1.95, 1, 0.95], vary: 0.02 }).add(new THREE.CylinderGeometry(0.42, 0.42, 0.02, 24), '#bfe3e6', { at: [tx, rim - 0.09, tz], scale: [1.95, 1, 0.95] }).add(new THREE.TorusGeometry(0.46, 0.035, 8, 30), WHITE, { at: [tx, rim, tz], rot: [Math.PI / 2, 0, 0], scale: [1.95, 0.95, 1], vary: 0.02 });
-  for (const s of [-1, 1]) for (const q of [-1, 1]) k.ball(0.07, GOLD, { at: [tx + s * 0.52, 0.07, tz + q * 0.2], ...M }).cyl(0.025, 0.04, 0.12, GOLD, { at: [tx + s * 0.52, 0.13, tz + q * 0.2], ...M });
+  for (const s of [-1, 1]) for (const q of [-1, 1]) k.ball(0.07, GOLD, { at: [tx + s * 0.52, 0.07, tz + q * 0.2], ...M }).cyl(0.03, 0.06, 0.2, GOLD, { at: [tx + s * 0.5, 0.15, tz + q * 0.18], ...M });
+  k.add(new THREE.CylinderGeometry(0.34, 0.26, 0.06, 24), WHITE, { at: [tx, rim - 0.52, tz], scale: [1.95, 1, 0.95], vary: 0.02 });
   const foam = new Kit(); for (let i = 0; i < 46; i++) { const a = i * 2.4, r = Math.sqrt(i / 46); foam.ball(0.055 + 0.035 * ((i * 7) % 5) / 5, '#ffffff', { at: [0.72 * r * Math.cos(a), 0.05 * (1 - r) + 0.03 * ((i * 3) % 4) / 4, 0.33 * r * Math.sin(a)], vary: 0.02 }); }
   const suds = b.hang(foam.build(), tx, rim - 0.04, tz); let froth = 0; b.ticks.push((t, dt) => { froth = Math.max(0, froth - dt * 0.4); suds.scale.set(1, 1 + 0.05 * Math.sin(t * 0.9) + 0.9 * froth, 1); });
   k.pipe([[tx - 0.98, 0, tz], [tx - 0.98, rim + 0.26, tz], [tx - 0.82, rim + 0.28, tz], [tx - 0.76, rim + 0.17, tz]], 0.02, GOLD, M); for (const s of [-1, 1]) k.cyl(0.035, 0.035, 0.03, [RED, '#4a86b8'][(s + 1) / 2], { at: [tx - 0.98, rim + 0.14, tz + s * 0.09], rot: [Math.PI / 2, 0, 0] });
@@ -52,6 +53,7 @@ export function bath(x) {
 
   // the other seat
   const lx = 1.86, lz = BACK + 0.5; k.box([0.5, 0.4, 0.2], WHITE, { at: [lx, 0.78, BACK + 0.2], vary: 0.02 }).box([0.54, 0.05, 0.24], WHITE, { at: [lx, 1.0, BACK + 0.2] }).box([0.08, 0.02, 0.02], GOLD, { at: [lx - 0.17, 0.9, BACK + 0.32], ...M }).cyl(0.13, 0.11, 0.3, WHITE, { at: [lx, 0.15, lz], vary: 0.02 }).cyl(0.13, 0.22, 0.16, WHITE, { at: [lx, 0.36, lz + 0.03], sides: 18, vary: 0.02 }).torus(0.17, 0.035, PALE, { at: [lx, 0.46, lz + 0.03], rot: [Math.PI / 2, 0, 0], sides: 20 }).cyl(0.14, 0.14, 0.01, '#7fc4d6', { at: [lx, 0.42, lz + 0.03] });
+  k.box([0.24, 0.3, 0.2], WHITE, { at: [lx, 0.46, BACK + 0.22], vary: 0.02 });
   const lid = b.hang(new Kit().cyl(0.21, 0.21, 0.03, PALE, { at: [0, 0, 0.2], sides: 20 }).build(), lx, 0.5, lz - 0.17); let up = false, tilt = 0; b.ticks.push((t, dt) => { tilt += ((up ? -1.65 : 0) - tilt) * (1 - Math.exp(-9 * dt)); lid.rotation.x = tilt; });
   for (let i = 0; i < 5; i++) k.box([0.2, 0.025, 0.27], [RED, CREAM, TEAL, GOLD, '#e8eef0'][i], { at: [lx - 0.42, 0.02 + i * 0.026, lz + 0.18], rot: [0, 0.25 * Math.sin(i * 2), 0] });
   k.cyl(0.055, 0.055, 0.11, '#ffffff', { at: [lx + 0.12, 1.08, BACK + 0.2], rot: [0, 0, Math.PI / 2] }).cyl(0.055, 0.055, 0.11, '#ffffff', { at: [lx - 0.06, 1.08, BACK + 0.21], rot: [0, 0, Math.PI / 2] });
