@@ -14,6 +14,14 @@ const KINDS = { // cell: m, one square of paint; low, high: how far it goes dark
 };
 const kindOf = (o) => (/^HAIR/.test(o.name) ? 'hair' : /BOOT|GLOVE/.test(o.name) ? 'leather' : /EAR|NECK|SKIN|HAND|BODY|LEGS?$/.test(o.name) && !/PANTS/.test(o.name) ? 'skin' : /^SHEET_board/.test(o.material.name) ? 'board' : 'cloth');
 
+/** Whoever is drawn, not lit like a thing: in the picture's fourth number, which tells the finishing touches to go easy on them (render/Post.js). */
+const DRAWN = ['#include <dithering_fragment>', '#include <dithering_fragment>\n gl_FragColor.a = 0.22;'];
+export function drawn(material) {
+  const before = material.onBeforeCompile, key = before.toString();
+  material.onBeforeCompile = (sh, gl) => { before.call(material, sh, gl); sh.fragmentShader = sh.fragmentShader.replace(...DRAWN); };
+  material.customProgramCacheKey = () => `drawn-${key}`; return material;
+}
+
 /** `folk` geometry says for every corner how bare it is (skin is painted softly) and whose it is, so no two wear the same marks: see `folk` below. */
 function brush(material, kind) {
   const k = KINDS[kind], before = material.onBeforeCompile, f = (n) => n.toFixed(4);
@@ -41,7 +49,7 @@ function brush(material, kind) {
         tone *= mix(vec3(1.0), mix(vec3(0.90, 0.96, 1.14), vec3(1.10, 1.02, 0.90), v), ${f(k.tint)}); // cool where it is dark, warm where it is light
         tone *= mix(vec3(1.0), vec3(0.74, 1.10, 0.88), moss * ${f(0.8 * k.tint)}); tone *= mix(vec3(1.0), vec3(1.34, 0.92, 0.74), rust * ${f(0.7 * k.tint)});
         diffuseColor.rgb = mix(tone, diffuseColor.rgb * (0.95 + 0.1 * v), vPaintWho.x);
-      }`);
+      }`).replace(...DRAWN);
   };
   material.customProgramCacheKey = () => `painted-${kind}-${material.name}`;
   return material;
@@ -59,6 +67,7 @@ function smooth(geometry) {
 }
 const ink = new THREE.MeshBasicMaterial({ color: '#0c090d', side: THREE.BackSide }); ink.name = 'INK';
 ink.onBeforeCompile = (sh) => {
+  sh.fragmentShader = sh.fragmentShader.replace(...DRAWN);
   sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 smoothed;').replace('#include <begin_vertex>', `#include <begin_vertex>
     vec4 at = vec4(position, 1.0);
     #ifdef USE_INSTANCING
@@ -87,7 +96,7 @@ export function paint(...roots) {
       const kind = kindOf(o); if (o.material.name.startsWith('SHEET_board')) brush(o.material, kind);
       else { const was = o.material; o.material = made[kind] ??= brush(Object.assign(was.clone(), { onBeforeCompile: was.onBeforeCompile }), kind); }
       o.material.needsUpdate = true;
-    }
+    } else { drawn(o.material); o.material.needsUpdate = true; }
     outline(o);
   }
 }

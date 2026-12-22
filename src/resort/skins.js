@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { HEAD } from '../render/surfaces.js';
+import { AROUND_GLSL, surround, surroundings } from '../render/Around.js';
+import { TERRACE } from './runs.js';
 
 /** What the village is made of, told by the colour a thing was given. All of it is one material, so a house stays one drawing. */
 export const KIND = { paint: 0, wood: 1, stone: 2, snow: 3, plaster: 4, iron: 5, cloth: 6, leather: 7, tile: 8, leaf: 9, ice: 10, glass: 11, end: 12, bark: 13, straw: 14, metal: 15, concrete: 16, board: 17, sheet: 18, net: 19, water: 24, rim: 23, ember: 25, fur: 26, enamel: 27, card: 28, window: 20, hall: 21, lamp: 22 };
@@ -21,19 +23,28 @@ const VERT = ['varying vec3 vP; varying vec2 vRun; varying float vOwn; varying f
    #ifdef USE_INSTANCING
      vP += fract(dot(instanceMatrix[3].xyz, vec3(0.37, 0.71, 0.53))) * vec3(40.0, 70.0, 90.0); vOwn = fract(vOwn + dot(instanceMatrix[3].xyz, vec3(0.37, 0.71, 0.53)));
    #endif`];
+const AT = `vec4 at4 = vec4(position, 1.0);
+   #ifdef USE_INSTANCING
+     at4 = instanceMatrix * at4;
+   #endif
+   vAt = (modelMatrix * at4).xyz;`;
 const MORE = `varying float vKind; varying vec2 vSpan;
   float grey(vec3 c) { return dot(c, vec3(0.30, 0.59, 0.11)); }
   vec3 dull(vec3 c, float k) { return mix(c, grey(c) * vec3(1.06, 1.0, 0.93), k); }`;
 
 /** Rooms are lit by lamps and have a ceiling: how wide, high and deep the one she is in is. */
 /** Lily's rooms: `uLab` is the middle of the floor (x, y), half the width, and where the back wall is; `uLab2` the ceiling, the time, and how far eyes are used to the warm light. */
-const HOME = () => ({ uLab: { value: new THREE.Vector4(0, 0, 3.8, -2.3) }, uLab2: { value: new THREE.Vector4(3.05, 0, 0.5, 0) } });
+const HOME = () => ({ ...surroundings(), uLab: { value: new THREE.Vector4(0, 0, 3.8, -2.3) }, uLab2: { value: new THREE.Vector4(3.05, 0, 0.5, 0) } });
+/** What is all round, for the shiny things outside and in the building she is in. */
+const OUT = surroundings(), IN = surroundings();
+export const outdoors = (around, at) => surround(OUT, around, at);
+export const roomful = (around, r) => surround(IN, around, new THREE.Vector3(0, TERRACE.y + 1.5, TERRACE.z), new THREE.Vector3(-r.w / 2, TERRACE.y, TERRACE.z - r.d / 2), new THREE.Vector3(r.w / 2, TERRACE.y + (r.vault ? r.h + r.vault : r.h), TERRACE.z + r.d / 2));
 export const uRoom = { value: new THREE.Vector4(8, 3, 8, 0) };
 
 const SOLID = (inside) => `
   vec3 P = vP, base = diffuseColor.rgb, col = base, smoothN = normalize(vNormal), wN = (vec4(smoothN, 0.0) * viewMatrix).xyz; vec2 q = vRun, gap = vSpan - abs(vRun);
   float up = wN.y, px = max(length(dFdx(vP)), length(dFdy(vP))), rough = 0.8, metal = 0.0, h = 0.0, keep = 0.0, e = min(gap.x, gap.y), white = 0.0, sheen = 0.0, fine = 0.0; int kind = int(vKind + 0.5);
-  float own = vOwn * 37.0, edge = 1.0 - smoothstep(0.0, 0.02, e);
+  float own = floor(vOwn * 2048.0 + 0.5) / 2048.0 * 37.0, edge = 1.0 - smoothstep(0.0, 0.02, e);
   if (kind == 1 || kind == 17) { // planks and beams; 17 is painted ones
     vec2 g = q + vec2(own * 3.1, own * 1.7); float bend = sN(vec3(g.x * 1.1, g.y * 3.0, own)), knot = smoothstep(0.83, 0.92, sN(vec3(g.x * 2.6, g.y * 9.0, own + 4.0)));
     float line = sN(vec3(g.x * 1.3, g.y * 78.0 + 8.0 * bend + 5.0 * knot, 1.0)), wide = sN(vec3(g.x * 0.7, g.y * 21.0 + 6.0 * bend, 2.0)), hair = sN(vec3(g.x * 8.0, g.y * 240.0, 3.0)); fine = seen(0.013, px);
@@ -117,23 +128,27 @@ function solid(inside) {
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 });
   const lab = inside === 'lab' && HOME(); if (lab) mat.userData.home = lab;
   mat.onBeforeCompile = (sh) => {
-    sh.uniforms.uRoom = uRoom; if (lab) Object.assign(sh.uniforms, lab);
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${VERT[0]}${lab ? ' varying vec3 vAt;' : ''}`).replace('#include <begin_vertex>', `#include <begin_vertex>\n${VERT[1]}${lab ? '\nvAt = (modelMatrix * vec4(position, 1.0)).xyz;' : ''}`);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\n${HEAD}\n${MORE} uniform vec4 uRoom;${lab ? ' uniform vec4 uLab, uLab2; varying vec3 vAt;' : ''}`)
+    sh.uniforms.uRoom = uRoom; Object.assign(sh.uniforms, lab || (inside ? IN : OUT));
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${VERT[0]} varying vec3 vAt;`).replace('#include <begin_vertex>', `#include <begin_vertex>\n${VERT[1]}
+${AT}`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\n${HEAD}\n${MORE} uniform vec4 uRoom; varying vec3 vAt; ${AROUND_GLSL}${lab ? ' uniform vec4 uLab, uLab2;' : ''}`)
       .replace('#include <color_fragment>', `#include <color_fragment>\n${SOLID(inside)}`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(clamp(rough, 0.05, 1.0), 1.0, white);')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = metal * (1.0 - white);')
       .replace('#include <normal_fragment_maps>', 'normal = white > 0.0 ? normalize(mix(roughN, bumped(smoothN, 0.014 * sN(P * 7.0) + 0.0022 * sN(P * 70.0) * seen(0.014, px) + 0.010 * white), white)) : roughN;')
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
-        vec3 to = normalize(-vViewPosition), r = (vec4(reflect(to, normal), 0.0) * viewMatrix).xyz; float grazing = pow(1.0 - max(dot(normal, -to), 0.0), 5.0);
+        vec3 to = normalize(-vViewPosition), r = (vec4(reflect(to, normalize(mix(normal, smoothN, kind == 5 || kind == 15 ? 0.7 : 0.0))), 0.0) * viewMatrix).xyz; float grazing = pow(1.0 - max(dot(normal, -to), 0.0), 5.0);
         vec3 about = ${inside ? 'mix(vec3(0.16, 0.10, 0.06), vec3(0.62, 0.47, 0.33), smoothstep(-0.5, 0.6, r.y)) * (0.7 + 0.6 * sN(r * 3.0))' : 'mirrored(normalize(mix(r, wN, rough * 0.6)))'};
+        if (uEnvAt.w > 0.5) about = ${inside ? 'around(vAt, r, rough * 0.8)' : 'mix(about, around(vAt, r, rough * 0.8), 0.85)'};
         ${lab ? `vec3 off = vec3(uLab.z - abs(vAt.x - uLab.x), min(vAt.y - uLab.y, uLab2.x - vAt.y), vAt.z - uLab.w), nook = mix(vec3(1.0), smoothstep(-0.20, 0.70, off), 0.60 * (1.0 - abs(wN))); // corners and the foot of the walls are darker
-          float shut = nook.x * nook.y * nook.z; vec3 used = mix(vec3(1.0), vec3(0.74, 1.04, 1.62), uLab2.z); reflectedLight.indirectDiffuse *= 1.12 * shut; reflectedLight.directDiffuse *= used * mix(1.0, shut, 0.6); reflectedLight.directSpecular *= used;`
+          float shut = nook.x * nook.y * nook.z; vec3 used = mix(vec3(1.0), vec3(0.74, 1.04, 1.62), uLab2.z); reflectedLight.indirectDiffuse *= 1.12 * shut; reflectedLight.directDiffuse *= used * mix(1.0, shut, 0.6); reflectedLight.directSpecular *= used;
+          if (uEnvAt.w > 0.5) reflectedLight.indirectDiffuse = reflectedLight.indirectDiffuse * 0.80 + col * around(vAt, wN, 1.0) * mix(vec3(1.0), used, 0.7) * 0.62 * shut; // what the rest of the room throws back`
         : inside ? `vec3 off = vec3(0.5 * uRoom.x - abs(vP.x), min(vP.y, uRoom.y - vP.y), 0.5 * uRoom.z - abs(vP.z)), nook = mix(vec3(1.0), smoothstep(-0.25, 0.75, off), 0.55 * (1.0 - abs(wN))); // corners and the foot of the walls are darker
-          float shut = nook.x * nook.y * nook.z; reflectedLight.indirectDiffuse *= 1.38 * shut; reflectedLight.directDiffuse *= mix(1.0, shut, 0.5);`
-        : 'reflectedLight.directDiffuse *= mix(vec3(0.72, 0.70, 0.74), vec3(1.0), white); reflectedLight.indirectDiffuse *= mix(0.58 + 0.42 * smoothstep(-0.7, 0.5, up), 1.0, white);'}
+          float shut = nook.x * nook.y * nook.z; reflectedLight.indirectDiffuse *= 1.38 * shut; reflectedLight.directDiffuse *= mix(1.0, shut, 0.5);
+          if (uEnvAt.w > 0.5) reflectedLight.indirectDiffuse = reflectedLight.indirectDiffuse * 0.78 + col * around(vAt, wN, 1.0) * 0.45 * shut;`
+        : 'reflectedLight.directDiffuse *= mix(vec3(0.72, 0.70, 0.74), vec3(1.0), white); reflectedLight.indirectDiffuse *= mix(0.66 + 0.34 * smoothstep(-0.7, 0.5, up), 1.0, white);\n reflectedLight.indirectDiffuse += col * (1.0 - white) * (vec3(0.30, 0.36, 0.50) * (0.5 - 0.5 * up) + vec3(0.42, 0.27, 0.15) * max(dot(wN, vec3(0.61, -0.12, 0.79)), 0.0)) * 0.55; // thrown up by the snow: blue from the shade, warm where the sun is on it'}
         if (kind == 11 || kind == 10 || kind == 24) reflectedLight.indirectSpecular += about * (0.24 + 0.76 * grazing);
-        else reflectedLight.indirectSpecular += about * (mix(col, vec3(1.0), 0.5 * grazing) * metal + (1.0 - metal) * (0.02 + 0.35 * grazing) * (1.0 - smoothstep(0.25, 0.75, rough))) * (1.0 - white);
+        else reflectedLight.indirectSpecular += about * (mix(col, vec3(1.0), 0.5 * grazing) * metal + (1.0 - metal) * (0.04 + 0.5 * grazing) * (1.0 - smoothstep(0.35, 0.8, rough))) * (1.0 - white);
         if (kind == 24) reflectedLight.indirectDiffuse += col * 0.9; // the lamps under it
         reflectedLight.indirectDiffuse += sheen * pow(1.0 - max(dot(normal, -to), 0.0), 3.0) * col * 0.5;`)
       .replace('#include <fog_fragment>', inside ? '' : 'gl_FragColor.rgb = mix(gl_FragColor.rgb, hazeColor(normalize((vec4(-vViewPosition, 0.0) * viewMatrix).xyz)), hazeAt(length(vViewPosition)));');
@@ -145,13 +160,15 @@ function solid(inside) {
 function shining(inside) {
   const mat = new THREE.MeshBasicMaterial({ vertexColors: true });
   mat.onBeforeCompile = (sh) => {
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${VERT[0]} varying vec3 vEye;`).replace('#include <begin_vertex>', `#include <begin_vertex>\n${VERT[1]}`).replace('#include <project_vertex>', '#include <project_vertex>\nvEye = mvPosition.xyz;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vEye;\n${HEAD.replaceAll('vViewPosition', '(-vEye)')}\n${MORE}`)
+    Object.assign(sh.uniforms, inside ? IN : OUT);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${VERT[0]} varying vec3 vEye, vAt;`).replace('#include <begin_vertex>', `#include <begin_vertex>\n${VERT[1]}
+${AT}`).replace('#include <project_vertex>', '#include <project_vertex>\nvEye = mvPosition.xyz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vEye, vAt;\n${AROUND_GLSL}\n${HEAD.replaceAll('vViewPosition', '(-vEye)')}\n${MORE}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         diffuseColor.rgb *= ${inside ? 'vec3(2.1, 1.7, 1.25)' : 'vec3(2.3, 1.8, 1.4)'};
         if (vKind > 22.5) diffuseColor.rgb = vec3(0.10, 0.07, 0.05);
         else if (vKind < 21.5) {
-          bool hall = vKind > 20.5; vec2 q = vRun, s = vSpan; float own = vOwn * 37.0, lit = 0.65 + 0.5 * sH(vec3(own, 1.0, 1.0));
+          bool hall = vKind > 20.5; vec2 q = vRun, s = vSpan; float own = floor(vOwn * 2048.0 + 0.5) / 2048.0 * 37.0, lit = 0.65 + 0.5 * sH(vec3(own, 1.0, 1.0));
           vec3 dx = dFdx(vEye), dy = dFdy(vEye); vec2 ux = dFdx(q), uy = dFdy(q); float det = ux.x * uy.y - uy.x * ux.y; det = abs(det) < 1e-12 ? 1e-12 : det;
           vec3 T = normalize((dx * uy.y - dy * ux.y) / det), B = normalize((dy * ux.x - dx * uy.x) / det), N = normalize(cross(dx, dy)), d = normalize(vEye); if (dot(N, d) > 0.0) N = -N;
           vec3 ray = vec3(dot(d, T), dot(d, B), max(-dot(d, N), 0.05)); // into the room
@@ -168,7 +185,7 @@ function shining(inside) {
             vec3 cloth = mix(vec3(0.95, 0.66, 0.38), vec3(0.80, 0.34, 0.20), step(0.6, sH(vec3(own, 8.0, 8.0)))); c = mix(c, cloth * fold * lit * (0.65 + 0.5 * exp(-length(q - lamp.xy))), hang * 0.93);
           }
           float rim = min(s.x - abs(q.x), s.y - abs(q.y)); c *= 0.55 + 0.45 * smoothstep(0.0, 0.10, rim); // set back in its frame
-          ${inside ? '' : 'vec3 r = (vec4(reflect(d, N), 0.0) * viewMatrix).xyz; c = mix(c, mirrored(r), 0.05 + 0.75 * pow(1.0 - ray.z, 4.0));'}
+          ${inside ? '' : 'vec3 r = (vec4(reflect(d, N), 0.0) * viewMatrix).xyz; c = mix(c, uEnvAt.w > 0.5 ? around(vAt, r, 0.02) : mirrored(r), 0.05 + 0.75 * pow(1.0 - ray.z, 4.0));'}
           diffuseColor.rgb = c;
         }`)
       .replace('#include <fog_fragment>', inside ? '' : 'gl_FragColor.rgb = mix(gl_FragColor.rgb, hazeColor(normalize((vec4(vEye, 0.0) * viewMatrix).xyz)), hazeAt(length(vEye)));');
@@ -185,3 +202,5 @@ export const indoors = (group) => group.traverse((o) => { const s = o.material?.
 /** For Lily's rooms, each with a room of its own to be dark in the corners of: `settle` says which. */
 export const homely = () => solid('lab');
 export const settle = (group, { x, y = 0, half, back, top, used = 0.5 }) => { const a = new THREE.Vector4(x, y, half, back), b = new THREE.Vector4(top, 0, used, 0); group.traverse((o) => { const h = o.material?.userData?.home; if (h) { h.uLab.value = a; h.uLab2.value = b; } }); return b; };
+/** One of her rooms has been looked at all round: everything in it now mirrors it. `box`: its walls, two corners. */
+export const reflect = (scene, around, at, box) => scene.traverse((o) => { const h = o.material?.userData?.home; if (h) surround(h, around, at, box.min, box.max); });

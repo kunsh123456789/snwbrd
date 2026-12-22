@@ -6,6 +6,8 @@ import { LabGuide } from './LabGuide.js';
 import { LabUI } from './LabUI.js';
 import { LabSound } from './LabSound.js';
 import { PARTS, CHOICES, buildPart } from './parts.js';
+import { Around } from '../render/Around.js';
+import { reflect } from '../resort/skins.js';
 import { Slap } from './Slap.js';
 import { Pan, AREAS, BENCH } from './Pan.js';
 import { bath } from './bays/bath.js';
@@ -24,7 +26,7 @@ const STAND = new THREE.Vector3(-0.2, BENCH_TOP + 0.32, -0.1);
 const SNAP_PX = 78;           // how close to a ring, on screen, a held part jumps to it
 const TURN_PX = 30;           // how far off the board a press may land and still turn it
 const REACH = 1.7;            // how much further the lab moves than the hand that drags it
-const AIR = new THREE.Color(0x15161c);
+const AIR = new THREE.Color(0x15161c), DIM = new THREE.Color(0.16, 0.12, 0.10); // DIM: the side of the room we look in from, for what mirrors it
 const GRAB_PX = 34;           // how far off a part a press may land and still pick it up
 /** How to look at what she is changing: how high, how far off, and which way she turns. */
 const VIEWS = { all: [1.13, 3.5, 0.25], legs: [0.6, 2.1, 0.45], head: [1.6, 1.45, 0.3], board: [1.12, 2.5, Math.PI - 0.35] };
@@ -35,7 +37,7 @@ const ease = (t) => 1 - (1 - t) ** 3;
 
 /** The workshop: pick parts off the bench, snap them to the board, and hear what Lily makes of it. */
 export class Lab {
-  constructor(renderer, { fx = null, jukebox = null, onRide, onDress = () => {}, secret = () => false, onSecret = () => {}, onChange = () => {}, onSound = () => {}, saved = null, sound = true, call = (text) => text }) {
+  constructor(renderer, { post, fx = null, jukebox = null, onRide, onDress = () => {}, secret = () => false, onSecret = () => {}, onChange = () => {}, onSound = () => {}, saved = null, sound = true, call = (text) => text }) {
     this.call = call;                    // puts the player's name into what she says
     this.onChange = onChange;
     this.secret = secret; this.onSecret = onSecret; // the costume hidden in the closet: whether it has been found
@@ -43,7 +45,7 @@ export class Lab {
     this.below = false; this.depth = 0; this.side = this.sideTo = 0; // down in the basement or not, how far the camera has sunk, and how far along it has moved there
     this.jukebox = jukebox; this.tuned = null; // the jukebox, and whether its list is up: { rest } once there is only the room to look at
     this.dressing = null; this.zoom = 0; // what is being looked at in there, and how far the camera has gone to it
-    this.renderer = renderer;
+    this.renderer = renderer; this.post = post;
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(40, 1, 0.1, 30);
     this.room = new LabRoom(this.scene);
@@ -166,7 +168,7 @@ export class Lab {
     this.renderer.toneMappingExposure = 1.15;
     this.pan.jump(BENCH); this.arrive();
     this.resize();
-    if (!this.warm) { this.warm = true; for (const b of this.bays) this.renderer.compileAsync(b.scene, this.camera).catch(() => {}); } // so the first look round does not stutter
+    if (!this.warm) { this.warm = true; for (const b of this.bays) this.post.warm(b.scene, this.camera); } // so the first look round does not stutter
   }
 
   leave() {
@@ -263,7 +265,7 @@ export class Lab {
   arrive() {
     const id = this.below ? 'basement' : this.pan.area.id; if (this.shownArea === id) return; this.shownArea = id;
     this.ui.setArea(this.below ? -1 : this.pan.at, this.atBench, id === 'closet' ? 'dress' : id === 'living' && this.tuner ? 'tune' : null, this.below ? (matchMedia('(hover: hover)').matches ? 'You never saw this. Scroll up to leave.' : 'You never saw this. Swipe down to leave.') : null);
-    const scene = { closet: this.closet, basement: this.cellar }[id]?.scene; if (scene) this.renderer.compileAsync(scene, this.camera).catch(() => {});
+    const scene = { closet: this.closet, basement: this.cellar }[id]?.scene; if (scene) this.post.warm(scene, this.camera);
   }
   /** Sideways on a trackpad: one swipe, one area. Down: the basement. */
   wheel(e) {
@@ -696,7 +698,19 @@ export class Lab {
     this.sight.setFromProjectionMatrix(_m.multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse));
     const scenes = [...(this.sight.intersectsBox(this.home) ? [this.scene] : []), ...this.bays.filter((b) => this.sight.intersectsBox(b.box) && (b !== this.cellar || this.depth > 0)).map((b) => b.scene)];
     if (!scenes.length) scenes.push(this.scene);
-    scenes.forEach((s, i) => { s.background = i ? null : AIR; r.autoClear = !i; r.render(s, this.camera); });
+    this.lookRound(scenes);
+    this.post.render(null, this.camera, null, 0, { reach: 0.32, dark: 0.95, lamplit: true, paint: () => scenes.forEach((s, i) => { s.background = i ? null : AIR; r.autoClear = !i; r.render(s, this.camera); }) });
     r.autoClear = was;
+  }
+
+  /** What the brass, the enamel and the varnish mirror: each room taken once, from its middle, when it is first seen. She is not in it. */
+  lookRound(scenes) {
+    if (!this.ready) return;
+    for (const s of scenes) {
+      const a = s.userData.around ??= new Around(96); if (a.on) continue;
+      const b = this.bays.find((b) => b.scene === s), q = b?.room ?? { x: 0, y: 0, half: 3.7, back: -2.3, top: 3.05 }, at = _v.set(q.x, q.y + 1.35, b === this.cellar ? -2 : 0.7);
+      if (a.step(this.renderer, s, at, { hide: [this.guide.group], behind: DIM })) reflect(s, a, at, { min: _w.set(q.x - q.half, q.y, q.back), max: new THREE.Vector3(q.x + q.half, q.top, 3.6) });
+      return; // one side of one room a frame
+    }
   }
 }

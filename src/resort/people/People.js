@@ -3,7 +3,7 @@ import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { TERRACE } from '../runs.js';
 import { land } from '../land.js';
 import { Tailor, paintFace, LOOKS } from './bodies.js';
-import { brush, folk, outline, painted } from '../../wardrobe/painted.js';
+import { brush, drawn, folk, outline, painted } from '../../wardrobe/painted.js';
 import { CAST } from './cast.js';
 import { Stroll } from './Stroll.js';
 import { Talk } from './Talk.js';
@@ -53,7 +53,7 @@ export class People {
     const round = new THREE.Sphere(new THREE.Vector3(0, 0.95, 0), 1.35);
     this.views = this.stroll.people.map((p, n) => {
       const who = p.who, model = clone(rig), at = {}; model.traverse((o) => { if (o.isBone) at[o.name] = o; });
-      const skeleton = new THREE.Skeleton(joints.bones.map((b) => at[b.name]), inverses), g = new THREE.Group(), skin = new THREE.MeshStandardMaterial({ map: paintFace(who), roughness: 0.9 }); skin.onBeforeCompile = evening;
+      const skeleton = new THREE.Skeleton(joints.bones.map((b) => at[b.name]), inverses), g = new THREE.Group(), skin = new THREE.MeshStandardMaterial({ map: paintFace(who), roughness: 0.9 }); skin.onBeforeCompile = evening; drawn(skin);
       const looks = []; let place = null; root === rig ? place = model : place = model.getObjectByName(root.name);
       for (const [geo, mat] of [[tailor.make(who), cloth], [face, skin]]) { const m = new THREE.SkinnedMesh(geo, mat); m.position.copy(head.position); m.quaternion.copy(head.quaternion); m.scale.copy(head.scale); m.castShadow = m.receiveShadow = true; m.boundingSphere = round; place.add(m); looks.push(m); m.bind(skeleton, head.bindMatrix); }
       g.add(model); g.scale.setScalar(who.size); if (who.big) at.head.scale.setScalar(who.big);

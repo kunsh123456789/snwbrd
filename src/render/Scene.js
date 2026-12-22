@@ -2,6 +2,9 @@ import * as THREE from 'three';
 import { Scenery, SUN, SUN_ON_SNOW, SUN_COLOR } from './Scenery.js';
 import { surface } from './surfaces.js';
 import { Post } from './Post.js';
+import { Around } from './Around.js';
+import { outdoors, roomful } from '../resort/skins.js';
+import { TERRACE } from '../resort/runs.js';
 
 export const VILLAGE_SUN = new THREE.Vector3(0.58, 0.28, 0.75).setLength(95); // about as low as the disc you see
 const PORTRAIT_SUN = new THREE.Vector3(0.58, 0.36, 0.75).setLength(95);        // a little higher for the title, where it is on her face
@@ -12,6 +15,7 @@ THREE.ShaderChunk.shadowmap_pars_fragment = THREE.ShaderChunk.shadowmap_pars_fra
   for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) shadow += (i == 0 ? 2.0 : 1.0) * (j == 0 ? 2.0 : 1.0) * texture(shadowMap, vec3(shadowCoord.xy + vec2(i, j) * radius, shadowCoord.z));
   shadow /= 16.0;`);
 
+const SPOT = new THREE.Vector3(1, TERRACE.y + 3, TERRACE.z + 78); // the middle of the village, a little above people's heads
 const _warm = new THREE.Color(0xeae2ea);
 
 export class SceneRenderer {
@@ -50,7 +54,7 @@ export class SceneRenderer {
     this.slow = 0;
     this.forests = [];                                  // see Trees.js
     this.picture = 'auto';
-    this.air = 0;
+    this.air = 0; this.around = new Around();
     this.room = null;                                   // the scene to draw instead, when she is in a building
     this.resize();
     window.addEventListener('resize', () => this.resize());
@@ -87,7 +91,7 @@ export class SceneRenderer {
 
   /** 'auto' starts sharp and gives way if it has to; 'sharp' and 'fast' stay as they are. */
   setPicture(how) {
-    this.picture = how; this.slow = 0;
+    this.picture = how; this.slow = 0; this.post.fine = how !== 'fast';
     this.scale = how === 'fast' ? 0.6 : Math.min(window.devicePixelRatio, 2);
     this.resize();
   }
@@ -100,14 +104,19 @@ export class SceneRenderer {
     this.slow = dt > 1 / 42 ? this.slow + dt : Math.max(0, this.slow - 2 * dt);
     if (this.picture !== 'auto' || this.slow < 2.5 || this.scale <= 0.6) return;
     this.slow = 0;
+    if (this.post.fine && this.scale <= 1) { this.post.fine = false; return; } // first the shade where things touch
     this.scale = Math.max(0.6, this.scale * 0.8);
     this.resize();
   }
 
   render(dt = 0) {
     this.watchSpeed();
-    if (this.room) { this.post.render(this.room, this.camera); return; } // indoors: a world of its own, and no sun
+    if (this.room) { this.post.render(this.room, this.camera, null, 0, { reach: 0.5, dark: 0.95 }); return; } // indoors: a world of its own, and no sun
     this.scenery.update(dt); for (const f of this.forests) f.update(this.camera.position);
+    if (this.air > 0.99 && !this.around.on && this.around.step(this.renderer, this.scene, SPOT, { shadows: false })) outdoors(this.around, SPOT);
     this.post.render(this.scene, this.camera, this.sun, this.air);
   }
+
+  /** What the shiny things in a room mirror, taken as she goes in. */
+  roomLook(room, scene, hide) { roomful(room.around ??= new Around().all(this.renderer, scene, new THREE.Vector3(0, TERRACE.y + 1.5, TERRACE.z), { hide }), room); }
 }
