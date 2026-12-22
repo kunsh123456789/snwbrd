@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { Kit, picture, rnd } from '../Kit.js';
 import { Bay, BACK, HAND } from './Bay.js';
 import * as F from '../../resort/rooms/furniture.js';
+import { poster, toy, ledge, bobble, tower, saddled } from './fandom.js';
 
 const { WOOD, DARK, PLANK, IRON, CREAM, RED, TEAL, GOLD } = F, ORANGE = '#d9693a', LINEN = '#efe6d6', PINK = '#e79aa9';
 
@@ -94,14 +95,14 @@ export function den(x) {
   // on the wall
   const award = picture(420, 300, 0.56, 0.4, (c, W, H) => { c.fillStyle = '#f6efdc'; c.fillRect(0, 0, W, H); c.strokeStyle = '#c4933f'; c.lineWidth = 8; c.strokeRect(16, 16, W - 32, H - 32); c.textAlign = 'center'; c.fillStyle = '#2b2226'; c.font = 'bold 40px Georgia,serif'; c.fillText('GENIUS', W / 2, 86); c.font = 'italic 25px Georgia,serif'; c.fillText('awarded to', W / 2, 126); c.fillText('by', W / 2, 206); c.font = `36px ${HAND}`; c.fillStyle = '#1f6a6d'; c.fillText('Lily', W / 2, 168); c.fillText('Lily', W / 2, 250); c.fillStyle = '#c2413a'; c.beginPath(); c.arc(W - 62, H - 60, 24, 0, 7); c.fill(); });
   b.hang(award, 0.32, 1.98, wall + 0.02); for (const s of [-1, 1]) k.box([0.62, 0.035, 0.035], DARK, { at: [0.32, 1.98 + s * 0.215, wall + 0.01] }).box([0.035, 0.46, 0.035], DARK, { at: [0.32 + s * 0.295, 1.98, wall + 0.01] });
-  const poster = picture(300, 420, 0.62, 0.87, (c, W, H) => {
+  const cinema = picture(300, 420, 0.62, 0.87, (c, W, H) => {
     const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#f3b562'); g.addColorStop(0.6, '#e2714a'); g.addColorStop(1, '#c2475a'); c.fillStyle = g; c.fillRect(0, 0, W, H);
     c.fillStyle = '#fbe7b8'; c.beginPath(); c.arc(208, 120, 46, 0, 7); c.fill();
     for (const [a, h, col] of [[70, 170, '#7f3f63'], [230, 210, '#5a2f55']]) { c.fillStyle = col; c.beginPath(); c.moveTo(a - 170, H); c.lineTo(a, h); c.lineTo(a + 170, H); c.fill(); c.fillStyle = '#f8ead6'; c.beginPath(); c.moveTo(a - 34, h + 40); c.lineTo(a, h); c.lineTo(a + 34, h + 40); c.lineTo(a + 12, h + 30); c.lineTo(a, h + 48); c.lineTo(a - 14, h + 30); c.fill(); }
     c.fillStyle = '#23151a'; c.save(); c.translate(140, 262); c.rotate(-0.35); c.fillRect(-52, 0, 104, 8); c.beginPath(); c.arc(4, -46, 13, 0, 7); c.fill(); c.lineWidth = 13; c.lineCap = 'round'; c.strokeStyle = '#23151a'; c.beginPath(); c.moveTo(0, -30); c.lineTo(-10, -14); c.lineTo(-24, 0); c.moveTo(-10, -14); c.lineTo(20, -2); c.moveTo(0, -28); c.lineTo(34, -40); c.moveTo(0, -28); c.lineTo(-34, -34); c.stroke(); c.restore();
     c.fillStyle = '#fff4dc'; c.textAlign = 'center'; c.font = 'bold 42px "Arial Black",sans-serif'; c.fillText('GO FAST', W / 2, H - 36);
   });
-  poster.rotation.z = 0.025; b.hang(poster, -0.62, 2.1, wall + 0.01);
+  cinema.rotation.z = 0.025; b.hang(cinema, -0.62, 2.1, wall + 0.01);
   const sketches = (w, h, seed) => picture(200, 150, w, h, (c, W, H) => { c.fillStyle = ['#f6f0e2', '#e8eef0', '#f7ecc9'][seed % 3]; c.fillRect(0, 0, W, H); c.strokeStyle = '#3c4a55'; c.lineWidth = 3; c.beginPath(); c.ellipse(W / 2, 62, 78, 13, -0.1, 0, 7); c.stroke(); for (let i = 0; i < 3 + seed; i++) { c.beginPath(); c.moveTo(50 + i * 26, 60); c.lineTo(44 + i * 30, 26 + (i * 17) % 20); c.stroke(); } c.strokeStyle = '#c7522a'; for (const y of [104, 122]) { c.beginPath(); c.moveTo(26, y); c.lineTo(96 + seed * 26, y + 2); c.stroke(); } });
   for (const [i, sx, sy, r] of [[0, -1.32, 2.28, 0.05], [1, -1.7, 2.1, -0.07], [2, -1.28, 1.92, -0.03], [1, -2.12, 2.3, 0.04]]) { const s = sketches(0.34, 0.255, i); s.rotation.z = r; b.hang(s, sx, sy, wall + 0.012); k.ball(0.012, RED, { at: [sx, sy + 0.115, wall + 0.02] }); }
   b.fairy([[-2.6, 2.72, BACK + 0.25], [-1.3, 2.78, BACK + 0.25], [0, 2.72, BACK + 0.25], [1.3, 2.78, BACK + 0.25], [2.6, 2.7, BACK + 0.25]]);
@@ -132,5 +133,10 @@ export function den(x) {
   b.item('photos', 'Photographs', [1.15, 2.38, wall], [1.0, 0.3, 0.08]);
   b.item('sleepingbag', 'Sleeping bag', [-0.02, 0.15, BACK + 0.55], [0.3, 0.3, 0.6]);
   b.item('sketches', 'Ideas', [-1.7, 2.1, wall], [1.2, 0.7, 0.08]);
+  // what she is a fan of
+  poster(b, 'strange', -2.16, 1.74); poster(b, 'disc', -1.76, 1.68); poster(b, 'moon', 0.81, 1.76); poster(b, 'invincible', 2.31, 2.2);
+  ledge(b, 2.12, 1.62, 0.84); toy(b, 'monkey', 1.84, 1.62, wall + 0.1, 0.1); toy(b, 'llama', 2.12, 1.62, wall + 0.1, 0.25); bobble(b, 2.39, 1.62, wall + 0.1);
+  toy(b, 'cactus', 1.8, 0.93, BACK + 0.34); tower(b, 2.16, BACK + 0.3); saddled(b, 0.3, -0.75, 0.5);
+  b.spot = { x: -0.88, y: 0.6, z: BACK + 0.92, turn: 0.22, stance: 'bed' };
   return b.done();
 }

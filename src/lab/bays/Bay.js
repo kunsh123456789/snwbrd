@@ -10,13 +10,13 @@ const WOOD = '#7a5236', DARK = '#4c3527', STONE = '#6d6a70';
  * while you are elsewhere. Everything is placed from the middle of its floor; `hw` is half its width.
  */
 export class Bay {
-  constructor(x, hw, { floor = 'stone', wall = '#8a8078', low = null } = {}) {
-    this.x = x; this.hw = hw; this.time = 0; this.items = []; this.ticks = [];
+  constructor(x, hw, { floor = 'stone', wall = '#8a8078', low = null, bare = false, y = 0 } = {}) {
+    this.x = x; this.y = y; this.hw = hw; this.time = 0; this.items = []; this.ticks = [];
     this.scene = new THREE.Scene();
-    this.group = new THREE.Group(); this.group.position.x = x; this.scene.add(this.group);
+    this.group = new THREE.Group(); this.group.position.set(x, y, 0); this.scene.add(this.group);
     this.box = new THREE.Box3(new THREE.Vector3(x - hw - 0.15, -0.1, BACK - 0.2), new THREE.Vector3(x + hw + 0.15, CEIL + 0.2, 3.4));
     this.k = new Kit(); this.glass = new Kit();
-    this.shell(floor, wall, low);
+    if (!bare) this.shell(floor, wall, low);
   }
 
   shell(floor, wall, low) {
@@ -51,17 +51,17 @@ export class Bay {
   hang(object, x, y, z, turn = 0) { object.position.set(x, y, z); if (turn) object.rotation.y = turn; this.group.add(object); return object; }
 
   /** Something she has a word to say about: a box round it, its name, and what happens when it is pressed. */
-  item(id, name, at, size, press = null) { this.items.push({ id, name, press, box: new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(at[0] + this.x, at[1], at[2]), new THREE.Vector3(...size)) }); }
+  item(id, name, at, size, press = null) { this.items.push({ id, name, press, box: new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(at[0] + this.x, at[1] + this.y, at[2]), new THREE.Vector3(...size)) }); }
 
   /** The one lamp that throws shadows. Nothing here moves enough to draw them more than once. */
   lamp(x, y, z, tx, tz, strength = 40, color = 0xffd9a0, wide = 1) {
     const l = new THREE.SpotLight(color, strength, 7.5, wide, 0.7, 1.6);
-    l.position.set(x + this.x, y, z); l.target.position.set(tx + this.x, 0.5, tz);
+    l.position.set(x + this.x, y + this.y, z); l.target.position.set(tx + this.x, 0.5 + this.y, tz);
     l.castShadow = true; l.shadow.mapSize.set(1024, 1024); l.shadow.bias = -0.0004; l.shadow.normalBias = 0.014; l.shadow.radius = 4; l.shadow.camera.near = 0.3; l.shadow.camera.far = 7.5;
     l.shadow.autoUpdate = false; l.shadow.needsUpdate = true;
     this.scene.add(l, l.target); return l;
   }
-  glowAt(x, y, z, color, strength, far = 4) { const l = new THREE.PointLight(color, strength, far, 1.6); l.position.set(x + this.x, y, z); this.scene.add(l); return l; }
+  glowAt(x, y, z, color, strength, far = 4) { const l = new THREE.PointLight(color, strength, far, 1.6); l.position.set(x + this.x, y + this.y, z); this.scene.add(l); return l; }
 
   /** Small coloured bulbs on a wire that sags between `points`. */
   fairy(points, each = 9) {
@@ -82,6 +82,9 @@ export class Bay {
     this.ticks.push((t, dt) => { jet.more = Math.max(0, jet.more - dt * 0.5); puffs.forEach((s, i) => { const u = (t * 0.28 + i / 5) % 1, m = 1 + jet.more; s.position.set(x + 0.015 * Math.sin(t * 1.4 + i * 2), y + u * high * m, z); s.material.opacity = thick * m * Math.sin(Math.PI * u); s.scale.setScalar(size * (0.7 + 1.2 * u) * m); }); });
     return jet;
   }
+
+  /** Lily is here, or not: with somebody moving about, the shadows have to be drawn every time. */
+  company(yes) { this.here = yes; this.scene.traverse((o) => { if (o.isSpotLight) { o.shadow.autoUpdate = yes; o.shadow.needsUpdate = true; } }); }
 
   done() { this.group.add(this.k.build(), this.glass.build({ cast: false, receive: false })); this.k = this.glass = null; return this; }
   update(dt) { this.time += dt; for (const f of this.ticks) f(this.time, dt); }

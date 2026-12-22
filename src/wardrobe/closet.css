@@ -3,6 +3,11 @@
 #closet.on { display: flex; }
 #closet .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 #closet .tabs button { padding: 0 6px; }
+#closet .tabs button:last-child { grid-column: span 2; }
+#closet.posing .rows { min-height: min(330px, 46vh); }
+#closet .rows > .poses { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+#closet .poses button { min-height: 74px; font-size: 14px; }
+#closet .poses button:disabled { opacity: .45; cursor: default; }
 #closet .rows { flex: 1; min-height: 268px; overflow: auto; margin: 0 -8px; padding: 4px 8px 12px; }
 #closet .rows p { flex: 0 0 100%; margin: 14px 0 0; font-weight: 700; }
 #closet .rows p span { margin-left: 8px; font-weight: 400; }
@@ -25,10 +30,10 @@
 @media (max-aspect-ratio: 1/1) {
   #closet { left: 0; right: 0; top: auto; bottom: 0; translate: none; width: 100%; max-height: 54vh; padding: 24px 16px 14px; clip-path: polygon(0 0, 100% 14px, 100% 100%, 0 100%); }
   #closet h2 { display: none; }
-  #closet .rows { min-height: 0; }
+  #closet .rows, #closet.posing .rows { min-height: 0; }
 }
 @media (max-height: 560px) and (min-aspect-ratio: 1/1) {
   #closet { padding: 20px 22px; }
   #closet h2 { display: none; }
-  #closet .rows { min-height: 0; }
+  #closet .rows, #closet.posing .rows { min-height: 0; }
 }

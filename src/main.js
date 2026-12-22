@@ -127,7 +127,7 @@ function toTitle() {
   look.free();
   resort.ui.fade(() => { if (lab?.active) lab.leave(); offWanted = false; menu.refresh(); toVillage('title'); });
 }
-const closet = new Closet({ look: tidyLook(save.settings.look), say: (text, face) => lab?.aside([text, face, 'Talk']), onLook: (l) => { dressed(l); wardrobe.wear(l); save.set('look', l); } });
+const closet = new Closet({ look: tidyLook(save.settings.look), say: (text, face) => lab?.aside([text, face, 'Talk']), found: () => !!save.progress.secret, onLook: (l) => { dressed(l); wardrobe.wear(l); save.set('look', l); } });
 wardrobe.wear(save.settings.look);
 let press = null;
 gfx.renderer.domElement.addEventListener('pointerdown', (e) => { press = resort.title && !menu.sheetOpen ? [e.clientX, e.clientY] : null; });
@@ -196,7 +196,7 @@ function newHill(seed = 1 + Math.floor(Math.random() * 9999), marked = null) {
 // The workshop is its own scene; the slope waits, frozen, while it is open.
 let lab = null;
 function openLab() {
-  lab ??= new Lab(gfx.renderer, { fx, call: (text) => naming.say(text), onRide: closeLab, onDress: (how) => closet.open(how), saved: save.progress.board, sound: save.settings.sound, onChange: (board) => save.note({ board }), onSound: (on) => { save.set('sound', on); setting.sound(on); } });
+  lab ??= new Lab(gfx.renderer, { fx, call: (text) => naming.say(text), onRide: closeLab, onDress: (how) => closet.open(how), saved: save.progress.board, secret: () => !!save.progress.secret, onSecret: () => save.note({ secret: true }), sound: save.settings.sound, onChange: (board) => save.note({ board }), onSound: (on) => { save.set('sound', on); setting.sound(on); } });
   look.free();
   lab.enter();
   document.body.classList.remove('in-resort');

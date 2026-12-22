@@ -5,6 +5,8 @@ import lilyB64 from '../../assets/models/lily_lab.glb?base64';
 import { RiderFace } from '../render/RiderFace.js';
 import { RiderHair } from '../render/RiderHair.js';
 import { Kit } from './Kit.js';
+import { solve, strike } from '../wardrobe/poses.js';
+import { STANCES } from './stances.js';
 import { BENCH_TOP } from './LabRoom.js';
 
 const SEATED = true; // false: on her feet, clipboard on her arm (also change SEATED in tools/lab_clips.py and rebuild her)
@@ -40,7 +42,7 @@ export class LabGuide {
     });
     this.group.add(model);
     this.hang(0);
-    this.head = model.getObjectByName('head');
+    this.head = model.getObjectByName('head'); this.palm = model.getObjectByName('handR') ?? model.getObjectByName('hand.R');
     this.mixer = new THREE.AnimationMixer(model);
     for (const src of gltf.animations) {
       if (!src.name.startsWith('Lab')) continue;
@@ -96,12 +98,45 @@ export class LabGuide {
   }
 
   play(name) {
+    if (this.spot?.walking && name !== 'Stomp' && !this.loose) return; // she can talk while she walks
     const next = this.actions[name];
     if (!next || next === this.current) return;
     next.reset().setEffectiveWeight(1).fadeIn(this.current ? FADE : 0).play();
     this.current?.fadeOut(FADE);
     this.current = next;
     this.name = name;
+  }
+
+  /** To another part of the lab: `to` is what holds her there, `spot` where: { x, y, z, turn, stance, stool, chair }. No spot: back to her bench. */
+  settle(to, spot) {
+    if (!this.mixer || this.loose) return;
+    this.bench ??= { to: this.group.parent, x: this.group.position.x, y: 0, z: this.group.position.z, turn: this.group.rotation.y, stool: true };
+    this.spot?.act?.(0, this);
+    const s = this.spot = spot ?? this.bench; (to ?? this.bench.to).add(this.group);
+    if (this.seat) this.seat.visible = !!s.stool;
+    this.hang(s.stool ? 0 : 1); this.landed = 0; this.now = null; this.grip = s.stance ? 1 : 0; this.put(0);
+    if (this.name === 'Stomp') this.play('Idle');
+  }
+  /** Where she is and what she is doing: a little bounce as she sits down, wherever her chair rolls, or whatever errand (`act`) she is on. */
+  put(dt) {
+    const s = this.spot; if (!s || this.loose) return;
+    this.landed += dt; s.act?.(this.landed, this);
+    const hop = s === this.bench || s.act || s.stance === 'tub' ? 0 : 0.16 * Math.exp(-7 * this.landed) * Math.cos(13 * this.landed), at = s.chair?.position ?? s;
+    this.group.position.set(at.x, (s.y ?? 0) + Math.max(0, hop), at.z); this.group.rotation.y = s.chair?.rotation.y ?? s.turn;
+    this.stance = s.stance && !s.walking ? STANCES[s.stance] : null;
+    if (s.walking && this.name !== 'Stomp') { this.play('Stomp'); this.current.setEffectiveTimeScale(0.8); } else if (!s.walking && s.act && this.name === 'Stomp') this.play('Idle');
+  }
+  /** Her bones into the stance she is in, easing over from the last one and to and from her clips. */
+  hold(dt) {
+    const s = this.stance, k = this.now ? 1 - Math.exp(-7 * dt) : 1; this.grip += ((s ? 1 : 0) - this.grip) * (1 - Math.exp(-9 * dt)); if (this.grip < 0.01 && !s) { this.now = null; return; }
+    if (s) {
+      const want = s.solved ??= solve(this.group, s);
+      if (!this.now) { this.now = new Map([...want].map(([b, q]) => [b, q.clone()])); this.now.hips = { bone: want.hips.bone, at: want.hips.at.clone() }; }
+      else { for (const [b, q] of want) this.now.get(b)?.slerp(q, k); this.now.hips.at.lerp(want.hips.at, k); }
+    }
+    if (!this.now) return;
+    strike(this.now, this.grip); const breath = Math.sin(this.time * 1.7);
+    for (const [b] of this.now) { if (b.name === 'chest') b.rotateX(0.012 * breath); if (s?.stir && b.name === s.stir.replace('.', '')) { b.rotateX(0.09 * Math.sin(this.time * 5)); b.rotateZ(0.09 * Math.cos(this.time * 5)); } }
   }
 
   /** Off her stool: it stays where it is while she goes somewhere. */
@@ -117,30 +152,32 @@ export class LabGuide {
     this.mixer.stopAllAction(); this.current = null; this.play('Idle');
   }
 
+  get hand() { return this.palm; }
   /** Where the top of her head is, for the speech bubble. */
   headPoint(out) { return this.head ? this.head.localToWorld(out.set(0, 0.12, 0)) : out.copy(this.group.position).setY(1.7); }
 
   update(dt) {
     if (!this.mixer) return;
     this.time += dt;
-    this.mixer.update(dt);
+    this.mixer.update(dt); this.put(dt); this.hold(dt);
     if (this.name === 'Idle' && (this.fidget -= dt) < 0) { this.fidget = 9 + Math.random() * 9; this.play('Fidget'); }
     // turn her head toward what the player is doing, on top of the clip
     let yaw = 0, pitch = 0;
-    if (this.watch && this.name !== 'Flip') {
+    const watch = this.stance?.still || this.spot?.walking ? null : this.watch;
+    if (watch && this.name !== 'Flip') {
       this.head.getWorldPosition(_v);
-      _v.subVectors(this.watch, _v).applyQuaternion(_q.copy(this.group.quaternion).invert());
+      _v.subVectors(watch, _v).applyQuaternion(_q.copy(this.group.quaternion).invert());
       yaw = THREE.MathUtils.clamp(Math.atan2(_v.x, _v.z), -1.05, 0.7);
       pitch = THREE.MathUtils.clamp(-Math.atan2(_v.y, Math.hypot(_v.x, _v.z)), -0.3, 0.5);
     }
     const k = 1 - Math.exp(-5 * dt);
-    this.hold = (this.hold ?? 0) + ((this.watch ? 1 : 0) - (this.hold ?? 0)) * k;
+    this.look = (this.look ?? 0) + ((watch ? 1 : 0) - (this.look ?? 0)) * k;
     this.turn.x += (yaw - this.turn.x) * k;
     this.turn.y += (pitch - this.turn.y) * k;
-    if (this.hold > 0.01) {
+    if (this.look > 0.01) {
       this.head.parent.getWorldQuaternion(_p);
       const want = _q.copy(this.group.quaternion).multiply(new THREE.Quaternion().setFromEuler(_e.set(this.turn.y, this.turn.x, 0, 'YXZ')));
-      this.head.quaternion.slerp(_p.invert().multiply(want), this.hold * 0.8);
+      this.head.quaternion.slerp(_p.invert().multiply(want), this.look * 0.8);
     }
     this.group.updateWorldMatrix(true, true);
     this.hair.update(dt, STILL);
@@ -154,6 +191,6 @@ export class LabGuide {
     const closed = this.mood === 'joy' || this.mood === 'wink' || this.mood === 'grimace';
     if (f.nextBlink < 0) { if (!closed) f.shut = 0.17; f.nextBlink = 2.5 + Math.random() * 3; }
     const flap = this.talking && Math.sin(this.time * 21) + 0.6 * Math.sin(this.time * 33.7) > 0.1;
-    f.show(f.shut > 0 ? 'blink' : flap && !closed ? (this.mood === 'happy' ? 'talk' : 'drawl') : this.mood);
+    f.show(f.shut > 0 ? 'blink' : flap && !closed ? (this.mood === 'happy' ? 'talk' : 'drawl') : this.mood === 'content' ? this.stance?.mood ?? this.mood : this.mood);
   }
 }

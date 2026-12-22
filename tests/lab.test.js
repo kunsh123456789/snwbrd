@@ -116,7 +116,21 @@ const board = () => { const b = new LabBoard(); return { b, at: (id) => b.socket
 { // everything there is to press has words, and all the words are used
   const { readFileSync, readdirSync } = await import('node:fs'), src = readdirSync(new URL('../src/lab/bays/', import.meta.url)).map((f) => readFileSync(new URL(`../src/lab/bays/${f}`, import.meta.url), 'utf8')).join('') + readFileSync(new URL('../src/lab/Lab.js', import.meta.url), 'utf8');
   const ids = [...src.matchAll(/\bitem\('(\w+)'/g)].map((m) => m[1]);
+  const { POSTERS } = await import('../src/lab/bays/posters.js'); ids.push(...[...src.matchAll(/\b(?:poster|toy)\(b, '(\w+)'/g)].map((m) => m[1])); // posters and toys are put up by name
+  check('every poster is up somewhere, once', [...Object.keys(POSTERS), 'page'].every((p) => ids.filter((i) => i === p).length === 1));
   check('each thing in the lab has a line, and each line a thing', ids.length > 25 && ids.every((i) => SAY.THINGS[i]?.length) && Object.keys(SAY.THINGS).every((i) => ids.includes(i)) && AREAS.every((a, i) => i === BENCH || SAY.VISIT[a.id]), `${ids.length} things`);
+}
+{ // where Lily goes, and how she sits there
+  const { readFileSync, readdirSync } = await import('node:fs'), { STANCES } = await import('../src/lab/stances.js'), { POSES, SLOTS, solve, strike } = await import('../src/wardrobe/poses.js'), THREE = await import('three');
+  const used = readdirSync(new URL('../src/lab/bays/', import.meta.url)).map((f) => readFileSync(new URL(`../src/lab/bays/${f}`, import.meta.url), 'utf8')).join('');
+  check('every room asks for a stance there is', ['bed', 'carpet', 'chair', 'tub', 'stir', 'round', 'lounge'].every((s) => STANCES[s] && used.includes(`'${s}'`)));
+  check('the poses tab has room for more', POSES.length >= 1 && SLOTS > POSES.length);
+  // a skeleton of a few bones: an aimed limb points where it is told, whatever its parents do
+  const bone = (n, p, x, y, z) => { const b = new THREE.Bone(); b.name = n; b.position.set(x, y, z); p?.add(b); return b; }, root = bone('root', null, 0, 0, 0), hips = bone('hips', root, 0, 0.9, 0), thigh = bone('thighL', hips, 0.1, 0, 0), shin = bone('shinL', thigh, 0, -0.4, 0), foot = bone('footL', shin, 0, -0.4, 0);
+  root.updateWorldMatrix(true, true); const mesh = new THREE.SkinnedMesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial()); mesh.add(root); mesh.bind(new THREE.Skeleton([root, hips, thigh, shin, foot]));
+  strike(solve(mesh, { hips: [0, 0.2, 0], turn: { hips: [0.4, 0.3, 0] }, aim: { 'thigh.L': [0, 0, 1], 'shin.L': [1, 0, 0] } })); mesh.updateWorldMatrix(true, true);
+  const at = (b) => b.getWorldPosition(new THREE.Vector3()), t1 = at(shin).sub(at(thigh)), t2 = at(foot).sub(at(shin));
+  check('a limb points where the pose says', near(t1.z, 0.4, 1e-6) && near(t2.x, 0.4, 1e-6) && near(at(hips).y, 0.2, 1e-6), `${t1.toArray().map((v) => v.toFixed(2))} ${t2.toArray().map((v) => v.toFixed(2))}`);
 }
 console.log(failed ? `\n${failed} failed` : '\nall passed');
 process.exit(failed ? 1 : 0);

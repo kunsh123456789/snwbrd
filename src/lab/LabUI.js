@@ -53,11 +53,11 @@ export class LabUI {
   }
 
   /** Which part of the lab is in front of you. The test sheet belongs to the bench. */
-  setArea(n, bench, clothes = false) {
+  setArea(n, bench, clothes = false, hint = null) {
     this.dress.style.display = clothes ? '' : 'none';
     this.areas.forEach((b, i) => b.setAttribute('aria-current', i === n));
     this.root.classList.toggle('away', !bench); this.sheet.inert = this.strip.inert = !bench;
-    this.hint.textContent = bench ? 'Drag parts onto the board. Drag the room to look around.' : 'Drag to look around. Press things.';
+    this.hint.textContent = hint ?? (bench ? 'Drag parts onto the board. Drag the room to look around.' : 'Drag to look around. Press things.');
   }
 
   setSound(on) { this.sound.textContent = on ? 'Sound on' : 'Sound off'; }
@@ -76,8 +76,11 @@ export class LabUI {
   moveBubble(head, { w, h: H }, side = 0) {
     this.speech.classList.toggle('from-left', side < 0); this.speech.classList.toggle('corner', side === 2);
     if (this.narrow) { this.speech.style.left = this.speech.style.top = ''; return; }
-    const width = this.speech.offsetWidth, h = this.speech.offsetHeight;
-    this.speech.style.left = `${side === 2 ? w - width - 16 : side < 0 ? 24 : side > 0 ? w - width - 24 : Math.max(12, Math.min(w - width - 12, head.x - width - Math.max(46, w * 0.042)))}px`;
+    const width = this.speech.offsetWidth, h = this.speech.offsetHeight, gap = Math.max(46, w * 0.042);
+    if (!side && head.x - width - gap < 12) { // no room on that side of her
+      this.speech.classList.add('from-left'); this.speech.style.left = `${Math.min(w - width - 12, head.x + gap)}px`; this.speech.style.top = `${Math.max(12, head.y - h * 0.35)}px`; return;
+    }
+    this.speech.style.left = `${side === 2 ? w - width - 16 : side < 0 ? 24 : side > 0 ? w - width - 24 : Math.max(12, Math.min(w - width - 12, head.x - width - gap))}px`;
     this.speech.style.top = `${side === 2 ? 16 : side ? H * 0.3 : Math.max(12, head.y - h * 0.35)}px`;
   }
 

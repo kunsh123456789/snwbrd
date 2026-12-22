@@ -1,8 +1,10 @@
 import * as THREE from 'three';
 import { Kit, picture } from '../Kit.js';
 import { Bay, BACK, HAND } from './Bay.js';
+import { POSES, solve, strike } from '../../wardrobe/poses.js';
 import { Walker } from '../../resort/Walker.js';
 import * as F from '../../resort/rooms/furniture.js';
+import { poster, toy, ledge } from './fandom.js';
 
 const { WOOD, DARK, PLANK, PALE, IRON, CREAM, RED, TEAL, GOLD, STEEL } = F, ORANGE = '#d9693a', PINK = '#e79aa9', BLACK = '#23232a', LILAC = '#a585d6', M = { mat: 'metal' };
 const HER = { x: 1.12, z: -1.55 };          // where she stands to be looked at
@@ -26,7 +28,7 @@ export function closet(x) {
   coats.forEach((c, i) => { const cx = rx - 0.93 + i * 0.155, h = [0.72, 0.62, 0.78, 0.66][i % 4]; k.pipe([[cx, ry + 0.02, rz], [cx, ry - 0.06, rz]], 0.006, STEEL, M).box([0.1, h, 0.4], c, { at: [cx, ry - 0.09 - h / 2, rz], rot: [0, 0.06 * Math.sin(i * 3), 0], vary: 0.06 }); for (const s of [-1, 1]) k.box([0.085, h * 0.86, 0.11], c, { at: [cx, ry - 0.12 - h * 0.43, rz + s * 0.24], rot: [-s * 0.1, 0, 0], vary: 0.06 }); if (i % 3 === 1) k.box([0.105, 0.07, 0.41], coats[(i + 5) % 13], { at: [cx, ry - 0.34, rz] }); });
   // hats along the top
   k.box([2.2, 0.045, 0.42], WOOD, { at: [rx, 1.98, rz - 0.06] });
-  [[RED, 'pom'], [LILAC, 'plain'], [BLACK, 'cat'], ['#e6bf4b', 'pom'], [TEAL, 'plain']].forEach(([c, kind], i) => { const hx = rx - 0.86 + i * 0.36, hy = 2.06, hz = rz; k.ball(0.115, c, { at: [hx, hy, hz], scale: [1, 0.85, 1], detail: 2, vary: 0.04 }).cyl(0.118, 0.115, 0.05, c, { at: [hx, 2.025, hz], vary: 0.1 }); if (kind === 'pom') k.ball(0.04, CREAM, { at: [hx, hy + 0.12, hz] }); if (kind === 'cat') for (const s of [-1, 1]) k.add(new THREE.ConeGeometry(0.036, 0.08, 4), c, { at: [hx + s * 0.06, hy + 0.11, hz] }); });
+  [[RED, 'pom'], [LILAC, 'plain'], [BLACK, 'cat'], ['#e6bf4b', 'pom']].forEach(([c, kind], i) => { const hx = rx - 0.86 + i * 0.36, hy = 2.06, hz = rz; k.ball(0.115, c, { at: [hx, hy, hz], scale: [1, 0.85, 1], detail: 2, vary: 0.04 }).cyl(0.118, 0.115, 0.05, c, { at: [hx, 2.025, hz], vary: 0.1 }); if (kind === 'pom') k.ball(0.04, CREAM, { at: [hx, hy + 0.12, hz] }); if (kind === 'cat') for (const s of [-1, 1]) k.add(new THREE.ConeGeometry(0.036, 0.08, 4), c, { at: [hx + s * 0.06, hy + 0.11, hz] }); });
   F.helmet(k, rx + 0.92, 2.03, rz, ORANGE);
   // shoes under it, in what used to be pairs
   k.box([2.1, 0.035, 0.4], PLANK, { at: [rx, 0.34, rz] }); for (const s of [-1, 0, 1]) k.box([0.035, 0.34, 0.38], DARK, { at: [rx + s * 1.03, 0.17, rz] });
@@ -45,7 +47,7 @@ export function closet(x) {
   const her = b.her = new Walker(b.group, { boxes: [], circles: [] }); her.place(hx, 0, hz, 0.25); her.group.visible = false;
 
   // a stool with the outfit that did not make it
-  const sx = 0.0, sz = -0.72; b.put(F.stool(PINK, 0.46), sx, 0, sz); for (const [i, c] of [BLACK, '#5a83b5', RED].entries()) k.add(new THREE.SphereGeometry(0.5, 9, 6), c, { at: [sx + 0.03 * Math.sin(i * 2), 0.52 + i * 0.05, sz], rot: [0.1, i, 0.1], scale: [0.4 - i * 0.04, 0.12, 0.34], vary: 0.07 }); k.box([0.1, 0.34, 0.03], BLACK, { at: [sx + 0.17, 0.38, sz + 0.06], rot: [0, 0.4, 0.12] });
+  const sx = 0.02, sz = -1.45; b.put(F.stool(PINK, 0.46), sx, 0, sz); for (const [i, c] of [BLACK, '#5a83b5', RED].entries()) k.add(new THREE.SphereGeometry(0.5, 9, 6), c, { at: [sx + 0.03 * Math.sin(i * 2), 0.52 + i * 0.05, sz], rot: [0.1, i, 0.1], scale: [0.4 - i * 0.04, 0.12, 0.34], vary: 0.07 }); k.box([0.1, 0.34, 0.03], BLACK, { at: [sx + 0.17, 0.38, sz + 0.06], rot: [0, 0.4, 0.12] });
 
   // what other people leave behind
   const nx = -1.0, nz = -0.42; for (const s of [-1, 1]) k.box([0.72, 0.36, 0.02], '#b28a58', { at: [nx, 0.19, nz + s * 0.24] }).box([0.02, 0.36, 0.48], '#b28a58', { at: [nx + s * 0.36, 0.19, nz] }).box([0.02, 0.2, 0.46], '#c29a68', { at: [nx + s * 0.44, 0.33, nz], rot: [0, 0, -s * 0.9] });
@@ -58,21 +60,21 @@ export function closet(x) {
 
   // the end wall: a mirror to walk past, belts
   const mx = 2.6; k.box([0.04, 1.5, 0.62], GOLD, { at: [mx, 0.95, -0.2], rot: [0, 0, 0.05], ...M }).box([0.045, 1.38, 0.5], '#b9c9cf', { at: [mx - 0.006, 0.95, -0.2], rot: [0, 0, 0.05], ...M });
-  b.put(F.rug(1.7, 1.0, '#7c3b35', CREAM, TEAL), 0.6, 0, -0.1, -0.05);
+  b.put(F.rug(2.7, 1.5, '#7c3b35', CREAM, TEAL), 0.95, 0, -0.05, -0.03); // room for all of her
 
   b.fairy([[-2.55, 2.72, BACK + 0.25], [-0.9, 2.78, BACK + 0.25], [0.3, 2.74, BACK + 0.25]]);
   b.scene.add(new THREE.HemisphereLight(0xcdbfe0, 0x74513c, 1.05));
   const lamp = b.lamp(0.1, 2.85, 1.7, 0.2, -1.2, 36, 0xffdcb4, 1.0); b.glowAt(rx, 2.4, BACK + 0.9, 0xffc890, 2.6, 3.4); b.glowAt(hx - 0.6, 1.9, -0.4, 0xffe2c4, 1.4, 2.6);
 
-  let open = 0; b.dressed = false;
+  let open = 0; b.dressed = false; b.pose = null;
   b.ticks.push((t, dt) => {
     const was = open; open += ((b.dressed ? 1 : 0) - open) * (1 - Math.exp(-6 * dt)); if (Math.abs(open - (b.dressed ? 1 : 0)) < 0.002) open = b.dressed ? 1 : 0;
     for (const { s, m } of halves) { m.scale.x = 1 - 0.84 * open; m.rotation.z = s * 0.04 * Math.sin(Math.PI * open); }
     sign.position.x = hx - 0.02 - (SIDE - 0.1) * open; sign.scale.x = 1 - 0.6 * open;
-    her.group.visible = open > 0.01; if (her.group.visible) her.update(dt);
+    her.group.visible = open > 0.01; if (her.group.visible) { her.update(dt); const p = her.mixer && POSES.find((o) => o.id === b.pose && o.aim); if (p) strike(p.solved ??= solve(her.group, p)); }
     if (b.dressed || open !== was) lamp.shadow.needsUpdate = true;
   });
-  b.dress = (on) => { b.dressed = on; if (on) { her.place(hx, 0, hz, 0.25); her.still = 0; } };
+  b.dress = (on) => { b.dressed = on; b.pose = null; if (on) { her.place(hx, 0, hz, 0.25); her.still = 0; } };
 
   b.item('curtain', 'Get changed', [hx, 1.1, FRONT], [2 * SIDE, 2.2, 0.16], () => b.onDress());
   b.item('rail', 'Lily\'s clothes', [rx, 1.3, rz], [2.1, 0.95, 0.6], () => b.onDress());
@@ -82,5 +84,8 @@ export function closet(x) {
   b.item('reject', 'Not today', [sx, 0.45, sz], [0.44, 0.5, 0.4]);
   b.item('notmine', 'Not hers', [nx, 0.28, nz], [0.8, 0.62, 0.62]);
   b.item('longmirror', 'Long mirror', [mx, 0.95, -0.2], [0.12, 1.5, 0.64]);
+  // what she is a fan of
+  poster(b, 'spider', -0.16, 2.42); poster(b, 'page', 0.2, 2.4); poster(b, 'marathon', -0.16, 1.92); ledge(b, 0.2, 1.72, 0.34); toy(b, 'doom', 0.2, 1.72, wall + 0.1, 0, 1.25); toy(b, 'helmet', rx + 0.58, 2.0, rz, 0.1, 1.15);
+  b.spot = { x: 1.3, y: 0.015, z: -0.56, turn: -1.2, stance: 'carpet' };
   return b.done();
 }

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { Kit, picture } from '../Kit.js';
 import { Bay, BACK, HAND } from './Bay.js';
 import * as F from '../../resort/rooms/furniture.js';
+import { poster, noclip, qblock, sheep } from './fandom.js';
 
 const { WOOD, DARK, PLANK, PALE, IRON, CREAM, RED, TEAL, GOLD, STEEL } = F, ORANGE = '#d9693a', PINK = '#e79aa9', WHITE = '#f3efe6', YELLOW = '#f2c230', M = { mat: 'metal' };
 
@@ -28,10 +29,10 @@ export function bath(x) {
   k.pipe([[tx - 0.98, 0, tz], [tx - 0.98, rim + 0.26, tz], [tx - 0.82, rim + 0.28, tz], [tx - 0.76, rim + 0.17, tz]], 0.02, GOLD, M); for (const s of [-1, 1]) k.cyl(0.035, 0.035, 0.03, [RED, '#4a86b8'][(s + 1) / 2], { at: [tx - 0.98, rim + 0.14, tz + s * 0.09], rot: [Math.PI / 2, 0, 0] });
   const hot = b.steam(tx - 0.1, rim + 0.08, tz, 0.13, 0.6, 0.2);
   // a plank across it: a drink, a candle, and her place in the book
-  k.box([0.2, 0.025, 1.02], PLANK, { at: [tx + 0.42, rim + 0.05, tz] }); F.cup(k, tx + 0.42, rim + 0.062, tz + 0.2, RED); k.box([0.16, 0.012, 0.21], '#b3243f', { at: [tx + 0.42, rim + 0.09, tz - 0.08], rot: [0.12, 0.2, 0] }).box([0.15, 0.014, 0.2], CREAM, { at: [tx + 0.42, rim + 0.076, tz - 0.08], rot: [0.12, 0.2, 0] });
+  k.box([0.2, 0.025, 1.02], PLANK, { at: [tx - 0.62, rim + 0.05, tz] }); F.cup(k, tx - 0.62, rim + 0.062, tz + 0.2, RED); k.box([0.16, 0.012, 0.21], '#b3243f', { at: [tx - 0.62, rim + 0.09, tz - 0.08], rot: [0.12, 0.2, 0] }).box([0.15, 0.014, 0.2], CREAM, { at: [tx - 0.62, rim + 0.076, tz - 0.08], rot: [0.12, 0.2, 0] });
   // the duck in charge
   const boss = new Kit(); duck(boss, 0, 0, 0, 1.35); boss.torus(0.034, 0.011, '#23151a', { at: [-0.034, 0.21, 0.098], sides: 10 }).torus(0.034, 0.011, '#23151a', { at: [0.034, 0.21, 0.098], sides: 10 }).torus(0.066, 0.008, '#23151a', { at: [0, 0.21, 0.04], rot: [Math.PI / 2, 0, 0] });
-  const chief = b.hang(boss.build(), tx - 0.28, rim + 0.03, tz + 0.12, 0.3); let quack = 9;
+  const chief = b.hang(boss.build(), tx - 0.36, rim + 0.03, tz + 0.27, 0.3); let quack = 9;
   b.ticks.push((t, dt) => { quack += dt; const s = 0.3 * Math.exp(-5 * quack) * Math.cos(20 * quack); chief.scale.set(1 + s * 0.6, 1 - s, 1 + s * 0.6); chief.position.y = rim + 0.03 + 0.008 * Math.sin(t * 1.5); chief.rotation.z = 0.05 * Math.sin(t * 1.1); });
   // the rest of the team, in order of size
   k.box([1.5, 0.04, 0.16], WOOD, { at: [tx, 1.62, wall + 0.09] }); for (const s of [-1, 1]) k.box([0.03, 0.12, 0.12], DARK, { at: [tx + s * 0.6, 1.55, wall + 0.08] }); [1.25, 1.05, 0.88, 0.72, 0.56].forEach((s, i) => duck(k, tx - 0.55 + i * 0.27 - i * i * 0.012, 1.64, wall + 0.09, s, 0.5));
@@ -64,6 +65,12 @@ export function bath(x) {
   // her robe on the end wall
   const rx = 2.5; k.pipe([[rx + 0.06, 1.75, -1.05], [rx - 0.05, 1.78, -1.05]], 0.012, GOLD, M).box([0.12, 0.98, 0.46], '#a585d6', { at: [rx - 0.05, 1.22, -1.05], vary: 0.05 }).box([0.14, 0.06, 0.48], '#7a5aa6', { at: [rx - 0.05, 1.16, -1.05] }); for (const s of [-1, 1]) k.box([0.1, 0.55, 0.12], '#a585d6', { at: [rx - 0.06, 1.36, -1.05 + s * 0.27], rot: [s * 0.12, 0, 0], vary: 0.05 });
 
+  // a green pipe, and who lives in it
+  const px = 1.32, pz = BACK + 0.36; k.cyl(0.12, 0.12, 0.34, '#3aa648', { at: [px, 0.17, pz], sides: 16 }).cyl(0.15, 0.15, 0.11, '#47bb55', { at: [px, 0.37, pz], sides: 16 }).cyl(0.115, 0.115, 0.006, '#14301a', { at: [px, 0.427, pz], sides: 16 });
+  const jaw = new Kit().pipe([[0, -0.2, 0], [0, 0.02, 0]], 0.016, '#3aa648'); for (const s of [-1, 1]) jaw.add(new THREE.SphereGeometry(0.085, 14, 7, 0, 6.2832, 0, 1.45), '#d8332d', { at: [s * 0.012, 0.09, 0.01], rot: [0.25, 0, -s * 0.95], vary: 0.03 }).ball(0.018, '#fff', { at: [s * 0.07, 0.13, 0.055], detail: 1 }).ball(0.014, '#fff', { at: [s * 0.035, 0.075, 0.085], detail: 1 }); for (let i = 0; i < 4; i++) for (const s of [-1, 1]) jaw.add(new THREE.ConeGeometry(0.009, 0.026, 4), '#fff', { at: [s * 0.022, 0.13 + 0.01 * i, 0.06 - i * 0.03], rot: [0, 0, s * 1.2] });
+  const nip = b.hang(jaw.build(), px, 0.6, pz); let bite = 9; b.ticks.push((t, dt) => { bite += dt; const u = bite < 1.6 ? Math.min(1, bite * 6, (1.6 - bite) * 3) : 0; nip.position.y = 0.52 - 0.3 * u + 0.025 * Math.sin(t * 1.6); nip.rotation.z = 0.12 * Math.sin(t * 2.1); });
+  b.item('pipe', 'The plumbing', [px, 0.38, pz], [0.34, 0.76, 0.3], () => { bite = 0; });
+
   // the floor: a mat, wet footprints, scales with something on them
   b.put(F.rug(1.3, 0.72, PINK, CREAM, TEAL), -1.0, 0, -0.62, 0.07);
   for (let i = 0; i < 6; i++) k.add(new THREE.CylinderGeometry(0.05, 0.05, 0.004, 10), '#9cc3cc', { at: [-0.25 + i * 0.2, 0.004, -0.42 + (i % 2 ? 0.08 : -0.08) + i * 0.05], scale: [1.7, 1, 0.8], rot: [0, 0.2, 0], vary: 0.02 });
@@ -92,5 +99,12 @@ export function bath(x) {
   b.item('robe', 'Dressing gown', [rx - 0.06, 1.28, -1.05], [0.22, 1.05, 0.7]);
   b.item('scales', 'Scales', [1.12, 0.09, -0.5], [0.4, 0.18, 0.4]);
   b.item('candles', 'Candles', [cx, 0.52, cz], [0.3, 0.3, 0.32], () => { lit = !lit; });
+  // what she is a fan of
+  poster(b, 'lala', -2.2, 2.28); poster(b, 'good', 1.5, 2.36); poster(b, 'head', 1.88, 2.38); poster(b, 'blackmirror', 2.26, 2.35);
+  noclip(b, -0.5, 2.28); qblock(b, 1.32, 1.18, BACK + 0.36); sheep(b, 0.72, -1.2);
+  // Lily in it up to the chin, in a mood, blowing bubbles. The water is thick with foam: only her head and her knees are out
+  b.spot = { x: tx + 0.22, y: 0.13, z: tz + 0.03, turn: -1.25, stance: 'tub' };
+  const pops = Array.from({ length: 5 }, () => b.hang(new THREE.Mesh(new THREE.SphereGeometry(0.02, 10, 7), new THREE.MeshStandardMaterial({ color: '#ffffff', transparent: true, opacity: 0.75, roughness: 0.1 })), 0, -1, 0));
+  b.ticks.push((t) => pops.forEach((p, i) => { const u = (t * 0.55 + i / 5) % 1, blow = b.here && t % 7 < 4.5; p.position.set(tx + 0.06 - 0.09 * u + 0.03 * Math.sin(i * 4), blow ? rim - 0.01 + 0.035 * Math.sin(Math.PI * u) : -1, tz + 0.1 + 0.05 * Math.sin(i * 7 + u * 3)); p.scale.setScalar(0.4 + u); }));
   return b.done();
 }

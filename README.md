@@ -118,6 +118,12 @@ into the ride yet.
   Each area beside the bench is a file in `bays/`, a `Bay`: a scene of its own with its own lamps, drawn only while it is in view.
 - **The closet** (`bays/closet.js`) is where Lily's look is changed: `src/wardrobe/Closet.js` is the list of clothes, and the Lily behind the curtain is
   the same `Walker` as in the village.
+- **What she is a fan of** (`bays/fandom.js`, posters in `bays/posters.js`) is scattered through all the areas, drawn in code as homage. Asking the four Marvel things
+  (spider, moon, clock, heart) fills in the empty page in the closet and unlocks a costume (`src/wardrobe/costumes.js`).
+- **Lily comes along**: each area has a `spot` for her, and `src/lab/stances.js` says how she sits or stands there (in the tub, on the closet rug, on her bed, in the
+  rolling chair, stirring and sorting the fridge in the kitchen). `LabGuide.settle` puts her there.
+- **The basement** (`bays/basement.js`) is under the lab: scroll down, press the down arrow, or pull the view up. Nothing on screen mentions it. Its empty floor is `arena`, kept for a quest or minigame.
+- **Poses** for the changing room go in `src/wardrobe/poses.js`; so far there is only her own.
 - **Things to press:** `b.item(id, name, place, size, action)` in a bay, and lines for it under `THINGS` in `lines.js`.
 
 `npm run test:lab` checks the board maths against hand calculations.

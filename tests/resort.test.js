@@ -217,6 +217,7 @@ const R = 0.34, v = new Village(new THREE.Scene()), W = v.walls;
   const { TABS, USUAL, SAYS, tidyLook, anyLook, colorOf } = await import('../src/wardrobe/styles.js'), same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   check('a look that cannot be read is her usual one', same(tidyLook(null), tidyLook(USUAL)) && tidyLook({ hat: 'traffic cone', jacket: 'cherry' }).hat === 'none' && tidyLook({ jacket: 'cherry' }).jacket === 'cherry');
   check('whatever "surprise me" picks can be worn and saved', Array.from({ length: 50 }, () => anyLook()).every((l) => same(tidyLook(JSON.parse(JSON.stringify(l))), l)));
+  check('a surprise never gives the hidden costume away', Array.from({ length: 80 }, () => anyLook()).every((l) => l.costume === 'none') && tidyLook({ costume: 'magik' }).costume === 'magik');
   check('her usual is black, and she has a word for every tab', colorOf('jacket', USUAL) === null && colorOf('pants', USUAL) === null && TABS.every((t) => SAYS[t.name].length > 1));
 }
 
