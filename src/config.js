@@ -101,6 +101,9 @@ export const CONTROL = {
 
   ollieImpulse: 300,          // N*s along the ground normal
   ollieCooldown: 0.4,         // s
+  ollieHold: 0.26,            // s that keeping the jump held down goes on lifting her, so a long press is a high jump
+  ollieLift: 11,              // m/s^2 it lifts her with
+  butterRate: 5.2,            // rad/s she spins on one end of the board
 };
 
 // Which rider to show: 'sheet' (built from the character sheet) or 'puffer' (the earlier one). M swaps in game.

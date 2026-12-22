@@ -57,7 +57,8 @@ export class Rider {
     this.calm = 0;
 
     /** Filled by the game from the keyboard (or by an AI / replay). */
-    this.input = { steer: 0, tuck: false, brake: false, jump: false, keys: new Set() };
+    this.input = { steer: 0, tuck: false, brake: false, jump: false, hold: false, press: 0, keys: new Set() }; // hold: jump is still down. press: 1 = up on one end of the board
+    this.float = 0;            // share of gravity taken off her in the air, for tricks nobody could do otherwise
 
     /** Derived each step, read by every force provider. World space. */
     this.state = {
@@ -219,6 +220,7 @@ export class Rider {
     this.updateState();
     this.pushAlong(dt);
     this.holdBack();
+    if (this.float && !this.state.grounded) this.applyImpulse(_v.set(0, -this.physics.gravity.y * this.float * this.state.mass * dt, 0));
     this.snow.apply(dt);
     this.control.apply(dt);
     for (const a of this.attachments) a.update(dt, this);

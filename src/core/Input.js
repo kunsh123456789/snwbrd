@@ -13,6 +13,9 @@ export class Input {
     });
     target.addEventListener('keyup', (e) => this.down.delete(e.code));
     target.addEventListener('blur', () => this.down.clear());
+    // The mouse buttons too, once the game has the mouse.
+    target.addEventListener('pointerdown', (e) => { if (document.pointerLockElement) { this.pressed.add(`Mouse${e.button}`); this.down.add(`Mouse${e.button}`); } });
+    target.addEventListener('pointerup', (e) => this.down.delete(`Mouse${e.button}`));
   }
 
   has(...codes) {
@@ -46,5 +49,17 @@ export class Input {
       this.padJump = btn(0);
     }
     riderInput.keys = this.down;
+  }
+
+  /** The trick keys, for Tricks.update. `dir` is the way she is being pushed: '', W, S, A, D or two of them. */
+  tricks() {
+    const pad = navigator.getGamepads?.().find((g) => g && g.connected), btn = (i) => !!pad?.buttons[i]?.pressed, x = pad?.axes[0] ?? 0, y = pad?.axes[1] ?? 0;
+    const hit = (name, i, ...codes) => { const was = (this.padWas ??= {})[name], now = btn(i); this.padWas[name] = now; return codes.map((c) => this.consume(c)).some(Boolean) || (now && !was); };
+    const one = (a, b, more, less) => (more === less ? '' : more ? a : b);
+    return {
+      dir: one('W', 'S', this.has('KeyW', 'ArrowUp') || y < -0.5, this.has('KeyS', 'ArrowDown') || y > 0.5) + one('A', 'D', this.has('KeyA', 'ArrowLeft') || x < -0.5, this.has('KeyD', 'ArrowRight') || x > 0.5),
+      grab: hit('grab', 2, 'KeyJ', 'Mouse0'), flip: hit('flip', 3, 'KeyK', 'Mouse2'), whirl: hit('whirl', 5, 'KeyI'), wild: hit('wild', 4, 'KeyU'),
+      holding: this.has('KeyJ', 'Mouse0') || btn(2), jump: this.has('Space') || btn(0),
+    };
   }
 }

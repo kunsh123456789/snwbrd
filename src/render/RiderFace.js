@@ -86,11 +86,11 @@ export class RiderFace {
     return st.speed > (st.snow.powder > 0.5 ? 6 : 13) ? 'happy' : 'neutral';
   }
 
-  update(dt, st, inp, anim) {
+  update(dt, st, inp, anim, trick = null) {
     this.held += dt;
     this.shut -= dt;
     this.nextBlink -= dt;
-    const want = this.mood(st, inp, anim);
+    const want = trick ?? this.mood(st, inp, anim);
     if (want !== this.name && (this.held > HOLD || STARTLED.has(want))) {
       if (!STARTLED.has(want) && !SHUT.has(want) && !SHUT.has(this.name)) this.shut = BLINK;
       this.name = want;

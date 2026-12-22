@@ -83,7 +83,7 @@ export class SnowContact {
     }
 
     // In the air, whichever end is pointing down the line becomes the leading end, so a 180 lands switch.
-    if (!s.grounded && s.speed > 1) {
+    if ((!s.grounded || r.input.press) && s.speed > 1) {
       const along = s.forward.dot(s.velocity) / s.speed;
       if (Math.abs(along) > 0.1) s.stance = Math.sign(along);
       s.lead.copy(s.forward).multiplyScalar(s.stance);
@@ -108,11 +108,11 @@ export class SnowContact {
 
     // Turning: the edge pushes across the board; the part across her path bends it toward the nose.
     const load = s.normalForce / s.mass; // m/s^2
-    const edgePush = Math.min(SNOW.bite * s.snow.bite * v * Math.abs(sin), SNOW.gripMu * s.snow.grip * load);
+    const edgePush = Math.min(SNOW.bite * s.snow.bite * v * Math.abs(sin), SNOW.gripMu * s.snow.grip * load) * (r.input.press ? 0.1 : 1); // only one end of it touches
     const turn = edgePush * Math.sign(sin) * cos;
 
     // Skidding: the part along her path is snow being ploughed. It never reverses the motion.
-    const plough = SNOW.skidMu * s.snow.skid * load * Math.abs(sin) ** SNOW.skidCurve;
+    const plough = SNOW.skidMu * s.snow.skid * load * Math.abs(sin) ** SNOW.skidCurve * (r.input.press ? 0.12 : 1);
     const scrub = Math.min(plough, (0.3 * v) / dt);
     s.scrub = scrub;
 

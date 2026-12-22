@@ -1,5 +1,6 @@
 import { halftone } from './halftone.js';
 import { tidy, LONGEST } from '../core/naming.js';
+import { trickTable } from '../tricks/TrickHUD.js';
 import './title.css';
 import './panel.css';
 
@@ -17,11 +18,10 @@ export class TitleMenu {
     button(nav, 'Play', onPlay, 'play');
     const village = button(nav, 'Village', onVillage);      // for those who have been there
     this.lockerButton = button(nav, 'Locker', onLocker);
-    this.nameButton = button(nav, '', () => this.open(this.naming));
     this.settingsButton = button(nav, 'Settings', () => this.open(this.settings));
     this.restartButton = button(nav, 'Restart', () => { if (save.begun) this.open(this.sure); else onRestart(); });
 
-    (this.marks ??= []).push(() => { village.hidden = !save.progress.introDone; this.nameButton.textContent = save.settings.name ? `Name: ${save.settings.name}` : 'Your name'; });
+    (this.marks ??= []).push(() => { village.hidden = !save.progress.introDone; });
 
     // the same menu in the middle of a game (Esc): main.js freezes everything behind it
     const pause = this.pauseNav = el('nav', 'pause', root); pause.setAttribute('aria-label', 'Paused');
@@ -29,6 +29,7 @@ export class TitleMenu {
     this.resumeButton = button(pause, 'Resume', () => this.resume(true));
     const leaving = (text, go) => button(pause, text, () => { this.resume(false); go(); });
     this.againButton = leaving('Restart this run', onAgain); this.leaveButton = leaving('Village', onLeave);
+    button(pause, 'Tricks', () => this.open(this.tricks));
     button(pause, 'Settings', () => this.open(this.settings));
     leaving('Title screen', onTitle);
     this.onResume = onResume; this.paused = 0;
@@ -57,15 +58,10 @@ export class TitleMenu {
     button(practise, 'Ride', () => { this.close(); onRandomHill(); });
     button(el('div', 'acts', s), 'Done', () => this.close(), 'main');
 
-    const n = this.naming = this.sheet('What\'s your name?');
-    el('p', null, n, 'Lily will use it when she talks to you. Expect the odd "piggy" anyway.');
-    const form = el('form', null, n), box = this.nameBox(form); box.classList.add('first');
-    const go = el('div', 'acts', form), done = (name) => { save.set('name', name); onSetting('name', name); this.refresh(); this.close(); };
-    el('button', 'main', go, 'Done').type = 'submit';
-    button(go, 'No name', () => done(''));
-    form.addEventListener('submit', (e) => { e.preventDefault(); done(tidy(box.value)); });
-
-    this.marks.push(() => { box.value = save.settings.name ?? ''; });
+    const list = this.tricks = this.sheet('Tricks'); list.classList.add('wide', 'tall');
+    el('p', null, list, 'In the air, push a direction and press a key. Hold Space to jump higher, and A or D to spin at the same time. On the snow, hold J to ride on one end of the board and keep a combo going. Landed tricks fill the bars that wild ones use up.');
+    trickTable(list);
+    button(el('div', 'acts', list), 'Done', () => this.close(), 'main');
 
     const q = this.sure = this.sheet('Start over?');
     el('p', null, q, 'This takes everything off your board and puts Lily back at the very beginning. Your settings stay.');

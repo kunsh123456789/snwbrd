@@ -27,6 +27,7 @@ export class CameraRig {
     this.at = new THREE.Vector3(); // where it is before the mouse swings it round her
     this.yaw = this.pitch = 0;     // rad, how far the mouse has
     this.idle = 9;                 // s since it did
+    this.show = this.showMix = 0;  // rad to swing round for a trick worth seeing from the side
     this.blocked = null;           // (x, y, z) => true inside a building
     this._q = new THREE.Quaternion(); this._side = new THREE.Vector3();
     this.snap();
@@ -82,9 +83,11 @@ export class CameraRig {
     this.idle += dt;
     this.yaw = Math.atan2(Math.sin(this.yaw), Math.cos(this.yaw));
     if (this.idle > 1.6 && rider.state.speed > 2) { const back = Math.exp(-1.6 * dt); this.yaw *= back; this.pitch *= back; }
-    if (this.yaw || this.pitch) {
+    this.showMix += (this.show - this.showMix) * (snap ? 1 : 1 - Math.exp(-3.5 * dt));
+    const swing = this.yaw + this.showMix;
+    if (Math.abs(swing) > 1e-4 || this.pitch) {
       for (const p of [this.camera.position, this.target]) {
-        p.sub(pos).applyQuaternion(this._q.setFromAxisAngle(UP, this.yaw));
+        p.sub(pos).applyQuaternion(this._q.setFromAxisAngle(UP, swing));
         if (p === this.camera.position) p.applyQuaternion(this._q.setFromAxisAngle(this._side.crossVectors(p, UP).normalize(), this.pitch));
         p.add(pos);
       }

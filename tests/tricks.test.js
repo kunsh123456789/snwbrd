@@ -1,0 +1,70 @@
+// Tricks: what the keys do, what lands and what it is worth. Run: npm run test:tricks
+import { initPhysics, PhysicsWorld } from '../src/physics/PhysicsWorld.js';
+import { Slope } from '../src/sim/Slope.js';
+import { SnowMap } from '../src/sim/SnowMap.js';
+import { Terrain } from '../src/sim/Terrain.js';
+import { Bumps } from '../src/sim/Bumps.js';
+import { Rider } from '../src/sim/Rider.js';
+import { START } from '../src/config.js';
+import { FIRST } from '../src/resort/runs.js';
+import { Tricks, PIPS } from '../src/tricks/Tricks.js';
+import { GRABS, FLIPS, WHIRLS, WILD } from '../src/tricks/moves.js';
+import { mirrored } from '../src/tricks/TrickPose.js';
+
+let failed = 0;
+const check = (name, ok, info = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}  ${info}`); if (!ok) failed++; };
+await initPhysics();
+const OFF = { dir: '', grab: false, flip: false, whirl: false, wild: false, holding: false, jump: false };
+
+/** Glide down an easy slope for 3 s, then `play(t, rider, tricks)` gives the keys (`until`: stop once a combo is in): { steer, press (Space, once), ...keys }. */
+function go(seconds, play, pips = 1, until = false) {
+  const physics = new PhysicsWorld(), slope = physics.slope = new Slope(physics), terrain = new Terrain(slope.cfg, FIRST.seed), map = physics.snow = new SnowMap(slope.cfg);
+  terrain.generate(FIRST.seed, FIRST.style); map.patches = terrain.patches; map.setMode('packed');
+  physics.bumps = new Bumps(slope, true, terrain);
+  const rider = new Rider(physics), s = rider.state, log = [], out = { rider, log, air: 0, high: 0, up: 1, started: [], banked: [], sketchy: 0 };
+  const tricks = out.tricks = new Tricks(rider, { on: (what, v) => { log.push(what); if (what === 'trick') out.started.push(v.name); if (what === 'banked') out.banked.push(v); if (what === 'sketchy') out.sketchy++; } });
+  tricks.pips = pips;
+  rider.resetOnSlope(slope, START.position.x, START.position.z, START.heightAboveSurface); rider.updateState();
+  const step = (keys = {}) => {
+    Object.assign(rider.input, { steer: keys.steer ?? 0, tuck: false, brake: false }); if (keys.press) rider.input.jump = true;
+    tricks.update(physics.dt, { ...OFF, ...keys }); physics.step(); rider.updateState();
+  };
+  for (let t = 0; t < 3; t += physics.dt) step();
+  const n = Math.round(seconds / physics.dt), begun = new Set();
+  for (let i = 0; i < n && !(until && out.banked.length && s.grounded); i++) {
+    const t = i * physics.dt, k = play(t, rider, tricks) ?? {};
+    for (const key of ['press', 'grab', 'flip', 'whirl', 'wild']) if (k[key]) { if (begun.has(key + k[key])) k[key] = false; else begun.add(key + k[key]); } // a key goes down once
+    step(k);
+    if (!s.grounded) { out.air += physics.dt; out.high = Math.max(out.high, physics.bumps.above(s.position, s.snow)); }
+    out.up = Math.min(out.up, s.up.dot(slope.normal));
+  }
+  out.names = out.banked.map((c) => c.items.map((i) => i.label).join(' + ')).join(' | ');
+  return out;
+}
+
+const tap = go(3, (t) => ({ press: true, jump: t < 0.05 })), hold = go(3, (t) => ({ press: true, jump: t < 0.5 }));
+check('holding Space jumps higher than a tap', hold.high > tap.high * 1.6 && hold.air > tap.air + 0.3, `${tap.high.toFixed(1)} m ${tap.air.toFixed(2)} s, held ${hold.high.toFixed(1)} m ${hold.air.toFixed(2)} s`);
+check('and she lands it upright', hold.up > 0.85, hold.up.toFixed(2));
+{ const r = go(4, () => ({ flip: true })); check('a board flip from the snow hops by itself and lands', r.names === 'Kickflip' && !r.sketchy && r.tricks.score > 0, `${r.names} ${r.tricks.score}`); }
+{ const r = go(4, (t) => ({ press: true, jump: t < 0.4, grab: t > 0.25, holding: t > 0.25 && t < 0.7, dir: 'A' })); check('a grab let go in time lands', r.names === 'Method' && !r.sketchy, `${r.names} ${r.tricks.score}`); }
+{ const r = go(4, (t) => ({ press: true, jump: t < 0.4, grab: t > 0.25, holding: t > 0.25 && t < 3 })); check('a grab held into the snow does not', r.sketchy === 1 && r.up > 0.7, `${r.names} ${r.tricks.score}`); }
+{ const r = go(4, (t) => ({ press: true, jump: t < 0.4, steer: t > 0.05 && t < 0.95 ? 1 : 0, grab: t > 0.25, holding: t > 0.25 && t < 0.7, whirl: t > 0.2, dir: 'A' }));
+  check('a spin, a flip and a grab count together', /Cork/.test(r.names) && /Method/.test(r.names) && /\d{3}/.test(r.names) && !r.sketchy, `${r.names} ${r.tricks.score}`); }
+{ const r = go(5, () => ({ wild: true })); check('a wild trick uses up a bar', r.names === 'Throne' && r.tricks.pips === 0 && !r.sketchy, `${r.names} ${r.tricks.score}`);
+  const none = go(3, () => ({ wild: true }), 0); check('and there is none without one', !none.started.length && none.log.includes('empty') && none.air < 0.2); }
+{ const r = go(6, (t) => ({ flip: t < 0.1, holding: t > 1 && t < 2.6, whirl: t > 2.6 })); check('riding on one end links two jumps into one combo', r.banked.length === 1 && r.names === 'Kickflip + Tail press + Backflip', `${r.names} ${r.tricks.score}`); }
+{ let turned = 0, last = 0; const r = go(4, (t, rider) => { const s = rider.state; if (t < 1.4) turned += s.angularVelocity.dot(s.up) / 120; last = Math.abs(s.slipAngle); return { holding: t < 1.4, steer: t < 1.4 ? 1 : 0, dir: 'D' }; });
+  check('and A or D spins her on it', Math.abs(turned) > 5 && /Butter (360|540)/.test(r.names) && last < 0.2 && r.rider.state.speed > 6 && r.up > 0.8, `${r.names}, ${(turned * 57.3).toFixed(0)} deg, ${r.rider.state.speed.toFixed(1)} m/s after`); }
+{ const r = go(14, (t) => { const n = Math.floor(t / 2.8); return { flip: t % 2.8 < 0.05 ? `k${n}` : false }; }), p = r.banked.map((c) => c.score); check('the same trick over and over is worth less', p.length > 3 && p.every((v, i) => !i || v <= p[i - 1]) && p.at(-1) < p[0] * 0.6, p.join(' ')); }
+{ const r = go(1, () => ({})); r.tricks.pips = 0; for (let i = 0; i < 9; i++) { r.tricks.item(`x${i}`, 2000); r.tricks.bank(); } check('the meter fills and stops at its bars', r.tricks.pips === PIPS && r.tricks.fill === 0); }
+// Every trick from one held jump on easy snow: it starts, finishes and lands.
+for (const [kind, set] of Object.entries({ flip: FLIPS, whirl: WHIRLS, wild: WILD })) {
+  const rough = []; let i = 0, most = 0;
+  for (const dir in set) { const r = go(6, (t) => ({ [kind]: true, press: true, jump: t < 0.5, dir }), 1, true); i++; most = Math.max(most, r.air); if (r.sketchy || r.banked.length !== 1 || !r.names.includes(set[dir].name)) rough.push(`${set[dir].name}: ${r.names || '-'}${r.sketchy ? ' sketchy' : ''}`); }
+  check(`every ${kind} trick lands from one jump`, !rough.length, rough.join(', ') || `${i}, longest ${most.toFixed(1)} s in the air`);
+}
+{ // led by the other end is a mirror image, and back again is the same
+  const all = [...Object.values(GRABS).map((m) => m.pose), ...Object.values(FLIPS).map((m) => m.pose()), ...Object.values(WHIRLS).map((m) => m.pose), ...Object.values(WILD).flatMap((m) => [0, 0.3, 0.6, 1].map((u) => m.pose(u, u)))];
+  const numbers = (o) => JSON.stringify(o, (k, v) => (typeof v === 'number' ? +v.toFixed(6) || 0 : v && !Array.isArray(v) && typeof v === 'object' ? Object.fromEntries(Object.entries(v).sort()) : v));
+  const bad = all.filter((p) => { const q = structuredClone(p); if (q.body) q.body.yaw ??= 0; return numbers(mirrored(mirrored(q))) !== numbers(q); }); check('every pose has a mirror image', !bad.length && !/null|NaN/.test(JSON.stringify(all)), `${all.length} poses`); }
+console.log(failed ? `${failed} failed` : 'all good'); process.exit(failed ? 1 : 0);

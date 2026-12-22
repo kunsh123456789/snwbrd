@@ -32,9 +32,66 @@ function pointsMaterial(declarations, vertex, uniforms = {}) {
   });
 }
 
+/**
+ * Flying snow. The big ones are breaths of powder: ragged, lit by the sun, bluish where they are thick, glowing when it is behind them.
+ * The small ones are grains, drawn as the short streak each makes while a shutter is open.
+ */
+function sprayMaterial(sun) {
+  return new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false,
+    uniforms: { uPx: { value: 800 }, uAspect: { value: 1 }, uColor: { value: new THREE.Color(1.42, 1.16, 0.92) }, uSun: { value: sun.clone().normalize() }, uCamVel: { value: new THREE.Vector3() }, uUp: { value: new THREE.Vector3(0, 1, 0) }, uTop: { value: 0 } },
+    vertexShader: `uniform float uPx, uAspect, uTop; uniform vec3 uSun, uCamVel, uUp; attribute vec4 look; attribute vec3 velocity; // look: size, alpha, age 0..1, a number of its own
+      varying vec4 vLook; varying vec2 vDir; varying float vLong, vGlow;
+      void main() {
+        vec4 mv = viewMatrix * vec4(position, 1.0);
+        float mist = step(0.09, look.x), far = max(-mv.z, 0.1), wide = look.x * uPx / far;
+        vec4 at = projectionMatrix * mv, was = projectionMatrix * (viewMatrix * vec4(position - (velocity - uCamVel) * 0.007, 1.0));
+        float tall = 2.0 * uPx / projectionMatrix[1][1]; // of the picture, in pixels
+        vec2 streak = (at.xy / at.w - was.xy / max(was.w, 0.05)) * 0.5 * tall * vec2(uAspect, 1.0);
+        float len = min(length(streak), 60.0) * (1.0 - mist);
+        vLook = vec4(mist, look.y * smoothstep(0.35, 1.6 + mist, far), look.z, look.w);
+        // a grain thinner than a pixel is drawn a pixel wide and that much fainter; a long streak spreads its light
+        float thick = max(wide, 1.3); if (mist < 0.5) vLook.y *= min(1.0, wide / 1.3 + 0.25) * mix(1.0, 0.55, smoothstep(2.0, 14.0, len / thick));
+        // powder thins out where it meets the snow instead of being cut off by it
+        if (mist > 0.5) vLook.y *= smoothstep(-0.02, 0.16, dot(position, uUp) - uTop);
+        vDir = len > 0.5 ? normalize(vec2(streak.x, -streak.y)) : vec2(1.0, 0.0);
+        float size = mist > 0.5 ? min(wide, 240.0) : thick + len;
+        vLong = len / size;
+        vGlow = pow(max(dot(normalize(position - cameraPosition), uSun), 0.0), 5.0);
+        gl_PointSize = size;
+        gl_Position = at;
+        if (mist > 0.5) { vec4 nearer = projectionMatrix * vec4(mv.xy, mv.z + look.x * 0.45, 1.0); gl_Position.z = nearer.z / nearer.w * at.w; }
+      }`,
+    fragmentShader: `uniform vec3 uColor; varying vec4 vLook; varying vec2 vDir; varying float vLong, vGlow;
+      float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+      float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + 1.0), f.x), f.y); }
+      float cloud(vec2 p) { return 0.55 * noise(p) + 0.29 * noise(p * 2.13 + 7.1) + 0.16 * noise(p * 4.41 + 3.7); }
+      void main() {
+        vec2 c = gl_PointCoord * 2.0 - 1.0; float a, lit;
+        if (vLook.x > 0.5) {
+          float t = vLook.w * 6.283 + vLook.z * (vLook.w - 0.5) * 2.0, s = sin(t), k = cos(t);
+          vec2 q = mat2(k, s, -s, k) * c * vec2(1.0, 0.82 + 0.36 * vLook.w);
+          vec2 at = q * 1.7 + vLook.w * 91.0;
+          float n = cloud(at + 0.6 * noise(at * 0.8 + vLook.z));
+          float body = 1.0 - smoothstep(0.1, 1.0, length(q) + (0.5 - n) * 0.9);
+          a = vLook.y * body * smoothstep(0.18 + 0.3 * vLook.z, 0.85, n + 0.35 * body); // wears into holes as it ages
+          lit = 0.55 + 0.35 * dot(normalize(vec2(-0.45, -0.9)), c) + 0.8 * (n - 0.5);
+        } else {
+          float along = clamp(dot(c, vDir), -vLong, vLong), r = length(c - vDir * along) / max(1.0 - vLong, 0.02);
+          a = vLook.y * (1.0 - smoothstep(0.45, 1.0, r));
+          lit = 0.55 + 0.45 * vLook.w;
+        }
+        if (a < 0.006) discard;
+        vec3 col = mix(vec3(0.50, 0.60, 0.82), uColor, smoothstep(0.05, 0.85, lit)) + vec3(1.0, 0.72, 0.42) * vGlow * (vLook.x > 0.5 ? 1.1 * (1.0 - 0.5 * a) : 1.6);
+        gl_FragColor = vec4(col, a);
+        #include <colorspace_fragment>
+      }`,
+  });
+}
+
 /** Snow thrown off the working edge. The amount and speed come straight from the skid. */
 class Spray {
-  constructor(field, lumps, max = 3600) {
+  constructor(field, lumps, sun, max = 6400) {
     this.field = field;
     this.lumps = lumps;
     this.max = max;
@@ -44,14 +101,17 @@ class Spray {
     this.depth = 0;           // top of the snow around the rider, along `up`: where grains drop back in
     this.pos = new Float32Array(max * 3);
     this.vel = new Float32Array(max * 3);
-    this.look = new Float32Array(max * 2); // size, alpha
+    this.look = new Float32Array(max * 4); // size, alpha, age, a number of its own
+    for (let i = 0; i < max; i++) this.look[i * 4 + 3] = Math.random();
+    this.time = 0;
     this.life = new Float32Array(max);
     this.span = new Float32Array(max).fill(1);
     this.size = new Float32Array(max);
     this.geo = new THREE.BufferGeometry();
     this.geo.setAttribute('position', new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage));
-    this.geo.setAttribute('look', new THREE.BufferAttribute(this.look, 2).setUsage(THREE.DynamicDrawUsage));
-    this.object = new THREE.Points(this.geo, pointsMaterial('attribute vec2 look;', 'p = position; size = look.x; alpha = look.y;'));
+    this.geo.setAttribute('look', new THREE.BufferAttribute(this.look, 4).setUsage(THREE.DynamicDrawUsage));
+    this.geo.setAttribute('velocity', new THREE.BufferAttribute(this.vel, 3).setUsage(THREE.DynamicDrawUsage));
+    this.object = new THREE.Points(this.geo, sprayMaterial(sun));
     this.object.frustumCulled = false;
   }
 
@@ -60,7 +120,7 @@ class Spray {
     this.next = (i + 1) % this.max;
     p.toArray(this.pos, i * 3);
     v.toArray(this.vel, i * 3);
-    this.size[i] = size;
+    this.size[i] = size < 0.09 ? size * 0.5 : size;      // grains are millimetres
     this.life[i] = this.span[i] = span;
   }
 
@@ -72,7 +132,7 @@ class Spray {
     const { powder, ice } = s.snow;
     // Even a flat board kicks up a little; in powder it throws a wake. Ice only gives up a few chips.
     const amount = (power * 190 * (1 + 0.6 * powder) + s.speed * (3 + 95 * powder)) * (1 - 0.88 * ice);
-    this.debt = Math.min(this.debt + Math.min(amount, 2200) * dt, 130);
+    this.debt = Math.min(this.debt + Math.min(amount, 2600) * dt, 130);
     const out = Math.sign(across);
     for (; this.debt >= 1; this.debt--) {
       // Right lean loads the right-hand edge, which is local -X (or +X in switch).
@@ -93,6 +153,37 @@ class Spray {
     }
   }
 
+  /** The plume she draws behind her: snow dragged up by the tail, hanging in the air she has just left. */
+  trail(dt, group, s) {
+    if (!s.grounded || s.speed < 3) return;
+    const { powder, ice } = s.snow, fast = Math.min(1, s.speed / 15);
+    this.plume = Math.min((this.plume ?? 0) + s.speed * (52 + 50 * powder) * (1 - 0.85 * ice) * dt, 80);
+    for (; this.plume >= 1; this.plume--) {
+      const side = rand(-1, 1);
+      _b.set(side * HALF_WID, 0.02, -s.stance * HALF_LEN * rand(0.75, 1.05)).applyQuaternion(group.quaternion).add(group.position).addScaledVector(s.velocity, -Math.random() * dt);
+      _c.copy(s.velocity).multiplyScalar(rand(0.2, 0.62)).addScaledVector(s.right, side * rand(0.3, 1.5)).addScaledVector(s.groundNormal, rand(0.4, 2.5) * (0.35 + 0.65 * fast));
+      _c.x += rand(-0.4, 0.4); _c.z += rand(-0.4, 0.4);
+      if (Math.random() < 0.4 && ice < 0.5) this.spawn(_b, _c, rand(0.14, 0.4) * (0.7 + 0.5 * fast), rand(0.7, 1.5));
+      else this.spawn(_b, _c, rand(0.012, 0.045), rand(0.5, 1.1));
+    }
+  }
+
+  /** A glove running along the snow at `p`: a low fan off the fingers. */
+  skim(dt, p, s) {
+    const { powder, ice } = s.snow;
+    this.hand = Math.min((this.hand ?? 0) + s.speed * (48 + 30 * powder) * (1 - 0.7 * ice) * dt, 60);
+    const out = -Math.sign(s.lean);                       // away from the board
+    for (; this.hand >= 1; this.hand--) {
+      _b.copy(p).addScaledVector(s.velocity, -Math.random() * dt).addScaledVector(s.groundNormal, 0.04);
+      _c.copy(s.velocity).multiplyScalar(rand(0.3, 0.8)).addScaledVector(s.right, out * rand(-0.5, 2)).addScaledVector(s.groundNormal, rand(0.5, 2.6));
+      _c.x += rand(-0.3, 0.3); _c.z += rand(-0.3, 0.3);
+      const kind = Math.random();
+      if (kind < 0.04) this.lumps.spawn(_b, _c, 0.006 + 0.014 * Math.random());
+      else if (kind < 0.34 && ice < 0.5) this.spawn(_b, _c, rand(0.1, 0.24), rand(0.5, 0.95));
+      else this.spawn(_b, _c, rand(0.01, 0.036), rand(0.4, 0.9));
+    }
+  }
+
   /** Puff on landing, scaled by how hard she came down. */
   burst(group, s, impact) {
     const { powder, ice } = s.snow;
@@ -110,22 +201,29 @@ class Spray {
 
   update(dt) {
     const { pos, vel, life, span, look, size } = this;
-    const n = this.up, depth = this.depth;
+    const n = this.up, depth = this.depth, u = this.object.material.uniforms, T = (this.time += dt);
+    u.uUp.value.copy(n); u.uTop.value = depth;
     for (let i = 0; i < this.max; i++) {
-      if (life[i] <= 0) { look[i * 2 + 1] = 0; continue; }
+      if (life[i] <= 0) { look[i * 4 + 1] = 0; continue; }
       life[i] -= dt;
       const j = i * 3, k = Math.max(0, life[i] / span[i]);
-      const mist = size[i] > 0.1; // mist is mostly air: it stops quickly and hangs; grains fly on and drop
-      const drag = Math.exp(-(mist ? 3.2 : 1.1) * dt);
+      const mist = size[i] > 0.09; // powder is mostly air: it stops quickly, hangs and curls about; grains fly on, the light ones not far
+      const drag = Math.exp(-(mist ? 3.4 : Math.min(5, 0.012 / size[i] + 0.3)) * dt);
+      if (mist) { // slow eddies, the same for grains of powder close together
+        const x = pos[j] * 1.7, y = pos[j + 1] * 1.7, z = pos[j + 2] * 1.7, w = 3.2 * dt;
+        vel[j] += w * (Math.sin(y * 1.3 + T * 1.9) + Math.cos(z * 0.9 - T * 1.1)); vel[j + 1] += 0.7 * w * (Math.sin(z * 1.1 + T * 1.5) + Math.cos(x * 1.2 + T)); vel[j + 2] += w * (Math.sin(x - T * 1.3) + Math.cos(y * 1.4 + T * 0.8));
+      }
       vel[j] *= drag; vel[j + 2] *= drag;
-      vel[j + 1] = vel[j + 1] * drag - (mist ? 2.2 : 9) * dt;
+      vel[j + 1] = vel[j + 1] * drag - (mist ? 1.5 : 9.4) * dt;
       for (let c = 0; c < 3; c++) pos[j + c] += vel[j + c] * dt;
       if (!mist && pos[j] * n.x + pos[j + 1] * n.y + pos[j + 2] * n.z < depth) life[i] = 0; // back into the snow
-      look[i * 2] = size[i] * (mist ? 1 + 2 * (1 - k) : 1);
-      look[i * 2 + 1] = mist ? 0.24 * k * Math.min(1, (1 - k) * 8 + 0.3) : Math.min(1, k * 2.5) * 0.95;
+      const old = 1 - k, q = i * 4;
+      look[q] = size[i] * (mist ? 0.8 + 3.2 * Math.sqrt(old) : 1); // spreads fast at first, thinner as it does
+      look[q + 1] = mist ? 0.5 * k ** 1.3 * Math.min(1, old * 9 + 0.35) / (1 + 0.9 * old) : Math.min(1, k * 3) * 0.95;
+      look[q + 2] = old;
     }
     this.geo.attributes.position.needsUpdate = true;
-    this.geo.attributes.look.needsUpdate = true;
+    this.geo.attributes.look.needsUpdate = this.geo.attributes.velocity.needsUpdate = true;
   }
 
   clear() { this.life.fill(0); this.debt = 0; }
@@ -230,7 +328,7 @@ export class SnowFX {
     this.view = riderView;
     this.field = new SnowField(scene, slope, renderer, sunDir, map, bumps, trod);
     this.lumps = new Lumps(this.field);
-    this.spray = new Spray(this.field, this.lumps);
+    this.spray = new Spray(this.field, this.lumps, sunDir);
     this.snowfall = new Snowfall();
     this.points = [this.spray, this.snowfall];
     scene.add(this.spray.object, this.lumps.object, this.snowfall.object);
@@ -243,6 +341,9 @@ export class SnowFX {
     // Pixels per metre at 1 m, so points are true to size at any resolution and field of view.
     const px = viewportHeight / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
     for (const p of this.points) p.object.material.uniforms.uPx.value = px;
+    const u = this.spray.object.material.uniforms, eye = this.eye ??= camera.position.clone();
+    u.uAspect.value = camera.aspect; u.uCamVel.value.subVectors(camera.position, eye).divideScalar(Math.max(dt, 1e-3)); if (u.uCamVel.value.length() > 60) u.uCamVel.value.set(0, 0, 0);
+    eye.copy(camera.position);
 
     let impact = 0;
     if (s.grounded) {
@@ -259,6 +360,10 @@ export class SnowFX {
     this.spray.up.copy(s.groundNormal);
     this.spray.depth = s.groundNormal.dot(group.position) + top * s.groundNormal.dot(this.field.slope.normal);
     this.spray.emit(dt, group, s);
+    this.spray.trail(dt, group, s);
+    const hand = this.view.trickPose?.touch;
+    this.field.groove(hand, s);
+    if (hand) this.spray.skim(dt, hand, s);
     this.spray.update(dt);
     this.lumps.update(dt);
     this.snowfall.update(dt, camera);

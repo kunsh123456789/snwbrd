@@ -7,6 +7,7 @@ import { BOARD, RIDER, RIDER_MODEL } from '../config.js';
 import { RiderPose } from './RiderPose.js';
 import { RiderAnimator } from './RiderAnimator.js';
 import { RiderFace } from './RiderFace.js';
+import { TrickPose } from '../tricks/TrickPose.js';
 import { RiderHair } from './RiderHair.js';
 import { wardrobe } from '../wardrobe/Wardrobe.js';
 
@@ -58,6 +59,9 @@ export class RiderView {
     this.mixer = null;
     this.pose = null;
     this.anim = this.face = this.hair = null;
+    this.tricks = null;        // what she is up to in the air (src/tricks)
+    this.frame = new THREE.Group(); this.group.add(this.frame); // turns about inside the group for a flip, while the body in the physics stays level
+    this.trickPose = null;
     this.attachmentViews = new Map();
     this._pos = new THREE.Vector3();
     this._rot = new THREE.Quaternion();
@@ -87,9 +91,10 @@ export class RiderView {
 
   onModelLoaded(gltf) {
     const model = gltf.scene;
-    if (this.tilt) this.group.remove(this.tilt); // swapping: drop the previous rider
+    if (this.tilt) this.frame.remove(this.tilt); // swapping: drop the previous rider
     this.face?.dispose();
-    this.mixer = this.pose = this.anim = this.face = this.hair = null;
+    this.mixer = this.pose = this.anim = this.face = this.hair = this.trickPose = null;
+    this.frame.position.set(0, 0, 0); this.frame.quaternion.identity();
     // The file was exported with Blender's studio lights in it; they'd light the whole hill and turn with her.
     const lights = [];
     model.traverse((o) => { if (o.isLight) lights.push(o); });
@@ -134,12 +139,13 @@ export class RiderView {
     softenSun(model);
 
     this.model = pivot;
-    this.group.add(this.tilt);
+    this.frame.add(this.tilt);
     this.placeholder.visible = false;
     this.group.updateMatrixWorld(true);
     const animated = RiderAnimator.supports(gltf.animations);
-    this.pose = new RiderPose(model, this.group, animated);
+    this.pose = new RiderPose(model, this.frame, animated);
     if (animated) {
+      if (TrickPose.supports(model)) this.trickPose = new TrickPose(model, this.frame);
       this.mixer.stopAllAction();
       this.mixer = null;
       this.anim = new RiderAnimator(model, gltf.animations);
@@ -171,6 +177,7 @@ export class RiderView {
     const now = performance.now() / 1000;
     const dt = this._lastTime === null ? 0 : Math.min(now - this._lastTime, 0.1);
     this._lastTime = now;
+    this.trickPose?.restore();
     if (this.pose) this.pose.restore();
     if (this.mixer) this.mixer.update(dt);
     if (this.anim) this.anim.update(dt, this.rider);
@@ -184,8 +191,10 @@ export class RiderView {
       this.tilt.children[0].position.z = z;
       this.tilt.rotation.x = -lead * (NOSE_LIFT * this.pose.s.brake + this.float);
     }
+    if (this.trickPose && this.tricks) { this.trickPose.turn(this.tricks, this.group); this.group.updateMatrixWorld(true); }
     if (this.pose) this.pose.update(dt, this.rider);
-    if (this.face) this.face.update(dt, this.rider.state, this.rider.input, this.anim);
+    if (this.tricks) { this.trickPose?.apply(); this.trickPose?.skim(dt, this.rider); }
+    if (this.face) this.face.update(dt, this.rider.state, this.rider.input, this.anim, this.tricks?.face);
     if (this.hair) this.hair.update(dt, this.rider.state.velocity);
   }
 }

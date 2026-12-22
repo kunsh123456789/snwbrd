@@ -41,7 +41,7 @@ export class RiderControl {
     this.skid = 0;
     this.skidSide = -1;
     this.braking = false;
-    this.ollieTimer = 0;
+    this.ollieTimer = this.rise = 0;
     this.lastGroundNormal.set(0, 1, 0).applyQuaternion(this.rider.body.rotation());
     const s = this.rider.state;
     if (s) s.edge = s.lean = s.skid = 0;
@@ -64,6 +64,10 @@ export class RiderControl {
       const j = C.ollieImpulse * s.snow.pop;
       r.applyImpulse({ x: s.groundNormal.x * j, y: s.groundNormal.y * j, z: s.groundNormal.z * j });
       this.ollieTimer = C.ollieCooldown;
+      this.rise = C.ollieHold;
+    } else if ((this.rise = inp.hold ? Math.max(0, this.rise - dt) : 0) > 0) {
+      const j = C.ollieLift * s.mass * dt * s.snow.pop;
+      r.applyImpulse(_t.copy(this.lastGroundNormal).multiplyScalar(j));
     }
   }
 
@@ -99,7 +103,7 @@ export class RiderControl {
     _side.crossVectors(n, _ref); // her left
 
     // --- how much turn does this lean ask for?
-    const lean = Math.abs(this.edge);
+    const lean = inp.press ? 0 : Math.abs(this.edge); // up on one end of the board there is no edge to turn on
     const dir = -Math.sign(this.edge); // + = left
     let rate = Math.max(v / C.turnRadius, C.slowTurnRate);
     rate = Math.min(rate, C.maxTurnAccel / Math.max(v, 1));
@@ -119,7 +123,7 @@ export class RiderControl {
     let slip = 0.5 * Math.asin(Math.min(0.9, (2 * ask) / (SNOW.bite * s.snow.bite)));
     if (!inp.tuck) slip += degToRad(C.washDeg) * s.snow.wash * lean * lean * room * smoothstep(v, ...C.washSpeed);
     let slipTarget = dir * slip;
-    if (!inp.tuck) slipTarget -= degToRad(C.kickDeg) * this.edgeVel * smoothstep(v, 1, 5);
+    if (!inp.tuck && !inp.press) slipTarget -= degToRad(C.kickDeg) * this.edgeVel * smoothstep(v, 1, 5);
     const steering = Math.min(1, Math.abs(inp.steer)) * room;
     const skidAngle = degToRad(lerp(C.stopDeg, C.slideDeg, steering));
     slipTarget = lerp(slipTarget, -this.skidSide * skidAngle, this.skid);
@@ -128,12 +132,12 @@ export class RiderControl {
     const slipNow = Math.atan2(s.lead.dot(_side), s.lead.dot(_ref));
     const swing = clamp((slipTarget - slipNow) * C.swingGain, -C.maxSwing, C.maxSwing);
     const yawRate = s.angularVelocity.dot(n);
-    const targetYaw = swing + s.pathRate * (1 - slow);
+    const targetYaw = inp.press && Math.abs(inp.steer) > 0.1 ? -inp.steer * C.butterRate : swing + s.pathRate * (1 - slow);
     _alpha.addScaledVector(n, C.yawResponse * (targetYaw - yawRate));
 
     // --- body: tip onto the edge, more the harder she is turning
     const load = clamp((ask * v) / 8, 0, 1);
-    const carveLean = this.edge * (0.3 + 0.7 * load);
+    const carveLean = inp.press ? 0 : this.edge * (0.3 + 0.7 * load);
     const skidLean = this.skidSide * (0.45 + 0.4 * smoothstep(v, 1, 9));
     s.lean = lerp(carveLean, skidLean, this.skid);
     // Leaning right tips her up-vector toward the board's right-hand side (-X).

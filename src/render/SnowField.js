@@ -373,6 +373,15 @@ export class SnowField {
     this.prev = { x: p.x, z: p.z, a };
   }
 
+  /** The line a glove draws in the snow. `p`: where it touches, or null. */
+  groove(p, st) {
+    if (!p) { this.prevHand = null; return; }
+    const q = this.local(p), from = this.prevHand ?? q, d = Math.hypot(q.x - from.x, q.z - from.z), v = this._v ??= new THREE.Vector3();
+    v.copy(st.velocity).applyQuaternion(this.toLocal); const a = Math.atan2(v.x, v.z);
+    if (d < 4) for (let i = 1, n = Math.min(24, Math.ceil(d / 0.07)); i <= n; i++) this.queue(from.x + ((q.x - from.x) * i) / n, from.z + ((q.z - from.z) * i) / n, Math.sin(a), Math.cos(a), [0, 0.3, 0, 0.8], 0.2);
+    this.prevHand = q.clone();
+  }
+
   /** Take over a newly generated hill. */
   refresh() {
     if (this.terrainVersion !== this.terrain.version) {
