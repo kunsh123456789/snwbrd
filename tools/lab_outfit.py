@@ -130,7 +130,7 @@ def build(g):
 
     if lab_clips.SEATED:
         # Sat down, the tails lie back along the seat and hang off its edge. Worked out in the bind pose, where the seat comes at SEAT.
-        SEAT, EDGE = .92 - lab_clips.SINK, (.362, .222)
+        SEAT, EDGE = .92 - lab_clips.SINK, (.292, .202)
         for v in C.v:
             if v.z > 1.0: continue
             z = max(.70, v.z)
@@ -139,10 +139,10 @@ def build(g):
             a = math.atan2(math.copysign(sx, v.x), math.copysign(sy, -y0)); top = SEAT + .022
             p = Vector(at(max(v.z, top), *next([q[i] + (c[i] - q[i]) * (max(z, top) - q[0]) / (c[0] - q[0]) for i in (1, 2, 3)] for q, c in zip(H, H[1:]) if q[0] <= max(z, top) <= c[0]), math.degrees(a)))
             k = 1 - smooth(.92, 1.0, v.z)
-            if p.y < .06: p.x = math.copysign(max(abs(p.x), abs(p.x) + (.205 - abs(p.x)) * k), p.x)     # clear of her thighs
+            if p.y < .06: p.x = math.copysign(max(abs(p.x), abs(p.x) + (.190 - abs(p.x)) * k), p.x)     # clear of her thighs
             out = Vector((math.sin(a), -math.cos(a), 0)); left = top - v.z
             if left > 0:
-                d = Vector((.45 * math.sin(a), .9, 0)).normalized()
+                d = Vector((.25 * math.sin(a), .9, 0)).normalized()
                 run = min(left, *[(e - abs(c)) / abs(g) if g * c > 0 or c == 0 else 9 for e, c, g in ((EDGE[0], p.x, d.x), (EDGE[1], p.y, d.y)) if abs(g) > 1e-4]); run = max(0, run)
                 bend = min(1, left / .04)
                 p += d * run + out * lift * (1 - bend); p.z = SEAT + .016 + (top - SEAT - .016) * (1 - bend) + lift * bend

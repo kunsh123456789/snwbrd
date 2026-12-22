@@ -4,6 +4,7 @@ The bench and board are on her right (-X), so she points with her right hand and
 Her left arm carries a clipboard, which the game puts in her hand. She is arrogant and bored: weight on one hip, chin up,
 no movement bigger than it has to be.
 """
+import math
 import rider_clips
 from rider_clips import but
 
@@ -50,14 +51,15 @@ CLIPS = {
 }
 
 # ------------------------------------------------------------------ on the stool
-# Leaning on both hands, right leg crossed over the left, head tipped. Her hips never move: the hands, coat and stool all count on it.
+# Leaning on both hands, right leg crossed over the left, head tipped. Shoulders up by her ears. Her hips never move: the hands, coat and stool all count on it.
 ANKLE = (.14, -.01, .12)
 def foot(s, x, y, z): return (x - ANKLE[0] * s, y - ANKLE[1], z - ANKLE[2])
 ON_SEAT = (10, 46, 8)
-SAT = but(REST, hip=(0, 0, .58 + SINK - .92), hips=(0, 0, 0), spine=(-7, 0, -2), chest=(3, 3, 4), look=(1, 7, 9), shrug=(.25, 0, 0),
-          gripL=rider_clips.SEAT, gripR=rider_clips.SEAT, curlL=ON_SEAT, curlR=ON_SEAT, eL=(.5, 1, 0), eR=(-.5, 1, 0),
-          fL=foot(1, .010, -.440, .120), tL=(0, -6, 0), kL=(.02, -1, .5), fR=foot(-1, .265, -.475, .360), tR=(16, 30, -8), kR=(.35, -.6, 1))
+SAT = but(REST, hip=(0, 0, .58 + SINK - .92), hips=(0, 0, 0), spine=(-6, 0, 0), chest=(1, 2, 1), look=(-2, 7, 9),
+          gripL=rider_clips.SEAT, gripR=rider_clips.SEAT, curlL=ON_SEAT, curlR=ON_SEAT, eL=(.3, 1, 0), eR=(-.3, 1, 0),      # arms locked straight, shoulders pushed up (prop)
+          fL=foot(1, -.035, -.430, .120), tL=(0, -10, 0), kL=(.10, -1, .5), fR=foot(-1, .300, -.470, .385), tR=(16, 30, -8), kR=(.30, -.5, 1))
 KICK = lambda k: dict(fR=(.004 * k, -.055 * k, .022 * k), tR=(-12 * k, 0, 0))       # her free foot swings from the knee
+ROLL = lambda turn: dict(tR=(26 * math.cos(2 * math.pi * turn) - 4, 30 * math.sin(2 * math.pi * turn), 0))       # ... and rolls at the ankle
 S_FREE = dict(gripR=(0, 0, 0), curlR=(12, 14, 0))
 S_TALK = but(SAT, **S_FREE, R=(-.15, -.25, -.17), eR=(-.8, .4, -.8), look=(-3, 2, 5), spine=(-3, 0, -1))
 S_POINT = but(SAT, **S_FREE, spine=(-3, -6, -2), chest=(2, -12, 3), look=(-1, -40, 5), R=(-.40, -.20, -.10), eR=(-.3, .6, -1))
@@ -69,6 +71,10 @@ SAT_CLIPS = {
                             (74, P(SAT, chest=(-5, 0, 0), look=(-10, 0, -3), shrug=(.5, 0, 0))), (92, P(SAT, chest=(4, 0, 0), spine=(3, 0, 0), look=(8, -4, -6), shrug=(-.2, 0, 0))),
                             (112, P(SAT, chest=(1, -4, -6), spine=(1, 0, 1), look=(3, -16, -17))), (128, P(SAT, **KICK(1), chest=(0, -5, -6), look=(2, -34, -15))), (142, P(SAT, chest=(0, -5, -6), look=(2, -40, -14))),
                             (156, P(SAT, **KICK(1), chest=(0, -5, -6), look=(3, -38, -15))), (174, P(SAT, chest=(-1, 1, -1), look=(-7, 4, -3))), (194, P(SAT, look=(-4, 3, 2)))]),
+    # Playing with her free foot: rolls it round twice, points and flexes the toes, rolls it back the other way. The game puts this in now and then.
+    'LabFidget': (170, False, [(0, SAT)] + [(12 + 4 * i, P(SAT, **ROLL(i / 8), look=(15, 12, -4), chest=(2, 3, 0))) for i in range(17)] +
+                              [(f, P(SAT, tR=(t, 0, 0), look=(13, 14, -9), chest=(2, 3, 0))) for f, t in ((84, 28), (90, 28), (97, -26), (102, -26), (109, 26), (114, 26), (121, -10))] +
+                              [(126 + 4 * i, P(SAT, **ROLL(-i / 8), look=(9, 10, 2), chest=(1, 2, 0))) for i in range(9)] + [(170, SAT)]),
     # One hand does all the work, and not much of it. The other keeps her propped up.
     'LabTalk': (120, True, [(0, S_TALK), (14, P(S_TALK, R=(-.06, -.02, .05), look=(-2, -3, 4))), (28, P(S_TALK, **KICK(.6), R=(-.02, .01, -.01), look=(1, 0, 2))), (46, P(S_TALK, R=(-.10, .03, .06), chest=(0, -4, 1), look=(-3, -6, -7))),
                             (62, P(S_TALK, R=(-.07, .04, .0), look=(1, -5, -6))), (82, P(S_TALK, **KICK(.6), R=(.05, -.02, .03), look=(-1, 5, 3))), (102, P(S_TALK, R=(.02, .0, -.03), look=(2, 3, 2)))]),

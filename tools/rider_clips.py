@@ -26,7 +26,7 @@ LAG = dict(gripL=0, gripR=0, curlL=0, curlR=0, kL=0, kR=0, hip=0, hips=0, spine=
 # and the way the back of the hand faces (all as she stands in the bind pose).
 HOLDS = [('spine', Vector((.172, .000, 1.122)), Vector((-.50, -.84, -.20)), Vector((.85, -.52, .05))),
          ('head', Vector((.098, -.172, 1.522)), Vector((-.62, .10, .78)), Vector((.45, -.80, .40))),
-         ('hips', Vector((.285, -.025, .912)), Vector((.80, -.58, -.10)), Vector((.10, -.02, 1)))]
+         ('hips', Vector((.236, -.030, .912)), Vector((.74, -.66, -.12)), Vector((.10, -.02, 1)))]
 HEAD_Z = 1.585
 WAIST, CHIN, SEAT = (1, 0, 0), (0, 1, 0), (0, 0, 1)
 WRAP, FIST, LIMP = (34, 40, 18), (48, 62, 10), (16, 24, 6)
@@ -208,6 +208,15 @@ def build(rig, clips=None, standing=False, defaults=None):
     head0 = sk.m('head').to_quaternion(); neck0 = sk.m('neck').to_quaternion()
     legs = {s: (sk.tail(f'shin.{s}'), Vector((0, -1, 0)) if standing else sk.head(f'shin.{s}') - sk.head(f'thigh.{s}'), sk.m(f'foot.{s}').to_quaternion()) for s in 'LR'}
 
+    def prop(s, wrist, w):
+        """Leaning on that hand: the arm locks straight, which pushes the shoulder up as far as it needs to go."""
+        full = (sk.len[f'upper_arm.{s}'] + sk.len[f'forearm.{s}']) * .998; g = -1 if s == 'L' else 1; b = f'shoulder.{s}'; m = sk.basis[b].copy(); lo, hi = 0, 42
+        for _ in range(12):
+            mid = (lo + hi) / 2; sk.basis[b] = m.copy(); sk.turn(b, Quaternion((0, 1, 0), math.radians(mid * g)))
+            if (sk.head(f'upper_arm.{s}') - wrist).length < full: lo = mid
+            else: hi = mid
+        sk.basis[b] = m.copy(); sk.turn(b, Quaternion((0, 1, 0), math.radians(lo * g * w)))
+
     def pose(p):
         sk.reset()
         m = sk.m('hips'); sk.put('hips', Matrix.Translation(p['hip']) @ m)
@@ -219,7 +228,9 @@ def build(rig, clips=None, standing=False, defaults=None):
         face('neck', neck0, .5); face('head', head0, 1)
         for s in 'LR':
             at, held = sk.head(f'upper_arm.{s}') + p[s], [(max(0, min(1, w)), *hold(sk, s, k)) for k, w in enumerate(p['grip' + s]) if w > .001]
-            for w, wrist, _ in held: at = at.lerp(wrist, w)
+            for k, (w, wrist, _) in enumerate(held):
+                if p['grip' + s][2] > .001 and k == len(held) - 1: prop(s, wrist, w)
+                at = at.lerp(wrist, w)
             sk.reach(f'upper_arm.{s}', f'forearm.{s}', at, p['e' + s])
             for w, _, q in held:
                 m = sk.m(f'hand.{s}'); sk.put(f'hand.{s}', Matrix.LocRotScale(m.to_translation(), m.to_quaternion().slerp(q, w), None))

@@ -178,6 +178,23 @@ export class Lab {
     if (this.line) this.ui.bubble(this.line.text, Math.floor(this.line.shown));
   }
 
+  /** The pointer resting on her face: she notices, looks back, and has something to say about it. */
+  stare(dt) {
+    const g = this.guide, st = (this.staring ??= { t: 0, rest: 0, said: 0 });
+    if (!g.head) return;
+    const c = this.screen(g.headPoint(_w)), r = this.size.h / this.camera.getFilmHeight() * this.camera.getFocalLength() / this.camera.position.distanceTo(_w) * 0.19; // px
+    const on = !this.held && !this.spin && Math.hypot(this.pointer.x - c.x, this.pointer.y - c.y - r * 0.35) < r * (st.t ? 1.25 : 1);
+    if (!this.line) st.rest -= dt;
+    if (on) {
+      st.t += dt; this.quiet = 0;
+      if (st.t > 0.4) g.watch = this.camera.position;
+      if (st.t > 1 && !this.line && st.rest <= 0 && st.said < SAY.STARED.length) { this.say([this.turn('stared', SAY.STARED)]); st.rest = 3 + Math.random() * 3; st.said++; }
+    } else if (st.t) {
+      if (!this.held) { g.watch = null; if (st.said > 1 && !this.queue.length) { this.say([this.turn('away', SAY.LOOKED_AWAY)]); st.rest = 4; } }
+      st.t = st.said = 0;
+    }
+  }
+
   // ---------------------------------------------------------------- handling parts
   screen(world, out = _s) { out.copy(world).project(this.camera); return out.set((out.x * 0.5 + 0.5) * this.size.w, (-out.y * 0.5 + 0.5) * this.size.h, out.z); }
 
@@ -386,6 +403,7 @@ export class Lab {
       const u = s.userData; u.t -= dt; u.v.y -= 3 * dt; s.position.addScaledVector(u.v, dt); s.scale.setScalar(Math.max(0.01, u.t * 3)); if (u.t < 0) s.visible = false;
     }
 
+    this.stare(dt);
     this.guide.update(dt);
     this.speak(dt);
     this.ui.moveBubble(this.screen(this.guide.headPoint(_w)), this.size);

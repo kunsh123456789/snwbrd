@@ -7,7 +7,7 @@ import { Kit } from './Kit.js';
 import { BENCH_TOP } from './LabRoom.js';
 
 const SEATED = true; // false: on her feet, clipboard on her arm (also change SEATED in tools/lab_clips.py and rebuild her)
-const SEAT = { x: 0.35, z: 0.21, top: 0.58 };
+const SEAT = { x: 0.28, z: 0.19, top: 0.58 };
 const FADE = 0.35;
 const STILL = new THREE.Vector3();
 const _v = new THREE.Vector3(), _q = new THREE.Quaternion(), _p = new THREE.Quaternion(), _e = new THREE.Euler();
@@ -22,6 +22,7 @@ export class LabGuide {
     this.watch = null;                   // world point she turns her head to
     this.turn = new THREE.Vector2();
     this.time = 0;
+    this.fidget = 7;                     // s of doing nothing until she plays with her foot
     const bytes = Uint8Array.from(atob(lilyB64), (c) => c.charCodeAt(0));
     new GLTFLoader().parse(bytes.buffer, '', (gltf) => this.ready(gltf, onReady), (err) => console.warn('Lily failed to load.', err));
   }
@@ -43,8 +44,7 @@ export class LabGuide {
       src.tracks = src.tracks.filter((t) => !/^(hair|bun|root)/.test(t.name) && (t.name.endsWith('.quaternion') || t.name === 'hips.position'));
       this.actions[src.name.slice(3)] = this.mixer.clipAction(src);
     }
-    this.actions.Flip.setLoop(THREE.LoopOnce);
-    this.actions.Flip.clampWhenFinished = true;
+    for (const a of [this.actions.Flip, this.actions.Fidget]) if (a) { a.setLoop(THREE.LoopOnce); a.clampWhenFinished = true; }
     this.mixer.addEventListener('finished', () => this.play('Idle'));
     this.play('Idle');
     this.mixer.update(0);
@@ -65,7 +65,7 @@ export class LabGuide {
     for (const i of [-1, 1]) {
       for (const j of [-1, 1]) {
         k.pipe([[i * (x - 0.07), top - 0.08, j * (z - 0.06)], [i * (x - 0.03), 0, j * (z - 0.01)]], 0.021, '#8f6340');
-        for (let n = -3; n <= 3; n++) k.ball(0.008, '#c4933f', { at: [n * 0.09, top - 0.066, j * (z - 0.004)], detail: 0, mat: 'metal' });
+        for (let n = -3; n <= 3; n++) k.ball(0.008, '#c4933f', { at: [n * 0.07, top - 0.066, j * (z - 0.004)], detail: 0, mat: 'metal' });
       }
       k.pipe([[i * (x - 0.045), 0.17, -z + 0.03], [i * (x - 0.045), 0.17, z - 0.03]], 0.013, '#8f6340');
     }
@@ -107,6 +107,7 @@ export class LabGuide {
     if (!this.mixer) return;
     this.time += dt;
     this.mixer.update(dt);
+    if (this.name === 'Idle' && (this.fidget -= dt) < 0) { this.fidget = 9 + Math.random() * 9; this.play('Fidget'); }
     // turn her head toward what the player is doing, on top of the clip
     let yaw = 0, pitch = 0;
     if (this.watch && this.name !== 'Flip') {

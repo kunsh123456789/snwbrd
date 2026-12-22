@@ -60,6 +60,27 @@ export const MISSED = {
   side: ['That clamps to an edge. Look for the rings on the sides. I made them glow for you.', 'content', 'Point'],
   under: ['That goes underneath. Drag up or down to tilt the board and have a look.', 'content', 'Point'],
 };
+/** A secret: when the player rests the pointer on her face. In order, the first two first. */
+export const STARED = [
+  ['I know I\'m pretty. You can stare more.', 'smug', 'Idle'],
+  ['In a trance, piggy?', 'smug', 'Idle'],
+  ['The board\'s over there. ...No, no, take your time.', 'smug', 'Point'],
+  ['Yes, the goggles are always up there. Yes, they look amazing.', 'happy', 'Flip'],
+  ['Genius *and* gorgeous. It\'s a lot, I know.', 'smug', 'Talk'],
+  ['You\'re meant to be studying the board, piggy. Not me.', 'eyeroll', 'Talk'],
+  ['Are you taking notes? Good. Write down "stunning".', 'wink', 'Think'],
+  ['This stool has the best view in the lab. Well, you do. You\'re facing it.', 'smug', 'Idle'],
+  ['If you put half this much focus into the fins, we\'d be done by now.', 'eyeroll', 'Worry'],
+  ['Go on then, one more minute. For science.', 'happy', 'Idle'],
+  ['You\'ve gone all quiet. I have that effect.', 'smug', 'Flip'],
+  ['Okay, stop, you\'re making me smile. ...I didn\'t mean stop stop.', 'joy', 'Talk'],
+];
+export const LOOKED_AWAY = [
+  ['Hey! I was being looked at.', 'eyeroll', 'Talk'],
+  ['Back to work already? Good piggy.', 'happy', 'Talk'],
+  ['Fine. The board can have a turn.', 'smug', 'Point'],
+];
+
 export const QUIET = [
   ['Drag the empty space to turn the board. Or keep looking at me. I get it.', 'wink', 'Flip'],
   ['Weights stack, by the way. Try it. I\'m curious what you\'ll do.', 'happy', 'Talk'],
