@@ -19,7 +19,8 @@ const ease = (t) => 1 - (1 - t) ** 3;
 
 /** The workshop: pick parts off the bench, snap them to the board, and hear what Lily makes of it. */
 export class Lab {
-  constructor(renderer, { onRide, onChange = () => {}, onSound = () => {}, saved = null, sound = true }) {
+  constructor(renderer, { onRide, onChange = () => {}, onSound = () => {}, saved = null, sound = true, call = (text) => text }) {
+    this.call = call;                    // puts the player's name into what she says
     this.onChange = onChange;
     this.renderer = renderer;
     this.scene = new THREE.Scene();
@@ -182,7 +183,7 @@ export class Lab {
     if (!l) { if (!fresh) this.hush(); return; }
     const [text, mood = 'content', body = 'Talk'] = l;
     this.now = l;
-    this.line = { text: text.replace(/\*/g, ''), shown: 0, wait: 0 };
+    this.line = { text: this.call(text.replace(/\*/g, '')), shown: 0, wait: 0 };
     this.guide.mood = mood;
     this.guide.play(body);
     this.ui.setMore(this.queue.length > 0);

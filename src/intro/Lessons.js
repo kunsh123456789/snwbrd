@@ -13,7 +13,7 @@ const LESSONS = [
   { id: 'jump', text: 'Jump', caps: ['Space'], hold: 0.12, parts: [(r) => !r.state.grounded && r.control.ollieTimer > 0],
     praise: ['Ha! Did you see me? Do that a lot.', 'joy'] },
   { id: 'spin', text: 'Jump, and hold a side to spin', caps: ['Space', 'A', 'D'], turn: 1.7,
-    praise: ['Okay, that was really good. Don\'t let it go to your head.', 'happy'] },
+    praise: ['Okay[, @], that was really good. Don\'t let it go to your head.', 'happy'] },
 ];
 const REST = 1.1;             // s a finished card stays up before the next one
 

@@ -9,6 +9,7 @@ import { Input } from './core/Input.js';
 import { Loop } from './core/Loop.js';
 import { Look } from './core/Look.js';
 import { Chatter, ChatterBox } from './core/Chatter.js';
+import { Naming } from './core/naming.js';
 import { SceneRenderer, VILLAGE_SUN } from './render/Scene.js';
 import { RiderView } from './render/RiderView.js';
 import { Things } from './render/Things.js';
@@ -30,7 +31,7 @@ import { Finale } from './movie/Finale.js';
 // Example attachment, not mounted by default:
 // import { Thruster } from './attachments/examples/Thruster.js';
 
-const save = new Save();
+const save = new Save(), naming = new Naming();
 await initPhysics();
 
 const physics = new PhysicsWorld();
@@ -62,9 +63,13 @@ const input = new Input();
 const look = new Look(gfx.renderer.domElement, () => !lab?.active && !resort.title && !(resort.active && resort.ui.choosing) && !finale.on);
 const hud = document.getElementById('hud');
 // The title screen. Inside an embedded frame keys only arrive after a click; its buttons give that click.
-const play = (b) => { b?.blur(); window.focus(); look.lock(); chatter.hush(); if (save.progress.introDone) resort.begin(); else firstSlope(); };
+const play = (b) => {
+  if (save.settings.name === null) return menu.askName(play);
+  b?.blur(); window.focus(); look.lock(); chatter.hush(); if (save.progress.introDone) resort.begin(); else firstSlope();
+};
 const setting = {
   mouse: (v) => { look.speed = v; }, picture: (v) => gfx.setPicture(v), sound: (v) => { lab?.setSound(v); finale.sound.on = v; },
+  name: (v) => naming.set(v),
   bumps: (v) => { yard.bumps.on = bumps.on = v; },
 };
 const menu = new TitleMenu({
@@ -125,7 +130,7 @@ function newHill(seed = 1 + Math.floor(Math.random() * 9999), marked = null) {
 // The workshop is its own scene; the slope waits, frozen, while it is open.
 let lab = null;
 function openLab() {
-  lab ??= new Lab(gfx.renderer, { onRide: closeLab, saved: save.progress.board, sound: save.settings.sound, onChange: (board) => save.note({ board }), onSound: (on) => save.set('sound', on) });
+  lab ??= new Lab(gfx.renderer, { call: (text) => naming.say(text), onRide: closeLab, saved: save.progress.board, sound: save.settings.sound, onChange: (board) => save.note({ board }), onSound: (on) => save.set('sound', on) });
   look.free();
   lab.enter();
   document.body.classList.remove('in-resort');
@@ -190,7 +195,7 @@ function scenery(dt, z) {
   if (inYard && on !== yard) yard.fx.settle(dt, at);
 }
 // Lily has things to say while you play, more so when you don't. In the lab she has her own lines (lab/lines.js).
-const chatter = new Chatter(), chatterBox = new ChatterBox();
+const chatter = new Chatter((text) => naming.say(text)), chatterBox = new ChatterBox();
 for (const n of ['keydown', 'pointerdown', 'mousemove', 'wheel']) window.addEventListener(n, () => chatter.poke());
 let flap = 0, swung = 0;      // swung: pixels the player has turned the camera since she stopped
 const _face = new THREE.Vector3(), _eye = new THREE.Vector3(), _turn = new THREE.Quaternion();

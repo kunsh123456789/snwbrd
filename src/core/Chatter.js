@@ -1,7 +1,7 @@
 /** What Lily says at the top of the screen while you play. Bossy and a bit annoyed, but she likes you. No story in here. */
 export const IDLE = [
   'Chop chop, piggy!',
-  'Hello? Did you fall asleep?',
+  'Hello?[ @?] Did you fall asleep?',
   'My hand is getting stuck to my hip. Move!',
   'Any day now, piggy.',
   'Fine, I\'ll just stand here and look amazing.',
@@ -17,11 +17,11 @@ export const ANYTIME = [
   'Keep up, piggy!',
   'See? You\'re good at this. Don\'t get smug, that\'s my job.',
   'Are you watching me? Good. Carry on.',
-  'Yes! Good job! ...I said what I said.',
+  'Yes! Good job[, @]! ...I said what I said.',
   'Trot trot, piggy, we haven\'t got all day.',
   'My hair is freezing and it still looks perfect.',
   'Not bad. I\'d have done it better, but not bad.',
-  'You\'re lucky I like you.',
+  'You\'re lucky I like you[, @].',
   'Less thinking, more snow!',
   'Oh, this is actually fun. Don\'t tell anyone.',
   'Chop chop! That\'s my nice voice.',
@@ -63,7 +63,9 @@ const between = (a, b) => a + Math.random() * (b - a);
 
 /** Picks the moments and the lines. Knows nothing about the page: see ChatterBox for the words on the screen. */
 export class Chatter {
-  constructor() {
+  /** `call` puts the player's name into a line. */
+  constructor(call = (text) => text) {
+    this.call = call;
     this.bags = new Map();
     this.idle = 0;            // s since the player last did anything
     this.nag = LONELY;        // she speaks when `idle` gets here
@@ -93,7 +95,7 @@ export class Chatter {
     return line;
   }
 
-  say(text, face = null) { this.line = { text, face, shown: 0, left: 2.4 + text.length * 0.045 }; this.next = between(45, 95); }
+  say(text, face = null) { text = this.call(text); this.line = { text, face, shown: 0, left: 2.4 + text.length * 0.045 }; this.next = between(45, 95); }
   hush() { this.line = null; }
 
   /** `eyes`: the player is looking her in the face. `still`: she is just standing there. */

@@ -4,17 +4,18 @@
  * Every building line tells the player something true about the board.
  * The player is the latest in a run of assistants. Unfortunate things happened to the others; she'd rather keep this one.
  * The story so far: her snow machine blew up, its pieces are scattered over the mountain, and it left the snow strange.
+ * She calls the player piggy, or by name: see core/naming.js, also for the [square brackets].
  * A line is [text, expression, body]. Lists of lines play in order; repeated ones take turns.
  */
 export const HELLO = [
-  ['Finally, my new assistant! I\'m Lily. Yes, the genius. You can be impressed, I\'ll wait.', 'happy', 'Talk'],
+  ['Finally, my new assistant! [@, right? ]I\'m Lily. Yes, the genius. You can be impressed, I\'ll wait.', 'happy', 'Talk'],
   ['So. My snow machine blew up. The pieces are all over the mountain, and the snow\'s been strange ever since.', 'eyeroll', 'Talk'],
   ['My last assistant was standing next to it. We don\'t talk about the rug. You, I\'d like to keep.', 'smug', 'Think'],
   ['Let\'s build a board that can get my pieces back. Drag a part to a glowing ring. You\'ll be fine, you\'ve got me.', 'happy', 'Point'],
   ['If the stand tips, the weight\'s in the wrong place. Mine tipped too, once. Tell no one.', 'wink', 'Talk'],
 ];
 
-export const FIRST_SNAP = [['Yes! Good job! See, I knew I picked a good one. Pull it off again if you change your mind.', 'joy', 'Flip']];
+export const FIRST_SNAP = [['Yes! Good job[, @]! See, I knew I picked a good one. Pull it off again if you change your mind.', 'joy', 'Flip']];
 
 export const ON_SNAP = {
   weight: {
@@ -51,7 +52,7 @@ export const BALANCE = {
   nose: [['See it dip? The nose is too heavy. Pop something on the tail. Easy fix.', 'content', 'Point'], ['Still a bit nose-heavy, so it\'ll dig in when you land. You\'re close, keep going.', 'content', 'Think']],
   tail: [['It\'s sat back on its tail. Floats well, but it won\'t grip up front. Your call, boss. Kidding. I\'m the boss.', 'smug', 'Point'], ['Tail-heavy. Gorgeous in powder, slippery everywhere else. We all have our moods.', 'content', 'Think']],
   side: [['It\'s leaning, so it\'ll drift that way the whole run. Even it out? For me?', 'content', 'Point'], ['Still a little lopsided. Try the other edge. You\'ve nearly got it.', 'content', 'Point']],
-  level: [['Yes! Dead level! Look at that! ...I mean. Yes. Good.', 'joy', 'Flip'], ['Balanced. Good job! Don\'t tell anyone I smiled.', 'happy', 'Flip'], ['Perfect again? Fine, I\'m impressed. Enjoy it, it\'s rare.', 'happy', 'Talk']],
+  level: [['Yes! Dead level! Look at that! ...I mean. Yes. Good.', 'joy', 'Flip'], ['Balanced. Good job[, @]! Don\'t tell anyone I smiled.', 'happy', 'Flip'], ['Perfect again? Fine, I\'m impressed. Enjoy it, it\'s rare.', 'happy', 'Talk']],
 };
 
 export const STRIPPED = ['Fresh start! I do that too. Usually after an explosion.', 'happy', 'Talk'];
@@ -120,7 +121,7 @@ export const POKED_COUNT = {
 export const POKED_SHORT = [['Stop.', 'eyeroll', 'Talk'], ['Piggy.', 'bored', 'Talk'], ['Quit it!', 'grimace', 'Worry'], ['No.', 'bored', 'Talk'], ['HEY.', 'angry', 'Point'], ['Hands. Off.', 'angry', 'Point']];
 export const SLAPPED = [
   ['There. Now we\'re even.', 'smug', 'Flip'],
-  ['Oh, stop it, that was a *gentle* one. Are you okay? ...Good.', 'happy', 'Talk'],
+  ['Oh, stop it, that was a *gentle* one. Are you okay[, @]? ...Good.', 'happy', 'Talk'],
   ['The handprint suits you, piggy. Now build my board.', 'wink', 'Point'],
 ];
 
@@ -140,7 +141,7 @@ export const QUIET = [
   ['Drag the empty space to turn the board. Or keep looking at me. I get it.', 'wink', 'Flip'],
   ['Weights stack, by the way. Try it. I\'m curious what you\'ll do.', 'happy', 'Talk'],
   ['Heavy ends spin slowly, and stop slowly. My second assistant found that out. He\'s probably still spinning.', 'smug', 'Think'],
-  ['You\'re already my favourite assistant. The bar was low, but still.', 'happy', 'Talk'],
+  ['You\'re already my favourite assistant[, @]. The bar was low, but still.', 'happy', 'Talk'],
   ['Every part gives you something and costs you something. Work out both and you\'re basically me.', 'smug', 'Talk'],
   ['I had one who licked the ice to test it. Sweet boy. We don\'t use that door now.', 'eyeroll', 'Think'],
   ['If it goes wrong out there, save yourself, not the board. I can build another board.', 'content', 'Talk'],

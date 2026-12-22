@@ -27,6 +27,9 @@
 #title .sheet button[aria-pressed="true"], #title .sheet button.main { background: var(--ink); color: #f6ede4; }
 #title .sheet button.main:hover { background: #7a2a10; }
 #title .sheet input { width: 190px; height: 44px; margin: 0; accent-color: var(--ink); }
+#title .sheet input[type="text"] { box-sizing: border-box; padding: 0 12px; border: 2px solid var(--ink); border-radius: 4px; background: #fffaf4; color: var(--ink); font: 500 16px/1 Unbounded, "Arial Black", sans-serif; }
+#title .sheet input[type="text"]:focus-visible { outline-offset: 2px; }
+#title .sheet input.first { width: 100%; height: 56px; font-size: 20px; }
 #title .acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
 
 /* what she says when you poke her, beside her instead of at the top */

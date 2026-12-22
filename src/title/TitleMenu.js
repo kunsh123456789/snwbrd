@@ -1,3 +1,4 @@
+import { tidy, LONGEST } from '../core/naming.js';
 import './title.css';
 
 const el = (tag, cls, parent, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; parent?.append(e); return e; };
@@ -25,6 +26,9 @@ export class TitleMenu {
     };
     const speed = el('input', null, row('Mouse speed')); Object.assign(speed, { type: 'range', min: 0.3, max: 2.2, step: 0.1, value: save.settings.mouse }); speed.setAttribute('aria-label', 'Mouse speed');
     speed.addEventListener('input', () => { save.set('mouse', +speed.value); onSetting('mouse', +speed.value); });
+    const mine = this.nameBox(row('Your name'));
+    mine.addEventListener('input', () => { save.set('name', tidy(mine.value)); onSetting('name', save.settings.name); });
+    (this.marks ??= []).push(() => { mine.value = save.settings.name ?? ''; }); mine.value = save.settings.name ?? '';
     choice('Picture', 'picture', [['auto', 'Auto'], ['sharp', 'Sharp'], ['fast', 'Fast']]);
     choice('Sound in the lab', 'sound', [[true, 'On'], [false, 'Off']]);
     choice('Lumpy snow', 'bumps', [[true, 'On'], [false, 'Off']]);
@@ -35,6 +39,14 @@ export class TitleMenu {
     button(row('Learn the controls again'), 'Go', () => { this.close(); onLessons(); });
     button(row('Practise on a random hill'), 'Ride', () => { this.close(); onRandomHill(); });
     button(el('div', 'acts', s), 'Done', () => this.close(), 'main');
+
+    const n = this.naming = this.sheet('What\'s your name?');
+    el('p', null, n, 'Lily will use it when she talks to you. Expect the odd "piggy" anyway.');
+    const form = el('form', null, n), box = this.nameBox(form); box.classList.add('first');
+    const go = el('div', 'acts', form), done = (name) => { save.set('name', name); onSetting('name', name); this.refresh(); this.close(); this.named(); };
+    el('button', 'main', go, 'Play').type = 'submit';
+    button(go, 'Skip', () => done(''));
+    form.addEventListener('submit', (e) => { e.preventDefault(); done(tidy(box.value)); });
 
     const q = this.sure = this.sheet('Start over?');
     el('p', null, q, 'This takes everything off your board and puts Lily back at the very beginning. Your settings stay.');
@@ -52,7 +64,15 @@ export class TitleMenu {
 
   get on() { return document.body.classList.contains('at-title'); }
   sheet(name) { const s = el('section', 'sheet', this.root); s.setAttribute('role', 'dialog'); s.setAttribute('aria-label', name); el('h2', null, s, name); return s; }
-  open(sheet) { this.back = document.activeElement; this.sheetOpen = sheet; sheet.classList.add('on'); this.root.classList.add('busy'); sheet.querySelector('.main').focus({ preventScroll: true }); }
+  /** Somewhere to type a name. The game must not take the letters for its keys. */
+  nameBox(parent) {
+    const i = el('input', null, parent); i.type = 'text'; i.maxLength = LONGEST; i.autocomplete = 'off'; i.spellcheck = false; i.setAttribute('aria-label', 'Your name');
+    i.addEventListener('keydown', (e) => e.stopPropagation());
+    return i;
+  }
+  /** Ask who is playing, and then do `named`. */
+  askName(named) { this.named = named; this.open(this.naming); }
+  open(sheet) { this.back = document.activeElement; this.sheetOpen = sheet; sheet.classList.add('on'); this.root.classList.add('busy'); (sheet.querySelector('.first') ?? sheet.querySelector('.main')).focus({ preventScroll: true }); }
   close() { if (!this.sheetOpen) return; this.sheetOpen.classList.remove('on'); this.sheetOpen = null; this.root.classList.remove('busy'); this.back?.focus?.({ preventScroll: true }); }
   refresh() { for (const m of this.marks) m(); }
   slide(x, y) { this.root.style.setProperty('--px', x.toFixed(3)); this.root.style.setProperty('--py', y.toFixed(3)); }

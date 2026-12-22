@@ -2,6 +2,9 @@
 import { LabBoard } from '../src/lab/LabBoard.js';
 import { PARTS, buildPart } from '../src/lab/parts.js';
 import { Save } from '../src/core/Save.js';
+import { Naming, tidy } from '../src/core/naming.js';
+import { IDLE, ANYTIME, STARE, AWAY } from '../src/core/Chatter.js';
+import * as SAY from '../src/lab/lines.js';
 import { registerHooks } from 'node:module';
 import * as THREE from 'three';
 
@@ -68,8 +71,20 @@ const board = () => { const b = new LabBoard(); return { b, at: (id) => b.socket
   a.note({ seenLab: true, board: { choice: {}, parts: [[0, 'nose']] } }); a.set('mouse', 1.5);
   const b = new Save(store); check('progress and settings come back', b.begun && b.progress.board.parts[0][1] === 'nose' && b.settings.mouse === 1.5 && b.settings.bumps);
   b.restart(); const c = new Save(store); check('starting over clears progress, not settings', !c.begun && c.progress.board === null && c.settings.mouse === 1.5);
+  check('nobody has been asked their name yet', a.settings.name === null); c.set('name', 'Sam'); c.restart(); check('starting over keeps the name', new Save(store).settings.name === 'Sam');
   const broken = new Save({ getItem: () => '{oops', setItem() { throw new Error('full'); } }); broken.note({ seenLab: true });
   check('a broken or full store does no harm', broken.begun);
+}
+{ // what Lily calls you
+  const lines = [], dig = (x) => { if (Array.isArray(x)) { if (typeof x[0] === 'string' && x.length < 5 && x.length > 1) lines.push(x[0]); else x.forEach((y) => (typeof y === 'string' ? lines.push(y) : dig(y))); } else if (x && typeof x === 'object') Object.values(x).forEach(dig); };
+  [IDLE, ANYTIME, STARE, AWAY, { ...SAY }].forEach(dig);
+  const n = new Naming(), plain = lines.map((l) => n.say(l));
+  check('without a name she says piggy, and nothing is left unfilled', plain.filter((l) => /piggy/i.test(l)).length > 20 && !plain.some((l) => /[[\]@]|undefined|  /.test(l)), `${lines.length} lines`);
+  n.set('$& Sam'); const said = lines.map((l) => n.say(l)), byName = said.filter((l) => l.includes('$& Sam')).length;
+  check('with one she uses it, whatever is in it', byName > 15 && !said.some((l) => /[[\]@]/.test(l)), `${byName} by name`);
+  let name = 0; const first = (n.set('Sam'), n.say('Hi, piggy.')); for (let i = 0; i < 4000; i++) name += n.say('Hi, piggy.') === 'Hi, Sam.';
+  check('by name first, and still piggy now and then', first === 'Hi, Sam.' && name > 2700 && name < 3300, `${(100 - name / 40).toFixed(0)}% piggy`);
+  check('names are tidied', tidy('  a \n b ') === 'a b' && tidy('x'.repeat(50)).length === 16 && tidy('   ') === '' && tidy(null) === '');
 }
 {
   // Only the building, without the room and the screen around it.
