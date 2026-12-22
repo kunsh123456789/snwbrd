@@ -97,9 +97,12 @@ The `sheet` rider has her own animations:
   that head shape back too, rebuild with `python tools/build_rider_sheet.py painted` (and again with `lab painted`).
 - **Hair:** `src/render/RiderHair.js` swings the strands and bun with wind and movement.
 
-## Snow and trees
+## Snow, trees and what things are made of
 
 - **Groomed lines** down the marked runs, wind ripples and crystals are only light in `SnowField.js`; the board does not feel them. `resort/snow.js` has the same sparkle for the village.
+- **Jumps** on the marked runs have blue dye along the lip and up the sides, also drawn by `SnowField.js`.
+- **Stone, planks, bark, steel, chipped paint** and the snow on them are `render/surfaces.js`: worked out per pixel in metres, no pictures. Used by the boulders, fences, rails and logs.
+- **Cliffs** far off are sharpened in `Scenery.js`; `hazeAt` there is the one haze for everything on the hill. Shadows are softened in `Scene.js`.
 - **Firs** (`render/Trees.js`): bent sheets with a picture of a branch, whole up to `NEAR` metres away and simpler beyond. The picture is drawn in Blender by `tools/fir_bough.py` (`pip install bpy pillow`).
 
 ## Tricks

@@ -1,9 +1,16 @@
 import * as THREE from 'three';
 import { Scenery, SUN, SUN_ON_SNOW, SUN_COLOR } from './Scenery.js';
+import { surface } from './surfaces.js';
 import { Post } from './Post.js';
 
 export const VILLAGE_SUN = new THREE.Vector3(0.58, 0.28, 0.75).setLength(95); // about as low as the disc you see
 const PORTRAIT_SUN = new THREE.Vector3(0.58, 0.36, 0.75).setLength(95);        // a little higher for the title, where it is on her face
+
+// Three scatters its shadow samples at random, which shows as dots on bare snow once the edge is soft. Nine in an even square blend cleanly.
+THREE.ShaderChunk.shadowmap_pars_fragment = THREE.ShaderChunk.shadowmap_pars_fragment.replace(/(getShadow\( sampler2DShadow[\s\S]*?)float phi = [\s\S]*?\) \* 0\.2;/, `$1
+  shadow = 0.0;
+  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) shadow += (i == 0 ? 2.0 : 1.0) * (j == 0 ? 2.0 : 1.0) * texture(shadowMap, vec3(shadowCoord.xy + vec2(i, j) * radius, shadowCoord.z));
+  shadow /= 16.0;`);
 
 const _warm = new THREE.Color(0xeae2ea);
 
@@ -27,6 +34,7 @@ export class SceneRenderer {
     sc.left = -15; sc.right = 15; sc.top = 15; sc.bottom = -15; sc.near = 1; sc.far = 90;
     sun.shadow.bias = -0.0005;
     sun.shadow.normalBias = 0.015;
+    sun.shadow.radius = 1.5;                            // soft at the edges, the sun being no point
     this.sun = sun;
     this.sunOffset = this.slopeSun = SUN_ON_SNOW.clone().multiplyScalar(45);
     this.scene.add(sun, sun.target);
@@ -37,7 +45,7 @@ export class SceneRenderer {
     this.scene.add(fill);
     this.fill = fill;
 
-    this.scenery = new Scenery(this.scene, this.renderer, slope);
+    this.scenery = new Scenery(this.scene, this.renderer, slope, surface('stone'));
     this.post = new Post(this.renderer, SUN);
     this.slow = 0;
     this.forests = [];                                  // see Trees.js

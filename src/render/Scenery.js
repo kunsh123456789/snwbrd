@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
+import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { SLOPE } from '../config.js';
 import { TERRACE, HILLSIDE_GLSL } from '../resort/runs.js';
 import { lumpTexture, LUMP_GLSL } from '../sim/lumps.js';
@@ -37,7 +38,8 @@ export const HAZE_GLSL = `
   vec3 hazeColor(vec3 dir) {
     float s = max(dot(dir, vec3(${SUN.toArray().map((v) => v.toFixed(5)).join(',')})), 0.0);
     return mix(vec3(0.30, 0.37, 0.54), vec3(0.95, 0.56, 0.27), 0.75 * pow(s, 5.0));
-  }`;
+  }
+  float hazeAt(float d) { return 1.0 - exp(-pow(d / 1050.0, 1.35)); } // how much of it, d metres away`;
 // Our own hill: the piste's plane, rounding off into steep shoulders. d is the distance from the piste.
 const HILL = `${HILLSIDE_GLSL}
   float boxDist(vec2 q) { return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0); }
@@ -153,26 +155,19 @@ function bake(renderer, fragmentShader, w, h, opts, uniforms = {}) {
   return target.texture;
 }
 
-/** Knobbly boulder, about 1 m, with snow settled on whatever faces up. */
-export function rockGeometry(seed, detail = 3, boxy = 0) {
-  const geo = new THREE.IcosahedronGeometry(1, detail), pos = geo.attributes.position, v = new THREE.Vector3(), color = new Float32Array(pos.count * 3);
-  const f = (x, y, z) => Math.sin(x * 2.3 + seed) * Math.sin(y * 2.9 + seed * 1.7) + 0.6 * Math.sin(z * 4.7 + x * 3.1 + seed * 2.3) + 0.35 * Math.sin(y * 9.1 - x * 7.7 + seed) * Math.sin(z * 8.3);
+/** A boulder about 1 m across, broken along flat faces. What it is made of, and the snow on it, is `stone` in surfaces.js. */
+export function rockGeometry(seed, detail = 6) {
+  let n = Math.floor(seed * 7919) + 11; const rand = () => (n = (n * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 6; i++) rand();
+  const raw = new THREE.IcosahedronGeometry(1, detail); raw.deleteAttribute('normal'); raw.deleteAttribute('uv');
+  const geo = mergeVertices(raw, 1e-4), pos = geo.attributes.position, v = new THREE.Vector3();
+  const cuts = Array.from({ length: 13 }, (_, i) => { const y = 1 - 2 * (i + 0.5) / 13, a = i * 2.4 + rand() * 1.1, r = Math.sqrt(1 - y * y); return [new THREE.Vector3(r * Math.cos(a), y + 0.25 * (rand() - 0.5), r * Math.sin(a)).normalize(), i < 1 ? 0.42 : 0.31 + 0.17 * rand()]; });
   for (let i = 0; i < pos.count; i++) {
-    v.fromBufferAttribute(pos, i);
-    const cube = 1 / Math.max(Math.abs(v.x), Math.abs(v.y), Math.abs(v.z));
-    const k = (1 + (cube - 1) * boxy) * (1 + 0.17 * (1 - 0.6 * boxy) * f(v.x, v.y, v.z));
-    pos.setXYZ(i, v.x * k * 0.5, v.y * k * 0.5, v.z * k * 0.5);
+    v.fromBufferAttribute(pos, i); let far = 0.6 + 0.03 * Math.sin(v.x * 4 + seed) * Math.sin(v.z * 5 + seed * 2);
+    for (const [c, d] of cuts) { const k = v.dot(c); if (k > 0.15) far = Math.min(far, d / k); }
+    v.multiplyScalar(far * (1 + 0.012 * Math.sin(v.x * 23 + seed) * Math.sin(v.y * 19) * Math.sin(v.z * 27))); pos.setXYZ(i, v.x, v.y, v.z);
   }
-  geo.computeVertexNormals();
-  const n = geo.attributes.normal;
-  for (let i = 0; i < pos.count; i += 3) { // whole faces, so the snow line is crisp
-    const up = n.getY(i) + 0.22 * Math.sin(pos.getX(i) * 13 + seed) + (pos.getY(i) - 0.1) * 0.35, snow = THREE.MathUtils.smoothstep(up, 0.42, 0.58), tone = 0.8 + 0.4 * Math.abs(Math.sin(i * 12.9 + seed));
-    for (let c = 0; c < 3; c++) color.set([0.115 * tone, 0.098 * tone, 0.092 * tone].map((r, j) => r + ([0.8, 0.83, 0.88][j] - r) * snow), (i + c) * 3);
-  }
-  geo.setAttribute('color', new THREE.BufferAttribute(color, 3));
-  return geo;
+  geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(pos.count * 2), 2)); geo.computeVertexNormals(); return geo;
 }
-export const rockMaterial = () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 });
 
 /** Grid lines from fine around `at` to coarse at the rim. */
 function axis(at, fineHalf, fine, half, grow) {
@@ -181,7 +176,8 @@ function axis(at, fineHalf, fine, half, grow) {
 }
 
 export class Scenery {
-  constructor(scene, renderer, slope) {
+  /** `stone`: what its boulders are made of (surfaces.js). */
+  constructor(scene, renderer, slope, stone) {
     this.group = new THREE.Group();
     scene.add(this.group);
     this.height = bake(renderer, HEIGHT_PASS, MAP, MAP, { type: THREE.FloatType, format: THREE.RedFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
@@ -190,7 +186,7 @@ export class Scenery {
     this.time = { value: 0 };
     this.buildSky();
     this.buildPeaks();
-    this.buildRocks(slope);
+    this.buildRocks(slope, stone);
   }
 
   buildSky() {
@@ -202,7 +198,10 @@ export class Scenery {
           vec3 d = normalize(vDir);
           vec3 c = textureLod(uSkyMap, vec2(atan(d.x, d.z) / 6.2831853 + 0.5, asin(clamp(d.y, -1.0, 1.0)) / 3.14159265 + 0.5), 0.0).rgb;
           float a = acos(clamp(dot(d, SUN), -1.0, 1.0));
-          c += vec3(1.0, 0.80, 0.52) * (26.0 * (1.0 - smoothstep(0.010, 0.022, a)) + 7.0 * exp(-a * 26.0) + 0.9 * exp(-a * 5.0));
+          // Ice in the air: a faint ring round the sun, brighter level with it on either side.
+          float ring = a - 0.384, side = exp(-pow((d.y - SUN.y) / 0.035, 2.0));
+          c += (mix(vec3(0.42, 0.20, 0.08), vec3(0.22, 0.24, 0.26), smoothstep(-0.006, 0.012, ring)) * exp(-pow(ring / (ring < 0.0 ? 0.009 : 0.03), 2.0))) * (0.16 + 0.9 * side) * smoothstep(-0.02, 0.10, d.y);
+          c += vec3(1.0, 0.80, 0.52) * (26.0 * (1.0 - smoothstep(0.010, 0.022, a)) + 7.0 * exp(-a * 24.0) + 1.0 * exp(-a * 4.6));
           gl_FragColor = vec4(c, 1.0);
         }`,
     }));
@@ -241,17 +240,25 @@ export class Scenery {
             float l = near * clamp((lumps(q + t * 0.12, px * 0.8) - lumps(q - t * 0.12, px * 0.8)) * 12.0, -1.0, 1.0);
             col *= l < 0.0 ? mix(vec3(1.0), vec3(0.42, 0.56, 0.95), -l) : vec3(1.0 + 0.25 * l); // shade on snow is blue
           }
-          // Grain that runs down the cliffs, which a map drawn from above can only smear.
-          float crisp = (1.0 - smoothstep(1500.0, 4500.0, dist));
+          // The map knows where rock and snow are to a few metres. Finer than that they are cut out here: ledges that hold snow, gullies, layers of stone.
+          float crisp = 1.0 - smoothstep(2600.0, 6500.0, dist);
           if (crisp > 0.0) {
-            vec2 w = vec2(dot(vP.xz, vec2(0.75, -0.66)), vP.y * 0.55 + 0.4 * dot(vP.xz, vec2(0.66, 0.75)));
-            float g = noised(w / 26.0).x * 0.45 + noised(w / 9.0 + 7.0).x * 0.35 + noised(w / 3.4 + 3.0).x * 0.2 - 0.5;
-            col *= 1.0 + crisp * g * mix(1.9, 0.55, base.a);
+            vec2 w = vec2(dot(vP.xz, vec2(0.75, -0.66)), vP.y * 0.8 + 0.35 * dot(vP.xz, vec2(0.66, 0.75))), tip = vec2(0.0); float pw = max(length(dFdx(w)), length(dFdy(w))), g = 0.0, sum = 0.0, size = 30.0, k = 1.0;
+            w += 9.0 * (vec2(noised(w / 60.0).x, noised(w / 60.0 + 17.0).x) - 0.5);
+            for (int i = 0; i < 5; i++) {
+              float vis = 1.0 - smoothstep(0.2, 0.6, pw / size); vec3 n = noised(w * (i % 2 == 0 ? vec2(0.95, 0.55) : vec2(0.5, 1.15)) / size + float(i) * 7.3); float v = n.x * 2.0 - 1.0;
+              g += k * mix(0.5, 1.0 - abs(v), vis); tip += -sign(v) * n.yz * k * vis; sum += k; size *= 0.47; k *= 0.82;
+            }
+            g /= sum; tip /= sum;
+            float snow = smoothstep(0.40, 0.58, base.a + 0.85 * (0.52 - g) + 0.10 * tip.y * (1.0 - base.a) * step(0.05, base.a)), band = noised(vec2(vP.y / 9.0 + 2.0 * g, w.x / 90.0)).x;
+            vec3 light = base.rgb / mix(vec3(0.105, 0.093, 0.088), vec3(0.80, 0.83, 0.88), base.a), rock = mix(vec3(0.045, 0.043, 0.048), vec3(0.180, 0.150, 0.130), 0.6 * band + 0.4 * g);
+            vec3 cut = light * mix(rock, vec3(0.80, 0.83, 0.88), snow) * clamp(1.0 + dot(tip, vec2(0.55, 0.4)) * mix(0.95, 0.30, snow), 0.35, 1.8);
+            col = mix(col, cut * (col / max(base.rgb, vec3(1e-4))), crisp * (1.0 - near * step(0.995, base.a)));
           }
           // Haze with distance, and mist lying in the valley, thicker the lower you look.
           float drift = noised(vP.xz / 420.0 + vec2(uTime * 0.012, 0.0)).x * 0.6 + noised(vP.xz / 170.0 - vec2(0.0, uTime * 0.02)).x * 0.4;
           float mist = smoothstep(-120.0, -640.0, vP.y + 260.0 * (drift - 0.5)) * (1.0 - exp(-dist / 1100.0));
-          float haze = 1.0 - (1.0 - mist * 0.82) * exp(-dist / 7500.0);
+          float haze = 1.0 - (1.0 - mist * 0.82) * exp(-dist / 5600.0);
           gl_FragColor = vec4(mix(col, hazeColor(dir) * (1.0 + 0.25 * mist), haze), 1.0);
         }`,
     }));
@@ -260,12 +267,12 @@ export class Scenery {
   }
 
   /** Boulders on the shoulders of the hill, just outside where anyone can ride. */
-  buildRocks(slope) {
+  buildRocks(slope, mat) {
     let seed = 5; const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     for (let i = 0; i < 40; i++) rand();
-    const kinds = 4, each = 46, mat = rockMaterial(), o = new THREE.Object3D(), half = slope.cfg.width / 2;
+    const kinds = 4, each = 46, o = new THREE.Object3D(), half = slope.cfg.width / 2;
     for (let k = 0; k < kinds; k++) {
-      const mesh = new THREE.InstancedMesh(rockGeometry(k * 7.3 + 1), mat, each);
+      const mesh = new THREE.InstancedMesh(rockGeometry(k * 7.3 + 1, 4), mat, each);
       let s = 0, side = 1;
       for (let i = 0; i < each; i++) {
         if (i % 3 === 0) { s = rand() * slope.cfg.length; side = rand() < 0.5 ? -1 : 1; } // in little groups
@@ -277,7 +284,7 @@ export class Scenery {
         o.updateMatrix();
         mesh.setMatrixAt(i, o.matrix);
       }
-      mesh.castShadow = true; mesh.frustumCulled = false;
+      mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false;
       this.group.add(mesh);
     }
   }

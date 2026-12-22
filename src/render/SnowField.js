@@ -32,6 +32,7 @@ const TEXELS = 2048;              // ~2 cm each
 const SNAP = 0.64;                // m, the print window moves in whole steps
 const STEP = 1.28;                // m, and so does the mesh, so its vertices don't swim
 const GROOM_ROWS = 512;           // steps down the hill of the picture of where the groomer went
+const JUMPS = 24;                  // most of them on one hill that can have their lips dyed
 const MAX_STAMPS = 160;
 const STAMP_STEP = 0.05;          // m between board prints
 
@@ -136,7 +137,7 @@ export class SnowField {
     const ax = axis(side(16, width, 5), side(16, width, 5)), az = axis(this.trod ? side(40, length, 8) : side(10, 40, 4), side(56, length, 12));
     this.land = new THREE.DataTexture(null, this.terrain.cols, this.terrain.rows, THREE.RGBAFormat, THREE.HalfFloatType);
     this.land.magFilter = this.land.minFilter = THREE.LinearFilter;
-    this.groom = new THREE.DataTexture(new Float32Array(GROOM_ROWS * 2), 1, GROOM_ROWS, THREE.RGFormat, THREE.FloatType); // middle and half width of the run
+    this.groom = new THREE.DataTexture(new Float32Array(GROOM_ROWS * 4), 1, GROOM_ROWS, THREE.RGBAFormat, THREE.FloatType); // middle and half width of the run, and which jump is here
     const pos = new Float32Array(ax.length * az.length * 3), nor = new Float32Array(pos.length);
     const index = [];
     az.forEach((z, j) => ax.forEach((x, i) => {
@@ -157,6 +158,7 @@ export class SnowField {
       uBumps: { value: 0 },
       uGroomed: { value: 1 },
       uGroom: { value: this.groom },
+      uJumps: { value: Array.from({ length: JUMPS }, () => new THREE.Vector4()) },
       uSky: { value: new THREE.Color(0.62, 0.60, 0.68) },
       uCenter: { value: new THREE.Vector2() },
       uMesh: { value: new THREE.Vector2() },
@@ -175,7 +177,7 @@ export class SnowField {
           vec3 transformed = vec3(vSnow.x, terrain(vSnow).r + snowHeight(vSnow, 0.05 + 0.1 * max(0.0, max(away.x, away.y) - 3.6)), vSnow.y);`);
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <common>', `#include <common>
-          varying vec2 vSnow; ${this.trod ? 'uniform sampler2D uTrod; uniform vec4 uTrodAt;' : ''} uniform vec3 uSun; uniform vec3 uSky; uniform sampler2D uGroom; uniform mat3 uToWorld;\n${HAZE_GLSL}${HEIGHT_GLSL}
+          varying vec2 vSnow; ${this.trod ? 'uniform sampler2D uTrod; uniform vec4 uTrodAt;' : ''} uniform vec3 uSun; uniform vec3 uSky; uniform sampler2D uGroom; uniform vec4 uJumps[${JUMPS}]; uniform mat3 uToWorld;\n${HAZE_GLSL}${HEIGHT_GLSL}
           // Middle and half width of the marked run here.
           vec2 groomAt(float s) {
             float v = clamp((s - uBounds.y) / (uBounds.w - uBounds.y), 0.0, 1.0) * float(${GROOM_ROWS - 1}); int i = int(v);
@@ -205,6 +207,14 @@ export class SnowField {
             lane = (vSnow.x - run.x) / 4.4 + 0.5;
             lines = (1.0 - smoothstep(run.y - 0.9, run.y + 0.3, abs(vSnow.x - run.x))) * (1.0 - kind.x) * (1.0 - kind.y) * (1.0 - scuff.r) * (1.0 - min(scuff.g * 3.0, 1.0)) * (0.35 + 0.65 * smoothstep(0.25, 0.6, sNoise(vSnow * vec2(0.22, 0.09) + 8.0)));
             diffuseColor.rgb *= 1.0 - lines * (0.035 + 0.05 * step(0.5, fract(lane * 0.5))); // every other lane was combed the other way
+          }
+          // Blue dye along the lip of a jump and up its sides, sprayed by hand, so you see it coming. Boards wear it off.
+          float jump = run.y > 0.0 ? texelFetch(uGroom, ivec2(0, int(clamp((vSnow.y - uBounds.y) / (uBounds.w - uBounds.y), 0.0, 1.0) * ${(GROOM_ROWS - 1).toFixed(1)} + 0.5)), 0).b : 0.0;
+          if (jump > 0.5) {
+            vec4 J = uJumps[int(jump + 0.5) - 1]; vec2 q = vec2(abs(vSnow.x - J.x) - J.z, vSnow.y - J.y); float hand = 0.10 * (sNoise(vSnow * 1.3) - 0.5), soft = 0.05 + pxc;
+            float across = (1.0 - smoothstep(0.15, 0.15 + soft, min(abs(q.y + 0.24 + hand), abs(q.y + 1.5 - hand) + 0.05))) * (1.0 - smoothstep(-0.1, 0.05, q.x)), up = (1.0 - smoothstep(0.12, 0.12 + soft, abs(q.x + 0.14 + hand))) * smoothstep(-J.w * 0.75, -J.w * 0.35, q.y) * (1.0 - smoothstep(-0.2, -0.1, q.y));
+            float dye = max(across, up) * (0.7 + 0.3 * sNoise(vSnow * 9.0)) * (1.0 - 0.7 * scuff.r);
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.0, 0.13, 0.72), 0.95 * dye);
           }
           float specks = pxc < 0.03 ? (sHash(floor(vSnow * 160.0)) - 0.5) * (1.0 - smoothstep(0.008, 0.03, pxc)) : 0.0;
           diffuseColor.rgb *= 1.0 + 0.07 * specks * (1.0 - kind.y);
@@ -238,7 +248,7 @@ export class SnowField {
             tilt.x += lines * 0.34 * cos(a * 6.2832) * (1.0 - smoothstep(0.25, 0.7, w)) * smoothstep(0.04, 0.12, seam);
             tilt.x += lines * 0.5 * (fract(lane) < 0.5 ? 1.0 : -1.0) * (1.0 - smoothstep(0.03, 0.11, seam)) * (1.0 - smoothstep(0.03, 0.12, pxc)); // the ridge left between two lanes
           }
-          float blown = (1.0 - lines) * (1.0 - kind.y) * (1.0 - pr0.r) * smoothstep(0.48, 0.8, sNoise(vSnow * vec2(0.13, 0.19) + 31.0)) * (0.4 + 0.6 * sNoise(vSnow * vec2(1.1, 0.7) + 5.0)) * (1.0 - smoothstep(0.04, 0.13, px));
+          float blown = (run.y > 0.0 ? mix(0.35, 1.0, smoothstep(run.y - 1.0, run.y + 1.5, abs(vSnow.x - run.x))) : 1.0) * (1.0 - lines) * (1.0 - kind.y) * (1.0 - pr0.r) * smoothstep(0.48, 0.8, sNoise(vSnow * vec2(0.13, 0.19) + 31.0)) * (0.4 + 0.6 * sNoise(vSnow * vec2(1.1, 0.7) + 5.0)) * (1.0 - smoothstep(0.04, 0.13, px));
           if (blown > 0.01) {
             float bow = 1.5 * sNoise(vSnow * vec2(0.8, 0.5)) + 0.5 * sNoise(vSnow * 2.7), a = vSnow.y / 0.34 + 0.35 * vSnow.x + 0.9 * bow, c = fract(a);
             tilt += vec2(0.25, 1.0) * blown * (0.05 + 0.05 * kind.x) * (c < 0.7 ? -0.75 * sin(c / 0.7 * 3.1416) : 1.75 * sin((c - 0.7) / 0.3 * 3.1416)); // long on the windward side, steep in the lee
@@ -284,7 +294,7 @@ export class SnowField {
           #include <opaque_fragment>`)
         .replace('#include <fog_fragment>', `
           vec3 look = (vec4(-vViewPosition, 0.0) * viewMatrix).xyz;
-          gl_FragColor.rgb = mix(gl_FragColor.rgb, hazeColor(normalize(look)), 1.0 - exp(-pow(dist / 1500.0, 1.4)));`);
+          gl_FragColor.rgb = mix(gl_FragColor.rgb, hazeColor(normalize(look)), hazeAt(dist));`);
     };
     mat.customProgramCacheKey = () => `field${this.trod ? 'T' : ''}`;
     this.mesh = new THREE.Mesh(geo, mat);
@@ -426,8 +436,9 @@ export class SnowField {
       this.land.image.data = this.terrain.picture(this.uniforms.uSun.value, this.land.image.data ?? undefined);
       this.land.needsUpdate = true;
       this.uniforms.uGroomed.value = this.terrain.style.groomed;
-      const g = this.groom.image.data, marked = this.terrain.style.rails;
-      for (let i = 0; i < GROOM_ROWS; i++) { const s = i / (GROOM_ROWS - 1) * this.slope.cfg.length; g[i * 2] = marked ? this.terrain.centre(s) : 0; g[i * 2 + 1] = marked ? this.terrain.half(s) : 0; }
+      const g = this.groom.image.data, marked = this.terrain.style.rails, jumps = marked ? this.terrain.features.filter((f) => f.type === 'kicker' || f.type === 'table').slice(0, JUMPS) : [];
+      jumps.forEach((f, i) => this.uniforms.uJumps.value[i].set(f.x, f.s + f.run, f.half, f.run));
+      for (let i = 0; i < GROOM_ROWS; i++) { const s = i / (GROOM_ROWS - 1) * this.slope.cfg.length; const j = jumps.findIndex((f) => s > f.s - 2 && s < f.s + f.run + 2); g.set(marked ? [this.terrain.centre(s), this.terrain.half(s), j + 1, 0] : [0, 0, 0, 0], i * 4); }
       this.groom.needsUpdate = true;
     }
   }

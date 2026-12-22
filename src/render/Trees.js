@@ -64,7 +64,7 @@ export function firMaterial() {
           reflectedLight.directDiffuse += into * 0.10 * vColor.r * directionalLights[0].color * diffuseColor.rgb;
         #endif
         float up = clamp(0.5 + 0.5 * (vec4(normal, 0.0) * viewMatrix).y, 0.0, 1.0); reflectedLight.indirectDiffuse *= 0.62 + 0.5 * up;`)
-      .replace('#include <fog_fragment>', `gl_FragColor.rgb = mix(gl_FragColor.rgb, hazeColor(normalize((vec4(-vViewPosition, 0.0) * viewMatrix).xyz)), 1.0 - exp(-pow(length(vViewPosition) / 1500.0, 1.4)));`);
+      .replace('#include <fog_fragment>', `gl_FragColor.rgb = mix(gl_FragColor.rgb, hazeColor(normalize((vec4(-vViewPosition, 0.0) * viewMatrix).xyz)), hazeAt(length(vViewPosition)));`);
   };
   mat.customProgramCacheKey = () => 'fir';
   return mat;

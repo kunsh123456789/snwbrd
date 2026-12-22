@@ -1,14 +1,15 @@
 import * as THREE from 'three';
-import { rockGeometry, rockMaterial } from './Scenery.js';
+import { rockGeometry } from './Scenery.js';
+import { surface } from './surfaces.js';
 import { Forest } from './Trees.js';
 
 /** Draws the trees and rocks that `Terrain` placed. Their solid parts are in `sim/Obstacles.js`. */
 export class Things {
   constructor(scene, slope, terrain, ground) {
     Object.assign(this, { slope, terrain, ground });
-    const rock = rockMaterial(); this.forest = new Forest(scene, 280);
+    const rock = surface('stone'); this.forest = new Forest(scene, 280);
     this.meshes = [
-      ...[1, 2, 3].map((n) => ['rock', rockGeometry(n * 5.1, 3, 0.25), rock]),
+      ...[1, 2, 3].map((n) => ['rock', rockGeometry(n * 5.1, 6), rock]),
     ].map(([kind, geo, mat]) => {
       const mesh = new THREE.InstancedMesh(geo, mat, 200);
       mesh.userData.kind = kind; mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false;
