@@ -7,7 +7,7 @@ Clips stay on the spot. WALK, RUN, SPRINT and DASH say how far one loop should c
 import math
 import rider_clips, lab_clips
 
-WALK = dict(frames=24, metres=1.70, stance=.58)
+WALK = dict(frames=24, metres=1.76, stance=.58)
 RUN = dict(frames=16, metres=3.40, stance=.34)
 SPRINT = dict(frames=16, metres=5.20, stance=.23)
 DASH = dict(frames=16, metres=4.20, stance=.28)      # the first strides of a sprint
@@ -35,9 +35,10 @@ def foot(u, gait, lift, tilt, reach=0):
 GAITS = {
     # lift and tilt: the foot. lean: hips, spine, chest pitch. drop, bob, beat: how low the hips ride, how far they rise
     # and fall, and when in the step they are highest. twist: shoulders against hips.
+    # The walk is a catwalk: tall, one foot in front of the other, hips swinging, shoulders back and arms loose.
     'walk': dict(g=WALK, lift=[(0, .012), (.08, 0), (.34, 0), (.48, .035), (.58, .10), (.69, .13), (.82, .065), (.93, .030)],
                  tilt=[(0, -24), (.09, 0), (.34, 2), (.48, 22), (.58, 46), (.71, 26), (.84, -8), (.94, -22)],
-                 lean=(3, 2, 1), drop=.055, bob=.022, beat=.05, twist=8, reach=0),
+                 lean=(0, -1, -3), drop=.044, bob=.034, beat=.05, twist=11, reach=-.02),
     'run': dict(g=RUN, lift=[(0, .02), (.07, 0), (.20, .008), (.34, .10), (.47, .29), (.60, .34), (.76, .20), (.90, .07)],
                 tilt=[(0, -8), (.07, 0), (.20, 12), (.34, 50), (.48, 64), (.62, 38), (.78, 2), (.90, -10)],
                 lean=(12, 9, 3), drop=.095, bob=.036, beat=.12, twist=13, reach=.07),
@@ -58,14 +59,14 @@ def gait(which, base, arm, lily=False):
         c, c1, c2 = (math.cos(w * (u - lag)) for lag in (0, .035, .07))
         rise = -math.cos(2 * w * (u - G['beat'])); side = math.sin(w * u + .35)      # lowest just after a foot lands
         fL, tL = foot(u, g, G['lift'], G['tilt'], G['reach']); fR, tR = foot(u + .5, g, G['lift'], G['tilt'], G['reach'])
-        sway = (.030 if lily else .020) * (.5 if fast else 1); tw = G['twist']; line = .045 if lily or fast else .030
-        roll = (6 if lily else 4) * (.7 if fast else 1); a, b, d = G['lean'] if not lily else (0, -1, -1) if which == 'walk' else (4, 2, 0)
+        sway = .015 if fast and lily else .010 if fast else .038; tw = G['twist']; line = .045 if fast else .078
+        roll = (4.2 if lily else 2.8) if fast else 10; a, b, d = G['lean'] if not lily else (0, -1, -1) if which == 'walk' else (4, 2, 0)
         p = dict(base)
         p.update(fL=(-line, fL[1], fL[2]), fR=(line, fR[1], fR[2]), tL=tL, tR=tR,        # her steps fall close to one line
                  hip=(sway * side, -.02 if fast else -.006, -G['drop'] + G['bob'] * rise),
                  hips=(a + 1.5 * rise, -tw * .75 * c, roll * side), spine=(b - 1.0 * rise, tw * .5 * c1, -roll * .55 * side),
                  chest=(d - 1.5 * rise, tw * 1.35 * c1, -roll * .75 * side),
-                 look=((-4 if lily else 0) + (3 if which in ('sprint', 'dash') else 0) - 1.6 * math.cos(2 * w * (u - G['beat'] - .06)), 1.5 * c2, 1.6 * math.sin(w * u)),
+                 look=((-4 if lily or not fast else 0) + (3 if which in ('sprint', 'dash') else 0) - 1.6 * math.cos(2 * w * (u - G['beat'] - .06)), 1.5 * c2, 1.6 * math.sin(w * u)),
                  shrug=((.22 if fast else .04) + .10 * -rise, 0, 0))
         if fast and not lily: p.update(curlL=(44, 52, 10), curlR=(44, 52, 10))      # loose fists
         p.update(arm(c1, u))
@@ -74,9 +75,9 @@ def gait(which, base, arm, lily=False):
 
 def arms(which, wide):
     """Each arm swings against its leg: straightish and loose behind, bending as it comes through in front."""
-    ahead = dict(walk=(-.045, -.225, -.395), run=(-.055, -.320, -.120), sprint=(-.050, -.375, -.045), dash=(-.020, -.400, -.120))[which]
-    behind = dict(walk=(.020, .185, -.445), run=(.060, .235, -.300), sprint=(.085, .335, -.235), dash=(.130, .400, -.060))[which]
-    out = dict(walk=(.45, 1, -.2), run=(.5, 1, -.3), sprint=(.45, 1, -.05), dash=(.6, .8, .2))[which]
+    ahead = dict(walk=(-.030, -.150, -.440), run=(-.055, -.320, -.120), sprint=(-.050, -.375, -.045), dash=(-.020, -.400, -.120))[which]
+    behind = dict(walk=(.030, .190, -.440), run=(.005, .235, -.315), sprint=(.010, .335, -.260), dash=(.025, .400, -.120))[which]
+    out = dict(walk=(.25, 1, -.2), run=(.06, 1, -.35), sprint=(.05, 1, -.25), dash=(.08, 1, -.10))[which]      # elbows point back, not out
     def one(k, s):
         t = .5 + .5 * k; t = t * t * (3 - 2 * t) * .35 + t * .65; dip = (.035 if which == 'walk' else .055) * (1 - k * k)     # the hand swings along an arc
         x, y, z = (behind[i] + (ahead[i] - behind[i]) * t for i in range(3))
@@ -104,9 +105,9 @@ RIDER = {
     # The first second after she stops: just standing and breathing, before she gets bored.
     'Rest': (72, True, [(0, REST), (30, P(REST, chest=(-1.5, 0, 0), shrug=(.14, 0, 0), hip=(.004, 0, .003))), (52, P(REST, chest=(.6, 0, 0), hip=(.002, 0, -.002)))]),
     'Walk': gait('walk', STAND, arms('walk', .125)),
-    'Run': gait('run', STAND, arms('run', .115)),
-    'Sprint': gait('sprint', STAND, arms('sprint', .115)),
-    'Dash': gait('dash', STAND, arms('dash', .125)),
+    'Run': gait('run', STAND, arms('run', .085)),
+    'Sprint': gait('sprint', STAND, arms('sprint', .085)),
+    'Dash': gait('dash', STAND, arms('dash', .090)),
     # Board off her back, thrown down, and a hop onto it. She lands sideways on it; the game turns her as she jumps.
     'Mount': (22, False, [(0, STAND),
         (5, B(P(STAND, hip=(0, .01, -.03), chest=(-3, -16, -4), spine=(-2, -6, 0), look=(4, -14, 0), shrug=(.5, 0, 0)), R=(-.10, .10, .17), eR=(-1, .3, .6))),

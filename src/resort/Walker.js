@@ -6,8 +6,8 @@ import { RiderHair } from '../render/RiderHair.js';
 import { softenSun } from '../render/RiderView.js';
 import { pushOut } from './walls.js';
 
-export const WALK = 2.7, SPRINT = 9;                    // m/s
-const METRES = { Walk: 1.70, Run: 3.40, Sprint: 5.20, Dash: 4.20 };               // one loop of each clip carries her this far (tools/walk_clips.py)
+export const WALK = 2.1, SPRINT = 9;                    // m/s
+const METRES = { Walk: 1.76, Run: 3.40, Sprint: 5.20, Dash: 4.20 };               // one loop of each clip carries her this far (tools/walk_clips.py)
 const RUNNING = 3.5;                                    // m/s from which she leaps onto the board
 const AIR = 11, HOP = 0.42;                             // that leap: frames in the air, metres up
 const PATIENCE = 1;                                     // s she just stands there before she gets bored
