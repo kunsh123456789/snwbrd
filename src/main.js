@@ -24,6 +24,7 @@ import { RUNS, FIRST, TERRACE } from './resort/runs.js';
 import { SEAM } from './resort/Yard.js';
 import { inside } from './resort/walls.js';
 import { START, BUMPS } from './config.js';
+import { account } from './core/account.js';
 import { Save } from './core/Save.js';
 import { TitleMenu } from './title/TitleMenu.js';
 import { Intro } from './intro/Intro.js';
@@ -100,15 +101,21 @@ const look = new Look(gfx.renderer.domElement, () => !lab?.active && !resort.tit
 const hud = document.getElementById('hud');
 // The title screen. Inside an embedded frame keys only arrive after a click; its buttons give that click.
 const off = (b, go) => { b?.blur(); window.focus(); look.lock(); chatter.hush(); go(); };
-const play = (b) => off(b, () => (resort.title ? resort.begin(() => dropIn(true)) : firstSlope())); // always to the first slope, in one go from the title
+const first = (b) => off(b, () => (resort.title ? resort.begin(() => dropIn(true)) : firstSlope())); // in one go from the title
+/** The first time, to the first slope; once that is behind her, to the village. */
+const play = async (b) => {
+  if (!save.progress.introDone) await Promise.race([save.ready, new Promise((done) => setTimeout(done, 2500))]); // it may have been done on another computer
+  if (!resort.title) return;
+  if (save.progress.introDone) off(b, () => resort.begin()); else first(b);
+};
 const setting = {
   mouse: (v) => { look.speed = v; }, picture: (v) => gfx.setPicture(v), sound: (v) => { lab?.setSound(v); finale.sound.on = v; snowSound.set(v); },
   music: (v) => music.set(v), name: (v) => naming.set(v), painted: (v) => painted.set(v),
   bumps: (v) => { yard.bumps.on = bumps.on = v; },
 };
 const menu = new TitleMenu({
-  save, onPlay: play, onVillage: (b) => off(b, () => resort.begin()), onSetting: (key, v) => { setting[key](v); still = 3; },
-  onRestart: () => { save.restart(); resort.seenLab = false; lab?.startOver(); play(); },
+  save, onPlay: play, onFirst: () => first(), onSetting: (key, v) => { setting[key](v); still = 3; },
+  onRestart: () => { save.restart(); resort.seenLab = false; lab?.startOver(); first(); },
   onLocker: () => locker.open({ onClose: () => menu.lockerButton.focus({ preventScroll: true }) }),
   onResume: (click) => { input.down.clear(); input.pressed.clear(); look.take(); finale.sound.ctx?.resume(); window.focus(); if (click && hadMouse) look.lock(); },
   onAgain: () => reset(), onLeave: () => resort.ui.fade(() => toVillage('finish')), onSkip: () => skipSlope(), onTitle: () => toTitle(),
@@ -364,6 +371,15 @@ window.addEventListener('resize', () => { if (lab?.active) lab.resize(); });
 
 resort.seenLab = save.progress.seenLab;
 for (const key in setting) setting[key](save.settings[key]);
+/** What the account remembered has come in, with something this browser did not know. */
+save.join(account(), () => {
+  for (const key in setting) setting[key](save.settings[key]);
+  resort.seenLab = save.progress.seenLab; trickHud.best = Math.max(trickHud.best, save.progress.best);
+  if (!locker.on) { locker.look = tidyLook(save.settings.look); wardrobe.wear(save.settings.look); }
+  if (!intro.on && !finale.on) finale.settle();
+  menu.refresh(); still = 3;
+});
+window.addEventListener('pagehide', () => save.send());
 toVillage('title');
 
 let fps = 60;

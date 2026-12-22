@@ -9,7 +9,7 @@ const button = (parent, text, click, cls) => { const b = el('button', cls, paren
 
 /** The words of the title screen: the game's name, the buttons, and the sheets behind Settings and Restart. */
 export class TitleMenu {
-  constructor({ save, onPlay, onVillage, onRestart, onSetting, onRandomHill, onLocker, onResume, onAgain, onLeave, onSkip, onTitle }) {
+  constructor({ save, onPlay, onFirst, onRestart, onSetting, onRandomHill, onLocker, onResume, onAgain, onLeave, onSkip, onTitle }) {
     this.save = save;
     const root = this.root = el('div', null, document.body); root.id = 'title';
     el('h1', 'float', root, 'snwbrd');
@@ -19,13 +19,11 @@ export class TitleMenu {
     page.style.setProperty('--corner', halftone(320, 300, 14, '#e9dccf', (x, y) => 1.1 - Math.hypot(1 - x, 1 - y) * 1.2));           // on paper, thick in the bottom right corner
     const nav = this.nav = el('nav', 'float', root); nav.setAttribute('aria-label', 'Menu');
     button(nav, 'Play', onPlay, 'play');
-    const village = button(nav, 'Village', onVillage);      // for those who have been there
     this.lockerButton = button(nav, 'Locker', onLocker);
     this.settingsButton = button(nav, 'Settings', () => this.open(this.settings));
     this.restartButton = button(nav, 'Restart', () => { if (save.begun) this.open(this.sure); else onRestart(); });
 
-    (this.marks ??= []).push(() => { village.hidden = !save.progress.introDone; });
-
+    this.marks = [];
     // the same menu in the middle of a game (Esc): main.js freezes everything behind it
     const pause = this.pauseNav = el('nav', 'pause', root); pause.setAttribute('aria-label', 'Paused');
     el('h2', null, pause, 'Paused');
@@ -46,13 +44,13 @@ export class TitleMenu {
       (this.marks ??= []).push(mark); mark();
     };
     const slider = (name, key, min, max, step) => {
-      const i = el('input', null, row(name)); Object.assign(i, { type: 'range', min, max, step, value: save.settings[key] }); i.setAttribute('aria-label', name);
+      const i = el('input', null, row(name)); Object.assign(i, { type: 'range', min, max, step, value: save.settings[key] }); i.setAttribute('aria-label', name); this.marks.push(() => { i.value = save.settings[key]; });
       i.addEventListener('input', () => { save.set(key, +i.value); onSetting(key, +i.value); });
     };
     slider('Mouse speed', 'mouse', 0.3, 2.2, 0.1);
     const mine = this.nameBox(row('Your name'));
     mine.addEventListener('input', () => { save.set('name', tidy(mine.value)); onSetting('name', save.settings.name); });
-    (this.marks ??= []).push(() => { mine.value = save.settings.name ?? ''; }); mine.value = save.settings.name ?? '';
+    (this.marks ??= []).push(() => { if (document.activeElement !== mine) mine.value = save.settings.name ?? ''; }); mine.value = save.settings.name ?? '';
     choice('Picture', 'picture', [['auto', 'Auto'], ['sharp', 'Sharp'], ['fast', 'Fast']]);
     choice('Painted characters', 'painted', [[true, 'On'], [false, 'Off']]);
     choice('Sound', 'sound', [[true, 'On'], [false, 'Off']]);
@@ -64,6 +62,9 @@ export class TitleMenu {
     }
     const practise = row('Practise on a random hill'); practise.classList.add('only-title');
     button(practise, 'Ride', () => { this.close(); onRandomHill(); });
+    const first = row('First slope and lessons'); first.classList.add('only-title');
+    button(first, 'Ride again', () => { this.close(); onFirst(); });
+    this.marks.push(() => { first.hidden = !save.progress.introDone; }); // until then Play goes there
     button(el('div', 'acts', s), 'Done', () => this.close(), 'main');
 
     const list = this.tricks = this.sheet('Tricks'); list.classList.add('wide', 'tall');
