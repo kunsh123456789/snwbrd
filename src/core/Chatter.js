@@ -125,7 +125,8 @@ export class Chatter {
     const l = this.line;
     if (l) {
       l.shown = Math.min(l.text.length, l.shown + dt * 42);
-      if (l.shown >= l.text.length && (l.left -= dt) < 0) this.line = null;
+      if (l.shown >= l.text.length && !this.hold && (l.left -= dt) < 0) // `hold`: he has not answered yet
+        this.line = null;
     } else if (this.idle > this.nag) { this.nag = this.idle + between(16, 28); this.say(this.pick(IDLE)); }
     else if (this.next < 0) this.say(this.pick(ANYTIME));
   }

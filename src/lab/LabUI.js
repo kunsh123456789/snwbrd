@@ -27,10 +27,10 @@ export class LabUI {
       row.setAttribute('role', 'group'); row.setAttribute('aria-label', c.name);
       el('span', null, row, c.name);
       const set = el('div', null, row);
-      const buttons = c.options.map((o, i) => { const b = el('button', null, set, o.label); b.type = 'button'; b.addEventListener('click', () => { onChoose(key, i); mark(i); }); return b; });
+      const buttons = c.options.map((o, i) => { const b = el('button', null, set, o.label); b.type = 'button'; b.addEventListener('click', () => { if (onChoose(key, i) !== false) mark(i); }); return b; });
       const mark = (n) => buttons.forEach((b, i) => b.setAttribute('aria-pressed', i === n));
       mark(choice[key]);
-      (this.marks ??= {})[key] = mark;
+      (this.marks ??= {})[key] = mark; if (c.earned) { (this.earned ??= []).push(row); row.hidden = true; }
     }
     const stats = el('dl', 'lab-stats', sheet);
     this.stats = {};
@@ -61,6 +61,8 @@ export class LabUI {
     this.hint.textContent = hint ?? (bench ? 'Drag parts onto the board. Drag the room to look around.' : 'Drag to look around. Press things.');
   }
 
+  /** Choices she has to be given first. */
+  earn(yes) { for (const r of this.earned) r.hidden = !yes; }
   setSound(on) { this.sound.textContent = on ? 'Sound on' : 'Sound off'; }
   setNarrow(on, small) { this.narrow = on; this.root.classList.toggle('narrow', on); this.root.classList.toggle('small', small && !on); }
 

@@ -103,3 +103,6 @@
 
 /* a scene is playing: only her words, and what he can do about them */
 .telling :is(.lab-sheet, .lab-bar, .lab-hint, .lab-tag, .lab-areas) { visibility: hidden; }
+
+.lab-choice[hidden] { display: none !important; }
+.waxing .lab-hint { display: block !important; }

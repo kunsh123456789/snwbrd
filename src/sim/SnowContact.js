@@ -6,6 +6,7 @@ const _n = new THREE.Vector3();
 const _side = new THREE.Vector3();
 const _vp = new THREE.Vector3();
 const _f = new THREE.Vector3();
+const WAX = 0.6;               // m/s^2, waxed: more than what the base's own friction takes
 const RUSH = 0.14;            // 1/s, about what snow and air take off her speed, given back during a flying start
 const _origin = new THREE.Vector3();
 const WORLD_UP = new THREE.Vector3(0, 1, 0);
@@ -123,6 +124,9 @@ export class SnowContact {
     // Wading through powder, or gliding on ice (which gives back some of the base friction).
     const wade = s.snow.drag * Math.min(1, v / 2) + s.snow.suck * v * (r.input.tuck ? 0.8 : 1);
     if (Math.abs(wade) > 0.005) r.applyForce(_f.copy(_vp).multiplyScalar(-wade * s.mass), null, 0xbb88ff);
+
+    // Waxed: the snow hardly holds her. Nothing to notice at once, but it adds up.
+    if (r.wax && !r.calm && !r.input.brake && v > 1) r.applyForce(_f.copy(_vp).multiplyScalar(WAX * Math.abs(cos) * (1 - THREE.MathUtils.smoothstep(v, 30, 40)) * s.mass), null, 0x88ffee);
 
     // The hill's helping hand. Not for beginners on the first slope, nor while she is trying to stop.
     if (!r.calm && !r.input.brake) {

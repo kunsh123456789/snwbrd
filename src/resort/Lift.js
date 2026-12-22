@@ -74,6 +74,7 @@ export class Lift {
     k.pipe([[0, 0, 0], [0, -0.7, 0], [0, -0.95, -0.42], [0, -1.55, -0.42]], 0.04, pipe, { mat: 'metal' }).pipe([[-0.62, -1.55, -0.42], [0.62, -1.55, -0.42]], r, pipe, { mat: 'metal' });
     for (const s of [-1, 1]) k.pipe([[s * 0.62, -1.55, -0.42], [s * 0.62, -2.5, -0.34], [s * 0.62, -2.52, 0.12]], r, pipe, { mat: 'metal' }).pipe([[s * 0.62, -2.18, -0.36], [s * 0.62, -2.2, 0.1]], r, pipe, { mat: 'metal' });
     for (const [y, z] of [[-1.72, -0.4], [-1.96, -0.38], [-2.2, -0.36]]) k.box([1.26, 0.15, 0.035], seat, { at: [0, y, z], rot: [0.08, 0, 0] });
+    for (const s of [-1, 1]) k.pipe([[s * 0.62, -1.9, -0.38], [s * 0.62, -1.96, 0.1], [s * 0.62, -2.02, 0.3]], 0.018, pipe, { mat: 'metal' }); k.pipe([[-0.62, -2.02, 0.3], [0.62, -2.02, 0.3]], 0.018, pipe, { mat: 'metal' }); // the bar across their laps
     for (const z of [-0.26, -0.1, 0.06]) k.box([1.26, 0.035, 0.13], seat, { at: [0, -2.5, z] });
     this.count = Math.floor(LOOP / GAP);
     this.pitch = LOOP / this.count;

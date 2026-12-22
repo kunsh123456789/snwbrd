@@ -5,6 +5,8 @@ import { LEAP } from '../config.js';
 import { Walker, turnTo, SPRINT } from './Walker.js';
 import { inside } from './walls.js';
 import { Lift, LIFT_LENGTH } from './Lift.js';
+import { APART } from './LiftTalk.js';
+import { pace } from './pace.js';
 import { Gondola } from './Gondola.js';
 import { FarHill } from './snow.js';
 import { ResortUI } from './ResortUI.js';
@@ -128,6 +130,7 @@ export class Resort {
 
   /** `where`: 'gate' to begin at the entrance, 'finish' after a run, 'lab' out of the basement door, 'scene' where the film leaves her. */
   enter(where = 'gate') {
+    this.talk?.stop();
     this.goOut(); this.opening = null; document.body.classList.remove('opening');
     this.title = where === 'title';
     document.body.classList.toggle('at-title', this.title);
@@ -165,7 +168,7 @@ export class Resort {
     this.follow(0, true);
   }
 
-  leave() { this.goOut(); this.opening = null; document.body.classList.remove('opening'); this.active = this.title = false; this.glide = null; this.lamp = 0; this.walker.titling = false; this.walker.mood = null; this.walker.hideBoard(false); document.body.classList.remove('at-title'); this.walker.group.visible = false; this.show(false); }
+  leave() { this.talk?.stop(); this.goOut(); this.opening = null; document.body.classList.remove('opening'); this.active = this.title = false; this.glide = null; this.lamp = 0; this.walker.titling = false; this.walker.mood = null; this.walker.hideBoard(false); document.body.classList.remove('at-title'); this.walker.group.visible = false; this.show(false); }
 
   /** Off the board, wherever she has stopped. `heading` is where its leading end points. */
   hopOff(position, heading, yaw) {
@@ -219,7 +222,8 @@ export class Resort {
     this.input.pressed.clear(); this.follow(1, true);
   }
 
-  get goal() { return this.seenLab ? 'lift' : 'lab'; }
+  /** `errand`, from main.js: { to, say } what the story wants next, or null. */
+  get goal() { return this.seenLab ? this.errand?.()?.to ?? 'lift' : 'lab'; }
 
   use() {
     if (this.ui.fading) return;
@@ -233,7 +237,8 @@ export class Resort {
     else { this.look.free(); this.ui.choose(true); }
   }
 
-  pick(run) {
+  /** `tale`: what is said on the way, if it is not the next thing waiting there. */
+  pick(run, tale = null) {
     this.ui.choose(false);
     if (!run || this.ui.fading) return;
     this.run = run;
@@ -241,7 +246,7 @@ export class Resort {
       this.onRun(run);
       this.mode = 'lift'; this.stage = -1;
       this.walker.sit(true);
-      this.nextStage();
+      const said = tale ?? this.waiting?.(run); this.nextStage(); if (said) { this.talk.start(said, (picked) => { this.onTold?.(said, picked); this.next(); }); this.follow(0, true); }
     });
   }
 
@@ -257,12 +262,13 @@ export class Resort {
   }
   next() {
     if (this.ui.fading) return;
-    this.ui.fade(() => { if (this.stage + 1 < STAGES.length) this.nextStage(); else { this.leave(); this.onRide(this.run); } });
+    this.ui.fade(() => { this.talk?.stop(); if (this.stage + 1 < STAGES.length) this.nextStage(); else { this.leave(); this.onRide(this.run); } });
   }
   seat() {
     const c = this.lift.at(this.lift.along(this.chair), this.lift.dummy), w = this.walker;
     w.heading = c.rotation.y;
     w.position.copy(c.position); w.position.y -= SEAT + w.seatHeight;
+    if (this.talk?.on) w.position.x -= APART;             // she moves up for him
     w.position.x += Math.sin(w.heading) * w.seatForward; w.position.z += Math.cos(w.heading) * w.seatForward;
   }
 
@@ -282,7 +288,7 @@ export class Resort {
       if (opening.t > 2.3 && !w.busy) w.mount(this.boardAt(w.position, w.heading));
       if (w.shot?.name === 'Leap' && w.shot.t * 24 > 5) ui.fade(opening.out, true);
     }
-    if (turn.x || turn.y) { this.yaw -= turn.x * 0.0055; this.pitch = clamp(this.pitch + turn.y * 0.004, -0.3, 1.1); this.dragged = 2.5; }
+    if (this.talk?.on) { if (input.consume('Space') || input.consume('Mouse0')) this.talk.hurry(); } else if (turn.x || turn.y) { this.yaw -= turn.x * 0.0055; this.pitch = clamp(this.pitch + turn.y * 0.004, -0.3, 1.1); this.dragged = 2.5; }
 
     if (ui.choosing) {
       RUNS.forEach((r, i) => { if (input.consume(`Digit${i + 1}`)) this.pick(r); });
@@ -294,12 +300,12 @@ export class Resort {
 
     if (riding) {
       const [a, b, secs] = STAGES[this.stage];
-      this.t += dt;
-      this.lift.update((dt * (b - a)) / secs / 5);
-      this.seat();
-      w.velocity.set(0, 0, -(b - a) / secs);
+      this.t += dt; const talking = this.talk?.on, v = talking ? pace(LIFT_LENGTH - this.lift.along(this.chair)) : (b - a) / secs;
+      this.lift.update((dt * v) / 5);
+      this.seat(); this.turn = turn;
+      w.velocity.set(0, 0, -v);
       w.mood = this.stage ? 'happy' : 'content';
-      if (this.t > secs - 0.35) this.next();
+      if (!talking && this.t > secs - 0.35) this.next();
       ui.offer('Skip the ride'); ui.say(`${this.run.sign} ${this.run.name}`);
     } else {
       this.lift.update(dt);
@@ -351,7 +357,7 @@ export class Resort {
       const { talk } = this.people, person = !this.room && !this.near?.text && !opening && talk.near(w.position.x, w.position.z - TERRACE.z);
       if (person) this.near = { ...this.near, id: 'person', text: 'Talk', person };
       ui.offer(can && !w.busy && this.near?.text);
-      ui.say(this.room ? this.room.name : this.near?.note ?? (w.position.z < SEAM - 30 ? 'Q: put the board on and ride down' : this.goal === 'lab' ? 'Go to the lab: the basement door beside the lodge' : 'Take the chairlift, up at the foot of the slope'));
+      ui.say(this.room ? this.room.name : this.near?.note ?? (w.position.z < SEAM - 30 ? 'Q: put the board on and ride down' : this.seenLab && this.errand?.() ? this.errand().say : this.goal === 'lab' ? 'Go to the lab: the basement door beside the lodge' : 'Take the chairlift, up at the foot of the slope'));
       const g = this.spots.find((p) => p.id === this.goal).at;
       this.marker.visible = !this.room && !opening;
       this.marker.position.set(g.x, g.y + 3.1 + 0.12 * Math.sin(this.village.time * 2.5), g.z); this.marker.rotation.y = this.village.time * 1.5;
@@ -362,6 +368,7 @@ export class Resort {
   }
 
   follow(dt, snap = false) {
+    if (this.talk?.on && this.mode === 'lift') { this.talk.update(dt, this.lift.at(this.lift.along(this.chair), this.lift.dummy).position, this.turn ?? { x: 0, y: 0 }); return; }
     const p = this.walker.position, cam = this.camera, riding = this.mode === 'lift';
     _v.set(p.x, p.y + 1.35, p.z); if (this.beside > 0.01 && this.other && !riding) { _v.x += (this.other.x - p.x) * 0.45 * this.beside; _v.z += (this.other.z + TERRACE.z - p.z) * 0.45 * this.beside; }
     this.eye.lerp(_v, snap || riding ? 1 : 1 - Math.exp(-14 * dt));

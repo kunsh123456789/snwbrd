@@ -5,6 +5,8 @@ import { Body, GRASP, TOP } from '../src/story/Body.js';
 import { Hands, GRIPS, facing } from '../src/story/Hands.js';
 import { RunScore } from '../src/run/RunScore.js';
 import { SCENES } from '../src/story/scenes.js';
+import { LIFTS } from '../src/story/lifts.js';
+import { readFileSync } from 'node:fs';
 import { Telling } from '../src/story/Telling.js';
 import { Story, CHAPTERS } from '../src/story/Story.js';
 import { Save } from '../src/core/Save.js';
@@ -21,7 +23,7 @@ const stage = () => { const h = { line: null, log: [], eyeAt: null, options: nul
 for (const s of SCENES) {
   const walk = (steps) => steps.flatMap((p) => [p, ...(p.ask ?? []).flatMap((o) => walk(o.then ?? []))]), all = walk(s.play);
   check(`${s.name}: every place, stance and shot it names is there`, AREAS.some((a) => a.id === s.where) && (!s.her?.stance || STANCES[s.her.stance]) && CHAPTERS[s.from]?.ready && all.every((p) => !p.eye || s.shots[p.eye]));
-  const does = ['slap', 'lift', 'closer', 'stop', 'sip', 'hold', 'lower', 'kneel', 'step', 'stomp', 'again', 'grind', 'harder', 'off', null]; check(`${s.name}: his hands know what to do, and end up empty`, all.every((p) => !('do' in p) || does.includes(p.do)) && (!all.some((p) => p.do) || all.at(-1).do === null));
+  const does = ['slap', 'lift', 'closer', 'stop', 'sip', 'hold', 'lower', 'kneel', 'step', 'stomp', 'again', 'grind', 'harder', 'off', 'offer', 'give', null]; check(`${s.name}: his hands know what to do, and end up empty`, all.every((p) => !('do' in p) || does.includes(p.do)) && (!all.some((p) => p.do) || all.at(-1).do === null));
   check(`${s.name}: always two things to choose from`, all.every((p) => !p.ask || p.ask.length === 2));
   check(`${s.name}: ends back on his feet`, all.at(-1).eye === null);
   for (const i of [0, 1]) {
@@ -29,6 +31,23 @@ for (const s of SCENES) {
     while (end === null && n++ < 6000) { h.tick(t, 1 / 60); if (t.asking && !t.pick(i)) t.pick(0); }
     check(`${s.name}: plays to the end with ${'AB'[i]}`, (all.some((p) => p.ask) ? end?.[0] === 'AB'[i] : end === '') && h.eyeAt === null && !h.options, `${(n / 60).toFixed(1)} s`);
   }
+}
+{ // the talk on the lift, every way through it, against the story file
+  const [L] = LIFTS, text = readFileSync(new URL('../docs/STORY.md', import.meta.url), 'utf8'), part = text.slice(text.indexOf('### Lift 1.'), text.indexOf('### Lift 2.')), plain = (x) => x.replace(/\*/g, ''), heard = new Set(), faces = new Set(), odd = []; let least = 1e9, most = 0;
+  for (let w = 0; w < 32; w++) {
+    const h = stage(); h.ask = (o) => { h.options = o; for (const x of o ?? []) heard.add(x.text); }; let end = null, n = 0; const t = new Telling(L, h, (p) => { end = p; }); let k = 0;
+    while (end === null && n++ < 30000) { h.tick(t, 1 / 60); if (t.asking) { if (t.options.length === 1) t.pick(0); else t.pick((w >> k++) & 1); } }
+    if (end?.length !== 5) odd.push(w); for (const l of h.log) if (!l.startsWith('eye')) heard.add(l); least = Math.min(least, n / 60); most = Math.max(most, n / 60);
+  }
+  check('the lift: five choices whichever way it goes', !odd.length, `${least.toFixed(0)} to ${most.toFixed(0)} s without thinking`);
+  const strange = [...heard].filter((l) => !plain(part).includes(plain(l))), written = [...part.matchAll(/"([^"]+)"/g)].map((m) => plain(m[1])).filter((l) => ![...heard].some((x) => plain(x) === l));
+  check('every word of it is in the story file, and every word there is said', !strange.length && !written.length, [...strange, ...written].join(' | '));
+}
+{ // the crank handle
+  const save = new Save(store()), s = new Story(save); s.reach(1); check('the first ride up has its talk, once', s.lift('green')?.id === 'lift1' && !s.lift('blue')); s.tell('lift1', 'ABABA'); check('and then not again', !s.lift('green'));
+  s.tell('punished', ''); check('nothing to hand over yet', s.waiting('bench')?.id !== 'crank'); s.find('crank'); check('with the crank handle in his bag she is waiting for it', s.has('crank') && s.waiting('bench')?.id === 'crank');
+  check('two computers: found on one, found', merge(save.all, { ...save.all, at: 1, progress: { ...save.progress, story: { at: 1, told: {}, turn: 0 } } }).progress.story.got.crank);
+  s.jump(1); check('back to Snowdrop it lies there again', !s.has('crank') && !!s.lift('green'));
 }
 { const h = stage(), t = new Telling(SCENES[0], h); let n = 0; while (!t.asking && n++ < 6000) h.tick(t, 1 / 60); const line = h.line?.text; for (let i = 0; i < 3600; i++) h.tick(t, 1 / 60);
   check('it waits for him, and what she said stays up', t.asking && h.line?.text === line && !!line); check('there is no third choice', !t.pick(2) && t.asking);

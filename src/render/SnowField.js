@@ -33,7 +33,7 @@ const TEXELS = 2048;              // ~2 cm each
 const SNAP = 0.64;                // m, the print window moves in whole steps
 const STEP = 1.28;                // m, and so does the mesh, so its vertices don't swim
 const GROOM_ROWS = 512;           // steps down the hill of the picture of where the groomer went
-const JUMPS = 24;                  // most of them on one hill that can have their lips dyed
+const JUMPS = 24; const ROWS = 4;                  // most of them on one hill that can have their lips dyed
 const MAX_STAMPS = 160;
 const STAMP_STEP = 0.05;          // m between board prints
 
@@ -160,6 +160,7 @@ export class SnowField {
       uGroomed: { value: 1 },
       uGroom: { value: this.groom },
       uJumps: { value: Array.from({ length: JUMPS }, () => new THREE.Vector4()) },
+      uRows: { value: Array.from({ length: ROWS }, () => new THREE.Vector4()) },
       uCenter: { value: new THREE.Vector2() },
       uMesh: { value: new THREE.Vector2() },
       uBounds: { value: new THREE.Vector4(-width / 2, 0, width / 2, length) },
@@ -177,7 +178,7 @@ export class SnowField {
           vec3 transformed = vec3(vSnow.x, terrain(vSnow).r + snowHeight(vSnow, 0.05 + 0.1 * max(0.0, max(away.x, away.y) - 3.6)), vSnow.y);`);
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <common>', `#include <common>
-          varying vec2 vSnow; ${this.trod ? 'uniform sampler2D uTrod; uniform vec4 uTrodAt;' : ''} uniform vec3 uSun; uniform sampler2D uGroom; uniform vec4 uJumps[${JUMPS}]; uniform mat3 uToWorld;\n${HAZE_GLSL}${DRIFT_GLSL}${HEIGHT_GLSL}
+          varying vec2 vSnow; ${this.trod ? 'uniform sampler2D uTrod; uniform vec4 uTrodAt;' : ''} uniform vec3 uSun; uniform sampler2D uGroom; uniform vec4 uJumps[${JUMPS}]; uniform vec4 uRows[${ROWS}]; uniform mat3 uToWorld;\n${HAZE_GLSL}${DRIFT_GLSL}${HEIGHT_GLSL}
           // Middle and half width of the marked run here.
           vec2 groomAt(float s) {
             float v = clamp((s - uBounds.y) / (uBounds.w - uBounds.y), 0.0, 1.0) * float(${GROOM_ROWS - 1}); int i = int(v);
@@ -215,6 +216,13 @@ export class SnowField {
             float across = (1.0 - smoothstep(0.15, 0.15 + soft, min(abs(q.y + 0.24 + hand), abs(q.y + 1.5 - hand) + 0.05))) * (1.0 - smoothstep(-0.1, 0.05, q.x)), up = (1.0 - smoothstep(0.12, 0.12 + soft, abs(q.x + 0.14 + hand))) * smoothstep(-J.w * 0.75, -J.w * 0.35, q.y) * (1.0 - smoothstep(-0.2, -0.1, q.y));
             float dye = max(across, up) * (0.7 + 0.3 * sNoise(vSnow * 9.0)) * (1.0 - 0.7 * scuff.r);
             diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.0, 0.13, 0.72), 0.95 * dye);
+          }
+          // The same on every bump of a row: a line along its top, and on the way down an arrow, where to press.
+          for (int i = 0; i < ${ROWS}; i++) {
+            vec4 R = uRows[i]; float along = vSnow.y - R.x; if (R.y <= 0.0 || along < 0.0 || along > R.y) continue;
+            float x = abs(vSnow.x - run.x - 0.6 * run.y), u = fract(along / R.z) * R.z, hand = 0.12 * (sNoise(vSnow * 1.3) - 0.5), soft = 0.05 + pxc;
+            float top = (1.0 - smoothstep(0.15, 0.15 + soft, abs(u - 0.5 * R.z + hand))) * (1.0 - smoothstep(R.w - 0.6, R.w - 0.4, x)), arrow = (1.0 - smoothstep(0.32, 0.32 + soft, abs(u - 0.78 * R.z + 0.75 * x + hand))) * (1.0 - smoothstep(2.4, 2.55, x));
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.0, 0.13, 0.72), 0.95 * max(top, arrow) * (0.7 + 0.3 * sNoise(vSnow * 9.0)) * (1.0 - 0.7 * scuff.r));
           }
           float specks = pxc < 0.03 ? (sHash(floor(vSnow * 160.0)) - 0.5) * (1.0 - smoothstep(0.008, 0.03, pxc)) : 0.0;
           diffuseColor.rgb *= 1.0 + 0.07 * specks * (1.0 - kind.y);
@@ -440,6 +448,7 @@ export class SnowField {
       this.land.needsUpdate = true;
       this.uniforms.uGroomed.value = this.terrain.style.groomed;
       const g = this.groom.image.data, marked = this.terrain.style.rails, jumps = marked ? this.terrain.features.filter((f) => f.type === 'kicker' || f.type === 'table').slice(0, JUMPS) : [];
+      const rows = this.terrain.features.filter((f) => f.type === 'rollers' && f.lane === 1); this.uniforms.uRows.value.forEach((v, i) => { const f = rows[i]; v.set(f?.s ?? 0, f?.length ?? 0, f?.run ?? 1, f?.half ?? 0); });
       jumps.forEach((f, i) => this.uniforms.uJumps.value[i].set(f.x, f.s + f.run, f.half, f.run));
       for (let i = 0; i < GROOM_ROWS; i++) { const s = i / (GROOM_ROWS - 1) * this.slope.cfg.length; const j = jumps.findIndex((f) => s > f.s - 2 && s < f.s + f.run + 2); g.set(marked ? [this.terrain.centre(s), this.terrain.half(s), j + 1, 0] : [0, 0, 0, 0], i * 4); }
       this.groom.needsUpdate = true;

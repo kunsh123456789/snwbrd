@@ -22,3 +22,7 @@
 .resort-fade { position: fixed; inset: 0; background: #14171c; opacity: 0; pointer-events: none; z-index: 20; }
 .resort-fade.snow { background: #f3f4f7; }
 .opening #hud, .opening .help, .opening #resort { display: none; }
+
+/* side by side on the lift: what he can say has the middle, the way out of it the corner */
+.lift-talk #resort .resort-prompt { left: auto; right: max(34px, env(safe-area-inset-right)); bottom: 24px; transform: none; font-size: 13px; }
+@media (max-width: 760px) { .lift-talk #resort .resort-prompt { bottom: auto; top: 62px; right: 34px; } .lift-talk #chatter { top: 126px; } }

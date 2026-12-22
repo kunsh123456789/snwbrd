@@ -91,7 +91,7 @@ const board = () => { const b = new LabBoard(); return { b, at: (id) => b.socket
   // Only the building, without the room and the screen around it.
   const lab = () => Object.assign(Object.create(Lab.prototype), {
     board: new LabBoard(), parts: ['weight', 'weight', 'fin'].map(part), sendHome(p) { if (p) { p.socket.part = null; p.socket = null; } },
-    ui: { marks: { length() {}, flex() {}, edges() {} }, setStats() {} },
+    shine() {}, ui: { marks: { length() {}, flex() {}, edges() {}, wax() {} }, setStats() {} },
   });
   const a = lab(), at = (id) => a.board.sockets.find((s) => s.id === id);
   put(a.parts[1], at('nose')); put(a.parts[0], a.parts[1].top); put(a.parts[2], at('under the tail')); a.board.choice.length = 2; a.board.shape(); a.board.weigh();

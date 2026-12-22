@@ -265,6 +265,7 @@ export class Scenery {
           if (near > 0.0) {
             vec2 q = vP.xz * 0.8, t = normalize(SUN.xz);
             float l = near * clamp((lumps(q + t * 0.12, px * 0.8) - lumps(q - t * 0.12, px * 0.8)) * 12.0, -1.0, 1.0);
+            l *= 1.0 - 0.85 * (1.0 - smoothstep(20.0, 110.0, dist)) * step(0.995, base.a); // from the lift it lies right under you, beside the piste
             col *= l < 0.0 ? mix(vec3(1.0), vec3(0.42, 0.56, 0.95), -l) : vec3(1.0 + 0.25 * l); // shade on snow is blue
           }
           // The map knows where rock and snow are to a few metres. Finer than that they are cut out here: ledges that hold snow, gullies, layers of stone.

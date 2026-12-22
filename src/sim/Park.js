@@ -19,7 +19,8 @@ export class Park {
     this.lines = []; this.pig = null;
     const clear = (x, s, r) => T.things.every((t) => Math.hypot(t.x - x, t.s - s) > r + 0.6 * t.size), jump = (s, long, after = 22) => T.features.some((f) => f.type !== 'rollers' && s + long > f.s - 10 && s < f.s + f.length + after);
     // --- rails and logs, off the middle of the run, between the jumps
-    for (let s = from + 20 * rand(); s < end; s += 9) {
+    for (const r of T.laid?.rails ?? []) { const pts = []; for (let d = 0; d <= r.long; d += EVERY) pts.push([T.lane(r.lane, r.s + d), r.s + d]); this.line(r.kind, pts, (i) => (r.kind === 'log' ? LOG : TOP) * clamp(0.06 + i / 1.5, 0, 1)); }
+    if (!T.laid) for (let s = from + 20 * rand(); s < end; s += 9) {
       const long = lerp(14, 28, rand()), side = rand() < 0.5 ? -1 : 1, off = side * lerp(2.2, Math.max(3, T.half(s) - 5), rand()), kind = T.style.rails ? (rand() < 0.75 ? 'rail' : 'log') : rand() < 0.35 ? 'rail' : 'log';
       if (jump(s, long, 12)) continue;
       const pts = []; for (let d = 0; d <= long; d += EVERY) pts.push([T.centre(s + d) + off, s + d]);

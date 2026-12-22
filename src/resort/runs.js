@@ -1,12 +1,26 @@
 import { SLOPE } from '../config.js';
 
 /**
+ * Snowdrop, laid out by hand in three lanes: 1 is the easy one, bumps to press down on; 0 has the rails and jumps;
+ * -1 is the tight one, through the trees to the snowmen. Islands of trees stand between them, with room to change over.
+ */
+const bumps = (s, count) => ['rollers', s, 1, { run: 17, high: 0.72, half: 6.5, count }], men = (s, lane, rows = 3) => ['snowmen', s, lane, { rows }], slalom = (s, count) => ['slalom', s, -1, { count, every: 17, wide: 3.1 }];
+const SNOWDROP = [
+  bumps(80, 6), bumps(250, 7), bumps(430, 6), bumps(580, 4),
+  ['table', 105, 0, { run: 9, high: 0.8, half: 3.8 }], ['rail', 165, 0], ['kicker', 222, 0, { run: 9, high: 0.95, half: 3.4 }], ['rail', 282, 0, { long: 28 }], ['kicker', 340, 0, { run: 10, high: 1.05, half: 3.4 }],
+  ['rail', 398, 0], ['rail', 430, 0], ['table', 492, 0, { run: 9, high: 0.95, half: 3.8 }], ['log', 556, 0], ['kicker', 606, 0, { run: 10, high: 1.1, half: 3.4 }],
+  slalom(72, 7), men(208, -1), slalom(236, 6), men(350, -1), slalom(382, 6), men(494, -1), slalom(522, 5), men(616, -1),
+  ...[96, 196, 312, 412, 516, 596].flatMap((s) => [['island', s, 0.52], ['island', s + 14, -0.5]]),
+  men(678, 0, 4),
+];
+
+/**
  * The marked runs of the resort, easiest first. Each is a hill number and a style for `Terrain`: what it leaves out of
  * this list stays as wild as a random hill. `groomed` is how much of the lumps is left (1 = untouched snow).
  */
 export const RUNS = [
-  { id: 'green', name: 'Snowdrop', level: 'Green', sign: '●', color: '#2f9a55', seed: 24, about: 'Wide and smooth, with gentle rollers.',
-    style: { bends: 0.6, pitch: 0.35, width: 17, banks: 0.3, noise: 0.25, features: ['rollers'], high: 0.4, gap: [70, 110], groomed: 0.2, powder: 0, ice: 0, runRocks: false, rails: true } },
+  { id: 'green', name: 'Snowdrop', level: 'Green', sign: '●', color: '#2f9a55', seed: 24, about: 'Wide and sunny. Bumps, rails or snowmen: pick a lane.', part: { id: 'crank', name: 'Crank handle', s: 712 },
+    style: { lay: SNOWDROP, bends: 0.5, pitch: 0.35, width: 25, banks: 0.3, noise: 0.25, features: ['rollers'], high: 0.4, gap: [70, 110], groomed: 0.2, powder: 0, ice: 0, runRocks: false, rails: true } },
   { id: 'blue', name: 'Long Shadow', level: 'Blue', sign: '■', color: '#2c6fc4', seed: 57, about: 'Swinging turns, banks and a few jumps.',
     style: { bends: 1, pitch: 0.75, width: 14, banks: 0.6, noise: 0.5, features: ['rollers', 'table', 'kicker'], high: 0.7, gap: [45, 80], groomed: 0.4, powder: 0.5, ice: 0, runRocks: false, rails: true } },
   { id: 'black', name: 'The Icebox', level: 'Black', sign: '◆', color: '#23262c', seed: 103, about: 'Steep, narrow and icy. Big drops.',

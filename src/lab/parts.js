@@ -102,6 +102,8 @@ export const CHOICES = {
       { label: 'Toothed', teeth: true, say: 'Teeth. They bite ice. They also bite when you land sideways. So land straight. You can do it.' },
     ],
   },
+  /** Only once she has the crank handle. It has to be rubbed on, see Lab.rubIn(). */
+  wax: { name: 'Wax', start: 0, earned: true, options: [{ label: 'Bare' }, { label: 'Waxed', rub: true }] },
 };
 
 /** By the light of the workbench, in their own true colours: what is made of brass or painted orange has to look it. */

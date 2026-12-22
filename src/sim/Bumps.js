@@ -60,6 +60,13 @@ export class Bumps {
   /** World position on the terrain. */
   point(x, s, out = new THREE.Vector3()) { return this.slope.surfacePoint(x, s, out).addScaledVector(this.slope.normal, this.terrain ? this.terrain.height(x, s) : 0); }
 
+  /** Height in the world of the terrain straight above or below x, z. */
+  level(x, z) {
+    const { slope } = this, up = slope.normal; let s = 0, h = 0;
+    for (let i = 0; i < 4; i++) { s = (z - slope.origin.z - h * up.z) / slope.downhill.z; h = this.terrain ? this.terrain.height(x, s) : 0; }
+    return slope.origin.y + s * slope.downhill.y + h * up.y;
+  }
+
   /** The way the ground faces under something in the air, over a longer stretch: what to land flat on. */
   landing(p, velocity, out) {
     const T = this.terrain;
