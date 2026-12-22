@@ -258,7 +258,7 @@ resort.village.props.on = (o, v, spec) => {
   const her = resort.active ? resort.walker.position : rider.state.position, speed = Math.hypot(v.x, v.z);
   fx.all(smash(spec.sound, speed)); heard.ride.quiet = 0.4;
   if (!resort.active && !calmly.matches) cam.kick = Math.max(cam.kick ?? 0, 0.25);
-  if (resort.people.group.visible) resort.people.talk.broke(o.x, o.z);
+  if (resort.people.group.visible) resort.people.talk.broke(o.x, o.z, o.kind, v);
   const { spray, field } = yard.fx, p = new THREE.Vector3(), q = new THREE.Vector3();
   for (let i = 0; i < 14 + (spec.snow ?? 0) * 2; i++) { const a = Math.random() * 6.283, out = Math.random() * 1.6; spray.spawn(p.set(o.x + Math.sin(a) * 0.4, her.y + Math.random() * spec.h * 0.8, o.z + TERRACE.z + Math.cos(a) * 0.4), q.set(Math.sin(a) * out + v.x * 0.55, 1 + Math.random() * 2.4, Math.cos(a) * out + v.z * 0.55), 0.04 + Math.random() * (spec.sound === 'snow' ? 0.3 : 0.14), 0.4 + Math.random() * 0.6); }
 };

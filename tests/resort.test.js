@@ -210,6 +210,18 @@ const R = 0.34, v = new Village(new THREE.Scene()), W = v.walls;
   { const { s, t } = world(), p = s.people[4], her = { x: p.x + 4, z: p.z, vx: 0, vz: 0 }; for (const q of s.people) q.hold = false; const saw = t.broke(p.x + 1, p.z); for (let i = 0; i < 60; i++) { t.update(1 / 30, her, false); s.update(1 / 30, her); }
     const off = Math.abs(Math.atan2(Math.sin(p.heading - Math.atan2(her.x - p.x, her.z - p.z)), Math.cos(p.heading - Math.atan2(her.x - p.x, her.z - p.z)))); const mad = saw.every((q) => q.mood === 'cross'); for (let i = 0; i < 30 * 14; i++) s.update(1 / 30, her);
     check('break something and everybody near turns round, furious, for a while', saw.includes(p) && mad && off < 0.5 && saw.every((q) => q.mood !== 'cross'), `${saw.length} saw it`); }
+  { const { PROPS } = await import('../src/resort/props.js'), { WRECKED, ABOUT, MINE, RAMPAGE } = await import('../src/resort/people/lines.js'), Y = { x: 0, z: 9 };
+    const good = (l) => typeof l[0] === 'string' && l.slice(1).every((h) => Array.isArray(h) && h.length === 2), all = [...Object.values(WRECKED), ...Object.values(MINE).map((m) => m.lines), ...RAMPAGE.map((q) => q[1])];
+    check('the lines about broken things are for things and people there are', all.every(good) && Object.entries(ABOUT).every(([k, w]) => PROPS[k] && WRECKED[w]) && Object.entries(MINE).every(([id, m]) => CAST.some((c) => c.id === id) && (m.of ?? []).every((k) => PROPS[k])));
+    // one thing at a time, with only these people by
+    const by = (...ids) => { const w = world(); w.s.people.forEach((p, i) => { const k = ids.indexOf(p.who.id); p.x = k < 0 ? 500 + i * 9 : 1 + k; p.z = k < 0 ? 500 : 14; }); w.her = { x: 0, z: 10, vx: 0, vz: 9 }; w.run = (sec, ride) => { for (let i = 0; i < sec * 30; i++) { if (ride) w.her.z += 9 / 30; w.t.update(1 / 30, w.her, false); w.s.time += 1 / 30; } }; w.said = (id) => w.s.people.find((p) => p.who.id === id).saying?.text; return w; };
+    { const w = by('dad', 'kid'); w.t.broke(0, 12, 'snowman', Y); const gerald = w.said('kid') === MINE.kid.lines[0]; w.run(3.5, true); check('smash the snowman and the kid is the one who says so, and she hears it as she rides off', gerald && w.hers[0] === MINE.kid.lines[1][0], `${w.her.z.toFixed(0)} m on`); }
+    { const w = by('dad'), got = []; for (const k of Object.keys(ABOUT)) { w.t.stop(); w.t.used.clear(); w.t.last = -1e9; w.t.broke(0, 12, k, Y); got.push(w.said('dad') === WRECKED[ABOUT[k]][0]); } check('everybody else says what fits the thing', got.every(Boolean)); }
+    { const w = by('grandpa', 'dad'), got = new Set(); for (let i = 0; i < 30; i++) { w.t.stop(); w.t.used.clear(); w.t.last = -1e9; w.t.broke(0, 12, 'cone', Y); got.add(w.said('grandpa')); } check('he never claims to have built a traffic cone', !got.has(MINE.grandpa.lines[0])); }
+    { const w = by('teal'); w.t.broke(0, 12, 'bench', Y); check('one of them does not mind', w.said('teal') === MINE.teal.lines[0] && !(w.s.people.find((p) => p.who.id === 'teal').cross > w.s.time)); }
+    { const w = by('dad', 'mint', 'racer'), got = []; for (let i = 0; i < 10; i++) { w.t.broke(0, 12, 'cone', Y); for (const [n, l] of RAMPAGE) if (w.t.now?.lines === l && !got.includes(n)) got.push(n); w.run(2); } check('three, six and ten in a row', got.join() === '3,6,10'); w.run(12); w.t.broke(0, 12, 'cone', Y); check('and it is forgotten after a pause', w.t.wrecked === 1); }
+    { const w = by('dad'); w.t.broke(0, 12, 'bench', Y); const first = w.t.now.lines === WRECKED.bench; w.t.stop(); w.run(20); w.t.broke(0, 12, 'bench', Y); check('nobody repeats a line at once', first && w.t.now?.lines !== WRECKED.bench); }
+  }
 }
 
 // The closet
