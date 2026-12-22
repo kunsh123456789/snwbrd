@@ -5,6 +5,7 @@ import lilyB64 from '../../assets/models/lily_lab.glb?base64';
 import { RiderFace } from '../render/RiderFace.js';
 import { RiderHair } from '../render/RiderHair.js';
 import { Kit } from './bays/Kit.js';
+import { Kit as Plain } from './Kit.js';
 import { solve, strike } from '../wardrobe/poses.js';
 import { STANCES } from './stances.js';
 import { turnTo } from '../resort/Walker.js';
@@ -123,10 +124,13 @@ export class LabGuide {
   put(dt) {
     const s = this.spot; if (!s || this.loose) return;
     if (!this.staying) this.landed += dt; s.act?.(this.landed, this);
-    const hop = s === this.bench || s.act || s.stance === 'tub' ? 0 : 0.16 * Math.exp(-7 * this.landed) * Math.cos(13 * this.landed), at = s.chair?.position ?? s;
-    this.group.position.set(at.x, (s.y ?? 0) + Math.max(0, hop), at.z); this.group.rotation.y = s.chair?.rotation.y ?? s.turn;
+    const hop = s === this.bench || s.act || s.stance === 'tub' ? 0 : 0.16 * Math.exp(-7 * this.landed) * Math.cos(13 * this.landed), at = s.chair?.position ?? s, stand = this.staying?.at;
+    this.group.position.set(at.x, (s.y ?? 0) + Math.max(0, hop), at.z);
+    if (stand || this.moved > 0.004) { // got up from wherever she was, to stand there
+      this.moved = (this.moved ?? 0) + ((stand ? 1 : 0) - (this.moved ?? 0)) * (1 - Math.exp(-9 * dt)); if (stand) this.stood = stand; this.group.position.lerp(_v.set(this.stood[0], 0, this.stood[1]), this.moved);
+    } else this.moved = 0; this.group.rotation.y = s.chair?.rotation.y ?? s.turn;
     const to = this.staying && this.staying.turn !== undefined ? this.staying : null; // turned round to him, and back again when it is over
-    if (to || this.facing !== undefined) { this.facing ??= s.turn; const d = turnTo(this.facing, to?.turn ?? s.turn); this.facing += d * (1 - Math.exp(-7 * dt)); this.group.rotation.y = this.facing; if (!to && Math.abs(d) < 0.01) this.facing = undefined; }
+    if (to || this.facing !== undefined) { const own = s.chair?.rotation.y ?? s.turn; this.facing ??= own; const d = turnTo(this.facing, to?.turn ?? own); this.facing += d * (1 - Math.exp(-7 * dt)); this.group.rotation.y = this.facing; if (!to && Math.abs(d) < 0.01) this.facing = undefined; }
     this.stance = s.stance && !s.walking ? STANCES[to?.stance ?? s.stance] : null;
     if (s.walking && this.name !== 'Stomp') { this.play('Stomp'); this.current.setEffectiveTimeScale(0.8); } else if (!s.walking && s.act && this.name === 'Stomp') this.play('Idle');
   }
@@ -143,8 +147,31 @@ export class LabGuide {
     for (const [b] of this.now) { if (b.name === 'chest') b.rotateX(0.012 * breath); if (nod?.deep > 0.01 && NOD[b.name]) { b.rotateX(NOD[b.name] * nod.deep * nod.down); b.rotateZ(0.35 * NOD[b.name] * nod.deep * nod.side); } if (s?.warm && b.name.startsWith('forearm')) b.rotateX(0.045 * Math.sin(this.time * 1.3 + (b.name.endsWith('L') ? 0 : 1.4))); if (s?.stir && b.name === s.stir.replace('.', '')) { b.rotateX(0.09 * Math.sin(this.time * 5)); b.rotateZ(0.09 * Math.cos(this.time * 5)); } }
   }
 
-  /** Stop whatever errand she is on, where she is, for as long as somebody wants her. `yes`: { turn, stance } to stand like that meanwhile. `idle` and `pause` belong to the spot. */
-  stay(yes) { this.staying = yes; if (yes && this.spot?.pause) this.landed = this.spot.pause(this.landed); }
+  /** What she has in her hands for it: `carry` of the stance. */
+  tools(s) {
+    if (!s?.carry && !this.kit) return;
+    this.kit ??= (() => {
+      const b = new Plain(), m = new Plain(); b.box([0.2, 0.27, 0.01], '#b98455', { vary: 0.03 }).box([0.175, 0.225, 0.004], '#f6f0e2', { at: [0, -0.008, 0.007], vary: 0.01 }).box([0.08, 0.025, 0.014], '#c4933f', { at: [0, 0.125, 0.008], mat: 'metal' });
+      for (let i = 0; i < 5; i++) b.box([0.016, 0.016, 0.002], '#d9693a', { at: [-0.066, 0.07 - i * 0.036, 0.01], vary: 0 }).box([0.1, 0.005, 0.002], '#8b98a3', { at: [0.012, 0.07 - i * 0.036, 0.01], vary: 0 });
+      m.cyl(0.034, 0.038, 0.085, '#d9693a', { sides: 18 }).torus(0.025, 0.007, '#d9693a', { at: [-0.043, 0, 0] }).cyl(0.033, 0.033, 0.004, '#4a2b1d', { at: [0, 0.036, 0], sides: 18 });
+      const k = { board: b.build(), mug: m.build() }; k.board.position.set(-0.02, 1.13, 0.31); k.board.rotation.set(-0.95, Math.PI, 0.1, 'YXZ'); this.group.add(k.board, k.mug); return k;
+    })();
+    for (const [n, o] of Object.entries(this.kit)) o.visible = s?.carry === n && this.moved > 0.9;
+    if (this.kit.mug.visible) { this.palm.updateWorldMatrix(true, false); this.group.worldToLocal(this.palm.getWorldPosition(this.kit.mug.position)); this.kit.mug.position.add(_v.set(0.055, 0.05, 0.055)); this.kit.mug.rotation.set(-0.12, 0, 0); }
+  }
+  /** Her right boot on something: `tread` is { at: her ankle, in her own space, yaw, pitch }. The rest of the leg follows it, knee to the front. */
+  step() {
+    const t = this.tread; if (!t || !this.head) return; const [hip, knee, foot] = (this.leg ??= ['thighR', 'shinR', 'footR'].map((n) => this.group.getObjectByName(n)));
+    this.group.updateWorldMatrix(true, true); const H = hip.getWorldPosition(new THREE.Vector3()), K = knee.getWorldPosition(new THREE.Vector3()), F = foot.getWorldPosition(new THREE.Vector3()), a = H.distanceTo(K), b = K.distanceTo(F), to = this.group.localToWorld(new THREE.Vector3(...t.at)), q = this.group.getWorldQuaternion(new THREE.Quaternion());
+    const line = to.clone().sub(H), d = Math.min(line.length(), a + b - 1e-3); line.normalize(); const front = new THREE.Vector3(-0.12, 0, 1).applyQuaternion(q), out = front.addScaledVector(line, -front.dot(line)).normalize(), u = (a * a + d * d - b * b) / (2 * d), bend = H.clone().addScaledVector(line, u).addScaledVector(out, Math.sqrt(Math.max(0, a * a - u * u)));
+    const point = (bone, from, was, want) => { const now = bone.getWorldQuaternion(new THREE.Quaternion()).premultiply(new THREE.Quaternion().setFromUnitVectors(was.clone().sub(from).normalize(), want.clone().sub(from).normalize())); bone.quaternion.copy(bone.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(now)); bone.updateWorldMatrix(false, true); };
+    point(hip, H, K, bend); const k = knee.getWorldPosition(new THREE.Vector3()); point(knee, k, foot.getWorldPosition(new THREE.Vector3()), to);
+    const rest = (this.sole ??= (() => { let s; this.group.traverse((o) => { if (!s && o.isSkinnedMesh) s = o; }); const i = s.skeleton.bones.indexOf(foot), r = new THREE.Quaternion(); s.skeleton.boneInverses[i].clone().invert().decompose(new THREE.Vector3(), r, new THREE.Vector3()); return r; })());
+    foot.quaternion.copy(foot.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(q.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(t.pitch ?? 0, t.yaw ?? 0, 0, 'YXZ'))).multiply(rest))); foot.updateWorldMatrix(false, true);
+  }
+
+  /** Stop whatever errand she is on, where she is, for as long as somebody wants her. `yes`: { turn, stance, at: [x, z] } to stand like that meanwhile, and there. `idle` and `pause` belong to the spot. */
+  stay(yes) { this.staying = yes; if (!yes) this.tread = null; if (yes && this.spot?.pause) this.landed = this.spot.pause(this.landed); }
 
   /** Off her stool: it stays where it is while she goes somewhere. */
   getUp() { this.loose = true; this.home = { position: this.group.position.clone(), y: this.group.rotation.y }; if (this.seat) this.group.parent.attach(this.seat); }
@@ -166,7 +193,7 @@ export class LabGuide {
   update(dt) {
     if (!this.mixer) return;
     this.time += dt;
-    this.mixer.update(dt); this.put(dt); this.hold(dt);
+    this.mixer.update(dt); this.put(dt); this.hold(dt); this.step(); this.tools(this.staying && STANCES[this.staying.stance]);
     if (this.name === 'Idle' && (this.fidget -= dt) < 0) { this.fidget = 9 + Math.random() * 9; this.play('Fidget'); }
     // turn her head toward what the player is doing, on top of the clip
     let yaw = 0, pitch = 0;

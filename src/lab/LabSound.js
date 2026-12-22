@@ -15,6 +15,18 @@ export class LabSound {
   lift() { this.rec('catch', 0.2, 1.4); this.tone(280, 420, 0.07, 0.05, 'triangle'); }
   /** Down it goes. */
   gulp() { this.tone(170, 420, 0.09, 0.2, 'sine'); this.tone(300, 95, 0.13, 0.2, 'sine', 0.09); }
+  /** He screams: a voice with a throat (three bands of a buzz), up, cracking, and down. `loud` 0 to 3; at 3 it comes in sobs. */
+  yell(loud) {
+    if (!loud) { this.tone(1150, 1750, 0.09, 0.09, 'sine'); this.tone(1700, 1300, 0.08, 0.05, 'sine', 0.09); return; }
+    if (!this.on || !this.ctx) return; const c = this.ctx, t = c.currentTime, long = [0, 1.0, 1.55, 2.2][loud], o = c.createOscillator(), g = c.createGain(), wob = c.createOscillator(), deep = c.createGain(), top = 330 + 95 * loud;
+    o.type = 'sawtooth'; o.frequency.setValueAtTime(190, t); o.frequency.exponentialRampToValueAtTime(top, t + 0.12); o.frequency.setValueAtTime(top * 1.42, t + 0.42 * long); o.frequency.setValueAtTime(top * 0.95, t + 0.5 * long); o.frequency.exponentialRampToValueAtTime(150, t + long);
+    wob.frequency.value = 7.5 + 2 * loud; deep.gain.value = 16 + 9 * loud; wob.connect(deep).connect(o.frequency); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.2 + 0.06 * loud, t + 0.05);
+    if (loud > 2) for (let i = 0; i < 4; i++) { g.gain.setTargetAtTime(0.05, t + 0.55 + i * 0.2, 0.025); g.gain.setTargetAtTime(0.38, t + 0.64 + i * 0.2, 0.025); }
+    g.gain.setTargetAtTime(0.0001, t + 0.8 * long, 0.07 * long); for (const [f, q, v] of [[780, 7, 1], [1250, 9, 0.7], [2700, 11, 0.35]]) { const b = c.createBiquadFilter(), a = c.createGain(); b.type = 'bandpass'; b.frequency.value = f; b.Q.value = q; a.gain.value = v; o.connect(b).connect(a).connect(g); }
+    g.connect(c.destination); o.start(t); wob.start(t); o.stop(t + long + 0.3); wob.stop(t + long + 0.3);
+  }
+  /** She hums to herself. */
+  hum() { [392, 440, 494, 392, 330, 392].forEach((f, i) => { this.tone(f, f * 0.995, 0.24, 0.05, 'triangle', i * 0.2); this.tone(f * 2, f * 1.99, 0.18, 0.01, 'sine', i * 0.2); }); }
   /** Glass. */
   glass() { this.rec('crack', 0.7, 1.7); this.rec('metal', 0.3, 1.9); for (let i = 0; i < 9; i++) { const f = 2400 + 3200 * Math.random(); this.tone(f, f * 0.96, 0.12 + 0.25 * Math.random(), 0.035, 'sine', 0.01 + 0.05 * i * Math.random()); } }
   tick() { this.tone(900, 1100, 0.04, 0.035, 'triangle'); }

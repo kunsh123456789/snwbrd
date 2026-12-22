@@ -4,6 +4,7 @@ import { Hands, GRIPS, facing } from './Hands.js';
 
 const { smoothstep: ease, lerp } = THREE.MathUtils, V = (x, y, z) => new THREE.Vector3(x, y, z), _e = new THREE.Vector3(), _d = new THREE.Vector3(), _q = new THREE.Quaternion();
 export const TOP = 0.838; const SLAM = 0.24; // s until his hands are down, and how high his wrists are then
+const FLOOR = ['kneel', 'step', 'stomp', 'again', 'grind', 'harder', 'off'], HOME = [-0.19, 0.12, 0.05, 0], NONE = [0, 0, 0, 0, 0, 0], POPS = [4, 3, 2, 1, 5, 0]; // her right ankle at rest; the little finger comes back first, the palm last
 /** Where the bucket is, seen from his eyes: right, up, ahead of him (m), and how far it is tipped towards him. */
 export const GRASP = { x: 0.124, y: -0.085, z: 0.094, yaw: 0.36, roll: 1.74 }; // his right wrist on it: from the middle of the rim, and turned round its side
 const BUCKET = { gone: [0, -0.95, 0.5, 0], held: [0, -0.4, 0.5, 0], chin: [0, -0.2, 0.36, 0.3], jolt: [0, -0.27, 0.46, 0.05], sip: [0, -0.13, 0.235, 0.82] };
@@ -12,22 +13,24 @@ const BUCKET = { gone: [0, -0.95, 0.5, 0], held: [0, -0.4, 0.5, 0], chin: [0, -0
  * What he does with his hands in a scene, and the things he does it with. One thing at a time (`act`), named in scenes.js:
  *   slap   both hands flat on the bench, and a lamp that did not deserve it
  *   lift, closer, stop, sip, lower   a bucket
+ *   kneel, step, stomp, again, grind, harder, off   both hands on the floor, and her boot on one of them
  *   null   hands back in his pockets
  */
 export class Body {
-  constructor(sound) { this.sound = sound; this.hands = new Hands(); this.name = null; this.t = 0; this.at = [...BUCKET.gone]; this.bucket = bucket(); this.bucket.visible = false; this.slosh = { x: 0, v: 0 }; this.down = 0; this.pull = 1; }
+  constructor(sound) { this.sound = sound; this.hands = new Hands(); this.name = null; this.t = 0; this.at = [...BUCKET.gone]; this.bucket = bucket(); this.bucket.visible = false; this.slosh = { x: 0, v: 0 }; this.pain = 0; this.flat = [0, 0, 0, 0, 0, 0]; this.jar = jar(); this.jar.visible = false; } // `pain`: how loud it was just now. `guide`: Lily, whose boot it is
   /** Into the room the scene plays in, whose middle is at `x`. */
-  enter(scene, x) { this.x = x; scene.add(this.hands.group, this.bucket); }
-  leave() { this.act(null); this.hands.group.visible = this.bucket.visible = false; this.at = [...BUCKET.gone]; this.hands.group.removeFromParent(); this.bucket.removeFromParent(); this.kind = null; }
+  enter(scene, x) { this.x = x; scene.add(this.hands.group, this.bucket, this.jar); }
+  leave() { this.act(null); this.hands.group.visible = this.bucket.visible = this.jar.visible = false; this.fall = null; this.set(0); this.at = [...BUCKET.gone]; this.hands.group.removeFromParent(); this.bucket.removeFromParent(); this.jar.removeFromParent(); this.kind = null; }
   act(name) {
-    if (name === 'slap') { this.kind = 'bench'; this.hit = false; } else if (name) this.kind = 'bucket';
+    if (name === 'slap') { this.kind = 'bench'; this.hit = false; } else if (FLOOR.includes(name)) { this.kind = 'floor'; this.hit = false; this.was = this.boot ?? HOME; if (name === 'kneel') { this.set(0); this.boot = null; } this.popped = 0; } else if (name) this.kind = 'bucket';
     this.name = name; this.t = 0; this.from = [...this.at];
     if (name === 'lift') this.sound.rec('metal', 0.18, 0.7); if (name === 'stop') { this.slosh.v += 7; this.sound.rec('snow', 0.4, 0.6); } if (name === 'lower') this.clanked = false; if (name === 'sip') this.gulps = 0;
   }
   /** `camera`: his eyes. */
   update(dt, camera) {
     this.t += dt; if (!this.kind) return; const { hands } = this, dir = camera.getWorldDirection(_d), yaw = Math.atan2(-dir.x, -dir.z);
-    if (this.kind === 'bench') this.bench(camera); else this.pail(dt, camera, yaw);
+    this.pain = Math.max(0, this.pain - 0.75 * dt); this.tumble(dt);
+    if (this.kind === 'bench') this.bench(camera); else if (this.kind === 'floor') this.floor(dt, camera); else this.pail(dt, camera, yaw);
   }
   elbow(camera, side, yaw, out = 0.24, low = 0.34, back = 0.06) { return _e.set(side * out, -low, back).applyAxisAngle(V(0, 1, 0), yaw).add(camera.position); }
 
@@ -39,6 +42,34 @@ export class Body {
       const s = h.side, down = V(this.x + 0.5 + s * 0.135 + (s > 0 ? 0.005 : 0), TOP + shake, 0.525), up = V(this.x + 0.5 + s * 0.24, 1.12, 0.98), at = up.lerp(down, k); at.y += (off ? 0.05 : 0.2) * Math.sin(Math.PI * k);
       h.put(at, facing(s * 0.12, 0.7 * (1 - k)), V(this.x + 0.5 + s * 0.23, lerp(1.0, 0.95, k), 0.9)); h.pose(off ? GRIPS.loose : GRIPS.flat, off ? 1 - k : 1);
     }
+  }
+
+  set(k) { this.flat.fill(k); }
+  /** Down on the stone, one of them under her boot. Her ankle goes from place to place: [x, y, z, pitch] in her own space. */
+  floor(dt, camera) {
+    const { hands, t, name, flat } = this, off = name === null, k = off ? 1 - ease(t, 0, 0.35) : name === 'kneel' ? ease(t, 0.1, 0.45) : 1; hands.group.visible = k > 0.001; if (off && k <= 0.001) { this.kind = null; this.boot = null; return; }
+    const under = () => [HOME[0] + 0.05, 0.12 + lerp(0.046, 0.021, flat[0]), 0.32, 0], mix = (a, b, u) => a.map((v, i) => lerp(v, b[i], u)), HIGH = name === 'step' ? [-0.15, 0.3, 0.27, -0.25] : [-0.13, 0.62, 0.25, -0.35]; let yaw = 0;
+    if (name === 'step') { this.boot = t < 0.35 ? mix(this.was, HIGH, ease(t, 0, 0.35)) : mix(HIGH, under(), ease(t, 0.35, 0.8)); if (t > 0.78) this.land(false); if (this.hit) this.set(0.45 * ease(t, 0.78, 1.0)); }
+    else if (name === 'stomp' || name === 'again') { this.boot = t < 0.62 ? mix(this.was, HIGH, ease(t, 0, 0.45)) : mix(HIGH, under(), Math.min(1, (t - 0.62) / 0.1) ** 2); if (t >= 0.72) { this.land(true); this.set(1); } else if (t > 0.1) this.set(Math.max(0.3, flat[0] - 3 * dt)); }
+    else if (name === 'grind' || name === 'harder') { const f = name === 'grind' ? 3.4 : 7.5; this.set(1); this.boot = under(); yaw = (name === 'grind' ? 0.38 : 0.5) * Math.sin(f * t) * ease(t, 0, 0.4); const turn = Math.floor(f * t / Math.PI); if (turn !== this.turned) { this.turned = turn; this.sound.rec('snow', name === 'grind' ? 0.3 : 0.5, 0.55); } }
+    else if (name === 'off') {
+      this.boot = t > 0.95 ? null : t < 0.4 ? mix(this.was, [-0.15, 0.32, 0.22, -0.2], ease(t, 0, 0.4)) : mix([-0.15, 0.32, 0.22, -0.2], HOME, ease(t, 0.4, 0.9)); this.printed = true;
+      POPS.forEach((i, n) => { const u = t - 1.25 - 0.26 * n; if (u > 0) { flat[i] = Math.exp(-9 * u) * Math.cos(26 * u); if (this.popped === n) { this.popped++; this.sound.rec('pop', 0.55, 1.1 + 0.12 * n); } } else flat[i] = 1; });
+    }
+    if (this.guide) this.guide.tread = this.boot && { at: this.boot.slice(0, 3), pitch: this.boot[3], yaw };
+    for (const h of hands.both) {
+      const s = h.side, trod = s < 0, p = trod ? 0 : this.pain, slapping = 0.11 * Math.min(1, p) * Math.abs(Math.sin(13 * t)), x = trod ? this.x - 0.045 : this.x + 0.31, tug = trod ? 0.004 * this.pain * Math.sin(47 * t) : 0;
+      const at = V(this.x + 0.12 + s * 0.24, 0.42, 0.95).lerp(V(x + tug, 0.031 - (trod ? 0.012 * flat[0] : 0) + slapping, trod ? 0.5 : 0.53), k); at.y += 0.12 * Math.sin(Math.PI * k);
+      h.flat(trod ? flat : NONE); h.print.visible = trod && !!this.printed && flat[0] < 0.5; h.pose(GRIPS.flat); h.put(at, facing((trod ? 0.02 : 0.16) + (trod ? 0.3 * yaw : 0), 0.7 * (1 - k) + 1.2 * slapping), _e.set(this.x + 0.12 + s * 0.27, Math.max(0.36, camera.position.y - 0.42), Math.max(1.0, camera.position.z - 0.08)), true);
+    }
+  }
+  land(hard) { if (this.hit) return; this.hit = true; this.onTread?.(hard); if (hard && this.name === 'stomp') this.fall = { v: 0, wait: 0.18, n: 0 }; }
+  /** The jar that was on the shelf. */
+  tumble(dt) {
+    const f = this.fall, j = this.jar; if (!f) return; if ((f.wait -= dt) > 0) return;
+    if (!j.visible) { j.visible = true; j.position.set(this.x + 0.72, 1.7, 0.2); j.rotation.set(0.4, 0, 0.6); }
+    if (f.n > 3) { if (f.roll > 0.02) { j.position.x += f.roll * dt; j.rotation.y -= f.roll * dt / 0.045; f.roll *= Math.exp(-1.6 * dt); } return; }
+    f.v -= 9.8 * dt; j.position.y += f.v * dt; j.position.x += 0.12 * dt; j.rotation.z += 5 * dt; if (j.position.y < 0.05) { j.position.y = 0.05; this.sound.rec('clip', 0.5 / (1 + f.n), 1.7); this.sound.rec('thud', 0.35 / (1 + f.n), 1.5); f.v *= -0.34; if (++f.n > 3) { j.rotation.set(Math.PI / 2, 0, 0); f.roll = 0.25; } }
   }
 
   pail(dt, camera, yaw) {
@@ -55,6 +86,12 @@ export class Body {
       const s = h.side, at = V(s * GRASP.x, GRASP.y, GRASP.z).applyQuaternion(b.quaternion).add(place), q = _q.copy(b.quaternion).multiply(facing(-s * GRASP.yaw, 0, -s * GRASP.roll)); h.put(at, q, this.elbow(camera, s, yaw, 0.3, 0.52, 0)); h.pose(GRIPS.hold);
     }
   }
+}
+
+/** A jar of something from the shelf, lid and all. */
+function jar() {
+  const k = new Kit(); k.cyl(0.042, 0.042, 0.075, '#a9dcf2', { sides: 20, at: [0, -0.012, 0] }).cyl(0.045, 0.045, 0.024, '#b5402e', { sides: 20, mat: 'metal', at: [0, 0.056, 0] }).cyl(0.047, 0.047, 0.1, '#dff4f6', { mat: 'glass', sides: 20, at: [0, -0.004, 0] }).box([0.05, 0.034, 0.002], '#f6f0e2', { at: [0, -0.01, 0.048] });
+  return k.build();
 }
 
 /** A tin bucket of what was on the floor. Its middle is the middle of the rim. */

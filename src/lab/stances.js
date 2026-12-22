@@ -36,6 +36,14 @@ export const STANCES = {
   over: { still: true, hips: [0.03, 0.915, 0], turn: { hips: [0, 0, 0.07], spine: [0.04, 0, 0], chest: [0.08, 0, -0.05], neck: [0.2, 0, 0], head: [0.3, 0, 0.1] },
     aim: { 'thigh.L': [0.02, -1, 0.02], 'thigh.R': [-0.2, -0.95, 0.16], 'shin.L': [0, -1, -0.03], 'shin.R': [-0.06, -0.97, -0.16], 'foot.L': [0.2, -0.35, 1], 'foot.R': [-0.35, -0.35, 1],
       'upper_arm.L': [0.74, -0.66, -0.3], 'forearm.L': [-0.66, -0.72, 0.1], 'hand.L': [-0.35, -0.3, 0.85], 'upper_arm.R': [-0.74, -0.66, -0.3], 'forearm.R': [0.66, -0.72, 0.1], 'hand.R': [0.35, -0.3, 0.85] } },
+  // taking notes: weight on one leg, clipboard up on her arm, pencil at it
+  notes: { still: true, carry: 'board', hips: [0.03, 0.912, -0.01], turn: { hips: [0.02, 0, 0.05], spine: [0.02, 0, 0], chest: [0.05, 0, -0.04], neck: [0.14, 0, 0], head: [0.26, 0.04, 0.12] },
+    aim: { 'thigh.L': [0.05, -1, 0.02], 'thigh.R': [-0.16, -0.96, 0.12], 'shin.L': [0.02, -1, -0.03], 'shin.R': [-0.05, -0.97, -0.14], 'foot.L': [0.2, -0.35, 1], 'foot.R': [-0.25, -0.35, 1],
+      'upper_arm.L': [0.34, -0.93, 0.1], 'forearm.L': [-0.52, 0.12, 0.84], 'hand.L': [-0.75, 0.2, 0.62], 'upper_arm.R': [-0.36, -0.92, 0.14], 'forearm.R': [0.5, 0.34, 0.8], 'hand.R': [0.62, 0.1, 0.78] } },
+  // and a mug of cocoa, on the job
+  sip: { still: true, carry: 'mug', hips: [0.03, 0.912, -0.01], turn: { hips: [0.02, 0, 0.05], spine: [0, 0, 0], chest: [0.02, 0.06, -0.04], neck: [0.1, 0, 0], head: [0.2, 0.05, 0.1] },
+    aim: { 'thigh.L': [0.05, -1, 0.02], 'thigh.R': [-0.16, -0.96, 0.12], 'shin.L': [0.02, -1, -0.03], 'shin.R': [-0.05, -0.97, -0.14], 'foot.L': [0.2, -0.35, 1], 'foot.R': [-0.25, -0.35, 1],
+      'upper_arm.L': [0.74, -0.66, -0.3], 'forearm.L': [-0.66, -0.72, 0.1], 'hand.L': [-0.35, -0.3, 0.85], 'upper_arm.R': [-0.42, -0.86, 0.3], 'forearm.R': [0.42, 0.62, 0.66], 'hand.R': [0.5, 0.5, 0.7] } },
 };
 const UPRIGHT = STANCES.stir, reach = (arm, fore, turn = {}, more = {}) => ({ still: true, hips: more.hips ?? UPRIGHT.hips, turn: { ...UPRIGHT.turn, ...turn }, aim: { ...UPRIGHT.aim, 'upper_arm.L': [0.25, -0.95, 0.1], 'forearm.L': [0.05, -0.9, 0.4], 'hand.L': [0, -0.9, 0.4], ...more.aim, 'upper_arm.R': arm, 'forearm.R': fore, 'hand.R': fore } });
 // at the fridge: a hand on the door, then every shelf in turn
