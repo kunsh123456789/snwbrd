@@ -1,5 +1,6 @@
 // What is heard when: npm run test:sound
 import { levels, Landing } from '../src/sound/levels.js';
+import { around, Feet } from '../src/sound/village.js';
 let failed = 0;
 const check = (name, ok, info = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}  ${info}`); if (!ok) failed++; };
 const N = { x: 0, y: 1, z: 0 }, st = (o) => ({ speed: 0, grounded: true, lean: 0, scrub: 0, snow: { powder: 0, ice: 0 }, groundNormal: N, velocity: { x: 0, y: 0, z: 0 }, ...o });
@@ -15,4 +16,15 @@ check('the glove is heard only while it touches', levels(st({ speed: 12 }), true
 const fall = (v) => { const l = new Landing(); l.update(st()); l.update(st({ grounded: false, velocity: { x: 0, y: -v, z: 9 } })); return [l.update(st()), l.update(st())]; };
 check('a landing sounds once, and harder from higher', fall(7)[0] > fall(3)[0] && fall(3)[0] > 0 && fall(7)[1] === 0);
 check('a bump is no landing', fall(0.6)[0] === 0);
+{ // round the village
+  const spots = { fire: { x: 0, z: 4 }, lift: { x: 30, z: -50 } }, right = { x: 1, z: 0 }, at = (x, z, o) => around({ x, z }, right, spots, o);
+  check('the fire is heard beside it and not across the square', at(1, 5).fire.gain > 0.4 && at(20, 20).fire.gain === 0);
+  check('the lift hums louder close by', at(29, -48).lift.gain > at(10, -30).lift.gain && at(0, 60).lift.gain === 0);
+  check('from the side it is on', at(-4, 4).fire.pan > 0.3 && at(4, 4).fire.pan < -0.3);
+  check('people fade out up the hill', at(0, 0).people.gain > 0.3 && at(0, -300).people.gain === 0);
+  check('indoors they are far off and dull, and the lift is gone', at(0, 0, { room: {} }).people.gain < 0.2 && at(0, 0, { room: {} }).people.tone < 600 && at(30, -50, { room: {} }).lift.gain === 0);
+  const f = new Feet(); let n = 0, p = 0; for (let i = 0; i < 600; i++) { p = (p + 2.1 / 60 / 1.76) % 1; n += f.update({ phase: p, speed: 2.1, up: false }) > 0; }
+  check('two steps to a stride', Math.abs(n - 2 * 10 * 2.1 / 1.76) <= 1, `${n} steps in 10 s`);
+  check('none standing or in the air, one coming down', f.update({ phase: p, speed: 0, up: false }) === 0 && f.update({ phase: 0.3, speed: 3, up: true }) === 0 && f.update({ phase: 0.3, speed: 3, up: false }) === 1);
+}
 console.log(failed ? `\n${failed} failed` : '\nall passed'); process.exit(failed ? 1 : 0);

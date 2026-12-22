@@ -33,6 +33,9 @@ import { painted } from './wardrobe/painted.js';
 import { Locker } from './wardrobe/Locker.js';
 import { tidyLook } from './wardrobe/styles.js';
 import { SnowSound } from './sound/SnowSound.js';
+import { RunScore } from './run/RunScore.js';
+import { RunSheet } from './run/RunSheet.js';
+import { VillageSound } from './sound/VillageSound.js';
 import { Tricks } from './tricks/Tricks.js';
 import * as MOVES from './tricks/moves.js';
 import { TrickHUD } from './tricks/TrickHUD.js';
@@ -64,11 +67,14 @@ const rails = new Rails(gfx.scene, slope, terrain, bumps);
 const riderView = new RiderView(rider);
 gfx.scene.add(riderView.group);
 const tricks = riderView.tricks = new Tricks(rider, { on: (what, v) => trickNews(what, v) }), trickHud = new TrickHUD(save.progress.best);
-const snowSound = new SnowSound();
+const snowSound = new SnowSound(), villageSound = new VillageSound(snowSound);
+const score = new RunScore(); // of the ride down she is on
+let crossed = false;          // over the finish line, not yet down
 let boast = 0;                // s before she has something to say about her riding again
 function trickNews(what, v) {
   if (what === 'sketchy') riderView.anim?.play('Wobble');
   if (what !== 'banked') return;
+  score.banked(v);
   if (trickHud.banked(v)) save.note({ best: v.score });
   const wild = v.items.some((i) => Object.values(MOVES.WILD).some((m) => m.name === i.name)), lines = v.sketchy ? SKETCHY : wild ? WILD_LANDED : v.score > 1800 ? GOOD : null;
   if (!v.sketchy && v.score > 1800 && riderView.anim) riderView.anim.party = 1.8;
@@ -82,7 +88,7 @@ const snow = new SnowFX(gfx.scene, riderView, slope, gfx.renderer, gfx.sunOffset
 hill.fx = snow;
 const forces = new ForceDebug(gfx.scene, rider);
 const input = new Input();
-const look = new Look(gfx.renderer.domElement, () => !lab?.active && !resort.title && !(resort.active && (resort.ui.choosing || resort.dressing)) && !finale.on);
+const look = new Look(gfx.renderer.domElement, () => !lab?.active && !resort.title && !(resort.active && (resort.ui.choosing || resort.dressing || results.on)) && !finale.on);
 const hud = document.getElementById('hud');
 // The title screen. Inside an embedded frame keys only arrive after a click; its buttons give that click.
 const off = (b, go) => { b?.blur(); window.focus(); look.lock(); chatter.hush(); go(); };
@@ -118,7 +124,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) halt 
 window.addEventListener('resize', () => { still = 3; });
 function pause() {
   halt = false;
-  if (menu.paused || resort.title || locker.on || (resort.active && resort.ui.choosing)) return;
+  if (menu.paused || resort.title || locker.on || results.on || (resort.active && resort.ui.choosing)) return;
   const riding = !resort.active && !lab?.active && !finale.on && !intro.on;
   look.free(); input.down.clear(); finale.sound.ctx?.suspend(); still = 1;
   menu.pause({ run: riding && place === hill, away: riding, intro: intro.on });
@@ -134,7 +140,7 @@ function standOn(on) {
 }
 
 function reset() {
-  offWanted = false;
+  offWanted = crossed = false;
   tricks.reset();
   standOn(hill);
   rider.resetOnSlope(slope, START.position.x, START.position.z, START.heightAboveSurface);
@@ -142,6 +148,7 @@ function reset() {
   riderView.update(1);
   cam.snap();
   snow.clear();
+  score.start(run ? { id: run.id, name: run.name } : { name: 'Random hill' });
 }
 const intro = new Intro({ rider, tricks, camera: gfx.camera, say: (text, face) => chatter.say(text, face), onOver: () => save.note({ introDone: true }), onHome: () => { riding(false); finale.start(); }, onLeave: () => skipSlope() });
 /** Past the first slope and the film at its foot, straight to the village. */
@@ -153,7 +160,7 @@ function skipSlope() {
 /** How the game begins: straight to the top of an easy slope, and over the edge. */
 function firstSlope() { resort.ui.fade(() => dropIn(false)); }
 /** `flying`: she is in mid-leap already, so there is no stopping to look round. */
-function dropIn(flying) { resort.leave(); riding(true); newHill(FIRST.seed, FIRST); finale.settle(false); intro.start(flying); look.take(); input.pressed.clear(); }
+function dropIn(flying) { results.hide(); resort.leave(); riding(true); newHill(FIRST.seed, FIRST); finale.settle(false); intro.start(flying); look.take(); input.pressed.clear(); }
 let run = null; // the marked run she is on, or null on a random hill
 
 /** Make another hill and start at the top of it. The same number always gives the same hill. */
@@ -190,6 +197,7 @@ const resort = new Resort({
   scene: gfx.scene, camera: gfx.camera, physics, look, hill, input, say: (text) => chatter.say(text),
   onRun: (r) => newHill(r.seed, r), onRide: () => { riding(true); reset(); }, onLab: () => { save.note({ seenLab: true }); openLab(); },
   onBoard: (position, heading, normal, speed, yaw, rush) => {
+    score.cancel(); crossed = false;
     standOn(position.z > SEAM ? yard : hill);
     tricks.reset();
     rider.setOff(position.addScaledVector(normal, 0.03), heading, normal, speed, rush);
@@ -214,18 +222,49 @@ reset();
 
 function riding(on) { riderView.group.visible = on; }
 function hopOff() {
-  offWanted = false;
+  offWanted = false; crossed = false;
+  const done = score.done; score.cancel();
   tricks.reset();
   const s = rider.state, yaw = Math.atan2(cam.heading.x, cam.heading.z) + cam.yaw;
   riding(false);
   resort.hopOff(riderView.group.position, Math.atan2(s.lead.x, s.lead.z), yaw);
+  if (done) { look.free(); input.pressed.clear(); document.body.classList.add('at-results'); results.show(done); }
 }
+/** Over the line at the bottom: the clock stops there, and once her last trick is down she pulls up by herself. */
+function overTheLine() {
+  crossed = true;
+  if (!rider.state.grounded) return;
+  tricks.bank(); crossed = false;
+  const done = score.finish(score.id && save.progress.runs[score.id]);
+  if (done.id) save.note({ runs: { ...save.progress.runs, [done.id]: done.keep } });
+  offWanted = true;
+}
+const results = new RunSheet({
+  onAgain: () => resort.ui.fade(() => { resort.leave(); riding(true); reset(); look.take(); }),
+  onOther: () => { look.free(); resort.ui.choose(true); },
+  onClose: () => { document.body.classList.remove('at-results'); input.pressed.clear(); window.focus(); },
+});
 function freeRide() { if (!resort.active) return; resort.leave(); riding(true); newHill(); }
 function toVillage(where) {
+  results.hide(); score.cancel();
   finale.stop();
   if (!run || (where === 'title' && run !== RUNS[0])) newHill(RUNS[0].seed, RUNS[0]); // the resort's own hill, not the random one
   riding(false);
   resort.enter(where);
+}
+
+/** The village as she hears it, on foot or gliding through it, and her steps. */
+const _ear = new THREE.Vector3();
+function hearVillage() {
+  if (menu.paused || lab?.active || finale.on) return villageSound.update(null, null);
+  const foot = resort.active, w = resort.walker, p = foot ? w.position : riderView.group.position, v = resort.village, room = foot && resort.room;
+  const hearth = room && room.fires[0] && room.lights[room.fires[0].light];
+  _ear.setFromMatrixColumn(gfx.camera.matrixWorld, 0);
+  const walking = foot && !resort.title && resort.mode === 'foot' && !w.busy && !w.seated;
+  villageSound.update({
+    at: { x: p.x, z: p.z - TERRACE.z }, right: _ear, spots: { fire: { x: 0, z: 4 }, lift: { x: v.liftSpot[0], z: v.liftSpot[1] } }, riding: foot && resort.mode === 'lift',
+    room: room ? { name: room.name, fire: hearth ? Math.hypot(p.x - hearth[0], p.z - TERRACE.z - hearth[2]) : undefined } : null,
+  }, walking ? { phase: w.phase, speed: Math.hypot(w.velocity.x, w.velocity.z), up: !!w.air } : null);
 }
 
 /** Both grounds lie in one world. Show the better snow where she is near enough to see it, and light the scene for where she is. */
@@ -237,7 +276,7 @@ function scenery(dt, z) {
   gfx.light(Math.max(village, lamp), village * (1 - lamp), Math.max(lamp, intro.close, finale.on ? 0.7 : 0));
   const at = resort.active ? resort.walker.position : riderView.group.position;
   resort.people.group.visible = z > 560 && !finale.on;                  // the film has a crowd of its own
-  resort.people.update(dt, gfx.camera, resort.title || resort.room ? null : { position: at, velocity: resort.active ? resort.walker.velocity : rider.state.velocity }, resort.active && resort.mode === 'foot' && !resort.opening && !resort.ui.fading && !resort.ui.choosing && !resort.walker.busy);
+  resort.people.update(dt, gfx.camera, resort.title || resort.room ? null : { position: at, velocity: resort.active ? resort.walker.velocity : rider.state.velocity }, resort.active && resort.mode === 'foot' && !resort.opening && !resort.ui.fading && !resort.ui.choosing && !results.on && !resort.walker.busy);
   bubbles.update(gfx.camera, resort.people.group.visible && !resort.title && !resort.room);
   if (onHill && on !== hill) hill.fx.settle(dt, at);
   if (inYard && on !== yard) yard.fx.settle(dt, at);
@@ -262,7 +301,7 @@ function chat(dt) {
   else if (resort.title || resort.opening || finale.on) { chatter.poke(); chatter.next = Math.max(chatter.next, 40); if (chatter.line) chatter.update(dt); }
   else {
     if (input.down.size || (!resort.active && rider.state.speed > 2)) chatter.poke(); // holding a key, or coasting along
-    if (!resort.ui.fading && !resort.ui.choosing) {
+    if (!resort.ui.fading && !resort.ui.choosing && !results.on) {
       const still = resort.active ? resort.walker.still > 0 : rider.state.grounded && rider.state.speed < 0.5;
       swung = still ? swung + Math.abs(look.x) + Math.abs(look.y) : 0;
       if (resort.people.talk.busy) { chatter.poke(); chatter.next = Math.max(chatter.next, 14); } // somebody is talking to her
@@ -287,24 +326,28 @@ const loop = new Loop({
   step() {
     if (menu.paused || lab?.active || resort.active || intro.waiting) return;
     input.applyTo(rider.input);
-    if (offWanted) { rider.input.brake = true; rider.input.tuck = false; }
+    if (offWanted || crossed) { rider.input.brake = true; rider.input.tuck = false; }
     else if (!finale.on) tricks.update(physics.dt, input.tricks());
     physics.step();
     const p = rider.state.position;
     if (place === hill && p.z > SEAM) standOn(yard); else if (place === yard && p.z < SEAM - 1) standOn(hill);
+    if (!crossed) score.step(physics.dt, rider.state.speed);
+    if (score.on && place === yard && !finale.on) { if (intro.on) score.cancel(); else overTheLine(); }
     if (offWanted && rider.state.grounded && rider.state.speed < 2.5) hopOff();
     else if (place.slope.isOff(p) && !resort.ui.fading) { if (place === yard) resort.ui.fade(() => toVillage('gate')); else reset(); }
   },
   render(alpha, frameTime) {
     snowSound.update(menu.paused || lab?.active || resort.active || finale.on || intro.waiting ? null : rider.state, !!riderView.trickPose?.touch);
+    hearVillage();
     if (menu.paused) { if (still-- > 0) { if (lab?.active) lab.render(); else gfx.render(0); } return; }
-    if (!(resort.active && resort.ui.choosing) && input.consume('Escape')) { hadMouse = false; halt = true; } // the run chooser closes with it instead
+    if (!(resort.active && (resort.ui.choosing || results.on)) && input.consume('Escape')) { hadMouse = false; halt = true; } // the run chooser closes with it instead
     if (halt && !resort.ui.fading) { pause(); if (menu.paused) return; }
-    resort.ui.update(frameTime);
+    resort.ui.update(frameTime); results.update(frameTime);
+    if (results.on && ['Escape', 'KeyE', 'Enter'].some((k) => input.consume(k))) results.hide();
     chat(Math.min(frameTime, 0.1));
     trickHud.update(frameTime, tricks, !resort.active && !lab?.active && !finale.on); boast -= frameTime;
     if (!resort.active && !lab?.active && (tricks.busy || !rider.state.grounded)) for (const k of ['KeyL', 'KeyQ', 'KeyE']) input.consume(k); // a finger beside the trick keys must not end the run
-    if (input.consume('KeyL') && !resort.opening && !resort.ui.fading && !finale.on) { if (resort.title) { menu.close(); resort.enter('lab'); } if (lab?.active) closeLab(); else openLab(); }
+    if (input.consume('KeyL') && !results.on && !resort.opening && !resort.ui.fading && !finale.on) { if (resort.title) { menu.close(); resort.enter('lab'); } if (lab?.active) closeLab(); else openLab(); }
     if (lab?.active) { bubbles.update(gfx.camera, false); lab.update(frameTime); lab.render(); return; }
     if (finale.on) { if (input.consume('Enter')) finale.skip(); look.take(); finale.update(frameTime); } else resort.update(frameTime);
     if (intro.on && input.consume('Enter')) intro.skip();
@@ -325,7 +368,7 @@ const loop = new Loop({
       return;
     }
     if (input.consume('KeyV') && !resort.ui.fading) { resort.ui.fade(() => toVillage('finish')); }
-    if (input.consume('KeyQ') || (place === yard && input.consume('KeyE'))) offWanted = !offWanted;
+    if (input.consume('KeyQ') || (place === yard && input.consume('KeyE'))) { if (!offWanted || !score.done) offWanted = !offWanted; }
     if (input.consume('KeyR')) reset();
     if (input.consume('KeyN')) newHill();
     if (input.consume('KeyF')) forces.toggle();
@@ -365,4 +408,4 @@ const loop = new Loop({
 loop.start();
 
 // Handy for poking at the sim from the browser console.
-window.snwbrd = { snowSound, save, locker, wardrobe, finale, intro, firstSlope, menu, toTitle, gfx, cam, physics, slope, snowMap, bumps, terrain, newHill, resort, toVillage, RUNS, input, look, chatter, get place() { return place === yard ? 'yard' : 'hill'; }, yard, hill, hopOff, rider, riderView, reset, tricks, trickHud, MOVES, camera: gfx.camera, get lab() { return lab; } };
+window.snwbrd = { score, results, snowSound, villageSound, save, locker, wardrobe, finale, intro, firstSlope, menu, toTitle, gfx, cam, physics, slope, snowMap, bumps, terrain, newHill, resort, toVillage, RUNS, input, look, chatter, get place() { return place === yard ? 'yard' : 'hill'; }, yard, hill, hopOff, rider, riderView, reset, tricks, trickHud, MOVES, camera: gfx.camera, get lab() { return lab; } };

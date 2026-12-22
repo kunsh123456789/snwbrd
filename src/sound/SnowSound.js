@@ -14,7 +14,7 @@ const bytes = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)).buffer
 /** What her board, the wind and the snow sound like. Starts with the first key or click: a browser allows none before that. */
 export class SnowSound {
   constructor() {
-    this.on = true; this.ctx = null; this.landing = new Landing();
+    this.on = true; this.ctx = null; this.landing = new Landing(); this.guests = []; // others who play through the same output: (ctx, out) => …
     for (const e of ['pointerdown', 'keydown']) window.addEventListener(e, () => this.wake(), true);
     document.addEventListener('visibilitychange', () => { if (document.hidden) this.ctx?.suspend(); else if (this.on) this.ctx?.resume(); });
   }
@@ -27,17 +27,20 @@ export class SnowSound {
   }
 
   async build(ctx) {
-    const get = (b) => ctx.decodeAudioData(bytes(b)), names = Object.keys(LOOPS);
+    const get = (b) => this.decode(ctx, b), names = Object.keys(LOOPS);
     const [loops, lands] = await Promise.all([Promise.all(names.map((n) => get(LOOPS[n][0]))), Promise.all(LANDS.map(get))]);
     const out = this.out = ctx.createGain(), squash = ctx.createDynamicsCompressor(); out.gain.value = 0.9; out.connect(squash).connect(ctx.destination);
-    const voice = (buffer, length, type) => {
-      const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
-      s.buffer = buffer; s.loop = true; s.loopStart = EDGE; s.loopEnd = EDGE + length; f.type = type; f.Q.value = 0.5; g.gain.value = 0;
-      s.connect(f).connect(g).connect(out); s.start(0, EDGE + Math.random() * length); return { s, f, g };
-    };
     this.lands = lands;
-    this.voices = Object.fromEntries(names.map((n, i) => [n, voice(loops[i], LOOPS[n][1], 'lowpass')]));
-    this.voices.glove = voice(loops[0], LOOPS.glide[1], 'highpass');
+    this.voices = Object.fromEntries(names.map((n, i) => [n, this.voice(ctx, loops[i], LOOPS[n][1], 'lowpass', out)]));
+    this.voices.glove = this.voice(ctx, loops[0], LOOPS.glide[1], 'highpass', out);
+    await Promise.all(this.guests.map((g) => g(ctx, out)));
+  }
+  decode(ctx, b64) { return ctx.decodeAudioData(bytes(b64)); }
+  /** A loop that is always running, silent until its gain is turned up. */
+  voice(ctx, buffer, length, type, out) {
+    const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    s.buffer = buffer; s.loop = true; s.loopStart = EDGE; s.loopEnd = EDGE + length; f.type = type; f.Q.value = 0.5; g.gain.value = 0;
+    s.connect(f).connect(g).connect(out); s.start(0, EDGE + Math.random() * length); return { s, f, g };
   }
 
   /** `s`: rider.state, or null when she is not riding. `glove`: it runs along the snow. */

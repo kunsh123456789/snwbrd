@@ -304,7 +304,7 @@ export class Resort {
       RUNS.forEach((r, i) => { if (input.consume(`Digit${i + 1}`)) this.pick(r); });
       if (input.consume('Escape')) ui.choose(false);
     }
-    if (input.consume('KeyQ')) this.hopOn();
+    if (input.consume('KeyQ') && !document.body.classList.contains('at-results')) this.hopOn();
     if (w.busy) input.consume('KeyE');
     if (input.consume('KeyE') || (riding && input.consume('Space'))) { if (ui.choosing) ui.choose(false); else this.use(); }
 
@@ -319,7 +319,7 @@ export class Resort {
       ui.offer('Skip the ride'); ui.say(`${this.run.sign} ${this.run.name}`);
     } else {
       this.lift.update(dt);
-      const can = !ui.choosing && !ui.fading;
+      const can = !ui.choosing && !ui.fading && !document.body.classList.contains('at-results');
       let x = 0, z = 0;
       if (can) {
         x = input.has('KeyD', 'ArrowRight') - input.has('KeyA', 'ArrowLeft'); z = input.has('KeyW', 'ArrowUp') - input.has('KeyS', 'ArrowDown');

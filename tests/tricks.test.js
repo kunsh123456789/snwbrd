@@ -9,6 +9,8 @@ import { START } from '../src/config.js';
 import { FIRST } from '../src/resort/runs.js';
 import { Tricks, PIPS } from '../src/tricks/Tricks.js';
 import { GRABS, FLIPS, WHIRLS, WILD } from '../src/tricks/moves.js';
+import { RunScore, clock } from '../src/run/RunScore.js';
+import { Save } from '../src/core/Save.js';
 import { mirrored } from '../src/tricks/TrickPose.js';
 
 let failed = 0;
@@ -67,4 +69,19 @@ for (const [kind, set] of Object.entries({ flip: FLIPS, whirl: WHIRLS, wild: WIL
   const all = [...Object.values(GRABS).map((m) => m.pose), ...Object.values(FLIPS).map((m) => m.pose()), ...Object.values(WHIRLS).map((m) => m.pose), ...Object.values(WILD).flatMap((m) => [0, 0.3, 0.6, 1].map((u) => m.pose(u, u)))];
   const numbers = (o) => JSON.stringify(o, (k, v) => (typeof v === 'number' ? +v.toFixed(6) || 0 : v && !Array.isArray(v) && typeof v === 'object' ? Object.fromEntries(Object.entries(v).sort()) : v));
   const bad = all.filter((p) => { const q = structuredClone(p); if (q.body) q.body.yaw ??= 0; return numbers(mirrored(mirrored(q))) !== numbers(q); }); check('every pose has a mirror image', !bad.length && !/null|NaN/.test(JSON.stringify(all)), `${all.length} poses`); }
+{ // what a whole run comes to
+  const r = new RunScore(), ride = (time, combos) => { r.start({ id: 'green', name: 'Snowdrop' }); for (let i = 0; i < time * 10; i++) r.step(0.1, 10 + i % 7); combos.forEach((c) => r.banked(c)); };
+  const c = (score, sketchy, ...names) => ({ score, sketchy, items: names.map((label) => ({ label })) });
+  ride(40, [c(500, false, 'Indy', 'Kickflip'), c(60, true, 'Indy')]); const a = r.finish();
+  check('a run adds up tricks and time', a.points === 560 && a.bonus === 800 && a.total === 1360 && a.top === 16, `${a.points} + ${a.bonus}`);
+  check('a sketchy landing counts for little', a.tricks === 2 && a.best === 500 && a.bestName === 'Indy + Kickflip');
+  check('nothing counts after the line', r.finish() === null && (r.banked(c(900, false, 'x')), r.step(1, 90), r.done.points === 560));
+  ride(35, []); const b = r.finish(a.keep);
+  check('the best points and the best time are kept apart', !b.newBest && b.newTime && b.keep.points === 1360 && Math.abs(b.keep.time - 35) < 0.2);
+  ride(200, []); check('slow is no worse than nothing', r.finish(a.keep).total === 0);
+  r.start(); r.cancel(); check('giving up shows nothing', r.finish() === null);
+  check('the clock reads right', clock(36.15) === '0:36.15' && clock(65.004) === '1:05.00', clock(36.15));
+  const box = {}, store = { getItem: (k) => box[k] ?? null, setItem: (k, v) => { box[k] = v; } }, save = new Save(store); save.note({ runs: { ...save.progress.runs, green: a.keep } });
+  check('bests are remembered, and restarting clears them', new Save(store).progress.runs.green.points === 1360 && (save.restart(), !Object.keys(new Save(store).progress.runs).length));
+}
 console.log(failed ? `${failed} failed` : 'all good'); process.exit(failed ? 1 : 0);

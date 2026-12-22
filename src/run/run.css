@@ -1,0 +1,15 @@
+/* the paper, the blocks and the buttons are in title/panel.css */
+#run-sheet { position: fixed; z-index: 7; left: 24px; top: 50%; translate: 0 -50%; display: none; box-sizing: border-box; width: min(480px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow: auto; padding: 28px 30px 30px; }
+#run-sheet.on { display: block; }
+#run-sheet .total { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0 0 14px; font: 500 16px/1.1 Unbounded, "Arial Black", sans-serif; }
+#run-sheet .total b { font-size: 52px; font-weight: 800; letter-spacing: -.045em; font-variant-numeric: tabular-nums; }
+#run-sheet .total i { align-self: center; padding: .4em .9em .46em .7em; background: var(--ink); color: #fff; font-style: normal; font-size: 14px; clip-path: polygon(3px 0, 100% 14%, 97% 92%, 0 100%); }
+#run-sheet .total i[hidden] { display: none; }
+#run-sheet dl { margin: 0; }
+#run-sheet dl div { display: flex; justify-content: space-between; gap: 20px; padding: 7px 0; border-top: 1px solid #d3c0b0; }
+#run-sheet dd { margin: 0; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+#run-sheet dd small { display: block; font-size: 14px; font-weight: 400; }
+#run-sheet .acts button:not(.main) { padding: 0 12px; font-size: 13px; }
+.at-results #resort .resort-goal, .at-results #resort .resort-prompt, .at-results .help { display: none; }
+@media (max-aspect-ratio: 1/1) { #run-sheet { left: 16px; top: auto; bottom: 16px; translate: none; max-height: 72vh; padding: 22px 20px; } }
+@media (max-height: 560px) { #run-sheet { padding: 16px 22px; } #run-sheet h2 { display: none; } #run-sheet .total b { font-size: 34px; } #run-sheet dl { columns: 2; column-gap: 22px; } #run-sheet dl div { padding: 4px 0; break-inside: avoid; font-size: 14px; } #run-sheet { width: min(620px, calc(100vw - 48px)); } }
