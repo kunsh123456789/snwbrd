@@ -47,7 +47,7 @@ import { Closet } from './wardrobe/Closet.js';
 import { tidyLook } from './wardrobe/styles.js';
 import { SnowSound } from './sound/SnowSound.js';
 import { Effects, buttons } from './sound/Effects.js';
-import { RideMoments, FootMoments, CountMoments, Mumble, OtherFeet, banked, chime, ring, pitch, shove, outOf, smash, boost, stomp } from './sound/moments.js';
+import { RideMoments, FootMoments, CountMoments, Mumble, OtherFeet, banked, chime, ring, pitch, shove, thump, outOf, smash, boost, stomp } from './sound/moments.js';
 import { RunScore } from './run/RunScore.js';
 import { RunSheet } from './run/RunSheet.js';
 import { Music } from './sound/Music.js';
@@ -143,8 +143,9 @@ function trickNews(what, v) {
   const s = rider.state, n = tricks.combo?.items.length ?? 0;
   switch (what) {
     case 'sketchy': sketchy = true; score.fell(); riderView.anim?.play('Wobble'); shake(0.16); break;
-    case 'landed': fx.all(stomp(v)); shake(Math.min(0.14, 0.025 * tricks.flew + 0.008 * n)); if (n >= 5 || v.items.some((i) => i.kind === 'wild')) linger(0.16, 0.3); break;
-    case 'perfect': fx.all(ring.perfect()); trickHud.shout('Perfect', '', 2, 0.9); sparks.ring(feet(), s.velocity, 40, 7, GOLD); linger(0.13, 0.25); break;
+    case 'touch': fx.all(thump(v.hard)); shake(0.03 + 0.17 * v.hard); place.fx.spray.slam(v.hard); if (v.hard > 0.55 && v.clean) linger(0.05 + 0.05 * v.hard, 0.3); break; // every landing, trick or none
+    case 'landed': fx.all(stomp(v)); if (n >= 5 || v.items.some((i) => i.kind === 'wild')) linger(0.16, 0.3); break;
+    case 'perfect': fx.all(ring.perfect(v)); trickHud.shout(v > 1 ? `Perfect × ${v}` : 'Perfect', '', 2, 1); for (const k of [1, 0.6]) sparks.ring(feet(), s.velocity, 44 + 8 * Math.min(5, v), (8 + Math.min(5, v)) * k, GOLD); sparks.burst(feet(), s.velocity, 22 + 6 * Math.min(5, v), 6, GOLD, { size: 0.13, span: 0.6 }); linger(0.2, 0.2); break;
     case 'done': if (v.kind !== 'grab') { fx.all(ring.done(n - 1)); if (v.kind !== 'whirl') sparks.burst(feet(), s.velocity, 8, 2.4, SNOWY, { keep: 1, size: 0.09, span: 0.4 }); } break;
     case 'round': if (v.more || (v.move.count ?? 1) > 1) fx.all(ring.round(n - 1, Math.round(v.turn))); break;
     case 'again': trickHud.shout(v.item.label.split(' ')[0], 'small', 1, 0.7); break;
@@ -717,7 +718,7 @@ const loop = new Loop({
     intro.film(riderView.group.position);
     scenery(frameTime, riderView.group.position.z);
     firs(Math.min(frameTime, 0.1) * loop.rate, riderView.group.position, rider.state.velocity);
-    place.fx.update(frameTime, gfx.camera, gfx.renderer.domElement.height);
+    place.fx.update(frameTime * loop.rate, gfx.camera, gfx.renderer.domElement.height); // slow motion slows the snow as well
     if (place !== hill) { snow.snowfall.setPx(gfx.camera, gfx.renderer.domElement.height); snow.snowfall.update(frameTime, gfx.camera); }
     rails.update(frameTime); parkView.update(frameTime, gfx.camera.position); partView.update(frameTime); sparks.update(Math.min(frameTime, 0.05) * loop.rate, gfx.camera, gfx.renderer.domElement.height);
     gfx.followSun(riderView.group.position);

@@ -51,6 +51,9 @@ const weight = (c) => { const n = Math.min(5, c.items.length), wild = c.items.so
 /** Out of a carve, the `n`-th in a row, with `c` (0..1) in it: the edge lets go, and a note that climbs from one to the next. */
 export const outOf = (n, c) => [s('scrape', 0.14 + 0.2 * c, 1.7), s('whoosh', 0.16 + 0.3 * c, 0.72 + 0.05 * Math.min(6, n)), s('snow', 0.2 + 0.25 * c, 0.9), ...(c > 0.6 || n > 1 ? [s('bell', 0.035 + 0.03 * c, step(Math.min(9, n - 1)), { delay: 0.03 })] : [])];
 
+/** The board hits the snow, `hard` 0..1: a pat, up to something you feel in your chest with the snow coming down after it. */
+export const thump = (hard) => [s('thud', 0.22 + 0.6 * hard, 0.95 - 0.3 * hard), s('land', 0.2 + 0.45 * hard, 0.85), ...(hard > 0.3 ? [s('sub', 0.2 + 0.6 * hard, 1.05 - 0.25 * hard), s('slap', 0.1 + 0.3 * hard, 0.7)] : []), ...(hard > 0.5 ? [s('snow', 0.5 * hard, 0.7, { delay: 0.07 }), s('cloth', 0.35 * hard, 0.75, { delay: 0.03 })] : [])];
+
 /** Down cleanly, and off she shoots: `v` m/s of it. */
 export const shove = (v) => { const k = clamp(v / 6); return [s('whoosh', 0.22 + 0.4 * k, 0.6 + 0.15 * k), s('scrape', 0.12 + 0.2 * k, 1.5), ...(k > 0.45 ? [s('whoosh', 0.3 * k, 0.85, { delay: 0.09 })] : [])]; };
 
@@ -82,7 +85,7 @@ export const ring = {
   done: (n) => [s('bell', 0.12, step(n)), s('bell', 0.06, step(n + 2), { delay: 0.05 })],
   round: (n, k) => [s('bell', 0.13, step(n + k)), s('whoosh', 0.25, 0.7 + 0.12 * k)],
   spun: (half) => [s('bell', 0.07, step(half - 1))],
-  perfect: () => [s('sub', 0.5, 1.2), s('crack', 0.16, 1.7), ...[5, 7, 9, 10].map((i, k) => s('bell', 0.09, step(i), { delay: 0.04 + 0.045 * k }))],
+  perfect: (n = 1) => [s('sub', 0.5, 1.2), s('crack', 0.16, 1.7), ...[5, 7, 9, 10].map((i, k) => s('bell', 0.09, step(i + Math.min(4, n - 1)), { delay: 0.04 + 0.045 * k }))],
   special: () => [s('wild', 0.55, 1.1), ...[0, 2, 4, 5, 7, 10].map((i, k) => s('bell', 0.1, step(i), { delay: 0.05 * k }))],
   pig: () => [s('wild', 0.5, 0.9), ...[5, 7, 9, 10, 12, 14].map((i, k) => s('bell', 0.12, step(i), { delay: 0.07 * k })), s('sub', 0.4, 1.4)],
   rail: (steel) => (steel ? [s('metal', 0.4, 1.7), s('clip', 0.4, 1.2), s('sub', 0.3, 1.3)] : [s('wood', 0.7, 0.8), s('thud', 0.5, 0.9), s('sub', 0.3, 1)]),

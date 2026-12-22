@@ -1,4 +1,5 @@
 // Tricks: what the keys do, what lands and what it is worth. Run: npm run test:tricks
+import * as THREE from 'three';
 import { initPhysics, PhysicsWorld } from '../src/physics/PhysicsWorld.js';
 import { Slope } from '../src/sim/Slope.js';
 import { SnowMap } from '../src/sim/SnowMap.js';
@@ -7,7 +8,7 @@ import { Bumps } from '../src/sim/Bumps.js';
 import { Rider } from '../src/sim/Rider.js';
 import { START } from '../src/config.js';
 import { FIRST } from '../src/resort/runs.js';
-import { Tricks, PIPS } from '../src/tricks/Tricks.js';
+import { hardness, Tricks, PIPS } from '../src/tricks/Tricks.js';
 import { GRABS, FLIPS, WHIRLS, WILD } from '../src/tricks/moves.js';
 import { RunScore, clock, rank } from '../src/run/RunScore.js';
 import { Save } from '../src/core/Save.js';
@@ -70,13 +71,21 @@ for (const [kind, set] of Object.entries({ flip: FLIPS, whirl: WHIRLS, wild: WIL
   const all = [...Object.values(GRABS).map((m) => m.pose), ...Object.values(FLIPS).map((m) => m.pose()), ...Object.values(WHIRLS).map((m) => m.pose), ...Object.values(WILD).flatMap((m) => [0, 0.3, 0.6, 1].map((u) => m.pose(u, u)))];
   const numbers = (o) => JSON.stringify(o, (k, v) => (typeof v === 'number' ? +v.toFixed(6) || 0 : v && !Array.isArray(v) && typeof v === 'object' ? Object.fromEntries(Object.entries(v).sort()) : v));
   const bad = all.filter((p) => { const q = structuredClone(p); if (q.body) q.body.yaw ??= 0; return numbers(mirrored(mirrored(q))) !== numbers(q); }); check('every pose has a mirror image', !bad.length && !/null|NaN/.test(JSON.stringify(all)), `${all.length} poses`); }
+{ // how hard a landing is, and what perfect ones in a row are worth
+  const at = [[0.5, 0.1], [1.5, 0.35], [3, 0.8], [5, 1.3], [7.5, 2.2]].map((x) => hardness(...x)); check('bigger drops land harder', at.every((x, i) => !i || x > at[i - 1] + 0.05) && at[0] < 0.05 && at.at(-1) === 1, at.map((x) => x.toFixed(2)).join(' '));
+  const touches = [], fine = [], pushes = [], state = { grounded: true, velocity: new THREE.Vector3(0, -4, 15), groundNormal: new THREE.Vector3(0, 1, 0), slipAngle: 0, speed: 15, mass: 70 }, t = new Tricks({ state, input: {}, grind: null, applyImpulse() {} }, { on: (w, v) => { if (w === 'touch') touches.push(v); if (w === 'perfect') fine.push(v); if (w === 'burst') pushes.push(v); } });
+  const jump = (slip, trick = true) => { t.combo = null; t.paid = 0; t.jumped = []; if (trick) t.item('Test', 100); t.flew = t.lastEnd = 1; t.fall = 4; state.slipAngle = slip; t.land(); return t.combo?.items.at(-1); };
+  const a = jump(0), b = jump(0), c = jump(0); check('perfect ones in a row count up', fine.join() === '1,2,3' && c.points > a.points * 1.4 && c.label === 'Perfect × 3', `${a.points} ${b.points} ${c.points}`); check('and push harder each time', pushes[1] > pushes[0] && pushes[2] > pushes[1], pushes.map((x) => x.toFixed(1)).join(' '));
+  jump(0.4); jump(0); check('one that is a little off starts the row again', fine.at(-1) === 1); jump(0, false); jump(0); check('a plain jump does not', fine.at(-1) === 2); jump(1.2); jump(0); check('a bad one does', fine.at(-1) === 1);
+  check('every landing is felt, with a trick or without', touches.length === 9 && touches.filter((x) => !x.clean).length === 1, `${touches.length}`);
+}
 { // the shove after a clean landing: speed 0.6 s after touching down, less what it was then
   const gain = (play, pips) => { let was = false, at = 0, v0 = 0, got = null; const r = go(5, (t, rider, tr) => { const s = rider.state, up = !s.grounded; if (was && !up && tr.flew > 0.25 && !at) { at = t; v0 = s.speed; } was = up; if (at && got === null && t > at + 0.6) got = s.speed - v0; return play(t); }, pips); return { got: got ?? NaN, r }; };
   const plain = gain(() => ({})), hop = gain((t) => ({ press: true, jump: t < 0.5 })), trick = gain((t) => ({ flip: true, jump: t < 0.5 })), wild = gain(() => ({ wild: true })), bad = gain((t) => ({ press: true, jump: t < 0.4, grab: t > 0.25, holding: t > 0.25 && t < 3 }));
   const n = (r) => r.r.log.filter((x) => x === 'burst').length;
   check('a clean jump ends in a shove', hop.got > 0.9 && n(hop) === 1, `${hop.got.toFixed(1)} m/s`);
   check('a trick gives more, a wild one more still', trick.got > hop.got + 0.2 && wild.got > trick.got, `${trick.got.toFixed(1)}, ${wild.got.toFixed(1)} m/s`);
-  check('a bad landing gives none, nor does just riding', bad.got < 0.3 && bad.r.log.join().startsWith('trick,sketchy,banked') && bad.r.log[3] !== 'burst' && !n(plain), `${bad.got.toFixed(1)} m/s`);
+  check('a bad landing gives none, nor does just riding', bad.got < 0.3 && bad.r.log.join().startsWith('trick,touch,sketchy,banked') && bad.r.log[4] !== 'burst' && !n(plain), `${bad.got.toFixed(1)} m/s`);
   const many = go(20, (t) => ({ press: `j${Math.floor(t / 1.6)}`, jump: t % 1.6 < 0.4 })); check('jumping all the way down stays rideable', many.up > 0.6 && many.rider.state.speed < 32, `${(many.rider.state.speed * 3.6).toFixed(0)} km/h`);
 }
 { // what a whole run comes to

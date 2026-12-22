@@ -144,6 +144,24 @@ class Spray {
     }
   }
 
+  /** She comes down hard, 0..1: snow bursts out from under the whole board, and goes on doing so for a moment as it ploughs in. */
+  slam(hard) { this.hit = { hard, t: 0 }; this.crown = 0; }
+  /** What is left of that: wide and low with a curtain above it. It goes along with her, or she would be gone before it is up. */
+  erupt(dt, group, s) {
+    const h = this.hit; if (!h) return;
+    const { powder, ice } = s.snow, { hard } = h, long = 0.12 + 0.2 * hard, k = 1 - h.t / long; h.t += dt; if (k <= 0 || !s.grounded && h.t > 0.1) { this.hit = null; return; }
+    for (this.crown += hard * (11000 + 4000 * powder) * (1 - 0.75 * ice) * k * dt; this.crown >= 1; this.crown--) {
+      const a = Math.random() * Math.PI * 2, x = Math.cos(a), z = Math.sin(a), up = Math.random() ** 1.5, out = (2.5 + 6.5 * hard) * (0.5 + 0.5 * k) * rand(0.55, 1) * (1 - 0.4 * up);
+      _b.set(x * HALF_WID, 0.03, z * HALF_LEN).applyQuaternion(group.quaternion).add(group.position).addScaledVector(s.velocity, -Math.random() * dt);
+      _c.set(x * 1.3, 0, z * 0.7).applyQuaternion(group.quaternion).multiplyScalar(out).addScaledVector(s.groundNormal, 0.6 + up * (2 + 6.5 * hard) * (0.5 + 0.5 * k));
+      const kind = Math.random(), mist = kind > 0.05 && kind < 0.4 && ice < 0.5;
+      _c.addScaledVector(s.velocity, mist ? rand(0.8, 1.15) : rand(0.6, 0.95));
+      if (kind < 0.05 * (1 - ice)) this.lumps.spawn(_b, _c.multiplyScalar(0.9), 0.014 + 0.05 * Math.random() ** 2);
+      else if (mist) this.spawn(_b, _c.addScaledVector(s.groundNormal, 2.4 * up * hard), rand(0.2, 0.55) * (1 + 0.4 * powder), rand(0.7, 1.5));
+      else this.spawn(_b, _c, rand(0.035, 0.1), rand(0.6, 1.3));
+    }
+  }
+
   /** A carve: a wall of snow thrown off the edge, away from the turn, higher and thicker the deeper it is in. `dig`: 0..1, see sim/Carve.js. */
   carve(dt, group, s, dig) {
     if (!s.grounded || dig < 0.04) return;
@@ -219,7 +237,7 @@ class Spray {
     this.geo.attributes.look.needsUpdate = this.geo.attributes.velocity.needsUpdate = true;
   }
 
-  clear() { this.life.fill(0); this.debt = 0; }
+  clear() { this.life.fill(0); this.debt = 0; this.hit = null; }
 }
 
 /** Lumps of snow that break off, tumble, land and stay lying beside the track until they are recycled. */
@@ -376,6 +394,7 @@ export class SnowFX {
     this.spray.depth = s.groundNormal.dot(group.position) + top * s.groundNormal.dot(this.field.slope.normal);
     this.spray.emit(dt, group, s);
     this.spray.trail(dt, group, s);
+    this.spray.erupt(dt, group, s);
     this.spray.carve(dt, group, s, this.view.rider.carve?.dig ?? 0);
     const hand = this.view.trickPose?.touch;
     this.field.groove(hand, s);
