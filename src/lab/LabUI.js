@@ -2,7 +2,7 @@ const el = (tag, cls, parent, text) => { const e = document.createElement(tag); 
 
 /** The paper on top of the workshop: Lily's speech bubble, the test sheet and a few buttons. */
 export class LabUI {
-  constructor({ choices, choice, onChoose, onStrip, onRide, onSound, onBubble }) {
+  constructor({ choices, choice, onChoose, onStrip, onRide, onSound, onBubble, areas, onArea }) {
     const root = (this.root = el('div', null, document.body));
     root.id = 'lab';
 
@@ -14,6 +14,10 @@ export class LabUI {
     this.unsaid = el('span', 'lab-unsaid', this.words); // keeps the bubble its final size while she talks
     this.more = el('i', null, this.speech);
     this.speech.addEventListener('click', onBubble);
+
+    // the parts of the lab, for getting to one without dragging
+    const nav = el('nav', 'lab-areas', root); nav.setAttribute('aria-label', 'Parts of the lab');
+    this.areas = areas.map((a, i) => { const b = el('button', null, nav, a.name); b.type = 'button'; b.addEventListener('click', () => { onArea(i); if (matchMedia('(hover: hover)').matches) b.blur(); }); return b; });
 
     const sheet = (this.sheet = el('section', 'lab-sheet', root));
     sheet.setAttribute('aria-label', 'Your board');
@@ -38,13 +42,20 @@ export class LabUI {
     el('span', null, map, 'nose'); const deck = el('div', null, map); this.spot = el('i', null, deck); el('span', null, map, 'tail');
 
     const bar = el('div', 'lab-bar', root);
-    const strip = el('button', null, bar, 'Clear board'); strip.type = 'button'; strip.addEventListener('click', onStrip);
+    const strip = this.strip = el('button', null, bar, 'Clear board'); strip.type = 'button'; strip.addEventListener('click', onStrip);
     const sound = this.sound = el('button', null, bar, 'Sound on'); sound.type = 'button'; sound.addEventListener('click', () => { this.setSound(onSound()); });
     const ride = el('button', null, bar, 'Leave the lab'); ride.type = 'button'; ride.addEventListener('click', () => { ride.blur(); onRide(); });
 
-    this.hint = el('p', 'lab-hint', root, 'Drag a part onto the board. Drag empty space to turn it.');
+    this.hint = el('p', 'lab-hint', root);
     this.label = el('div', 'lab-tag', root);
     this.labelName = el('b', null, this.label); this.labelText = el('span', null, this.label);
+  }
+
+  /** Which part of the lab is in front of you. The test sheet belongs to the bench. */
+  setArea(n, bench) {
+    this.areas.forEach((b, i) => b.setAttribute('aria-current', i === n));
+    this.root.classList.toggle('away', !bench); this.sheet.inert = this.strip.inert = !bench;
+    this.hint.textContent = bench ? 'Drag parts onto the board. Drag the room to look around.' : 'Drag to look around. Press things.';
   }
 
   setSound(on) { this.sound.textContent = on ? 'Sound on' : 'Sound off'; }
@@ -59,11 +70,13 @@ export class LabUI {
   }
   setMore(on) { this.more.textContent = on ? 'next' : 'ok'; }
 
-  moveBubble(head, { w }) {
+  /** `side`: she is out of sight to the left (-1) or right (1) and says it from there. */
+  moveBubble(head, { w, h: H }, side = 0) {
+    this.speech.classList.toggle('from-left', side < 0);
     if (this.narrow) { this.speech.style.left = this.speech.style.top = ''; return; }
     const width = this.speech.offsetWidth, h = this.speech.offsetHeight;
-    this.speech.style.left = `${Math.max(12, Math.min(w - width - 12, head.x - width - Math.max(46, w * 0.042)))}px`;
-    this.speech.style.top = `${Math.max(12, head.y - h * 0.35)}px`;
+    this.speech.style.left = `${side < 0 ? 24 : side > 0 ? w - width - 24 : Math.max(12, Math.min(w - width - 12, head.x - width - Math.max(46, w * 0.042)))}px`;
+    this.speech.style.top = `${side ? H * 0.3 : Math.max(12, head.y - h * 0.35)}px`;
   }
 
   setStats({ mass, toNose, toRight, swingRatio, height }) {
@@ -84,7 +97,7 @@ export class LabUI {
     if (def === this.tagged) return;
     this.tagged = def;
     this.label.classList.toggle('on', !!def);
-    if (def) { this.labelName.textContent = `${def.name}, ${def.mass} kg`; this.labelText.textContent = def.about; }
+    if (def) { this.labelName.textContent = def.mass ? `${def.name}, ${def.mass} kg` : def.name; this.labelText.textContent = def.about ?? ''; }
   }
   moveTag(p, { w, h }) {
     const tw = this.label.offsetWidth, th = this.label.offsetHeight;

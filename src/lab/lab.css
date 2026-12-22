@@ -76,3 +76,24 @@
 .slap-print.fade { opacity: 0; transition: opacity 6s ease-in .6s; }
 .slap-dark { background: #0a0508; z-index: 31; transition: opacity .7s ease; }
 .slap-dark.on { opacity: 1; transition: opacity .5s ease-in; }
+
+/* the parts of the lab */
+.lab-hint { bottom: 70px; }
+.lab-areas { position: fixed; bottom: 16px; left: 16px; display: flex; gap: 2px; padding: 0 6px; isolation: isolate; filter: drop-shadow(0 0 1px rgba(248,241,234,.95)); }
+.lab-areas::before { content: ""; position: absolute; z-index: -1; inset: 0; background: #23151a; clip-path: polygon(6px 0, 100% 5px, calc(100% - 5px) calc(100% - 2px), 0 100%); }
+#lab .lab-areas button { padding: 9px 13px; min-height: 40px; color: #e6d8cb; background: none; border: 0; font: 500 13px/1.2 Unbounded, "Arial Black", sans-serif; letter-spacing: -.02em; white-space: nowrap; }
+#lab .lab-areas button:hover { color: #fff; }
+#lab .lab-areas button[aria-current="true"] { color: #23151a; background: #f8f1ea; clip-path: polygon(3px 6px, 100% 4px, calc(100% - 3px) calc(100% - 6px), 0 calc(100% - 4px)); }
+.lab-sheet { transition: translate .35s ease, visibility .35s; }
+.away .lab-sheet { translate: -120% 0; visibility: hidden; }
+.away .lab-bar button:first-child { display: none; }
+.lab-bubble.from-left::after { right: auto; left: -13px; border: 8px solid transparent; border-right: 14px solid var(--paper); border-left-width: 0; }
+.slapping .lab-areas { visibility: hidden; }
+#lab.small .lab-areas button { padding: 6px 8px; font-size: 12px; }
+#lab.narrow .lab-areas button { padding: 6px 7px; font-size: clamp(9px, 2.7vw, 13px); }
+.narrow .lab-areas { bottom: 72px; left: 12px; right: 12px; justify-content: space-between; }
+.narrow .lab-sheet { bottom: 122px; }
+#lab.narrow .lab-bar button { font-size: 11px !important; white-space: nowrap; }
+.narrow.away .lab-sheet { translate: 0 130%; }
+@media (prefers-reduced-motion: reduce) { .lab-sheet { transition: none; } }
+@media (max-width: 1270px) { #lab:not(.narrow) .lab-areas { bottom: 70px; } #lab:not(.narrow) .lab-hint { bottom: 124px; } }

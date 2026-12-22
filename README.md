@@ -113,6 +113,10 @@ into the ride yet.
   smiles a lot and praises good work, and the building lines all teach something true about the board. Unfortunate things
   happened to her earlier assistants. The story: her snow machine blew up and scattered its pieces over the mountain.
 - **Room** is `LabRoom.js`, built from small coloured shapes merged by `Kit.js`.
+- **Areas:** drag the room (or swipe, press A / D or the arrows, or use the tabs) to move between Lily's corner, the kitchen, the workbench
+  and the snow study. `Pan.js` is where you are looking and how it glides to a stop; drag the board itself to turn it.
+  Each area beside the bench is a file in `bays/`, a `Bay`: a scene of its own with its own lamps, drawn only while it is in view.
+- **Things to press:** `b.item(id, name, place, size, action)` in a bay, and lines for it under `THINGS` in `lines.js`.
 
 `npm run test:lab` checks the board maths against hand calculations.
 

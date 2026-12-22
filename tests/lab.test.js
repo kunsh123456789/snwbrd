@@ -11,6 +11,7 @@ import * as THREE from 'three';
 // The lab brings its styles and models along; the board's bookkeeping needs neither.
 registerHooks({ load: (url, ctx, next) => (/\.(css|glb|png|jpg|woff2)(\?.*)?$/.test(url) ? { format: 'module', source: 'export default ""', shortCircuit: true } : next(url, ctx)) });
 const { Lab } = await import('../src/lab/Lab.js');
+const { Pan, AREAS, BENCH } = await import('../src/lab/Pan.js');
 
 let failed = 0;
 const check = (name, ok, info = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}  ${info}`); if (!ok) failed++; };
@@ -98,6 +99,24 @@ const board = () => { const b = new LabBoard(); return { b, at: (id) => b.socket
   check('a saved board comes back the same, stack and all', JSON.stringify(b.saved) === JSON.stringify(saved) && near(b.board.stats.mass, a.board.stats.mass) && near(b.board.stats.toNose, a.board.stats.toNose), `${b.board.stats.mass} kg`);
   b.restore({ choice: { length: 99 }, parts: [[42, 'nose'], [0, 'no such place'], [0, 1]] }); check('a damaged save gives a bare board', b.board.mounted.length === 0);
   a.restore(null); check('starting over leaves it bare', a.board.mounted.length === 0);
+}
+{ // looking round the lab
+  const pull = (p, m, s, still = false) => { p.grab(); for (let i = 0; i < 10; i++) p.drag(m / 10, s / 10); return p.release(still); };
+  const rest = (p) => { for (let i = 0; i < 240; i++) p.update(1 / 60); return p; };
+  check('a drag follows the hand', (() => { const p = new Pan(); p.grab(); p.drag(-0.5, 0.02); return near(p.x, AREAS[BENCH].x - 0.5); })());
+  check('a slow nudge comes back', pull(new Pan(), 0.4, 1, true) === BENCH);
+  check('a fair drag goes to the next area', pull(new Pan(), 1.4, 0.6, true) === BENCH + 1 && pull(new Pan(), -1.4, 0.6, true) === BENCH - 1);
+  check('a flick goes there from a short pull', pull(new Pan(), -0.6, 0.06) === BENCH - 1);
+  const p = new Pan(); pull(p, -1.4, 0.4); let low = p.x; for (let i = 0; i < 240; i++) { p.update(1 / 60); low = Math.min(low, p.x); }
+  check('it settles on the area and does not swing past', p.x === AREAS[BENCH - 1].x && low > p.x - 0.35 && !p.moving, low.toFixed(2));
+  const end = new Pan(); end.jump(0); end.grab(); for (let i = 0; i < 50; i++) end.drag(-1, 0.02);
+  check('the ends only give a little', end.x > AREAS[0].x - 0.51 && end.release() === 0 && rest(end).x === AREAS[0].x);
+  const slow = new Pan(); slow.go(0); slow.update(3); check('one long frame does no harm', near(slow.x, AREAS[0].x, 0.01));
+}
+{ // everything there is to press has words, and all the words are used
+  const { readFileSync, readdirSync } = await import('node:fs'), src = readdirSync(new URL('../src/lab/bays/', import.meta.url)).map((f) => readFileSync(new URL(`../src/lab/bays/${f}`, import.meta.url), 'utf8')).join('') + readFileSync(new URL('../src/lab/Lab.js', import.meta.url), 'utf8');
+  const ids = [...src.matchAll(/\bitem\('(\w+)'/g)].map((m) => m[1]);
+  check('each thing in the lab has a line, and each line a thing', ids.length > 25 && ids.every((i) => SAY.THINGS[i]?.length) && Object.keys(SAY.THINGS).every((i) => ids.includes(i)) && AREAS.every((a, i) => i === BENCH || SAY.VISIT[a.id]), `${ids.length} things`);
 }
 console.log(failed ? `\n${failed} failed` : '\nall passed');
 process.exit(failed ? 1 : 0);

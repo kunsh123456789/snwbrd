@@ -59,7 +59,7 @@ export const STRIPPED = ['Fresh start! I do that too. Usually after an explosion
 export const MISSED = {
   top: ['So close! That one bolts onto the top.', 'content', 'Point'],
   side: ['That clamps to an edge. Look for the rings on the sides. I made them glow for you.', 'content', 'Point'],
-  under: ['That goes underneath. Drag up or down to tilt the board and have a look.', 'content', 'Point'],
+  under: ['That goes underneath. Drag the board up or down to tilt it and have a look.', 'content', 'Point'],
 };
 /** A secret: when the player rests the pointer on her face. In order, the first two first. */
 export const STARED = [
@@ -138,7 +138,7 @@ export const POKED_TITLE = [
 ];
 
 export const QUIET = [
-  ['Drag the empty space to turn the board. Or keep looking at me. I get it.', 'wink', 'Flip'],
+  ['Drag the board to turn it. Or keep looking at me. I get it.', 'wink', 'Flip'],
   ['Weights stack, by the way. Try it. I\'m curious what you\'ll do.', 'happy', 'Talk'],
   ['Heavy ends spin slowly, and stop slowly. My second assistant found that out. He\'s probably still spinning.', 'smug', 'Think'],
   ['You\'re already my favourite assistant[, @]. The bar was low, but still.', 'happy', 'Talk'],
@@ -150,3 +150,52 @@ export const QUIET = [
   ['Chop chop, piggy! That board won\'t build itself.', 'smug', 'Flip'],
   ['Take your time. I\'m not bored. This is just my face.', 'smug', 'Talk'],
 ];
+
+/** The first time you go to look at another part of the lab. She stays on her stool and talks across the room. */
+export const VISIT = {
+  den: ['Straight to my bedroom? Buy me noodles first, piggy.', 'smug', 'Talk'],
+  kitchen: ['Kitchen! Help yourself. Not to the blue jar.', 'happy', 'Talk'],
+  study: ['Ooh, the clever end. Look at everything. Touch... some of it.', 'smug', 'Point'],
+};
+/** Things in the lab you can press. They take turns. */
+export const THINGS = {
+  // her corner
+  pig: [['Put him down. He\'s sleeping.', 'whoa', 'Point'], ['He was here before you. The name is a coincidence.', 'smug', 'Talk'], ['Did you just squeak him? ...Do it again.', 'happy', 'Talk'], ['He\'s seen things. He\'s very discreet.', 'wink', 'Talk']],
+  bedlamp: [['I was using that. In a minute. When I went over there.', 'eyeroll', 'Talk'], ['On, off, on, off. Having fun, piggy?', 'bored', 'Think'], ['Lights off? Bold. I like to see what I\'m working with.', 'smug', 'Think']],
+  clock: [['It\'s wrong. Probably. Don\'t look at me like that.', 'eyeroll', 'Talk'], ['Sleep is for people with fewer ideas.', 'smug', 'Flip'], ['Up all night again. Working. Mostly working.', 'wink', 'Talk']],
+  bed: [['If I make it, I only have to unmake it later. That\'s efficiency.', 'smug', 'Talk'], ['No, you may not have a nap. ...I might, though.', 'wink', 'Think'], ['It creaks. That\'s all I\'m saying about it.', 'wink', 'Flip'], ['Room for two, if one of them behaves. So, no.', 'smug', 'Talk']],
+  chair: [['Not dirty, not clean. They\'re in between. It\'s a system.', 'smug', 'Talk'], ['There\'s a chair under there. I\'m fairly sure.', 'content', 'Think'], ['Most of my clothes end up there. Usually in a hurry.', 'wink', 'Flip']],
+  award: [['Very exclusive award. The judge is brilliant.', 'smug', 'Flip'], ['There was one nominee. She was thrilled.', 'joy', 'Flip']],
+  mirror: [['It writes itself. No it doesn\'t. I wrote it.', 'wink', 'Flip'], ['Best view in the room, when I\'m in it.', 'smug', 'Talk'], ['I checked the back view too. Flawless. You\'d noticed.', 'smug', 'Flip']],
+  socks: [['There\'s a matching one somewhere. I believe in it.', 'content', 'Talk'], ['Hands off the laundry, piggy.', 'eyeroll', 'Point'], ['Going through my laundry already? We\'ve only just met.', 'whoa', 'Talk'], ['The long ones stay on. House rule.', 'wink', 'Flip']],
+  hooks: [['Black. Goes with everything. Mostly with me.', 'smug', 'Flip'], ['Wear a hat out there. I mean it.', 'content', 'Point'], ['You\'d like to see me take it off? The *jacket*, piggy.', 'smug', 'Point']],
+  sketches: [['Ideas from bed. The good ones, I can even read.', 'happy', 'Talk'], ['That one\'s got nine fins. I was very tired.', 'eyeroll', 'Think']],
+  novel: [['That\'s research. Chapter nine is *very* thorough research.', 'whoa', 'Talk'], ['It\'s about a ski instructor and a lot of wax. I read it for the wax.', 'wink', 'Think'], ['Don\'t lose my page. It\'s a good page.', 'smug', 'Point']],
+  knock: [['You read it, and you came in anyway. Noted.', 'smug', 'Talk'], ['I also accept begging.', 'wink', 'Flip']],
+  // the kitchen
+  apron: [['It gets results. Mostly burnt ones.', 'wink', 'Flip'], ['Read it again, slowly. Now go and wash up.', 'smug', 'Point']],
+  cocoa: [['Cocoa in a flask is still cocoa. I washed it. I think I washed it.', 'smug', 'Think'], ['Exactly eighty degrees. I\'m not an animal.', 'happy', 'Talk'], ['Hot, sweet, and a bit too much for you. The cocoa\'s nice as well.', 'smug', 'Flip']],
+  kettle: [['Put some hot water in anything and it\'s dinner.', 'content', 'Talk'], ['Give her a minute. She likes to be warmed up first.', 'wink', 'Talk']],
+  dishes: [['They\'re soaking. It\'s a long experiment.', 'smug', 'Think'], ['You wash, I\'ll supervise. I\'m a wonderful supervisor.', 'wink', 'Point'], ['Get those wet and soapy and I might just watch.', 'smug', 'Think']],
+  noodles: [['Three flavours. That\'s a balanced diet. Balance, piggy. We\'ve covered this.', 'smug', 'Point']],
+  mugs: [['Two are missing. Check every flat surface in the building.', 'eyeroll', 'Talk'], ['Yes, I have a favourite. No, you can\'t use it.', 'smug', 'Talk']],
+  fridge: [['Top shelf, food. Bottom shelf, not food. Don\'t mix them up. I did.', 'grimace', 'Worry'], ['Look, I ticked off two whole things.', 'happy', 'Flip']],
+  calendar: [['It says snow. It always says snow. I\'m very accurate.', 'smug', 'Talk']],
+  yourchair: [['That one\'s yours. I made a sign and everything. Don\'t get emotional.', 'happy', 'Talk'], ['Go on, sit. I won\'t tell the board.', 'wink', 'Talk'], ['Or there\'s my lap. Kidding. ...You looked, though.', 'wink', 'Flip']],
+  dinner: [['I\'m still eating that. ...Since when? Doesn\'t matter.', 'eyeroll', 'Talk']],
+  sofa: [['I don\'t sleep there. I lie there and think, with my eyes shut.', 'smug', 'Think'], ['It pulls out. Which is more than I can say for my schedule.', 'wink', 'Talk']],
+  // the snow study
+  microscope: [['Have a look. Every flake\'s different. Lately some of them are *too* different.', 'content', 'Think'], ['Don\'t breathe on it. It melts. Ask me how I know.', 'eyeroll', 'Worry']],
+  map: [['My machine is up there, in bits. Six good guesses. We\'ll find it, piggy.', 'content', 'Point'], ['The string helps me think. It also looks fantastic.', 'smug', 'Flip']],
+  plan: [['Beautiful, isn\'t it? It worked perfectly, right up until it didn\'t.', 'smug', 'Think'], ['Version two. Less boom. That\'s the whole plan so far.', 'wink', 'Talk'], ['Forty-five metres. Yes, size matters. Ask any engineer.', 'smug', 'Point']],
+  model: [['Isn\'t she lovely? That one has never exploded.', 'happy', 'Flip'], ['Make it spin again. ...I like it when it spins.', 'joy', 'Talk'], ['Everyone says the small one\'s cute. Nobody asks for the small one.', 'eyeroll', 'Think']],
+  samples: [['Powder, ice, slush, crust. We don\'t open the yellow one.', 'eyeroll', 'Point'], ['The one at the top? No idea. I love having no idea.', 'joy', 'Talk']],
+  crate: [['That\'s for my machine, once you bring me some. No pressure. Some pressure.', 'smug', 'Point']],
+  paper: [['Bad ideas. I have them too. Rarely.', 'smug', 'Talk'], ['I was aiming for the bin. The bin moved.', 'eyeroll', 'Talk']],
+  coat: [['My spare. For when the first one\'s had an accident.', 'content', 'Talk'], ['No, you don\'t get a coat yet. ...Yet, I said.', 'wink', 'Talk'], ['Yes, I\'ve worn it with nothing under it. Laundry day. Eyes on the board.', 'wink', 'Talk']],
+  desk: [['I know where everything is. Don\'t move the third pile.', 'smug', 'Point'], ['There\'s a desk under it. And a mug. Four mugs.', 'eyeroll', 'Think'], ['I do my best work bent over that desk. *Reading*, piggy.', 'smug', 'Point']],
+  // round the bench
+  boiler: [['She rattles when it\'s cold. We understand each other.', 'happy', 'Talk'], ['Hot, loud, and needs a good bang now and then. The boiler, I mean.', 'wink', 'Talk']],
+  window: [['Snowed in again. Good. Nobody can make me go to a meeting.', 'smug', 'Talk'], ['Say hello to the plant. It likes that.', 'happy', 'Talk']],
+  board: [['Read it twice. It\'s everything I know. ...It\'s a tenth of everything I know.', 'smug', 'Point']],
+};
