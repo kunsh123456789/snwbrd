@@ -246,6 +246,13 @@ export class Walker {
       a.setEffectiveTimeScale(n === 'Stand' || n === 'Rest' || n === 'Sit' || n === 'Title' ? 1 : 0);
     }
     this.clean?.forEach((q, i) => this.loose[i].quaternion.copy(q)); this.mixer.update(dt); // the mixer only writes what changes
+    const g = this.glance, turned = this.turned ??= { yaw: 0, pitch: 0 }, slow = 1 - Math.exp(-5 * dt); turned.yaw += ((g?.yaw ?? 0) - turned.yaw) * slow; turned.pitch += ((g?.pitch ?? 0) - turned.pitch) * slow; // `glance`: she looks aside, over whatever she is doing
+    if (this.head && Math.abs(turned.yaw) > 0.01) for (const [bone, share] of [[this.chest, 0.2]]) {
+      bone.parent.updateWorldMatrix(true, false); bone.parent.getWorldQuaternion(_q); _r.setFromAxisAngle(UP, turned.yaw * share);
+      bone.quaternion.premultiply(_r.multiply(_q)).premultiply(_q.invert());
+      this.head.parent.updateWorldMatrix(true, false); this.head.parent.getWorldQuaternion(_q).invert(); // and her head all the way, whatever it was doing
+      this.head.quaternion.slerp(_q.multiply(_r.setFromEuler(_e.set(turned.pitch, this.heading + turned.yaw, 0, 'YXZ'))), 0.9 * Math.min(1, Math.abs(turned.yaw) * 2));
+    }
     this.group.updateWorldMatrix(true, true); this.sway(dt);
     if (this.shot) this.poseBoard();
     flutter(dt, this.velocity); this.hair.update(dt, this.velocity);

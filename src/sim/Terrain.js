@@ -64,9 +64,9 @@ export class Terrain {
     for (const p of this.shape.pitch) p[0] *= S.pitch;
 
     // Features down the run, with room between them to line up the next one.
-    this.features = [];
+    this.features = []; this.racks = []; this.laid = null;
     let last = null;
-    for (let s = S.from ?? between([45, 60]); s < this.length - 70;) {
+    if (S.lay) this.lay(S.lay); else for (let s = S.from ?? between([45, 60]); s < this.length - 70;) {
       const names = S.features.filter((n) => n !== last || S.features.length === 1), type = last = names[Math.floor(rand() * names.length)], F = FEATURES[type];
       const f = { type, s, run: between(F.run), high: between(F.high) * S.high, half: between(F.half), count: F.count ? Math.floor(between(F.count)) : 1, off: 0 };
       if (type === 'kicker' || type === 'table') f.off = (rand() - 0.5) * 8;
@@ -88,6 +88,23 @@ export class Terrain {
     let x = 0;
     for (const [size, long, phase] of this.shape.bends) x += size * Math.sin(s / long + phase);
     return x * step(8, 80, s) * (1 - step(this.length - 60, this.length, s));
+  }
+  /** One of the three ways down a run laid out by hand: -1, 0 or 1, and anything between. */
+  lane(l, s) { return this.centre(s) + l * 0.6 * this.half(s); }
+  /** Where the middle of a feature is at s. The laid ones bend with their lane. */
+  middle(f, s) { return f.lane === undefined ? f.x : this.lane(f.lane, s); }
+  /** A run laid out by hand: `list` of [what, s, lane, more]. Rails, trees and snowmen are kept for whoever puts them up. */
+  lay(list) {
+    this.laid = { rails: [], trees: [] };
+    for (const [type, s, lane, more = {}] of list) {
+      const F = FEATURES[type];
+      if (F) { const f = { type, s, lane, off: 0, count: 1, run: F.run[0], high: F.high[0], half: F.half[0], ...more }; f.length = F.length(f); f.x = this.lane(lane, s + f.run); this.features.push(f); }
+      else if (type === 'rail' || type === 'log') this.laid.rails.push({ kind: type, s, lane, long: more.long ?? 24 });
+      else if (type === 'slalom') for (let i = 0; i < more.count; i++) this.laid.trees.push([this.lane(lane, s + i * more.every) + (i % 2 ? 1 : -1) * more.wide, s + i * more.every, 0.72]);
+      else if (type === 'island') for (let i = 0; i < 4; i++) this.laid.trees.push([this.lane(lane, s + i * 5) + [0.4, -1.1, 1.2, -0.3][i], s + i * 5, [0.8, 1.05, 0.9, 0.7][i]]);
+      else if (type === 'snowmen') { const men = []; for (let k = 0; k < more.rows; k++) for (let i = 0; i <= k; i++) men.push({ x: this.lane(lane, s) + (i - k / 2) * 1.7, s: s + 1.5 * k }); this.racks.push(men); }
+    }
+    this.features.sort((a, b) => a.s - b.s);
   }
   /** Half the width of the groomed-looking part between the banks. */
   half(s) { return this.style.width + this.style.width * 0.28 * Math.sin(s / 41 + this.shape.wide); }
@@ -127,7 +144,7 @@ export class Terrain {
     for (const f of this.features) {
       const u = s - f.s;
       if (u < 0 || u > f.length) continue;
-      const v = Math.abs(x - f.x);
+      const v = Math.abs(x - this.middle(f, s));
       if (v < f.half + 3.4) h += FEATURES[f.type].at(f, u) * (1 - step(f.half, f.half + 3.4, v));
     }
     h *= step(0, 11, this.width / 2 - Math.abs(x)); // rolls down to the flat along both sides
@@ -138,7 +155,8 @@ export class Terrain {
   placeThings(rand) {
     this.things = [];
     const free = (x, s, r) => s > 24 && Math.abs(x) < this.width / 2 - 4 && this.things.every((t) => Math.hypot(t.x - x, t.s - s) > r + t.size)
-      && this.features.every((f) => s < f.s - 12 || s > f.s + f.length + 26 || Math.abs(x - f.x) > f.half + 5);
+      && this.features.every((f) => s < f.s - 12 || s > f.s + f.length + 26 || Math.abs(x - this.middle(f, s)) > f.half + 5);
+    for (const [x, s, size] of this.laid?.trees ?? []) this.things.push({ kind: 'tree', x, s, size, turn: rand() * 6.28 });
     for (let i = 0; i < 4000 && this.things.length < 260; i++) {
       const s = 20 + rand() * (this.length - 40), x = (rand() - 0.5) * this.width, beside = Math.abs(x - this.centre(s)) - this.half(s);
       if (beside < (this.style.rails ? 5 : 2.5) || this.noise(x, s, 26) + 0.1 < rand() * 0.35 - 0.1) continue; // in stands, not evenly spread

@@ -18,6 +18,8 @@ export const SKETCHY = [
   ['Ow. Let go a bit sooner next time, piggy.', 'eyeroll'],
   ['It\'s fine. Get up there and try again.', 'content'],
 ];
+/** A row of bumps that came to nothing. */
+export const BUMPY = [['Ooh, that\'s rough. ...Go again.', 'smug']];
 export const SHAVED = [
   ['That tree touched my butt. Rude. Again?', 'wink'],
   ['Any closer and it owes me dinner.', 'smug'],

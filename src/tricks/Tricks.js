@@ -258,6 +258,10 @@ export class Tricks {
   }
   /** Something she went close by at speed: keeps a combo alive, or starts one. */
   near(kind) { const it = this.item('Close shave', 200, { step: 0.5, bonus: true }); this.on('near', kind); return it; }
+  /** Pressed down on a bump, the n-th in a row. One entry that grows. */
+  pumped(n) { if (n === 1 || !this.combo?.items.includes(this.pumps)) this.pumps = this.item('Pump', 0, { step: 0.25, bonus: true }); this.pumps.label = n > 1 ? `Pump × ${n}` : 'Pump'; this.pumps.points += (60 + 40 * Math.min(8, n)) * this.pumps.worth; this.since = 0; this.on('pump', n); }
+  /** Snowmen: all of a rack, or some. */
+  bowled(n, all) { this.item(all ? 'Strike' : 'Snowmen', all ? 150 * n : 60 * n, { step: all ? 1 : 0.5, bonus: true }).label = all ? 'Strike' : n === 1 ? 'A snowman' : `${n} snowmen`; if (all) this.boost(5); this.on(all ? 'strike' : 'pins', n); }
   /** The golden pig, worth more the longer the combo is. */
   pig() { const n = PIG * this.times; this.score += n; if (this.combo) this.since = Math.max(0, this.since - 9); this.feed(1); this.on('pig', { score: n }); return n; }
   /** Fill the meter by so many bars. */

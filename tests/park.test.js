@@ -40,7 +40,8 @@ const names = (W) => W.banked.map((c) => c.items.map((i) => i.label).join(' + ')
   check('every hill has rails and one golden pig, no coins, clear of the trees', !clash, rows.join(', '));
   const a = world(24, RUNS[0].style).park, b = world(24, RUNS[0].style).park, at = (P) => P.lines.flatMap((l) => l.pts).concat(P.pig.p); check('and the same ones every time', at(a).length === at(b).length && at(a).every((p, i) => p.distanceTo(at(b)[i]) < 1e-6));
 }
-const green = world(RUNS[0].seed, RUNS[0].style), rail = green.park.lines.find((l) => l.kind === 'rail'), aim = Math.atan2(rail.at[2][0] - rail.at[0][0], 4);
+const green = world(RUNS[0].seed, { ...RUNS[0].style, lay: undefined, width: 17 }), // room after every rail
+   rail = green.park.lines.find((l) => l.kind === 'rail'), aim = Math.atan2(rail.at[2][0] - rail.at[0][0], 4);
 const lead = (l, back) => [l.at[0][0] - Math.tan(aim) * back, l.at[0][1] - back];
 { // straight onto the low end
   green.at(...lead(rail, 5), 12, aim); let on = 0, high = 0; const up = green.run(6, () => { if (green.rider.grind.on) { on++; high = Math.max(high, green.physics.bumps.above(green.s.position, green.s.snow)); } });

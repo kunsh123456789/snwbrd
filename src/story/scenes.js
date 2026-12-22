@@ -45,6 +45,16 @@ export const SCENES = [
     ],
   },
   {
+    id: 'crank', name: 'The crank handle', where: 'bench', from: 1, when: (saved) => !!saved.story?.got?.crank,
+    shots: { her: { at: [0.5, 1.5, 1.75], to: [1.02, 1.1, 0] }, bench: { at: [0.42, 1.52, 1.5], to: [0.82, 1.12, 0] } },
+    play: [
+      { eye: 'her', do: 'offer', rest: 1.5 },
+      { say: ['Smaller than I remember. I\'m used to that.', 'smug', 'Talk'] },
+      { eye: 'bench', do: 'give', rest: 1.5 },
+      { eye: null, do: null },
+    ],
+  },
+  {
     id: 'pain', name: 'The Pain Test', where: 'study', from: 0, after: 'knees',
     her: { turn: 0, stance: 'notes', at: [0.08, 0] },
     shots: { her: { at: [0.12, 1.5, 1.95], to: [0.08, 1.12, 0] }, floor: { at: [0.14, 0.7, 0.98], to: [0.12, 0.06, 0.38], tall: { at: [0.12, 1.15, 1.15], to: [0.1, 0, 0.45], fov: 50 } }, up: { at: [0.12, 0.86, 1.8], to: [0.08, 1.27, 0] } },

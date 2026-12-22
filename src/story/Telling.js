@@ -1,4 +1,4 @@
-/** Goes through one scene of scenes.js, step by step. Knows nothing about pictures or pages: `host` has { line, say(line), eye(name, fall, fast), act(name), pose(stance), yell(text, loud), hum(), pat(), ask(options or null) }. */
+/** Goes through one scene of scenes.js, step by step. Knows nothing about pictures or pages: `host` has { line, say(line), eye(name, fall, fast), act(name), look(name), laugh(), pose(stance), yell(text, loud), hum(), pat(), ask(options or null) }. */
 export class Telling {
   constructor(scene, host, onEnd = () => {}) {
     Object.assign(this, { scene, host, onEnd }); this.steps = [...scene.play]; this.options = null; this.picked = []; this.rest = 0; this.on = true; this.spoke = false;
@@ -9,6 +9,7 @@ export class Telling {
     const s = this.steps.shift(); this.spoke = false;
     if (!s) { this.on = false; this.onEnd(this.picked.join('')); return; }
     if ('eye' in s) this.host.eye(s.eye, !!s.fall, !!s.fast); if ('do' in s) this.host.act?.(s.do);
+    if (s.look) this.host.look?.(s.look); if (s.laugh) this.host.laugh?.();
     if (s.pose) this.host.pose?.(s.pose); if (s.hum) this.host.hum?.(); if (s.pat) this.host.pat?.(); if (s.yell) this.host.yell?.(s.yell, s.loud ?? 1); if (s.say) { this.host.say(s.say); this.spoke = true; }
     this.rest = s.rest ?? 0;
     const ask = s.ask ?? (s.reply && [{ text: s.reply }]); if (ask) { this.options = ask; this.host.ask(ask); }

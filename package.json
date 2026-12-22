@@ -21,7 +21,8 @@
     "test:camera": "node tests/camera.test.js",
     "test:hud": "node tests/hud.test.js",
     "test:give": "node tests/give.test.js",
-    "test:story": "node tests/story.test.js"
+    "test:story": "node tests/story.test.js",
+    "test:snowdrop": "node tests/snowdrop.test.js"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.21.0",

@@ -62,7 +62,7 @@ export class Lab {
     this.scene.add(this.board.group);
     this.yaw = this.yawTo = -Math.PI / 2 + 0.16; // nose to the left, a little toward us
     this.tilt = this.tiltTo = 0.12;
-    this.guide = new LabGuide((deck) => { this.board.setDeck(deck); this.ready = true; this.greet(); });
+    this.guide = new LabGuide((deck) => { this.board.setDeck(deck); this.shine(this.board.choice.wax); this.ready = true; this.greet(); });
     this.guide.group.position.set(1.4, 0, -0.02);
     this.guide.group.rotation.y = -0.2;
     this.scene.add(this.guide.group);
@@ -73,7 +73,7 @@ export class Lab {
     this.ui = new LabUI({
       choices: CHOICES,
       choice: this.board.choice,
-      onChoose: (key, i) => { this.board.choose(key, i); this.sound.clunk(0.6); this.ui.setStats(this.board.stats); this.onChange(this.saved); this.tell(CHOICES[key].options[i].say, i % 2 ? 'happy' : 'smug', 'Talk'); },
+      onChoose: (key, i) => { const o = CHOICES[key].options[i]; if (o.rub && this.board.choice[key] !== i) { this.rubIn(); return false; } this.rub = null; this.showHint(); this.board.choose(key, i); this.shine(this.board.choice.wax); this.sound.clunk(0.6); this.ui.setStats(this.board.stats); this.onChange(this.saved); if (o.say) this.tell(o.say, i % 2 ? 'happy' : 'smug', 'Talk'); return true; },
       onStrip: () => this.strip(),
       onRide,
       onSound: () => { this.setSound(!this.sound.on); onSound(this.sound.on); return this.sound.on; },
@@ -170,7 +170,7 @@ export class Lab {
   }
 
   enter() {
-    this.active = true; this.story?.visit(); this.body.printed = false; this.oil.whole(this.story?.told('punished') === undefined);
+    this.active = true; this.story?.visit(); this.body.printed = false; this.oil.whole(this.story?.told('punished') === undefined); this.earned();
     document.body.classList.add('in-lab');
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.15;
@@ -180,7 +180,7 @@ export class Lab {
   }
 
   leave() {
-    this.active = false; this.breakOff(); this.tuner?.close(); this.dressing = null; this.zoom = 0; this.below = false; this.depth = 0; this.closet.dress(false);
+    this.active = false; this.rub = null; this.showHint(); this.breakOff(); this.tuner?.close(); this.dressing = null; this.zoom = 0; this.below = false; this.depth = 0; this.closet.dress(false);
     this.slap.stop();
     this.letGo();
     this.drop();
@@ -319,6 +319,7 @@ export class Lab {
   letGo(still = false) { if (this.roam) { this.roam = null; this.pan.release(still); this.arrive(); } }
 
   look(dt) {
+    this.waxing(dt);
     this.pan.update(dt, this.calm ? 30 : 6.5);
     this.attend(dt);
     if (!this.zoom && this.camera.fov !== this.fov) { this.camera.fov = this.fov; this.camera.updateProjectionMatrix(); }
@@ -353,7 +354,7 @@ export class Lab {
   restore(saved) {
     for (const s of this.board.sockets) this.sendHome(s.part);
     for (const [key, c] of Object.entries(CHOICES)) { const i = saved?.choice?.[key]; this.board.choice[key] = c.options[i] ? i : c.start; this.ui.marks[key](this.board.choice[key]); }
-    this.board.shape();
+    this.board.shape(); this.shine(this.board.choice.wax);
     for (const [i, on] of saved?.parts ?? []) {
       const part = this.parts[i], socket = typeof on === 'number' ? this.parts[on]?.top : this.board.sockets.find((s) => s.id === on);
       if (!part || part.socket || !socket || !this.board.open(part).includes(socket)) continue;
@@ -363,6 +364,28 @@ export class Lab {
     this.verdict = null;
     this.board.weigh(); this.ui.setStats(this.board.stats);
   }
+  // ---------------------------------------------------------------- wax
+  /** What the parts of the machine have earned him so far. */
+  earned() { const yes = this.story?.told('crank') !== undefined; this.ui.earn(yes); this.body.keep(yes, this.scene); }
+  showHint() { const r = this.rub; this.ui.hint.textContent = r ? `Rub the board with the wax: ${Math.round(r.n * 100)}%` : this.atBench ? 'Drag parts onto the board. Drag the room to look around.' : 'Drag to look around. Press things.'; this.ui.root.classList.toggle('waxing', !!r); if (!r && this.block) this.block.visible = false; }
+  /** Wax in his hand: the board has to be rubbed until it shines. Then it is faster on the snow, for as long as it stays on. */
+  rubIn() {
+    this.go(BENCH); this.rub = { n: 0, idle: 0, on: false }; this.showHint();
+    this.block ??= (() => { const b = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.03, 0.05), new THREE.MeshStandardMaterial({ color: '#f1d9a0', roughness: 0.4 })); b.castShadow = true; this.scene.add(b); return b; })(); this.block.visible = false;
+    this.tell('Get it nice and wet, then rub until it shines.', 'smug', 'Talk');
+  }
+  /** Where the pointer is on the board, for the block. */
+  onDeck(x, y) { this.toRay(x, y); const h = this.ray.intersectObject(this.board.deck, true)[0]; if (!h) return false; const n = h.face.normal.clone().transformDirection(h.object.matrixWorld); this.block.visible = true; this.block.position.copy(h.point).addScaledVector(n, 0.014); this.block.quaternion.copy(this.board.tip.getWorldQuaternion(_q)); return true; }
+  rubbed(dx, dy) {
+    const r = this.rub; if (!this.onDeck(this.pointer.x, this.pointer.y)) return; const was = r.n; r.n = Math.min(1, r.n + Math.hypot(dx, dy) / Math.max(1500, 2.6 * this.size.w)); r.idle = 0; this.quiet = 0;
+    if (Math.floor(r.n * 26) !== Math.floor(was * 26)) { this.sound.rec('scrape', 0.12, 1.5 + 0.5 * r.n); this.sound.rec('cloth', 0.2, 1.2); } this.shine(r.n); this.showHint();
+    if (r.n < 1) return;
+    this.rub = null; this.spin = null; this.block.visible = false; this.board.choose('wax', 1); this.story?.find('wax'); this.ui.marks.wax(1); this.sound.snap(0.5); this.showHint(); this.onChange(this.saved); this.hush(); this.guide.mood = 'joy';
+  }
+  /** He has stopped before it was done. */
+  waxing(dt) { const r = this.rub; if (!r || !r.n || this.line) return; r.idle += dt; if (r.idle > 1.6 && !r.asked) { r.asked = true; this.tell('Did I say stop?', 'smug', 'Talk'); } }
+  /** 0 bare to 1 waxed. */
+  shine(u) { this.board.deck?.traverse((o) => { if (!o.isMesh) return; const m = o.userData.own ??= (o.material = o.material.clone()); m.userData.rough ??= m.roughness ?? 1; m.roughness = m.userData.rough + (0.16 - m.userData.rough) * u; m.metalness = 0.18 * u; }); }
   /** From the very beginning, as if she had never met you. */
   startOver() { this.restore(null); this.turnOf = {}; this.seen.clear(); if (this.ready) this.greet(); }
 
@@ -385,7 +408,7 @@ export class Lab {
       get line() { return lab.line; }, say: (line) => this.say([words(line)]), act: (name) => this.body.act(name), pose: (s) => { this.guide.staying.stance = s; }, hum: () => this.sound.hum(), pat: () => { this.patted = 0; for (const d of [0.15, 0.55, 0.95]) this.sound.rec('cloth', 0.45, 1.3, d); },
       yell: (text, loud) => { if (loud) this.hush(); this.scream.show(text, loud); this.sound.yell(loud); if (loud) this.body.pain = 0.55 + 0.25 * loud; }, ask: (o) => { if (o) this.scream.hide(); else this.hush(); this.choices.show(o); },
       eye: (name, fall, fast) => { this.eye = name ? { ...scene.shots[name], x: AREAS[i].x, fall, fast, t: 0 } : null; if (fall) { this.sound.rec('cloth', 0.3, 1.2); this.sound.rec('thud', 0.8, 0.8); } },
-    }, (picked) => { this.story?.tell(scene.id, picked); this.curtain(); if (after.length) this.say(after); });
+    }, (picked) => { this.story?.tell(scene.id, picked); this.curtain(); this.earned(); if (scene.id === 'crank') { this.onChange(this.saved); this.rubIn(); } else if (after.length) this.say(after); });
   }
   curtain() { this.body.act(null); this.scream.hide(); this.stage?.pause?.(false); this.stage = null; this.patted = undefined; for (const p of this.parts) if (p.nudge) { p.nudge = null; if (!p.socket) this.glide(p); } if (this.story?.told('punished') === undefined) this.oil.whole(true); this.tale = null; this.eye = null; this.guide.stay(false); this.ui.root.classList.remove('telling'); }
   /** His hands come down on the bench: what lies there jumps, and the lamp has had it. */
@@ -513,7 +536,7 @@ export class Lab {
     if (!part) {
       const at = [e.clientX, e.clientY], lily = this.onLily(...at);
       this.finger = e.pointerId;
-      if (!lily && this.onBoard(...at)) { this.spin = { x: at[0], y: at[1] }; return; }
+      if (!lily && this.onBoard(...at)) { this.spin = { x: at[0], y: at[1] }; if (this.rub) this.rubbed(0, 0); return; }
       this.press = { at, lily, thing: lily ? null : this.thing(...at) };
       this.roam = { x: at[0], t: e.timeStamp }; if (!this.below) this.pan.grab();
       return;
@@ -538,6 +561,7 @@ export class Lab {
     }
     if (!this.spin) return;
     if (this.dressing) { this.dressing.turn += (e.clientX - this.spin.x) * 0.012; this.spin.x = e.clientX; return; }
+    if (this.rub) { const { x, y } = this.spin; this.spin = { x: e.clientX, y: e.clientY }; this.rubbed(e.clientX - x, e.clientY - y); return; }
     this.yawTo += (e.clientX - this.spin.x) * 0.008;
     this.tiltTo = THREE.MathUtils.clamp(this.tiltTo + (e.clientY - this.spin.y) * 0.006, -0.75, 0.75);
     this.spin = { x: e.clientX, y: e.clientY };

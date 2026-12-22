@@ -1,0 +1,30 @@
+import { CHAPTERS } from './Story.js';
+
+/**
+ * What there is to do in each chapter that can be played, in order. `to`: where in the village that is. `done`: from what is
+ * saved and where she is, so a step can come undone: back in the village without the part, there is the lift to take again.
+ */
+const QUESTS = {
+  gone: [
+    { text: 'Go down to the lab', to: 'lab', done: (n) => n.seenLab },
+    { text: 'See what Lily wants in the kitchen', to: 'lab', done: (n) => n.told('knees') !== undefined },
+  ],
+  snowdrop: [
+    { text: 'Ride the lift up Snowdrop', to: 'lift', done: (n) => n.has('crank') || n.on === 'green' },
+    { text: 'Find the crank handle', done: (n) => n.has('crank') },
+    { text: 'Bring it to Lily in the lab', to: 'lab', done: (n) => n.told('crank') !== undefined },
+    { text: 'Wax the board', to: 'lab', done: (n) => n.has('wax') },
+  ],
+};
+export const inOrder = CHAPTERS.filter((c) => QUESTS[c.id]);
+
+/** `now`: { at, seenLab, told(id), has(part), on: the run she is on }. Gives the chapter's name, its steps up to the first that is not done, and where that one is. */
+export function todo(now) {
+  let c = null, steps = [];
+  for (const q of inOrder) {
+    if (CHAPTERS.indexOf(q) < now.at) continue; // the story has gone on without it
+    c = q; steps = []; for (const s of QUESTS[q.id]) { const done = !!s.done(now); steps.push({ text: s.text, to: s.to, done }); if (!done) break; }
+    if (!steps.at(-1).done) break;
+  }
+  const next = steps.find((s) => !s.done) ?? null; return { id: c?.id ?? null, name: c?.name ?? '', steps, next, over: !next };
+}

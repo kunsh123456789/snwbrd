@@ -14,16 +14,18 @@ const rand = (a, b) => a + (b - a) * Math.random();
  * its bits, which fly on, tumble, lie in the snow and are cleared away. `on(prop, v)` is told. Village axes throughout.
  */
 export class Breakables {
-  constructor(group, material = skin(new THREE.MeshStandardMaterial())) {
-    Object.assign(this, { group, material, all: [], kinds: {}, bits: [], on: () => {} });
+  constructor(group, material = skin(new THREE.MeshStandardMaterial()), ground = land) { // `ground(x, z)`: how high it lies there
+    Object.assign(this, { group, material, ground, all: [], kinds: {}, bits: [], on: () => {} });
   }
 
   /** `words`: a painted panel that belongs to the first of its bits. */
   add(kind, x, z, rot = 0, words = null) {
-    const [w] = PROPS[kind].box ?? [0], c = Math.cos(rot) * w, d = Math.sin(rot) * w, p = { kind, x, z, y: Math.min(land(x + c, z - d), land(x - c, z + d)) - (w ? 0.02 : 0), rot, words, down: false, t: 0, solid: null, collider: null, n: 0 };
+    const [w] = PROPS[kind].box ?? [0], c = Math.cos(rot) * w, d = Math.sin(rot) * w, p = { kind, x, z, y: Math.min(this.ground(x + c, z - d), this.ground(x - c, z + d)) - (w ? 0.02 : 0), rot, words, down: false, t: 0, solid: null, collider: null, n: 0 };
     this.all.push(p); return p;
   }
 
+  /** Nothing there any more. */
+  clear() { for (const k of Object.values(this.kinds)) for (const m of [k.whole, ...k.broken]) { m.removeFromParent(); m.geometry.dispose(); m.dispose(); } this.all = []; this.kinds = {}; this.bits = []; }
   /** Once everything has been put down. */
   build() {
     for (const [name, spec] of Object.entries(PROPS)) {
@@ -81,7 +83,7 @@ export class Breakables {
       b.t += dt; const { at, v, k, i, slot } = b;
       if (!b.still) {
         v.y -= 11 * dt; at.addScaledVector(v, dt); b.q.premultiply(_q.setFromAxisAngle(b.w, b.rate * dt));
-        const floor = land(at.x, at.z) + b.half;
+        const floor = this.ground(at.x, at.z) + b.half;
         if (at.y < floor) { at.y = floor; const hard = -v.y; v.y = hard > 1.2 ? hard * 0.32 : 0; v.x *= 0.62; v.z *= 0.62; b.rate *= 0.55; if (Math.hypot(v.x, v.z) < 0.35 && !v.y) b.still = true; }
       }
       const size = 1 - THREE.MathUtils.smoothstep(b.t, LIE, LIE + 0.8);
