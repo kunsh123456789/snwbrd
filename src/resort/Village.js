@@ -6,15 +6,16 @@ import { TERRACE, RUNS } from './runs.js';
 import { STATION } from './Lift.js';
 import { calm } from './calm.js';
 import { GONDOLA } from './Gondola.js';
+import { lodge, flats, hall, stones, siding, gable, wreath, SIDING, SIDING2, BEAM, GLASS } from './lodge.js';
 
-const WOOD = '#7a5236', DARK = '#4c3527', PLANK = '#8f6340', STONE = '#77757c', SNOW = '#eef2f6', GLOW = '#ffc873', IRON = '#30363e', CREAM = '#e9dfc8', PLASTER = '#d9cbb2', LARCH = '#4a3022', RED = '#a63d2f', TEAL = '#1f6a6d';
+const WOOD = '#7a5236', DARK = '#4c3527', PLANK = '#8f6340', STONE = '#77757c', SNOW = '#eef2f6', GLOW = '#ffc873', IRON = '#30363e', CREAM = '#e9dfc8', PLASTER = '#dccba6', RED = '#a63d2f', TEAL = '#1f6a6d', CHAIR = '#c8281f';
 export const SIZE = [170, 172], MID = 0;
 const { smoothstep } = THREE.MathUtils;
 
 /**
  * The resort at the foot of the hill. Local axes: x to the right as you look up the hill, z down the valley, y up, with
- * the plaza at the middle. Laid out after real places: no cars, a winding street of shops with no right angles and a plaza the
- * sun gets into (Whistler), and larch barns on stone discs behind the church (Zermatt). Everything solid is also listed in `walls`, for the walker and the camera.
+ * the plaza at the middle. Built like the base lodges of Colorado: a great red lodge with a glass hall at the foot of the run,
+ * its patio out on the snow, a hot pool round the side, and a winding street without cars or right angles behind. Everything solid is also listed in `walls`, for the walker and the camera.
  */
 export class Village {
   constructor(scene) {
@@ -23,7 +24,7 @@ export class Village {
     scene.add(this.group);
     this.walls = { boxes: [], circles: [], limits: { x: [-62, 66], z: [-66, 63] } };
     this.time = 0;
-    this.ground(); this.lodge(); this.street(); this.church(); this.barns(); this.base(); this.plaza(); this.signs(); this.finish(); this.edge(); this.groomer(); this.trees(); this.smoke();
+    this.ground(); this.lodge(); this.patio(); this.pool(); this.street(); this.base(); this.plaza(); this.signs(); this.finish(); this.edge(); this.groomer(); this.trees(); this.smoke();
     calm(this.group);
   }
 
@@ -48,7 +49,7 @@ export class Village {
     g.fillStyle = '#000'; g.fillRect(0, 0, 1024, 1024); g.filter = 'blur(7px)'; g.strokeStyle = g.fillStyle = '#fff'; g.lineCap = g.lineJoin = 'round';
     const path = (w, ...p) => { g.lineWidth = (w / SIZE[0]) * 1024; g.beginPath(); p.forEach(([x, z], i) => (i ? g.lineTo(X(x), Z(z)) : g.moveTo(X(x), Z(z)))); g.stroke(); };
     g.beginPath(); g.arc(X(0), Z(4), 78, 0, 7); g.fill();
-    path(8, [0, 64], [-1.6, 50], [1.6, 34], [0, 20], [0, 6]); g.beginPath(); g.arc(X(0), Z(4), 105, 0, 7); g.fill(); path(5, [-24, -30], [-44, -38], [-55, -38]); path(4, [4, -8], [16, -30], [22, -36]); path(4, [0, 4], [-14, -14], [-24, -22]); path(4.5, [0, 4], [22, -18], [44, -34], [52, -44]); path(4, [6, 6], [17, 7]); path(3, [-6, 0], [-34, 5], [-60, 4]); path(3, [-30, 5], [-34, 22]); path(3, [8, 20], [30, 27], [44, 26]); path(6, [0, -60], [0, -4]);
+    path(8, [0, 64], [-1.6, 50], [1.6, 34], [0, 20], [0, 6]); g.beginPath(); g.arc(X(0), Z(4), 105, 0, 7); g.fill(); path(5, [-24, -30], [-44, -38], [-55, -38]); path(4, [4, -8], [16, -30], [22, -36]); path(9, [0, 4], [-10, -9], [-19, -11]); path(15, [-18, -20], [-27, -25]); path(4.5, [0, 4], [22, -18], [44, -34], [52, -44]); path(4, [6, 6], [17, 7]); path(3.2, [-6, 0], [-21.5, 1], [-34.5, 13.5], [-46, 14], [-60, 12]); path(3, [-34.5, 13.5], [-35.5, 21]); path(3, [8, 20], [30, 27], [44, 26]); path(6, [0, -60], [0, -4]);
     const map = this.paths = new THREE.CanvasTexture(c); map.flipY = false; map.anisotropy = 4;
     const geo = new THREE.PlaneGeometry(...SIZE, 85, 86).rotateX(-Math.PI / 2), pos = geo.attributes.position;
     for (let i = 0; i < pos.count; i++) pos.setY(i, Village.height(pos.getX(i), pos.getZ(i)));
@@ -84,18 +85,18 @@ export class Village {
     }
     k.box([0.9, 0.42, d + 2.6], SNOW, { at: [0, top + 0.5, 0] });
     for (const x of [-0.92, -0.5, 0, 0.5, 0.92]) k.box([0.24, 0.3, 1.3], DARK, { at: [x * w / 2, top - Math.abs(x * w / 2) * roof - 0.28, f + 0.6] }); // beams carrying the eaves
-    const window = (x, y, ww = 1.15, hh = 1.25, z = f, turn = 0, shutters = true) => {
+    const window = (x, y, ww = 1.15, hh = 1.25, z = f, turn = 0) => {
+      const lit = ww > 1.6 || rnd() < 0.55;
       const at = (dx, dy, dz) => (turn ? [turn * (w / 2 + dz), y + dy, x + dx] : [x + dx, y + dy, z + dz]), sz = (a, b, c) => (turn ? [c, b, a] : [a, b, c]);
-      k.box(sz(ww + 0.26, hh + 0.26, 0.1), trim, { at: at(0, 0, 0.03) }).box(sz(ww, hh, 0.06), GLOW, { at: at(0, 0, 0.075), mat: 'glow', vary: 0.05 });
+      k.box(sz(ww + 0.26, hh + 0.26, 0.1), trim, { at: at(0, 0, 0.03) }).box(sz(ww, hh, 0.06), lit ? GLOW : GLASS, { at: at(0, 0, 0.075), mat: lit ? 'glow' : 'metal', vary: 0.05 });
       k.box(sz(0.07, hh, 0.05), trim, { at: at(0, 0, 0.12) }).box(sz(ww, 0.07, 0.05), trim, { at: at(0, 0.1, 0.12) }).box(sz(ww + 0.4, 0.12, 0.3), SNOW, { at: at(0, -hh / 2 - 0.1, 0.16) });
-      if (shutters) for (const s of [-1, 1]) k.box(sz(0.34, hh + 0.2, 0.06), TEAL, { at: at(s * (ww / 2 + 0.34), 0, 0.05), vary: 0.1 });
     };
     if (shop) { // big panes with striped awnings over them
       const n = Math.floor((w - 1) / 2.9);
       for (let j = 0; j < n; j++) {
         const x = ((j + 0.5) / n - 0.5) * (w - 0.8); if (Math.abs(x - door) < 2.2) continue;
-        window(x, base + 1.35, 2.1, 1.75, f + 0.05, 0, false);
-        if (!balcony) for (let q = 0; q < 6; q++) k.box([0.41, 0.07, 1.15], q % 2 ? CREAM : shop, { at: [x - 1.02 + q * 0.41, base + 2.42, f + 0.62], rot: [0.42, 0, 0], vary: 0.02 }).box([0.41, 0.22, 0.05], q % 2 ? CREAM : shop, { at: [x - 1.02 + q * 0.41, base + 2.1, f + 1.14], vary: 0.02 });
+        window(x, base + 1.35, 2.1, 1.75, f + 0.05);
+        if (!balcony) for (let q = 0; q < 6; q++) k.box([0.41, 0.07, 1.15], shop, { at: [x - 1.02 + q * 0.41, base + 2.42, f + 0.62], rot: [0.42, 0, 0], vary: 0.02 }).box([0.41, 0.22, 0.05], shop, { at: [x - 1.02 + q * 0.41, base + 2.1, f + 1.14], vary: 0.02 });
         k.box([2.3, 0.4, 0.4], DARK, { at: [x, base + 0.02, f + 0.3] }).box([2.2, 0.16, 0.34], '#3f6b45', { at: [x, base + 0.28, f + 0.3], vary: 0.2 });
       }
     }
@@ -105,6 +106,8 @@ export class Village {
       for (const s of [-1, 1]) for (let z = -f + 2; z < f - 1; z += 3) window(z, y, 1.15, 1.25, 0, s);
     }
     if (rise > 3) window(0, h + rise * 0.36, 1.5, 1.4);
+    if (floors > 1) k.box([w * 0.3, (floors - 1) * fh - 0.1, 0.05], PLASTER, { at: [0, base + fh + (floors - 1) * fh / 2, f + 0.01], vary: 0.012 }); // a pale panel up the middle
+    { const z = f + 1.05, low = h + rise * 0.1; k.box([w * 0.88, 0.24, 0.24], BEAM, { at: [0, low, z] }).box([0.24, rise * 0.85, 0.24], BEAM, { at: [0, h + rise * 0.48, z] }); for (const s of [-1, 1]) k.box([0.22, rise * 0.62, 0.22], BEAM, { at: [s * w * 0.17, h + rise * 0.36, z], rot: [0, 0, s * 0.75] }); } // timbers in the gable
     // door with steps and a little roof
     k.box([1.9, 2.35, 0.16], trim, { at: [door, base + 1.17, f + 0.04] }).box([1.6, 2.15, 0.12], DARK, { at: [door, base + 1.08, f + 0.1], vary: 0.03 }).box([0.7, 0.8, 0.05], GLOW, { at: [door, base + 1.6, f + 0.16], mat: 'glow' }).ball(0.06, '#c4933f', { at: [door + 0.6, base + 1, f + 0.2] });
     for (let i = 0; i < 3; i++) k.box([2.6 + i * 0.3, base / 3, 0.42 * (3 - i) + 0.4], STONE, { at: [door, base - (i + 0.5) * (base / 3), f + 0.35 + i * 0.21 + 0.2], vary: 0.06 });
@@ -112,9 +115,8 @@ export class Village {
     if (balcony) for (let l = 1; l < (balcony === 'all' ? floors : 2); l++) {
       const y = base + l * fh;
       if (l > 1) for (const x of [-1, 0, 1]) k.box([0.2, 0.9, 0.2], DARK, { at: [x * (w / 2 - 0.8), y - 0.42, f + 0.5], rot: [0.8, 0, 0] });
-      for (let x = -w / 2 + 1; x < w / 2 - 1; x += 1.9) { k.box([1.5, 0.2, 0.2], '#3f6b45', { at: [x + 0.5, y + 1.0, f + 1.58], vary: 0.25 }); for (let q = 0; q < 5; q++) k.ball(0.07, RED, { at: [x - 0.1 + q * 0.3, y + 1.12, f + 1.64], detail: 0 }); } // fir and berries along the rail
       k.box([w - 1, 0.16, 1.5], PLANK, { at: [0, y, f + 0.75], vary: 0.1 }).box([w - 1, 0.1, 0.12], DARK, { at: [0, y + 1.02, f + 1.44] }).box([w - 1, 0.1, 0.24], SNOW, { at: [0, y + 1.1, f + 1.44] });
-      for (let x = -w / 2 + 0.6; x < w / 2 - 0.4; x += 0.3) k.box([0.1, 0.95, 0.05], PLANK, { at: [x, y + 0.52, f + 1.44], vary: 0.12 });
+      for (let x = -w / 2 + 0.6; x < w / 2 - 0.4; x += 0.3) k.box([0.035, 0.95, 0.035], IRON, { at: [x, y + 0.52, f + 1.44], vary: 0 });
       if (l === 1) for (const x of [-w / 2 + 0.7, w / 2 - 0.7]) k.box([0.22, y, 0.22], DARK, { at: [x, y / 2, f + 1.4] });
     }
     const cx = w * 0.27; // chimney
@@ -133,11 +135,19 @@ export class Village {
   }
 
   lodge() {
-    const L = this.lodgeAt = { x: -36, z: -32, rot: 0.62 };
+    const L = this.lodgeAt = { x: -40, z: -4, rot: 2.35 };
     this.group.updateWorldMatrix(true, false);
-    this.place({ w: 24, d: 13, floors: 3, roof: 0.5, balcony: 'all', ground: STONE, sign: { text: 'THE LODGE', w: 5.4, y: 4.15, z: 1.56 } }, L.x, L.z, L.rot);
+    const g = this.put(lodge(), L.x, L.z, L.rot, [14.3, 8.2, 20]);
+    this.block(L.x, L.z, L.rot, 14.2, 6.1, 5, 0, 8.1); this.block(L.x, L.z, L.rot, 9.2, 9.6, 8, 0, 8.4); // each centred inside the house, so that every push is outward
+    for (const u of [-8.7, 8.7]) this.round(...Village.from(L.x, L.z, L.rot, u, 18.65), 0.6);
+    this.chimneys = [g.localToWorld(new THREE.Vector3(...g.userData.chimney)).sub(this.group.position)];
+    { // a second, smaller hall on the side toward the gondola
+      const k = new Kit(); hall(k, 10.5, -5, 5, { eave: 2.5, over: 1.6 }); siding(k, 10, 0.3, 0.9, 5, SIDING, { z: -4.9 }); stones(k, 1.6, 1.5, 6.4, { x: -3.6, z: -1 }); k.box([2, 0.3, 1.9], SNOW, { at: [-3.6, 6.5, -1] });
+      const [x, z] = Village.from(L.x, L.z, L.rot, 20.6, 3); this.put(k, x, z, L.rot); this.block(x, z, L.rot, 12.6, 5.4, 7, -6.2); for (const u of [-6, 6]) this.round(...Village.from(x, z, L.rot, u, 6.65), 0.6);
+    }
+    { const s = board('THE LODGE', 4.2, 0.85, '#4a2f22', '#f4ecd9'), [x, z] = Village.from(L.x, L.z, L.rot, 13.4, 19), k = new Kit(); k.box([0.4, 5, 0.4], BEAM, { at: [-2.4, 2.5, 0] }).box([5, 0.28, 0.28], BEAM, { at: [-0.1, 4.6, 0] }).box([5.1, 0.16, 0.4], SNOW, { at: [-0.1, 4.82, 0] }); for (const u of [-1.6, 1.6]) k.pipe([[u, 4.5, 0], [u, 4.1, 0]], 0.025, IRON); const p = this.put(k, x, z, L.rot); s.position.set(0, 3.7, 0.02); p.add(s); this.round(...Village.from(x, z, L.rot, -2.4, 0), 0.3); }
     if (true) { // basement entrance: a low stone hut over the stairs down
-      const k = new Kit(), u = 8.4, v = 8.0;
+      const k = new Kit(), u = -11.7, v = 16.2;
       for (const s of [-1, 1]) k.box([0.4, 1.9, 2.6], STONE, { at: [s * 1.25, 0.95, 0], vary: 0.14 });
       k.box([2.9, 0.4, 0.4], STONE, { at: [0, 2.05, 1.15], vary: 0.1 }).box([3.3, 0.16, 3.2], DARK, { at: [0, 2.32, 0], rot: [0.12, 0, 0] }).box([3.4, 0.34, 3.3], SNOW, { at: [0, 2.56, 0], rot: [0.12, 0, 0] });
       k.box([2.1, 1.9, 0.1], '#1c1712', { at: [0, 0.95, 0.9], vary: 0 });
@@ -154,18 +164,18 @@ export class Village {
   /** Hotels and shops along the winding way in, three storeys on the shady side and two on the sunny one, so that light reaches the plaza. */
   street() {
     const sign = (text, w, y = 4.15, z = 1.62) => ({ text, w, y, z });
-    this.place({ w: 14, d: 10, floors: 3, roof: 0.5, wall: '#6d4630', balcony: 'all', ground: STONE, sign: sign('HOTEL', 3) }, -15.5, 47.5, 1.68);
-    this.place({ w: 11, d: 9.5, floors: 3, roof: 0.52, wall: '#5e3d2b', balcony: 'all', ground: PLASTER, shop: TEAL, sign: sign('BAKERY', 2.8) }, -13.6, 32.5, 1.42);
-    this.place({ w: 12.5, d: 9, floors: 2, roof: 0.5, wall: '#7a4a35', ground: STONE, shop: RED, sign: sign('CAFÉ', 2.3, 4.1, 0.2) }, -21.5, 13, 1.32);
-    this.place({ w: 11, d: 9, floors: 2, roof: 0.5, wall: '#7a5236', balcony: 'all', ground: PLASTER, shop: RED, sign: sign('SPORT', 2.6) }, 15, 50, -1.66);
-    this.place({ w: 10, d: 8.5, floors: 2, roof: 0.54, wall: '#5e3d2b', ground: STONE, shop: TEAL, sign: sign('CHEESE & CHOCOLATE', 4.4, 4.1, 0.2) }, 13.6, 37.5, -1.44);
-    this.place({ w: 13, d: 9, floors: 2, roof: 0.5, wall: '#8a4b38', ground: PLASTER, shop: TEAL, sign: sign('SKI & BOARD HIRE', 4.6, 4.1, 0.2) }, 23.5, 5, -1.52);
+    this.place({ w: 14, d: 10, floors: 3, roof: 0.42, wall: SIDING2, balcony: 'all', ground: STONE, sign: sign('HOTEL', 3) }, -15.5, 47.5, 1.68);
+    this.place({ w: 11, d: 9.5, floors: 3, roof: 0.42, wall: SIDING, balcony: 'all', ground: PLASTER, shop: DARK, sign: sign('BAKERY', 2.8) }, -13.6, 32.5, 1.42);
+    this.place({ w: 12.5, d: 9, floors: 2, roof: 0.42, wall: SIDING, ground: STONE, shop: DARK, sign: sign('CAFÉ', 2.3, 4.1, 0.2) }, -21.5, 13, 1.32);
+    this.place({ w: 11, d: 9, floors: 2, roof: 0.42, wall: '#8a4a2e', balcony: 'all', ground: PLASTER, shop: DARK, sign: sign('SPORT', 2.6) }, 15, 50, -1.66);
+    this.place({ w: 10, d: 8.5, floors: 2, roof: 0.42, wall: SIDING, ground: STONE, shop: DARK, sign: sign('CHEESE & CHOCOLATE', 4.4, 4.1, 0.2) }, 13.6, 37.5, -1.44);
+    this.place({ w: 13, d: 9, floors: 2, roof: 0.42, wall: SIDING, ground: PLASTER, shop: DARK, sign: sign('SKI & BOARD HIRE', 4.6, 4.1, 0.2) }, 23.5, 5, -1.52);
     // houses behind, where people live
-    this.place({ w: 9, d: 8, floors: 2, roof: 0.55, wall: '#7a5236', balcony: true, ground: PLASTER }, 41, 38, -2.1);
-    this.place({ w: 8, d: 7.5, floors: 2, roof: 0.55, wall: '#6d4630', balcony: true, ground: STONE }, 51, 21, -1.8);
-    this.place({ w: 8, d: 7, floors: 1, roof: 0.6, wall: '#5e6a5c', ground: STONE }, 32, 53, 2.75);
-    this.place({ w: 8.5, d: 7, floors: 2, roof: 0.55, wall: '#7a5236', balcony: true, ground: PLASTER }, -34, 53, 2.6);
-    for (const [x, z, w, floors, wall] of [[-52, 71, 9, 2, '#6d4630'], [-22, 72, 10, 2, '#7a5236'], [13, 72.5, 9, 2, '#5e3d2b'], [29, 71.5, 8, 1, '#7a4a35'], [47, 71.5, 10, 2, '#6d4630']]) this.place({ w, d: 6.5, floors, wall, roof: 0.55, balcony: floors > 1, ground: PLASTER }, x, z, Math.PI + (x % 3) * 0.04); // beyond the fence
+    this.place({ w: 9, d: 8, floors: 2, roof: 0.42, wall: '#8a4a2e', balcony: true, ground: PLASTER }, 41, 43, -2.3);
+    this.put(flats(), 49, 18.5, -1.75, [12.4, 5.4, 13]); this.block(49, 18.5, -1.75, 12, 2.9, 3.4, 0, 4.7);
+    this.place({ w: 8, d: 7, floors: 1, roof: 0.42, wall: SIDING2, ground: STONE }, 32, 53, 2.75);
+    this.place({ w: 8.5, d: 7, floors: 2, roof: 0.42, wall: '#8a4a2e', balcony: true, ground: PLASTER }, -34, 53, 2.6);
+    for (const [x, z, w, floors, wall] of [[-52, 71, 9, 2, SIDING2], [-22, 72, 10, 2, '#8a4a2e'], [13, 72.5, 9, 2, SIDING], [29, 71.5, 8, 1, SIDING], [47, 71.5, 10, 2, SIDING2]]) this.place({ w, d: 6.5, floors, wall, roof: 0.42, balcony: floors > 1, ground: PLASTER }, x, z, Math.PI + (x % 3) * 0.04); // beyond the fence
     const k = new Kit();
     // lights strung over the street, and the snow that was shovelled off it
     const hues = ['#ffd27a', '#ffd27a', '#ffb45e', '#fff0cf'];
@@ -181,57 +191,85 @@ export class Village {
     // hot chocolate stall
     this.stall();
   }
+  /** The bar out on the snow: a stone and timber counter under its own roof. */
   stall() {
-    const k = new Kit();
-    k.box([3.4, 1.05, 1.9], WOOD, { at: [0, 0.52, 0], vary: 0.1 }).box([3.7, 0.1, 2.2], PLANK, { at: [0, 1.09, 0.1] });
-    for (const x of [-1.6, 1.6]) for (const z of [-0.85, 0.85]) k.box([0.12, 1.5, 0.12], DARK, { at: [x, 1.8, z] });
-    k.box([3.3, 1.4, 0.08], '#5f3f2b', { at: [0, 1.8, -0.88], vary: 0.08 });
-    for (let i = 0; i < 8; i++) k.box([0.54, 0.09, 2.7], i % 2 ? CREAM : RED, { at: [-1.89 + i * 0.54, 2.66, 0.1], rot: [0.14, 0, 0], vary: 0.02 });
-    k.box([4.4, 0.24, 2.6], SNOW, { at: [0, 2.86, 0], rot: [0.14, 0, 0] }).cyl(0.26, 0.24, 0.5, '#b5653c', { at: [-1, 1.38, 0], mat: 'metal' });
-    for (let i = 0; i < 4; i++) k.cyl(0.06, 0.075, 0.14, i % 2 ? CREAM : RED, { at: [0.1 + i * 0.3, 1.2, 0.5] });
-    const g = this.put(k, 15.5, 22.5, -2.2, [1.9, 1.15, 3]);
-    const s = board('HOT CHOCOLATE', 2.6, 0.42, DARK, CREAM); s.position.set(0, 2.38, 1.32); g.add(s);
+    const k = new Kit(), w = 6, d = 4.6, L = this.lodgeAt, [X, Z] = Village.from(L.x, L.z, L.rot, 13.5, 23.5), rot = L.rot - 0.45;
+    for (const x of [-1, 1]) for (const z of [-1, 1]) { stones(k, 0.8, 0.8, 1.2, { x: x * w / 2, z: z * d / 2 }); k.box([0.34, 2, 0.34], BEAM, { at: [x * w / 2, 2.1, z * d / 2] }).box([0.18, 0.18, 1.1], BEAM, { at: [x * w / 2, 2.75, z * (d / 2 - 0.4)], rot: [z * 0.8, 0, 0] }); }
+    siding(k, w - 0.8, 0.3, 0, 1.1, SIDING2, { z: d / 2 }); siding(k, 0.3, d - 0.8, 0, 1.1, SIDING2, { x: w / 2 }); siding(k, 0.3, d - 0.8, 0, 1.1, SIDING2, { x: -w / 2 }); siding(k, w - 0.8, 0.3, 0, 2.9, SIDING2, { z: -d / 2 });
+    k.box([w - 0.4, 0.12, 0.8], PLANK, { at: [0, 1.16, d / 2 + 0.05] }); for (const s of [-1, 1]) k.box([0.8, 0.12, d - 0.4], PLANK, { at: [s * w / 2, 1.16, 0] });
+    for (const y of [1.5, 2.05]) { k.box([w - 1.4, 0.07, 0.36], PLANK, { at: [0, y, -d / 2 + 0.36] }); for (let i = 0; i < 12; i++) k.cyl(0.07, 0.07, 0.24, [CREAM, RED, TEAL, '#c4933f'][i % 4], { at: [-2 + i * 0.37, y + 0.16, -d / 2 + 0.36], sides: 7 }); }
+    k.box([w - 1, 0.06, 0.1], GLOW, { at: [0, 2.8, -d / 2 + 0.4], mat: 'glow' }).cyl(0.26, 0.24, 0.5, '#b5653c', { at: [-1.6, 1.46, d / 2], mat: 'metal' });
+    for (let i = 0; i < 5; i++) k.cyl(0.06, 0.075, 0.14, i % 2 ? CREAM : RED, { at: [0.2 + i * 0.34, 1.29, d / 2 + 0.1] });
+    for (let i = 0; i < 5; i++) { const x = -2 + i; k.cyl(0.19, 0.19, 0.07, CHAIR, { at: [x, 0.76, d / 2 + 0.95] }).cyl(0.03, 0.03, 0.75, IRON, { at: [x, 0.38, d / 2 + 0.95] }); }
+    gable(k, w, 3.1, -d / 2, d / 2, { pitch: 0.42, over: 1.1, out: 0.9, wall: SIDING2 }); wreath(k, 0, 3.75, d / 2 + 1, 0.36);
+    const g = this.put(k, X, Z, rot, [w / 2 + 0.4, d / 2 + 0.4, 3.4]); this.block(X, Z, rot, 2.4, 1.1, 1, 0, d / 2 + 0.15);
+    const s = board('HOT CHOCOLATE', 2.8, 0.42, DARK, CREAM); s.position.set(0, 2.72, d / 2 + 0.24); g.add(s);
   }
 
-  /** White walls and a needle of a spire over the roofs: you can find the village by it from anywhere on the hill. */
-  church() {
-    const k = new Kit(), W = '#e6ddcd', SLATE = '#4d5560';
-    k.box([8.4, 0.7, 14.4], STONE, { at: [0, 0.35, 0], vary: 0.1 }).box([7.6, 6, 13.6], W, { at: [0, 3.6, 0], vary: 0.012 });
-    for (let i = 0; i < 10; i++) k.box([7.6 * (1 - i / 10), 0.42, 13.4], W, { at: [0, 6.8 + i * 0.4, 0], vary: 0.012 });
-    for (const s of [-1, 1]) { k.box([5.9, 0.16, 14.8], SLATE, { at: [s * 2.2, 8.62, 0], rot: [0, 0, -s * 0.8] }).box([5.9, 0.34, 15], SNOW, { at: [s * 2.35, 8.86, 0], rot: [0, 0, -s * 0.8], vary: 0.012 }); for (let z = -4.5; z < 5; z += 3) { k.box([0.1, 3, 1.05], GLOW, { at: [s * 3.82, 4, z], mat: 'glow' }).cyl(0.52, 0.52, 0.1, GLOW, { at: [s * 3.82, 5.5, z], rot: [0, 0, Math.PI / 2], mat: 'glow' }).box([0.5, 4.2, 0.6], STONE, { at: [s * 4, 2.4, z + 1.5], vary: 0.1 }); } }
-    const T = 9.2; // the tower, over the door
-    k.box([4.4, 15.5, 4.4], W, { at: [0, 7.75, T], vary: 0.012 }).box([4.8, 1, 4.8], STONE, { at: [0, 0.5, T], vary: 0.1 }).box([4.9, 0.35, 4.9], STONE, { at: [0, 11, T] }).box([5, 0.4, 5], STONE, { at: [0, 15.6, T] });
-    for (const [x, z, r] of [[0, 1, 0], [1, 0, 1], [-1, 0, 1], [0, -1, 0]]) { const y = r ? Math.PI / 2 : 0; for (const u of [-0.75, 0.75]) k.box([0.9, 2.5, 0.1], '#2a2420', { at: [x * 2.22 + (r ? 0 : u), 13.4, T + z * 2.22 + (r ? u : 0)], rot: [0, y, 0] }); k.cyl(1.05, 1.05, 0.12, CREAM, { at: [x * 2.24, 9.6, T + z * 2.24], rot: r ? [0, 0, Math.PI / 2] : [Math.PI / 2, 0, 0], sides: 20, vary: 0 }).box(r ? [0.06, 0.85, 0.1] : [0.1, 0.85, 0.06], IRON, { at: [x * 2.33, 9.95, T + z * 2.33] }).box(r ? [0.06, 0.1, 0.6] : [0.6, 0.1, 0.06], IRON, { at: [x * 2.33 + (r ? 0 : 0.26), 9.6, T + z * 2.33 + (r ? 0.26 : 0)] }); }
-    k.add(new THREE.ConeGeometry(3.3, 10.5, 8), SLATE, { at: [0, 21, T], rot: [0, Math.PI / 8, 0], vary: 0.04 }).add(new THREE.ConeGeometry(3.5, 2.2, 8, 1, true), SNOW, { at: [0, 17, T], rot: [0, Math.PI / 8, 0], vary: 0.01 }).box([0.14, 1.9, 0.14], '#c4933f', { at: [0, 27, T] }).box([0.9, 0.14, 0.14], '#c4933f', { at: [0, 27.2, T] });
-    k.box([1.9, 3, 0.2], DARK, { at: [0, 1.9, T + 2.2], vary: 0.05 }).cyl(0.95, 0.95, 0.2, DARK, { at: [0, 3.4, T + 2.2], rot: [Math.PI / 2, 0, 0] }).box([3, 0.4, 1.6], STONE, { at: [0, 0.2, T + 3] });
-    const x = -42, z = 30, rot = 1.95;
-    this.put(k, x, z, rot, [4.4, 7.3, 9]); this.block(x, z, rot, 2.5, 3.1, 16, 0, T + 0.6);
+  // ---------------------------------------------------------------- the patio
+  /** A slatted garden chair with a tall fanned back, facing the way of `rot`. */
+  chair(x, z, rot) {
+    const k = new Kit(), c = CHAIR;
+    k.box([0.62, 0.06, 0.66], c, { at: [0, 0.4, 0], rot: [-0.14, 0, 0], vary: 0.05 });
+    for (let i = -2; i <= 2; i++) k.box([0.11, 0.86 - Math.abs(i) * 0.07, 0.04], c, { at: [i * 0.125, 0.8 - Math.abs(i) * 0.03, -0.42], rot: [-0.3, 0, -i * 0.04], vary: 0.06 });
+    for (const t of [-1, 1]) k.box([0.13, 0.04, 0.78], c, { at: [t * 0.38, 0.62, 0.02] }).box([0.06, 0.6, 0.08], c, { at: [t * 0.36, 0.3, 0.32] }).box([0.06, 0.4, 0.08], c, { at: [t * 0.32, 0.2, -0.36] });
+    this.put(k, x, z, rot); this.round(x, z, 0.42);
   }
-
-  /** The old quarter: dark larch barns, up on posts with a flat stone on each so that no mouse can climb in. */
-  barns() {
-    for (const [x, z, rot, w, d] of [[-49, 14.5, 1.2, 6, 5], [-39.5, 13.5, 0.5, 4.8, 4.4], [-55, 24, 1.5, 5, 4.6], [-53.5, -9.5, 0.9, 5.6, 5]]) {
-      const k = new Kit(), up = 1.5, h = 2.9, roof = 0.5, over = 0.9, rise = w / 2 * roof;
-      for (const u of [-1, 0, 1]) for (const v of [-1, 1]) k.cyl(0.24, 0.17, 1.0, LARCH, { at: [u * (w / 2 - 0.4), 0.55, v * (d / 2 - 0.4)], sides: 7 }).cyl(0.52, 0.5, 0.14, '#8b8a8f', { at: [u * (w / 2 - 0.4), 1.14, v * (d / 2 - 0.4)], sides: 9, vary: 0.12 });
-      k.box([w + 0.3, 0.26, d + 0.3], LARCH, { at: [0, up - 0.16, 0] });
-      for (let y = 0; y < h; y += 0.36) k.box([w, 0.33, d], LARCH, { at: [0, up + y + 0.16, 0], vary: 0.13 });
-      for (let i = 0; i < 6; i++) k.box([w * (1 - i / 6), rise / 6 + 0.02, d], LARCH, { at: [0, up + h + (i + 0.5) * rise / 6, 0], vary: 0.1 });
-      for (const u of [-1, 0.25, 1]) for (let y = 0; y < h; y += 0.72) for (const v of [-1, 1]) k.box([0.26, 0.28, 0.5], '#5b3d2a', { at: [u * (w / 2 - 0.2), up + y + 0.2, v * (d / 2 + 0.05)], vary: 0.1 }); // log ends
-      const len = Math.hypot(w / 2 + over, (w / 2 + over) * roof), tilt = Math.atan(roof), top = up + h + rise;
-      for (const s of [-1, 1]) { const cx = s * (w / 2 + over) / 2, cy = top - Math.abs(cx) * roof; k.box([len, 0.2, d + 1.6], '#6e6c73', { at: [cx, cy + 0.1, 0], rot: [0, 0, -s * tilt], vary: 0.1 }).box([len, 0.4, d + 1.5], SNOW, { at: [cx, cy + 0.38, 0], rot: [0, 0, -s * tilt], vary: 0.015 }); }
-      k.box([0.8, 0.36, d + 1.5], SNOW, { at: [0, top + 0.44, 0] }).box([1.2, 1.9, 0.1], '#6b452d', { at: [0, up + 1.05, d / 2 + 0.05], vary: 0.1 }).box([1.5, 0.12, 0.7], PLANK, { at: [0, up - 0.1, d / 2 + 0.45] }).box([0.5, 0.1, 1.9], PLANK, { at: [0, up / 2, d / 2 + 1.2], rot: [0.85, 0, 0] });
-      this.put(k, x, z, rot, [w / 2 + 0.2, d / 2 + 0.3, 5]);
+  /** Everything standing on the snow in front of the lodge. */
+  patio() {
+    const L = this.lodgeAt, k = new Kit(), at = (u, v) => Village.from(L.x, L.z, L.rot, u, v);
+    { const [x, z] = at(0, 21); k.box([15, 0.16, 5.4], '#7c716b', { at: [x, 0.02, z], rot: [0, L.rot, 0], vary: 0.02 }); } // paving by the doors
+    for (const [u, v] of [[-5.6, 21], [-3.4, 23.6], [3.6, 21], [6.6, 22.8]]) { // metal tables
+      const [x, z] = at(u, v); k.cyl(0.55, 0.55, 0.05, CHAIR, { at: [x, 0.76, z] }).cyl(0.05, 0.05, 0.74, IRON, { at: [x, 0.38, z] }); this.round(x, z, 1.05);
+      for (let i = 0; i < 4; i++) { const a = i * 1.571 + u, X = x + Math.cos(a) * 0.95, Z = z + Math.sin(a) * 0.95; k.box([0.42, 0.05, 0.42], CHAIR, { at: [X, 0.47, Z], rot: [0, -a, 0] }).box([0.04, 0.5, 0.42], CHAIR, { at: [X + Math.cos(a) * 0.2, 0.74, Z + Math.sin(a) * 0.2], rot: [0, -a, 0] }); for (const [p, q] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) k.box([0.035, 0.46, 0.035], IRON, { at: [X + p * 0.15, 0.23, Z + q * 0.15] }); }
     }
-    const [x, z] = [-44.5, 20.5], k = new Kit(); // a trough, frozen over
-    k.box([2.6, 0.7, 1], STONE, { at: [0, 0.35, 0], vary: 0.14 }).box([2.2, 0.06, 0.66], '#bfe0ee', { at: [0, 0.71, 0] }).box([0.26, 1.7, 0.26], LARCH, { at: [-1.5, 0.85, 0] }).pipe([[-1.5, 1.3, 0], [-0.9, 1.3, 0]], 0.05, IRON);
-    this.put(k, x, z, 0.5, [1.6, 0.6, 1]);
+    // boards standing in rows against A-shaped racks
+    const c = ['#d9693a', '#1f6a6d', '#e9c04a', '#2c6fc4', '#c23f56', '#ece4d4', '#23262c', '#5b8f4e', '#7a5aa6'];
+    for (const [u, v, n, e] of [[4.6, 28.5, 10, 0], [-1, 29.5, 9, 4], [-6.8, 28, 7, 7]]) {
+      const q = new Kit(), w = n * 0.46;
+      for (const s of [-1, 1]) for (const t of [-1, 1]) q.pipe([[s * w / 2, 0, t * 0.55], [s * w / 2, 1.15, 0]], 0.045, IRON);
+      q.pipe([[-w / 2, 1.13, 0], [w / 2, 1.13, 0]], 0.05, IRON);
+      for (const t of [-1, 1]) for (let i = 0; i < n; i++) {
+        const X = -w / 2 + 0.23 + i * 0.46, tilt = rnd(-0.07, 0.07), col = c[(i * 4 + e + (t > 0 ? 3 : 0)) % 9], lean = -t * 0.36, up = (h, out = 0) => [X - tilt * h, 0.05 + h * 0.936 + out * 0.35, t * (0.6 - h * 0.352 + out * 0.936)];
+        if ((i + e) % 4 === 3) { for (const o of [-0.06, 0.06]) { const p = up(0.86); q.box([0.08, 1.72, 0.03], col, { at: [p[0] + o, p[1], p[2]], rot: [lean, 0, tilt] }); } continue; } // skis
+        q.box([0.29, 1.16, 0.035], col, { at: up(0.74), rot: [lean, 0, tilt], vary: 0.02 });
+        for (const h of [0.16, 1.32]) q.cyl(0.145, 0.145, 0.035, col, { at: up(h), rot: [Math.PI / 2 + lean, 0, 0], sides: 10, vary: 0.02 });
+        for (const h of [0.5, 0.98]) q.box([0.24, 0.09, 0.09], IRON, { at: up(h, 0.06), rot: [lean, 0, tilt] });
+        q.box([0.16, 0.2, 0.012], c[(i + 5) % 9], { at: up(0.74, 0.02), rot: [lean, 0, tilt] });
+      }
+      this.put(q, ...at(u, v), L.rot + Math.PI / 2, [w / 2 + 0.1, 0.75, 1.3]);
+    }
+    for (const [u, v, a] of [[9.4, 28.6, 0.25], [10.7, 28.9, 0.05], [12, 28.7, -0.15], [-13.2, 24.5, 0.2], [-14.5, 24.6, 0], [-15.8, 24.2, -0.2]]) this.chair(...at(u, v), L.rot + a);
+    for (const [x, z, a] of [[7.6, -20.6, 3.4], [8.9, -20.3, 3.1], [10.2, -20.5, 2.9]]) this.chair(x, z, a);
+    // where the run ends: slow down
+    for (const x of [-8.2, 8.2]) { const z = -38, s = board('SLOW', 1.0, 0.36, '#e8691f', '#23262c'); for (const u of [-0.45, 0.45]) k.box([0.06, 2.1, 0.06], IRON, { at: [x + u, 1.0, z] }); k.box([0.86, 1.75, 0.09], '#e8691f', { at: [x, 1.05, z], vary: 0.01 }); s.scale.setScalar(1.55); s.rotation.set(0, Math.PI, Math.PI / 2); s.position.set(x, 1.05, z - 0.06); this.group.add(s); this.block(x, z, 0, 0.5, 0.1, 2); }
+    // ploughed-up snow
+    for (const [x, z, r] of [[...at(18.5, 24), 1.9], [...at(21.5, 23), 1.4], [-57.5, -27, 1.6], [-29.6, 21.5, 1.2]]) { for (let i = 0; i < 6; i++) k.ball(r * rnd(0.45, 0.85), SNOW, { at: [x + rnd(-0.8, 0.8) * r, 0.1, z + rnd(-0.6, 0.6) * r], scale: [1, 0.55, 1], detail: 2, vary: 0.012 }); this.round(x, z, r); }
+    this.group.add(k.build());
+  }
+
+  /** The hot pool beside the lodge: rocks with caps of snow, loungers, and steam. */
+  pool() {
+    const k = new Kit(), X = -46, Z = 26;
+    k.box([23, 0.2, 15], '#a08c7f', { at: [X, 0.02, Z], vary: 0.02 });
+    for (let i = 0; i < 26; i++) for (let j = 0; j < 17; j++) if ((i + j) % 2) k.box([0.8, 0.02, 0.8], '#8d7a6e', { at: [X - 11 + i * 0.88, 0.125, Z - 7 + j * 0.88], vary: 0.06 });
+    const ring = (rx, rz, h, color, y, o) => k.cyl(1, 1, h, color, { at: [X, y, Z], scale: [rx, 1, rz], sides: 30, ...o });
+    ring(5.9, 3.9, 0.3, '#a5968a', 0.16, { vary: 0.05 }); ring(5.4, 3.4, 0.05, '#4fb8c4', 0.32, { mat: 'glow', vary: 0.02 }); this.block(X, Z, 0, 4.6, 3.3, 0.5); for (const s of [-1, 1]) this.round(X + s * 3.2, Z, 2.7);
+    for (const [x, z, r, h] of [[-7, 2.6, 1.7, 1.5], [-5.2, 4.3, 1.4, 1.0], [-7.6, 0.2, 1.2, 0.9], [5.4, -4.4, 1.3, 0.9]]) { k.cyl(r, r * 0.86, h, '#9c8468', { at: [X + x, h / 2, Z + z], sides: 9, vary: 0.1 }).cyl(r * 0.96, r * 0.8, 0.42, SNOW, { at: [X + x, h + 0.18, Z + z], sides: 14, vary: 0.012 }); this.round(X + x, Z + z, r); }
+    for (const u of [-0.35, 0.35]) k.pipe([[X + 5.1, 0.3, Z + u], [X + 5.2, 1.0, Z + u], [X + 5.9, 1.0, Z + u], [X + 6.1, 0.2, Z + u]], 0.03, '#d5d9de', { mat: 'metal' });
+    for (let i = 0; i < 7; i++) { const x = X - 8 + i * 1.7, z = Z - 5.9; k.box([0.66, 0.06, 1.3], '#8f8a7c', { at: [x, 0.42, z + 0.2] }).box([0.66, 0.06, 0.8], '#8f8a7c', { at: [x, 0.68, z - 0.7], rot: [0.7, 0, 0] }).box([0.6, 0.08, 1.2], SNOW, { at: [x, 0.5, z + 0.2], vary: 0.012 }); for (const u of [-0.28, 0.28]) k.box([0.05, 0.42, 0.05], IRON, { at: [x + u, 0.2, z + 0.7] }).box([0.05, 0.42, 0.05], IRON, { at: [x + u, 0.2, z - 0.4] }); }
+    this.block(X - 2.9, Z - 5.9, 0, 5.5, 1.05, 1);
+    const fence = (x0, z0, x1, z1) => { const l = Math.hypot(x1 - x0, z1 - z0), n = Math.round(l / 2.6), r = -Math.atan2(z1 - z0, x1 - x0), m = [(x0 + x1) / 2, (z0 + z1) / 2]; for (let i = 0; i <= n; i++) { const x = x0 + (x1 - x0) * i / n, z = z0 + (z1 - z0) * i / n; k.box([0.26, 1.35, 0.26], BEAM, { at: [x, 0.67, z] }).ball(0.24, SNOW, { at: [x, 1.4, z], scale: [1, 0.6, 1] }); } for (const y of [0.2, 1.1]) k.box([l, 0.07, 0.07], IRON, { at: [m[0], y, m[1]], rot: [0, r, 0] }); for (let i = 1; i < l / 0.32; i++) { const t = i * 0.32 / l; k.box([0.035, 0.9, 0.035], IRON, { at: [x0 + (x1 - x0) * t, 0.65, z0 + (z1 - z0) * t], vary: 0 }); } this.block(m[0], m[1], r, l / 2, 0.14, 1.4); };
+    fence(X - 11.4, Z - 7.4, X + 7, Z - 7.4); fence(X - 11.4, Z - 7.4, X - 11.4, Z + 7.4); fence(X - 11.4, Z + 7.4, X + 11.4, Z + 7.4); fence(X + 11.4, Z + 7.4, X + 11.4, Z - 2.5);
+    this.group.add(k.build());
+    for (const [x, z] of [[-3, 0.6], [0.6, -1], [3, 1]]) this.chimneys.push(new THREE.Vector3(X + x, 0.2, Z + z)); // steam
   }
 
   /** What a ski area runs on, along the foot of the slope: tickets, the school, the patrol, gates, snow guns and the shed for the groomer. */
   base() {
-    this.place({ w: 8, d: 5.5, floors: 1, roof: 0.5, wall: '#7a4a35', ground: PLASTER, shop: RED, sign: { text: 'TICKETS', w: 3, y: 4.0 } }, 40, -13, -2.3);
-    this.place({ w: 6.5, d: 5, floors: 1, roof: 0.55, wall: '#8a3b30', sign: { text: 'SKI PATROL', w: 3.2, y: 4.0 } }, 27, -45, -0.5);
-    this.place({ w: 7.5, d: 5.5, floors: 1, roof: 0.5, wall: '#5e6a5c', sign: { text: 'SKI SCHOOL', w: 3.4, y: 4.0 } }, 15, -30, 2.75);
+    this.place({ w: 8, d: 5.5, floors: 1, roof: 0.42, wall: SIDING, ground: PLASTER, shop: DARK, sign: { text: 'TICKETS', w: 3, y: 4.0 } }, 40, -13, -2.3);
+    this.place({ w: 6.5, d: 5, floors: 1, roof: 0.42, wall: SIDING, sign: { text: 'SKI PATROL', w: 3.2, y: 4.0 } }, 27, -45, -0.5);
+    this.place({ w: 7.5, d: 5.5, floors: 1, roof: 0.42, wall: SIDING2, sign: { text: 'SKI SCHOOL', w: 3.4, y: 4.0 } }, 15, -30, 2.75);
     { // the shed, open at the front
       const k = new Kit(), w = 9, d = 9, h = 4.4;
       for (const s of [-1, 1]) k.box([0.3, h, d], '#59636d', { at: [s * w / 2, h / 2, 0], vary: 0.05 });
@@ -249,8 +287,6 @@ export class Village {
     ['#a63d2f', '#e9dfc8', '#1f6a6d', '#e9c04a', '#2c6fc4'].forEach((color, i) => { const x = 12 + i * 3.1, z = -14.5 - i * 0.7; k.cyl(0.07, 0.045, 7.5, '#d5d9de', { at: [x, 3.75, z], sides: 7 }).ball(0.1, '#c4933f', { at: [x, 7.55, z] }); this.round(x, z, 0.14); const geo = new THREE.PlaneGeometry(1.25, 3.2, 5, 1).translate(0.5, 0, 0), m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color, side: THREE.DoubleSide, roughness: 0.9 })); m.position.set(x, 6.1, z); m.rotation.y = -0.6; m.castShadow = true; this.flags.push(m); this.group.add(m); });
     // the school's nursery course
     for (let i = 0; i < 6; i++) k.add(new THREE.ConeGeometry(0.17, 0.5, 8), i % 2 ? '#d9693a' : '#2c6fc4', { at: [12 + (i % 2) * 2.4, 0.25, -36 - i * 2.2] });
-    // deck chairs, facing the slope
-    for (let i = 0; i < 6; i++) { const x = -5.5 + i * 1.9 + (i > 2 ? 4.2 : -4.2), z = -19 + (i % 2) * 0.3, c = i % 2 ? RED : TEAL; k.box([0.75, 0.05, 1.0], c, { at: [x, 0.42, z - 0.25], rot: [0.12, 0, 0], vary: 0.02 }).box([0.75, 1.0, 0.05], c, { at: [x, 0.85, z + 0.42], rot: [0.5, 0, 0], vary: 0.02 }); for (const q of [-0.4, 0.4]) k.box([0.05, 0.05, 1.5], PLANK, { at: [x + q, 0.36, z], rot: [0.12, 0, 0] }).box([0.05, 0.42, 0.05], PLANK, { at: [x + q, 0.2, z - 0.65] }).box([0.05, 0.42, 0.05], PLANK, { at: [x + q, 0.2, z + 0.5] }); this.block(x, z, 0, 0.45, 0.75, 1); }
     // rescue sledge by the patrol
     k.box([0.75, 0.12, 2.1], RED, { at: [22.4, 0.25, -41.5], rot: [0, 0.4, 0] }).pipe([[22.0, 0.3, -42.5], [21.9, 0.95, -43.2]], 0.03, IRON).pipe([[22.5, 0.3, -42.6], [22.5, 0.95, -43.3]], 0.03, IRON).box([0.5, 0.16, 1.2], CREAM, { at: [22.4, 0.38, -41.4], rot: [0, 0.4, 0] });
     this.group.add(k.build());
@@ -272,7 +308,7 @@ export class Village {
       this.block(x, z, r, 1.05, 0.28, 0.6);
     }
     // lamp posts round the plaza with strings of lights between them
-    const posts = [0, 1, 2, 3, 4, 5, 6].map((i) => { const a = -Math.PI / 2 + 0.42 + (i / 7) * Math.PI * 2; return [Math.cos(a) * 11.5, z0 + Math.sin(a) * 11.5]; }), more = [[-4.9, 29.5], [5.2, 40.5], [-5.2, 52.5], [5.4, 26], [30, -22], [44, -30], [-19, -13], [-30, 9], [-32, 20], [34, 24], [-44, -34], [-46, 6]];
+    const posts = [0, 1, 2, 3, 4, 5, 6].map((i) => { const a = -Math.PI / 2 + 0.42 + (i / 7) * Math.PI * 2; return [Math.cos(a) * 11.5, z0 + Math.sin(a) * 11.5]; }), more = [[-4.9, 29.5], [5.2, 40.5], [-5.2, 52.5], [5.4, 26], [30, -22], [44, -30], [-12.5, -14], [-26.9, 4.6], [-33, 18], [34, 24], [-44, -35.5], [-49, 11.5]];
     for (const [x, z] of [...posts, ...more]) {
       k.cyl(0.09, 0.06, 4, IRON, { at: [x, 2, z], sides: 8 }).cyl(0.2, 0.14, 0.35, IRON, { at: [x, 0.17, z], sides: 8 }).box([0.3, 0.38, 0.3], GLOW, { at: [x, 4.15, z], mat: 'glow', vary: 0.02 }).add(new THREE.ConeGeometry(0.32, 0.25, 4), IRON, { at: [x, 4.45, z], rot: [0, Math.PI / 4, 0] }).add(new THREE.ConeGeometry(0.3, 0.2, 6), SNOW, { at: [x, 4.55, z] });
       this.round(x, z, 0.16);
@@ -280,7 +316,7 @@ export class Village {
     const hues = ['#ffd27a', '#ff8a5c', '#7fd6ff', '#ffd27a', '#9be08a'];
     posts.forEach(([x, z], i) => { const [u, v] = posts[(i + 1) % posts.length]; for (let j = 1; j < 14; j++) { const t = j / 14; k.ball(0.065, hues[j % 5], { at: [x + (u - x) * t, 4 - 3.4 * t * (1 - t), z + (v - z) * t], detail: 0, mat: 'glow' }); } k.pipe(Array.from({ length: 8 }, (_, j) => { const t = j / 7; return [x + (u - x) * t, 4.05 - 3.4 * t * (1 - t), z + (v - z) * t]; }), 0.012, IRON, { sides: 4 }); });
     // racks with skis and boards leaning in them
-    for (const [x, z, r, n] of [[-17, -20, 0.62, 9], [16.4, 13.4, -1.52, 6]]) {
+    for (const [x, z, r, n] of [[16.4, 13.4, -1.52, 6]]) {
       const q = new Kit(), w = n * 0.42;
       for (const s of [-1, 1]) q.box([0.12, 1.15, 0.12], WOOD, { at: [s * w / 2, 0.57, 0] });
       q.box([w, 0.12, 0.12], WOOD, { at: [0, 1.1, 0] }).box([w, 0.1, 0.3], WOOD, { at: [0, 0.25, 0] });
@@ -288,15 +324,14 @@ export class Village {
       for (let i = 0; i < n; i++) { const X = -w / 2 + 0.3 + i * 0.41, tilt = rnd(-0.05, 0.05); if (i % 3 === 1) q.box([0.27, 1.5, 0.035], c[i % 6], { at: [X, 0.86, 0.16], rot: [-0.13, 0, tilt] }); else for (const s of [-0.05, 0.05]) q.box([0.075, 1.75, 0.03], c[(i + 2) % 6], { at: [X + s, 0.95, 0.16], rot: [-0.13, 0, tilt] }); }
       this.put(q, x, z, r, [w / 2 + 0.1, 0.3, 1.2]);
     }
-    // a snowman, and tables outside the lodge
+    // a snowman
     k.ball(0.62, SNOW, { at: [10, 0.5, 17], detail: 2, vary: 0.01 }).ball(0.44, SNOW, { at: [10, 1.3, 17], detail: 2, vary: 0.01 }).ball(0.3, SNOW, { at: [10, 1.88, 17], detail: 2, vary: 0.01 }).add(new THREE.ConeGeometry(0.05, 0.34, 6), '#e0762e', { at: [9.78, 1.88, 16.72], rot: [-Math.PI / 2, 0, 0.65] }).torus(0.27, 0.075, RED, { at: [10, 1.62, 17], rot: [Math.PI / 2, 0, 0] });
     k.cyl(0.27, 0.27, 0.05, IRON, { at: [10, 2.08, 17] }).cyl(0.18, 0.17, 0.3, IRON, { at: [10, 2.24, 17] }).pipe([[9.6, 1.4, 17], [9.0, 1.75, 16.8]], 0.025, DARK).pipe([[10.4, 1.4, 17], [11, 1.8, 17.1]], 0.025, DARK);
     for (const [x, z] of [[9.85, 16.74], [10.0, 16.72]]) k.ball(0.035, '#16181c', { at: [x, 1.96, z], detail: 0 });
     this.round(10, 17, 0.65);
-    for (const [x, z] of [[-26, -12.5], [-31, -9]]) { k.cyl(0.7, 0.7, 0.07, PLANK, { at: [x, 0.78, z] }).cyl(0.08, 0.08, 0.78, IRON, { at: [x, 0.39, z] }).cyl(0.04, 0.04, 2.4, IRON, { at: [x, 1.5, z] }).add(new THREE.ConeGeometry(1.5, 0.55, 8), RED, { at: [x, 2.65, z], vary: 0.12 }).add(new THREE.ConeGeometry(1.3, 0.42, 8), SNOW, { at: [x, 2.83, z] }); this.round(x, z, 0.75); for (const a of [0.4, 2.5, 4.4]) k.cyl(0.2, 0.2, 0.45, WOOD, { at: [x + Math.cos(a) * 1.15, 0.22, z + Math.sin(a) * 1.15] }); }
     this.group.add(k.build());
     { // the big tree, with lights on
-      const [x, z] = [-11.5, -8.5], t = new Kit();
+      const [x, z] = [8.5, -11], t = new Kit();
       t.cyl(0.4, 0.3, 1.6, DARK, { at: [0, 0.7, 0] }).cyl(1.25, 1.1, 0.6, STONE, { at: [0, 0.25, 0], sides: 10, vary: 0.12 });
       for (let i = 0; i < 6; i++) { const r = 3.1 - i * 0.48, y = 2.1 + i * 1.32; t.add(new THREE.ConeGeometry(r, 2.4, 11), '#2f5540', { at: [0, y, 0], rot: [0, i, 0], vary: 0.12 }).add(new THREE.ConeGeometry(r * 0.72, 1.5, 11), SNOW, { at: [0, y + 0.52, 0], rot: [0, i, 0], vary: 0.02 }); for (let j = 0; j < 11 - i; j++) { const a = (j / (11 - i)) * 6.283 + i * 0.7; t.ball(0.12, hues[(i + j) % 5], { at: [Math.cos(a) * r * 0.93, y - 1.06, Math.sin(a) * r * 0.93], detail: 0, mat: 'glow' }); } }
       t.add(new THREE.OctahedronGeometry(0.42), GLOW, { at: [0, 10.6, 0], scale: [1, 1.4, 0.5], mat: 'glow' });
@@ -328,7 +363,7 @@ export class Village {
     const g = this.put(k, 21, -21, -0.75, [2.95, 0.2, 5]); map.position.set(0, 2.75, 0.01); g.add(map);
     // finger posts, and the arch you come in by
     const post = (x, z, r, arms) => { const q = new Kit(); q.box([0.16, 3.1, 0.16], DARK, { at: [0, 1.55, 0] }).box([0.26, 0.14, 0.26], SNOW, { at: [0, 3.15, 0] }); const p = this.put(q, x, z, r); arms.forEach(([text, turn, color, side = 1], i) => { const s = board(text, 1.9, 0.36, color, '#fff', true); s.rotation.y = turn; s.position.set(side * Math.cos(turn) * 0.75, 2.75 - i * 0.46, -side * Math.sin(turn) * 0.75 + 0.1); p.add(s); }); this.round(x, z, 0.15); };
-    post(5.5, 20, 0, [['CHAIRLIFT  →', 0.35, '#2c6fc4'], ['←  LODGE', -0.35, '#7a5236', -1]]);
+    post(5.5, 20, 0, [['CHAIRLIFT  →', 0.35, '#2c6fc4'], ['←  LODGE', -0.35, '#8a4a2e', -1]]);
     const a = new Kit();
     for (const x of [-4, 4]) a.box([0.5, 4.8, 0.5], WOOD, { at: [x, 2.4, 0], vary: 0.1 }).box([0.9, 0.8, 0.9], STONE, { at: [x, 0.4, 0], vary: 0.14 }).box([0.18, 1.6, 0.18], WOOD, { at: [x * 0.86, 4.1, 0], rot: [0, 0, Math.sign(x) * -0.75] });
     a.box([9.6, 0.42, 0.42], WOOD, { at: [0, 4.75, 0], vary: 0.1 }).box([9.7, 0.26, 0.6], SNOW, { at: [0, 5.08, 0] });
@@ -352,14 +387,14 @@ export class Village {
   edge() {
     const k = new Kit(), pts = [];
     const line = (x0, z0, x1, z1) => { const n = Math.round(Math.hypot(x1 - x0, z1 - z0) / 4); for (let i = 0; i <= n; i++) pts.push([x0 + ((x1 - x0) * i) / n, z0 + ((z1 - z0) * i) / n, i > 0]); };
-    line(5, 63, 65, 63); line(65, 63, 65, -36); line(-5, 63, -61.5, 63); line(-61.5, 63, -61.5, 8); line(-61.5, 0, -61.5, -36);
+    line(5, 63, 65, 63); line(65, 63, 65, -36); line(-5, 63, -61.5, 63); line(-61.5, 63, -61.5, 16); line(-61.5, 8, -61.5, -36);
     pts.forEach(([x, z, joined], i) => { k.box([0.13, 1.25, 0.13], WOOD, { at: [x, 0.6, z] }).box([0.17, 0.08, 0.17], SNOW, { at: [x, 1.25, z] }); if (joined) for (const y of [0.55, 1.0]) k.pipe([[pts[i - 1][0], y, pts[i - 1][1]], [(pts[i - 1][0] + x) / 2, y - 0.13, (pts[i - 1][1] + z) / 2], [x, y, z]], 0.022, '#d8a24a', { sides: 5 }); });
     // the gate
-    for (const z of [0, 8]) k.box([0.3, 2.6, 0.3], DARK, { at: [-61.5, 1.3, z] });
-    for (const y of [0.55, 1.15]) for (let i = 0; i < 10; i++) k.box([0.1, 0.24, 0.8], i % 2 ? CREAM : RED, { at: [-61.5, y, 0.4 + i * 0.8], vary: 0.02 });
+    for (const z of [8, 16]) k.box([0.3, 2.6, 0.3], DARK, { at: [-61.5, 1.3, z] });
+    for (const y of [0.55, 1.15]) for (let i = 0; i < 10; i++) k.box([0.1, 0.24, 0.8], i % 2 ? CREAM : RED, { at: [-61.5, y, 8.4 + i * 0.8], vary: 0.02 });
     this.group.add(k.build());
-    const s = board('CLOSED  ·  RESORT BOUNDARY', 4.6, 0.62, '#e9c04a', '#23262c'); s.rotation.y = Math.PI / 2; s.position.set(-61.4, 2.15, 4); this.group.add(s);
-    this.gate = [-60.4, 4];
+    const s = board('CLOSED  ·  RESORT BOUNDARY', 4.6, 0.62, '#e9c04a', '#23262c'); s.rotation.y = Math.PI / 2; s.position.set(-61.4, 2.15, 12); this.group.add(s);
+    this.gate = [-60.4, 12];
     const lift = [STATION.x, STATION.z - TERRACE.z];
     this.walls.boxes.push({ x: lift[0], z: lift[1] + 1.4, hw: 3.6, hd: 0.5, rot: 0, h: 3 }, { x: lift[0] - 5.2, z: lift[1] + 0.95, hw: 1.15, hd: 1.05, rot: 0, h: 3 });
     this.round(lift[0], lift[1], 0.5);
@@ -385,7 +420,7 @@ export class Village {
       if (this.walls.boxes.some((b) => Math.hypot(b.x - x, b.z - z) < Math.max(b.hw, b.hd) + 2.5) || spots.some((s) => Math.hypot(s[0] - x, s[1] - z) < 3)) continue;
       spots.push([x, z, 0.8 + 0.75 * rand()]);
     }
-    for (const s of [[-13, 21, 1.25], [14, -7, 1.2], [-30, 27, 1.1], [27, 27, 1.3], [-22, -6, 0.9], [32, -8, 1.1], [-48, 28, 1.3], [48, 20, 1.2]]) if (!this.walls.boxes.some((b) => Math.hypot(b.x - s[0], b.z - s[1]) < Math.max(b.hw, b.hd) + 1.6) && !this.walls.circles.some((c) => Math.hypot(c.x - s[0], c.z - s[1]) < c.r + 1.6)) spots.push(s);
+    for (const s of [[-13, 21, 1.25], [-33, 38, 1.2], [-57, 40, 1.4], [-50, 41, 1.1], [-41, 44, 1.3], [-60, 2, 1.3], [-57, -6, 1.1], [57, -14, 1.2], [56, 36, 1.3], [14, -7, 1.2], [-30, 27, 1.1], [27, 27, 1.3], [32, -8, 1.1], [-48, 28, 1.3], [48, 20, 1.2]]) if (!this.walls.boxes.some((b) => Math.hypot(b.x - s[0], b.z - s[1]) < Math.max(b.hw, b.hd) + 1.6) && !this.walls.circles.some((c) => Math.hypot(c.x - s[0], c.z - s[1]) < c.r + 1.6)) spots.push(s);
     const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: THREE.DoubleSide }), o = new THREE.Object3D();
     [1, 2, 3].forEach((n) => {
       const mine = spots.filter((_, i) => i % 3 === n - 1), mesh = new THREE.InstancedMesh(treeGeometry(n), mat, mine.length);
