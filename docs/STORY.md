@@ -564,3 +564,17 @@ One chat per ride up, so the lift has a purpose. Lily talks to the voice in her 
 
 **He would do anything**
 - "I'd still drink the bathwater, you know." → *(her first laugh all ride)* "I know, piggy." *(A pause.)* "...I'll run you a fresh one when we get back."
+- "I'd use your snotty tissue as a bookmark." → *(laughs)* "You can *read*?" → "No. I just like the bookmark."
+- "I'd wear your old plaster." → "It's been on my *heel*, piggy." → "Is it still warm?"
+- "I'd keep your toenail clippings in a locket." → "Whose picture is on the other side?" → "More toenails."
+- "I'd floss with your hair." → *(plucks one out)* "Go on, then. ...Oh, he's *doing* it."
+- "I'd drink the water you soak your feet in." → "Before or after the *foot powder*?" → "The powder's the best bit."
+- "I'd eat the crumbs out of your bed." → "I've been eating *crackers* in there." → "I know. I've had a few."
+- "I'd use your earwax as lip balm." → *(shrieks with laughter)* "What *flavour*?" → "Listening."
+- "I'd catch your sneeze in my mouth." → "I had a cold last week." → "I *know*. So did I."
+- "I'd lick the inside of your ski boots." → "They've been wet since *November*." → "Vintage."
+- "I'd pop your blisters and say thank you." → "...To *me*?" → "To the blister."
+- "I'd sprinkle your dandruff on my chips." → "I haven't *got* dandruff." → "...Then what have I been using?"
+- "I'd hold your hair when you're sick, and keep the bucket." → *(wheezing)* "Keep it *where*?" → "On the shelf. With the other one."
+- "I'd clean your plughole with my tongue." → "It's blocked." → "Not any more."
+- "I'd chew your foot skin like gum." → *(can't speak for laughing)* "Mint?" → "*Cheese*."
