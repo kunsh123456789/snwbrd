@@ -2,11 +2,11 @@
 .in-resort #resort { display: block; }
 .in-resort #hud { display: none; }
 #resort, #resort button { font-family: "Trebuchet MS", "Gill Sans", sans-serif; color: #f4ecd9; }
-.resort-goal { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); margin: 0; padding: 8px 16px; border-radius: 6px; background: rgba(35, 38, 44, .82); font-size: 15px; text-align: center; pointer-events: none; }
-.resort-prompt { position: fixed; left: 50%; bottom: 22%; transform: translateX(-50%); display: none; align-items: center; gap: 10px; min-height: 44px; padding: 8px 16px 8px 10px; border: 0; border-radius: 6px; background: rgba(35, 38, 44, .92); font-size: 17px; cursor: pointer; }
+.resort-goal { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); margin: 0; padding: 8px 16px; border-radius: 6px; background: rgba(22, 18, 26, .5); -webkit-backdrop-filter: blur(14px) saturate(1.3); backdrop-filter: blur(14px) saturate(1.3); font-size: 15px; text-align: center; pointer-events: none; }
+.resort-prompt { position: fixed; left: 50%; bottom: 22%; transform: translateX(-50%); display: none; align-items: center; gap: 10px; min-height: 44px; padding: 8px 16px 8px 10px; border: 0; border-radius: 6px; background: rgba(22, 18, 26, .62); -webkit-backdrop-filter: blur(14px) saturate(1.3); backdrop-filter: blur(14px) saturate(1.3); font-size: 17px; cursor: pointer; }
 .resort-prompt.on { display: flex; }
 #resort kbd { display: inline-grid; place-items: center; min-width: 26px; height: 26px; border-radius: 4px; background: #f4ecd9; color: #23262c; font: 700 14px/1 "Trebuchet MS", sans-serif; }
-.resort-runs { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); display: none; width: min(430px, calc(100vw - 32px)); box-sizing: border-box; padding: 18px; border-radius: 8px; background: #23262c; }
+.resort-runs { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); display: none; width: min(430px, calc(100vw - 32px)); box-sizing: border-box; padding: 18px; border-radius: 12px; background: rgba(22, 18, 26, .6); -webkit-backdrop-filter: blur(14px) saturate(1.3); backdrop-filter: blur(14px) saturate(1.3); }
 .resort-runs.on { display: grid; gap: 8px; }
 .resort-runs h2 { margin: 0 0 4px; font-size: 20px; }
 .resort-runs button { display: flex; align-items: center; gap: 14px; min-height: 60px; padding: 8px 12px; border: 0; border-radius: 6px; background: #f4ecd9; text-align: left; cursor: pointer; }

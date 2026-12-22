@@ -12,10 +12,7 @@ export class TitleMenu {
     this.save = save;
     const root = this.root = el('div', null, document.body); root.id = 'title';
     el('h1', 'float', root, 'snwbrd');
-    const page = document.documentElement; // Lily's locker prints with them too
-    page.style.setProperty('--dots', halftone(900, 700, 24, '#23151a', (x, y) => 1.12 - Math.hypot(x, (1 - y) * 1.05) * 1.15)); // thick in the bottom left corner
-    page.style.setProperty('--grain', halftone(120, 60, 9, '#fff', (x) => (x - 0.6) * 2.4));                                // on the buttons, thick at the right
-    page.style.setProperty('--corner', halftone(320, 300, 14, '#e9dccf', (x, y) => 1.1 - Math.hypot(1 - x, 1 - y) * 1.2));           // on paper, thick in the bottom right corner
+    root.style.setProperty('--dots', halftone(900, 700, 13, '#23151a', (x, y) => 1.12 - Math.hypot(x, (1 - y) * 1.05) * 1.15)); // thick in the bottom left corner
     const nav = this.nav = el('nav', 'float', root); nav.setAttribute('aria-label', 'Menu');
     button(nav, 'Play', onPlay, 'play');
     const village = button(nav, 'Village', onVillage);      // for those who have been there

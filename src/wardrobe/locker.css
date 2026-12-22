@@ -1,5 +1,5 @@
-/* the paper, the black blocks and how they move are in title/panel.css */
-#locker { position: fixed; z-index: 7; left: 24px; top: 50%; translate: 0 -50%; box-sizing: border-box; display: none; flex-direction: column; width: min(420px, calc(100vw - 32px)); max-height: calc(100vh - 32px); padding: 26px 26px 28px; }
+/* the glass and its buttons are in title/panel.css */
+#locker { position: fixed; z-index: 7; left: 24px; top: 50%; translate: 0 -50%; box-sizing: border-box; display: none; flex-direction: column; width: min(420px, calc(100vw - 32px)); max-height: calc(100vh - 32px); padding: 24px; }
 #locker.on { display: flex; }
 #locker .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 #locker .tabs button { padding: 0 6px; }
@@ -11,19 +11,15 @@
 #locker .styles .deck { display: flex; align-items: center; gap: 10px; flex: 1 1 45%; min-height: 60px; padding: 0 12px; text-align: left; }
 #locker .deck i { flex: none; width: 13px; height: 48px; border-radius: 7px; background: linear-gradient(150deg, #212024 38%, #34476f 38% 56%, #7b7f93 56% 74%, #212024 74%); background-size: 100% 100%; }
 #locker .deck[aria-pressed="true"] i { box-shadow: 0 0 0 2px #fff; }
-/* a chip of the colour on a black block; the one she has on shows a ring of paper */
-#locker .dyes button { width: 46px; padding: 0; }
-#locker .dyes button::before { background: var(--ink); }
-#locker .dyes button::after { content: ""; position: absolute; inset: 3px; background: var(--c); clip-path: polygon(2px 0, 100% 9%, calc(100% - 1px) 94%, 0 100%); }
-#locker .dyes button[aria-pressed="true"] { transform: rotate(-4deg) scale(1.08); }
-#locker .dyes button[aria-pressed="true"]::before { background: linear-gradient(#fff 0 0) center / calc(100% - 9px) calc(100% - 11px) no-repeat var(--ink); }
-#locker .dyes button[aria-pressed="true"]::after { inset: 9px 8px; }
+#locker .dyes button { width: 44px; padding: 0; background: var(--c); box-shadow: inset 0 0 0 1px rgba(23, 19, 27, .25); }
+#locker .dyes button:hover { background: var(--c); box-shadow: inset 0 0 0 2px rgba(23, 19, 27, .5); }
+#locker .dyes button[aria-pressed="true"] { background: var(--c); box-shadow: inset 0 0 0 2px var(--ink), inset 0 0 0 5px #fff; }
 #locker .acts { margin-top: 10px; }
 #locker .acts button:not(.main) { padding: 0 11px; font-size: 13px; }
 .at-locker .help, .at-locker #resort, .at-locker #title h1, .at-locker #title nav, .at-locker #title::before, .at-locker #hud { display: none; }
 .at-locker:not(.at-title) #chatter { left: calc(50% + 200px); }
 @media (max-aspect-ratio: 1/1) {
-  #locker { left: 0; right: 0; top: auto; bottom: 0; translate: none; width: 100%; max-height: 54vh; padding: 24px 16px 14px; clip-path: polygon(0 0, 100% 14px, 100% 100%, 0 100%); }
+  #locker { left: 0; right: 0; top: auto; bottom: 0; translate: none; width: 100%; max-height: 54vh; padding: 16px 16px 14px; border-radius: 12px 12px 0 0; }
   #locker h2 { display: none; }
   #locker .rows { min-height: 0; }
   .at-locker:not(.at-title) #chatter { left: 16px; right: 16px; top: 12px; transform: none; max-width: none; }

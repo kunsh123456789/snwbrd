@@ -1,7 +1,7 @@
 #bubbles { position: fixed; inset: 0; z-index: 3; overflow: hidden; pointer-events: none; }
 #bubbles[hidden] { display: none; }
-#bubbles p { position: absolute; left: 0; top: 0; box-sizing: border-box; width: max-content; max-width: min(270px, calc(100vw - 32px)); margin: 0; padding: 8px 13px; border-radius: 8px; background: #23262c; color: #f4ecd9; font: 16px/1.35 "Trebuchet MS", "Gill Sans", sans-serif; opacity: 0; transition: opacity .16s; }
+#bubbles p { position: absolute; left: 0; top: 0; box-sizing: border-box; width: max-content; max-width: min(270px, calc(100vw - 32px)); margin: 0; padding: 8px 13px; border-radius: 8px; background: rgba(22, 18, 26, .74); color: #f4ecd9; font: 16px/1.35 "Trebuchet MS", "Gill Sans", sans-serif; opacity: 0; transition: opacity .16s; }
 #bubbles p.on { opacity: 1; }
-#bubbles p::after { content: ""; position: absolute; left: calc(50% - 7px); top: 100%; border: 7px solid transparent; border-top-color: #23262c; border-bottom: 0; }
+#bubbles p::after { content: ""; position: absolute; left: calc(50% - 7px); top: 100%; border: 7px solid transparent; border-top-color: rgba(22, 18, 26, .74); border-bottom: 0; }
 #bubbles .unsaid { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) { #bubbles p { transition: none; } }
