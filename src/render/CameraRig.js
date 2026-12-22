@@ -130,7 +130,7 @@ export class CameraRig {
     const s = rider.state;
     this.roll += (-0.07 * (s.grounded ? s.lean : 0) - this.roll) * (snap ? 1 : 1 - Math.exp(-5 * dt));
     this.camera.rotateZ(this.roll);
-    const fov = this.baseFov + 13 * THREE.MathUtils.smoothstep(s.speed, 6, 26) + 9 * this.kick; this.kick = snap ? 0 : this.kick * Math.exp(-2.6 * dt); if (snap) this.shake = 0;
+    const fov = this.baseFov + 13 * THREE.MathUtils.smoothstep(s.speed, 6, 26) + 5 * THREE.MathUtils.smoothstep(s.speed, 17, 29) + 9 * this.kick; this.kick = snap ? 0 : this.kick * Math.exp(-2.6 * dt); if (snap) this.shake = 0;
     this.camera.fov += (fov - this.camera.fov) * (snap ? 1 : 1 - Math.exp(-(3 + 7 * this.kick) * dt));
     this.camera.updateProjectionMatrix();
   }

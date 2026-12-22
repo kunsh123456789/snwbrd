@@ -6,6 +6,7 @@ import { Slope } from '../src/sim/Slope.js';
 import { Rider } from '../src/sim/Rider.js';
 import { Thruster } from '../src/attachments/examples/Thruster.js';
 import { Bumps } from '../src/sim/Bumps.js';
+import { Input } from '../src/core/Input.js';
 import { START } from '../src/config.js';
 
 await initPhysics();
@@ -130,6 +131,15 @@ function glide(kmh, seconds) { const f = flat(kmh); run(f.physics, seconds); f.r
   const k = turnFor(65, 1, 60), c = turnFor(65, 1, 60, 6, { tuck: true });
   check('hard turn at speed slides the tail', k.maxSlip > 0.28 && k.maxSlip < 0.5, `slip<=${k.maxSlip.toFixed(2)}`);
   check('tucked turn carves instead', c.maxSlip < 0.2 && c.t > k.t, `slip<=${c.maxSlip.toFixed(2)} in ${c.t.toFixed(2)}s vs ${k.t.toFixed(2)}s`);
+}
+{ // holding W must not take her turning away, at any speed
+  const least = Math.min(...[12, 30, 50, 80].map((kmh) => turnFor(kmh, 1, 25).t / turnFor(kmh, 1, 25, 6, { tuck: true }).t));
+  check('W still lets her turn', least > 0.6, `at worst ${(least * 100).toFixed(0)}% as quick as without it`);
+}
+{ // the keys: with A and D both down the last one counts, and letting go of it gives the other back
+  const on = {}, inp = new Input({ addEventListener: (n, f) => { on[n] = f; } }), steer = () => { const r = {}; inp.applyTo(r); return r.steer; }, dn = (code, repeat = false) => { on.keydown({ code, repeat, preventDefault() {} }); return steer(); }, up = (code) => { on.keyup({ code }); return steer(); };
+  const got = [dn('KeyW'), dn('KeyD'), dn('KeyA'), dn('KeyD', true), up('KeyA'), dn('KeyA'), up('KeyD'), up('KeyA')];
+  check('from D to A without a gap', got.join() === '0,1,-1,-1,1,-1,-1,0', got.join());
 }
 { // powerslide: brake + steer still turns, but scrubs hard
   const k = turnFor(55, 1, 60, 6, { brake: true });

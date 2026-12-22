@@ -109,7 +109,8 @@ export class RiderControl {
     rate = Math.min(rate, C.maxTurnAccel / Math.max(v, 1));
     if (this.edge * s.stance < 0) rate *= C.heelSide;
     rate *= s.snow.turn;
-    if (inp.tuck) rate *= C.tuckTurn;
+    const loose = inp.tuck ? C.tuckTurn : 1; // in a tuck there is a little less of it, and half the slide
+    rate *= loose;
     // A held turn settles into a traverse instead of climbing back up the hill.
     let room = 1;
     if (_fall.lengthSq() > STEEP) {
@@ -121,9 +122,9 @@ export class RiderControl {
 
     // --- slip angle that gives that turn (inverse of SnowContact), plus the skids
     let slip = 0.5 * Math.asin(Math.min(0.9, (2 * ask) / (SNOW.bite * s.snow.bite)));
-    if (!inp.tuck) slip += degToRad(C.washDeg) * s.snow.wash * lean * lean * room * smoothstep(v, ...C.washSpeed);
+    slip += (inp.tuck ? 0.5 : 1) * degToRad(C.washDeg) * s.snow.wash * lean * lean * room * smoothstep(v, ...C.washSpeed);
     let slipTarget = dir * slip;
-    if (!inp.tuck && !inp.press) slipTarget -= degToRad(C.kickDeg) * this.edgeVel * smoothstep(v, 1, 5);
+    if (!inp.press) slipTarget -= loose * degToRad(C.kickDeg) * this.edgeVel * smoothstep(v, 1, 5);
     const steering = Math.min(1, Math.abs(inp.steer)) * room;
     const skidAngle = degToRad(lerp(C.stopDeg, C.slideDeg, steering));
     slipTarget = lerp(slipTarget, -this.skidSide * skidAngle, this.skid);

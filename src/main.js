@@ -17,6 +17,7 @@ import { SceneRenderer, VILLAGE_SUN } from './render/Scene.js';
 import { RiderView } from './render/RiderView.js';
 import { Things } from './render/Things.js';
 import { Operator } from './render/Operator.js';
+import { aimOf, rushOf } from './render/speed.js';
 import { CameraRig } from './render/CameraRig.js';
 import { ForceDebug } from './render/ForceDebug.js';
 import { SnowFX } from './render/SnowFX.js';
@@ -412,7 +413,7 @@ function shaves(b) {
   tricks.near(shaved.id.kind); fx.all(ring.near(shaved.side));
 }
 /** What the snow and the air look like when she is doing well, and the seconds running out. */
-let heat = 0, tock = 0, ticking = 0;
+let heat = 0, tock = 0, ticking = 0; const _aim = new THREE.Vector2();
 const ASH = [1.42, 1.16, 0.92], _ash = new THREE.Color(), FIRE = new THREE.Color(3.2, 1.05, 0.25);
 function flourish(dt) {
   const s = rider.state, g = rider.grind.on, p = feet(), v = s.velocity, on = !resort.active && !finale.on;
@@ -420,7 +421,9 @@ function flourish(dt) {
   if (on && g) for (let i = 0; i < Math.ceil(dt * 150); i++) sparks.spawn(p.x, p.y - 0.03, p.z, v.x * 0.55 + 4 * (Math.random() - 0.5), v.y * 0.55 + 2.6 * Math.random(), v.z * 0.55 + 3 * (Math.random() - 0.5), 0.07, 0.25 + 0.4 * Math.random(), g.line.kind === 'rail' ? STEEL : g.line.kind === 'log' ? [1.1, 0.6, 0.3] : SNOWY, 9);
   if (on && heat > 0.1 && s.speed > 3) for (let i = 0; i < Math.ceil(dt * 90 * heat); i++) { const k = 0.75 * (Math.random() * 2 - 1); sparks.spawn(p.x + s.forward.x * k, p.y + 0.05, p.z + s.forward.z * k, v.x * 0.35 + Math.random() - 0.5, v.y * 0.35 + 1.4 * Math.random(), v.z * 0.35 + Math.random() - 0.5, 0.16, 0.35 + 0.4 * Math.random(), Math.random() < 0.4 ? GOLD : EMBER, -1.5); }
   if (on && tricks.slid?.full) sparks.burst(p, v, 2, 3, EMBER, { size: 0.09, span: 0.35, keep: 0.4 });
-  const fast = calmly.matches || !on ? 0 : 0.4 * THREE.MathUtils.smoothstep(s.speed, 18, 32) + 0.5 * cam.kick + 0.25 * heat; gfx.post.rush.value += (Math.min(1, fast) - gfx.post.rush.value) * (1 - Math.exp(-6 * dt));
+  const fast = calmly.matches || !on || finale.on || intro.filming ? 0 : rushOf(s.speed, cam.kick, heat), { rush, rushAt, aim } = gfx.post; // see render/speed.js
+  rush.value += (fast - rush.value) * (1 - Math.exp(-(fast > rush.value ? 7 : 4) * dt)); rushAt.value = (rushAt.value + dt * (0.8 + 0.5 * rush.value)) % 1000;
+  if (rush.value > 0.01) aim.value.lerp(aimOf(gfx.camera, v, _aim), 1 - Math.exp(-6 * dt));
   if (tricks.combo && s.grounded && on && tricks.left < 0.4 && (tock -= dt) <= 0) { tock = 0.13; fx.all(ring.hurry(tricks.left / 0.4)); }
 }
 /** The firs she gets into, on the board or on foot: they swing and their snow comes down. Now and then one lets go by itself. */

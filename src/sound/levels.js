@@ -12,7 +12,7 @@ export function levels(s, glove = false, gale = 0) {
   return {
     glide: { gain: on * moving * (0.12 + 0.5 * k) * (1 - 0.35 * ice) * (1 - 0.4 * edge), tone: (700 + 6500 * k) * (1 - 0.55 * powder) * (1 + 0.5 * ice), rate: 0.82 + 0.4 * k },
     carve: { gain: on * moving * edge * (0.3 + 0.7 * k) * (1 - 0.25 * powder), tone: (2200 + 7500 * k) * (1 - 0.5 * powder) * (1 + 0.5 * ice), rate: (0.85 + 0.3 * k) * (1 + 0.25 * ice) },
-    wind: { gain: Math.min(1, 0.95 * k ** 1.6 * (on ? 0.8 : 1) + 0.34 * gale), tone: 350 + 3600 * k + 500 * gale, rate: 0.85 + 0.45 * k },
+    wind: { gain: Math.min(1, 1.25 * k ** 1.7 * (on ? 0.8 : 1) + 0.34 * gale), tone: 350 + 3600 * k + 500 * gale, rate: 0.85 + 0.45 * k },
     glove: { gain: glove && on ? 0.45 * clamp(v / 9) : 0, tone: 1500, rate: 1.35 },
   };
 }
