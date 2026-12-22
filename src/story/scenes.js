@@ -49,6 +49,7 @@ export const SCENES = [
     shots: { her: { at: [0.5, 1.5, 1.75], to: [1.02, 1.1, 0] }, bench: { at: [0.42, 1.52, 1.5], to: [0.82, 1.12, 0] } },
     play: [
       { eye: 'her', do: 'offer', rest: 1.5 },
+      { say: ['You carried it in your *mouth*? ...No? Shame.', 'smug', 'Talk'] },
       { say: ['Smaller than I remember. I\'m used to that.', 'smug', 'Talk'] },
       { eye: 'bench', do: 'give', rest: 1.5 },
       { eye: null, do: null },

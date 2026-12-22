@@ -20,6 +20,8 @@ export const SKETCHY = [
 ];
 /** A row of bumps that came to nothing. */
 export const BUMPY = [['Ooh, that\'s rough. ...Go again.', 'smug']];
+/** Every one of the ten at the bottom of Snowdrop. */
+export const BOWLED = [['Ten men on their backs. Slow day.', 'smug']];
 export const SHAVED = [
   ['That tree touched my butt. Rude. Again?', 'wink'],
   ['Any closer and it owes me dinner.', 'smug'],

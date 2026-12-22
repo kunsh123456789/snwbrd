@@ -7,6 +7,7 @@ import { inside } from './walls.js';
 import { Lift, LIFT_LENGTH } from './Lift.js';
 import { APART } from './LiftTalk.js';
 import { pace } from './pace.js';
+import { HisEyes } from './HisEyes.js';
 import { Gondola } from './Gondola.js';
 import { FarHill } from './snow.js';
 import { ResortUI } from './ResortUI.js';
@@ -67,6 +68,8 @@ export class Resort {
       { id: 'gondola', at: at(...v.gondolaSpot), text: null, note: 'The gondola isn\'t open yet. Take the chairlift, on the other side of the slope.' },
       ...v.doors.map((d) => ({ id: 'door', door: d, at: at(d.x, d.z), text: d.id && PLANS[d.id].enter, note: d.id ? undefined : 'Somebody lives here. It\'s locked.' })),
     ];
+    const wall = (x, z) => inside(x, 0, z, this.walker.walls); this.his = new HisEyes({ camera, walker: this.walker, ground: (x, z) => this.groundAt(x, z).y, blocked: wall });
+    this.shutThings = [new THREE.Vector3(38.8 - 1.9, TERRACE.y + 2.9, -38.6 + TERRACE.z), new THREE.Vector3(v.gate[0] - 1.5, TERRACE.y + land(...v.gate) + 2.15, v.gate[1] + TERRACE.z)]; // the closed lift on the piste map, and the gate
     this.marker = new THREE.Mesh(new THREE.OctahedronGeometry(0.24), new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 1.6, 0.4) }));
     this.marker.scale.y = 1.5; this.marker.visible = false;
     scene.add(this.marker);
@@ -168,7 +171,7 @@ export class Resort {
     this.follow(0, true);
   }
 
-  leave() { this.talk?.stop(); this.goOut(); this.opening = null; document.body.classList.remove('opening'); this.active = this.title = false; this.glide = null; this.lamp = 0; this.walker.titling = false; this.walker.mood = null; this.walker.hideBoard(false); document.body.classList.remove('at-title'); this.walker.group.visible = false; this.show(false); }
+  leave() { this.his.stop(); this.his.mix = 0; this.cut = this.held = null; this.kneeling = false; this.talk?.stop(); this.goOut(); this.opening = null; document.body.classList.remove('opening'); this.active = this.title = false; this.glide = null; this.lamp = 0; this.walker.titling = false; this.walker.mood = null; this.walker.hideBoard(false); document.body.classList.remove('at-title'); this.walker.group.visible = false; this.show(false); }
 
   /** Off the board, wherever she has stopped. `heading` is where its leading end points. */
   hopOff(position, heading, yaw) {
@@ -223,13 +226,14 @@ export class Resort {
   }
 
   /** `errand`, from main.js: where in the village the story goes on, or null. */
-  get goal() { return this.errand?.() ?? 'lift'; }
+  get goal() { return this.errand?.() === 'lab' ? 'lab' : 'lift'; }
 
   use() {
     if (this.ui.fading) return;
     if (this.mode === 'lift') return this.next();
     const s = this.near;
     if (!s?.text) return this.people.talk.hurry();
+    if (s.id === 'find') return this.onFind(s);
     if (s.id === 'person') return this.people.talk.start(s.person);
     if (s.id === 'door') this.ui.fade(() => this.goIn(s.door));
     else if (s.id === 'out') this.ui.fade(() => this.stepOut());
@@ -288,7 +292,7 @@ export class Resort {
       if (opening.t > 2.3 && !w.busy) w.mount(this.boardAt(w.position, w.heading));
       if (w.shot?.name === 'Leap' && w.shot.t * 24 > 5) ui.fade(opening.out, true);
     }
-    if (this.talk?.on) { if (input.consume('Space') || input.consume('Mouse0')) this.talk.hurry(); } else if (turn.x || turn.y) { this.yaw -= turn.x * 0.0055; this.pitch = clamp(this.pitch + turn.y * 0.004, -0.3, 1.1); this.dragged = 2.5; }
+    if (this.talk?.on) { if (input.consume('Space') || input.consume('Mouse0')) this.talk.hurry(); } else if (this.his.on) this.his.turn(turn); else if (turn.x || turn.y) { this.yaw -= turn.x * 0.0055; this.pitch = clamp(this.pitch + turn.y * 0.004, -0.3, 1.1); this.dragged = 2.5; }
 
     if (ui.choosing) {
       RUNS.forEach((r, i) => { if (input.consume(`Digit${i + 1}`)) this.pick(r); });
@@ -309,13 +313,16 @@ export class Resort {
       ui.offer('Skip the ride'); ui.say(`${this.run.sign} ${this.run.name}`);
     } else {
       this.lift.update(dt);
-      const can = !ui.choosing && !ui.fading && !document.body.classList.contains('at-results');
+      const can = !ui.choosing && !ui.fading && !document.body.classList.contains('at-results') && !this.held, his = this.his;
+      if (can && !opening && !this.room && !w.busy && (this.kneeling || input.has('KeyZ', 'Mouse2'))) { if (!his.on && his.start(this.kneeling ? w.heading + Math.PI : this.yaw)) this.peeked = true; } else if (his.on) { his.stop(); this.yaw = his.yaw; this.pitch = 0.16; this.dragged = 1.5; }
+      his.update(dt, this.kneeling ? 1 : 0);
       let x = 0, z = 0;
       if (can) {
         x = input.has('KeyD', 'ArrowRight') - input.has('KeyA', 'ArrowLeft'); z = input.has('KeyW', 'ArrowUp') - input.has('KeyS', 'ArrowDown');
         const pad = navigator.getGamepads?.().find((g) => g && g.connected);
         if (pad && Math.hypot(pad.axes[0], pad.axes[1]) > 0.2) { x = pad.axes[0]; z = -pad.axes[1]; }
       }
+      if (this.kneeling) { x = z = 0; const to = Math.atan2(his.x - w.position.x, his.z - w.position.z); w.heading += turnTo(w.heading, to) * (1 - Math.exp(-6 * dt)); }
       if (opening) { x = 0; z = +(opening.t > 0.6); }
       if (w.busy) {
         const { name, heading, speed } = w.shot, over = w.act(dt);
@@ -332,11 +339,13 @@ export class Resort {
         }
         if (over && name === 'Stow') w.finish();
       }
-      const n = Math.max(1, Math.hypot(x, z)), s = Math.sin(this.yaw), c = Math.cos(this.yaw); // yaw is the way the camera looks
+      const n = Math.max(1, Math.hypot(x, z)), yaw = his.on ? his.yaw : this.yaw, s = Math.sin(yaw), c = Math.cos(yaw); // yaw is the way the camera looks
       const pad0 = !!navigator.getGamepads?.().find((g) => g && g.connected)?.buttons[0]?.pressed;
       if ((input.consume('Space') || (pad0 && !this.padJump)) && can && !w.busy) w.jump();
       this.padJump = pad0;
-      if (!w.busy) w.move(dt, { x: (s * z - c * x) / n, z: (c * z + s * x) / n }, opening ? opening.t > 1.25 : input.has('ShiftLeft', 'ShiftRight'));
+      const cut = this.cut; if (cut && !w.busy) { // between him and whoever he is looking at
+        const dx = cut.x - w.position.x, dz = cut.z - w.position.z, d = Math.hypot(dx, dz); cut.t += dt; if (cut.t > 3.5 || !his.on) this.cut = null; if (d > 0.25 && cut.t < 2) w.move(dt, { x: dx / d, z: dz / d }, false); else { w.move(dt, { x: 0, z: 0 }, false); w.heading += turnTo(w.heading, Math.atan2(his.x - w.position.x, his.z - w.position.z)) * (1 - Math.exp(-7 * dt)); }
+      } else if (!w.busy) w.move(dt, { x: (s * z - c * x) / n, z: (c * z + s * x) / n }, opening ? opening.t > 1.25 : input.has('ShiftLeft', 'ShiftRight'));
       if (!this.room && w.position.z > SEAM) { const p = _q.set(w.position.x, 0, w.position.z - TERRACE.z); const hit = this.people.stroll.bump(p); if (hit && !w.air) this.people.talk.bumped(hit, Math.hypot(w.velocity.x, w.velocity.z)); w.position.x = p.x; w.position.z = p.z + TERRACE.z; }
       if (!(w.busy && (w.shot.name === 'Leap' || (w.shot.name === 'Mount' && w.shot.t > 0.45)))) this.touch(w.stand(dt, this.groundAt(w.position.x, w.position.z).y));
       if (w.shot?.name !== 'Leap' && !this.room && !w.air) this.print();
@@ -357,7 +366,7 @@ export class Resort {
       const { talk } = this.people, person = !this.room && !this.near?.text && !opening && talk.near(w.position.x, w.position.z - TERRACE.z);
       if (person) this.near = { ...this.near, id: 'person', text: 'Talk', person };
       ui.offer(can && !w.busy && this.near?.text);
-      ui.say(this.room ? this.room.name : this.near?.note ?? (w.position.z < SEAM - 30 ? 'Q: put the board on and ride down' : ''));
+      ui.say(this.held ? this.held : this.room ? this.room.name : this.near?.note ?? (w.position.z < SEAM - 30 ? 'Q: put the board on and ride down' : this.peeked || this.seenLab === false ? '' : 'Hold Z or the right mouse button: look with his own eyes'));
       const g = this.spots.find((p) => p.id === this.goal).at;
       this.marker.visible = !this.room && !opening;
       this.marker.position.set(g.x, g.y + 3.1 + 0.12 * Math.sin(this.village.time * 2.5), g.z); this.marker.rotation.y = this.village.time * 1.5;
@@ -382,6 +391,7 @@ export class Resort {
     cam.lookAt(this.eye);
     const fov = 55 + (riding ? 0 : 9 * THREE.MathUtils.smoothstep(Math.hypot(this.walker.velocity.x, this.walker.velocity.z), 4, 9)); // the world rushes a little in a sprint
     if (Math.abs(cam.fov - fov) > 0.01) { cam.fov = snap ? fov : cam.fov + (fov - cam.fov) * (1 - Math.exp(-5 * dt)); cam.updateProjectionMatrix(); }
+    if (!riding) this.his.view();
     const g = this.glide;
     if (!g) return;
     g.t += dt / 1.7;

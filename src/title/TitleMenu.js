@@ -9,7 +9,7 @@ const button = (parent, text, click, cls) => { const b = el('button', cls, paren
 
 /** The words of the title screen: the game's name, the buttons, and the sheets behind Settings and Restart. */
 export class TitleMenu {
-  constructor({ save, onPlay, onFirst, onRestart, onSetting, onRandomHill, onResume, onAgain, onLeave, onSkip, onUnwear, onTitle, story = null }) {
+  constructor({ bag, save, onPlay, onFirst, onRestart, onSetting, onRandomHill, onResume, onAgain, onLeave, onSkip, onUnwear, onTitle, story = null }) {
     this.save = save;
     const root = this.root = el('div', null, document.body); root.id = 'title';
     el('h1', 'float', root, 'snwbrd');
@@ -30,6 +30,7 @@ export class TitleMenu {
     const leaving = (text, go) => button(pause, text, () => { this.resume(false); go(); });
     this.againButton = leaving('Restart this run', onAgain); this.leaveButton = leaving('Village', onLeave); this.skipButton = leaving('Skip tutorial slope', onSkip);
     this.earButton = leaving('Take off headphones', onUnwear);
+    this.bagButton = button(pause, 'The bag', () => this.open(this.bag));
     button(pause, 'Tricks', () => this.open(this.tricks));
     button(pause, 'Settings', () => this.open(this.settings));
     leaving('Title screen', onTitle);
@@ -53,6 +54,7 @@ export class TitleMenu {
     (this.marks ??= []).push(() => { if (document.activeElement !== mine) mine.value = save.settings.name ?? ''; }); mine.value = save.settings.name ?? '';
     choice('Weather', 'weather', [['auto', 'Auto'], ['sunset', 'Sunset'], ['snow', 'Snow'], ['night', 'Night'], ['day', 'Day']]);
     choice('Camera', 'camera', [['held', 'Handheld'], ['steady', 'Steady']]);
+    choice('Her boot print', 'print', [['full', 'Full'], ['faint', 'Faint']]);
     choice('Picture', 'picture', [['auto', 'Auto'], ['sharp', 'Sharp'], ['fast', 'Fast']]);
     choice('Painted characters', 'painted', [[true, 'On'], [false, 'Off']]);
     choice('Sound', 'sound', [[true, 'On'], [false, 'Off']]);
@@ -79,6 +81,9 @@ export class TitleMenu {
     const acts = el('div', 'acts', q);
     button(acts, 'Keep playing', () => this.close(), 'main');
     button(acts, 'Start over', () => { this.close(); onRestart(); });
+
+    const b = this.bag = this.sheet('The bag'), rows = el('div', null, b); this.marks.push(() => { const all = bag(); this.bagButton.hidden = !all.length; rows.replaceChildren(); for (const [name, how] of all) { const r = el('div', 'row', rows); el('span', null, r, name); el('span', null, r, how).style.opacity = 0.65; } });
+    button(el('div', 'acts', b), 'Done', () => this.close(), 'main');
 
     if (story) this.storySheet(story);
     this.refresh();

@@ -72,7 +72,7 @@ First to build, when it is time (*suggested*): half-pipe, rail lines, banked cor
 
 Lily is the star. He is behind her with the bags.
 
-1. **Orders.** In the middle of a run Lily shouts one: "Left rail. Now." Obey for a boost and a "Good piggy." Disobey and land something better for double: "...I *meant* that."
+1. **Orders.** In the middle of a run Lily shouts one: "Left rail. Now." (or "Right rail. Now.") Obey for a boost and a "Good piggy." Disobey and land something better for double: "...I *meant* that."
 2. **Human tow rope.** She throws him a rope and he is dragged behind her on his stomach. He clears snowmen like a bowling ball, and slows her down on ice.
 3. **While she's distracted.** Lily keeps people busy by being Lily. You sneak behind them as him: keys, notes, the drawer she said not to open.
 4. **Don't tell Lily.** Show her what you find, or hide it in the bag. In the basement she goes through the bag, and what she says depends on what is in it.
@@ -205,6 +205,7 @@ Why she did it (*suggested*): the last assistant who found out ran straight up t
 - "Push. Harder. Little to the left... *there*. God, finally, someone who listens."
 - "It won't fit just because you want it to. Ask anyone I've dated."
 - "Get it nice and wet, then rub until it shines. Did I say stop?"
+- Wax finished: "Look at that. I can see my face in it. Lucky board."
 - "Stiff is faster, but soft is more forgiving. Don't take it personally."
 - "Good piggy. See how nice I am when you do as you're told?"
 - "I'm on top. Of the *project*. Also generally."
@@ -219,6 +220,8 @@ Why she did it (*suggested*): the last assistant who found out ran straight up t
 - Top speed: "My legs are shaking. That hasn't happened since *Greg*."
 - Crash: "I've had worse nights on my back. Get up."
 - Small part: "Smaller than I remember. I'm used to that."
+- Handing over the crank: "You carried it in your *mouth*? ...No? Shame."
+- Ten snowmen down at once: "Ten men on their backs. Slow day."
 - Long part: "Eight inches. *Actual* eight inches."
 - Off-road: "No signs, no lights, nobody can hear us. This is how my last three dates started."
 - Steering badly: "You think *you're* steering? That's adorable."

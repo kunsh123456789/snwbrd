@@ -1,4 +1,4 @@
-import { TALK, HINTS, CHARMER, TRIES, GIVEN_UP, REACT, WRECKED, ABOUT, MINE, CHILDREN, RAMPAGE } from './lines.js';
+import { TALK, HINTS, CHARMER, TRIES, GIVEN_UP, REACT, WRECKED, ABOUT, MINE, CHILDREN, RAMPAGE, NICE_ONE } from './lines.js';
 
 const HEARS = 3.0, REACH = 2.1, LEFT = 6.5, SEES = 13;              // m: from where they speak up, from where she can start it, and when they give up talking to her back
 const COSY = 240, EERIE = 200;                          // s in the village before anybody hints at anything, and between two hints
@@ -30,6 +30,7 @@ export class Talk {
   /** What this one has to say now. */
   choose(p) {
     const id = p.who.id;
+    if (id === 'grandma' && this.printed?.() && !this.admired) { this.admired = true; return NICE_ONE; }
     if (p === this.suitor) return this.tries < TRIES.length ? TRIES[this.tries++] : GIVEN_UP[p.said++ % GIVEN_UP.length];
     if (HINTS[id] && this.time > COSY && this.time - this.hinted > EERIE && this.random() < 0.4) { this.hinted = this.time; return HINTS[id]; }
     return TALK[id][p.said++ % TALK[id].length];

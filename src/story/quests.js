@@ -1,7 +1,7 @@
 import { CHAPTERS } from './Story.js';
 
 /**
- * What there is to do in each chapter that can be played, in order. `to`: where in the village that is. `done`: from what is
+ * What there is to do in each chapter that can be played, in order. `to`: where that is: a spot in the village, or the part on the hill. `done`: from what is
  * saved and where she is, so a step can come undone: back in the village without the part, there is the lift to take again.
  */
 const QUESTS = {
@@ -11,7 +11,7 @@ const QUESTS = {
   ],
   snowdrop: [
     { text: 'Ride the lift up Snowdrop', to: 'lift', done: (n) => n.has('crank') || n.on === 'green' },
-    { text: 'Find the crank handle', done: (n) => n.has('crank') },
+    { text: 'Find the crank handle', to: 'crank', done: (n) => n.has('crank') },
     { text: 'Bring it to Lily in the lab', to: 'lab', done: (n) => n.told('crank') !== undefined },
     { text: 'Wax the board', to: 'lab', done: (n) => n.has('wax') },
   ],

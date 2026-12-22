@@ -5,11 +5,11 @@ import { clock } from '../run/RunScore.js';
 import { DayClock, written } from './DayClock.js';
 import './minimap.css';
 
-const FALL = Math.cos((SLOPE.angleDeg * Math.PI) / 180), HALF = 72, PX = 2; // PX: pixels of the drawn hill to a metre
+export const FALL = Math.cos((SLOPE.angleDeg * Math.PI) / 180); export const HALF = 72, PX = 2; // PX: pixels of the drawn hill to a metre
 const INK = '#23151a', WOODS = '#4a343d', FIRS = '#2b4a3c', STONE = '#8d7d80', SNOW = '#f8f1ea', DRIFT = '#cdbcb2', HOUSE = '#7a4a34', ORANGE = '#ff7a2a', STEEL = '#2c6fc4';
 const NEAR = 42, FAR = 78, ON_FOOT = 38; // m to the edge of the map: standing, at full speed, and walking
 const FASTEST = 28, OFTEN = 1 / 30;
-const FOOT = TERRACE.z + LIMITS.z[0]; // where the drawing of the village begins and that of the hill ends
+export const FOOT = TERRACE.z + LIMITS.z[0]; // where the drawing of the village begins and that of the hill ends
 
 const el = (tag, cls, parent) => { const e = document.createElement(tag); if (cls) e.className = cls; parent?.append(e); return e; };
 const turnTo = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
@@ -23,17 +23,18 @@ export function facing(yaw, k, x, z, cx, cy) {
 /** The hill or the village round her, drawn from above, with the time of day under it, and the time of the run while she is on one. */
 export class MiniMap {
   /** `walls`, `firs`: of the village. `spots`: places to go to there, [{ id, name, at }]. */
-  constructor({ terrain, park, village, walls, spots }) {
+  constructor({ terrain, park, village, walls, spots, onOpen }) {
     Object.assign(this, { terrain, park, village, walls, spots });
     const root = this.root = el('div', null, document.body); root.id = 'minimap';
     this.canvas = el('canvas', null, root); this.canvas.setAttribute('role', 'img'); this.canvas.setAttribute('aria-label', 'Map'); this.g = this.canvas.getContext('2d');
+    const b = el('button', null, root); b.type = 'button'; b.setAttribute('aria-label', 'Open the map'); el('kbd', null, b).textContent = 'M'; b.append('Map'); b.addEventListener('click', () => { b.blur(); onOpen(); });
     const line = el('p', null, root); this.sky = el('i', null, line); this.hour = el('time', null, line); this.ran = el('b', null, line);
     this.day = new DayClock(); this.twelve = new Intl.DateTimeFormat(undefined, { hour: 'numeric' }).resolvedOptions().hour12 !== false;
     this.yaw = 0; this.reach = NEAR; this.low = 0; this.wait = 0; this.t = 0;
   }
   put(e, text) { if (e.textContent !== text) e.textContent = text; }
 
-  /** `on`: whether there is anything to show. `map`: false where she is inside. `yaw`: the way the camera looks, or null to leave it. `goal`: the id of the spot to go to. `ran`: s on this run, or null. */
+  /** `on`: whether there is anything to show. `map`: false where she is inside. `yaw`: the way the camera looks, or null to leave it. `goal`: { name, at } to go to, or null. `ran`: s on this run, or null. */
   update(dt, { on, map = true, p, yaw = null, way = 0, speed = 0, foot = false, goal = null, ran = null, sky = 'sunset' }) {
     this.day.update(dt, sky); this.root.classList.toggle('on', on); if (!on) { this.fresh = true; return; }
     this.root.classList.toggle('inside', !map); this.sky.className = sky;
@@ -54,8 +55,8 @@ export class MiniMap {
     g.drawImage(this.hill, -HALF, 0, HALF * 2, this.hill.height / PX); g.drawImage(this.town, LIMITS.x[0], FOOT, this.town.width / PX, this.town.height / PX);
     // --- places to go: at the edge of the map when they are further off
     const place = (x, z) => [at[0] * x + at[2] * z + at[4], at[1] * x + at[3] * z + at[5]], pad = 15 * dpr; g.setTransform(1, 0, 0, 1, 0, 0);
-    if (p.z > FOOT - 40) for (const s of this.spots) {
-      const [u, foot] = place(s.at.x, s.at.z), v = foot - 20 * dpr, w = s.id === goal, x = Math.min(n - pad * 1.4, Math.max(pad * 1.4, u)), y = Math.min(n - pad, Math.max(pad, v)); if (!w && (x !== u || y !== v)) continue;
+    const spots = p.z > FOOT - 40 ? this.spots.filter((s) => s.name !== goal?.name) : []; for (const s of goal ? [...spots, goal] : spots) {
+      const [u, foot] = place(s.at.x, s.at.z), v = foot - 20 * dpr, w = s === goal, x = Math.min(n - pad * 1.4, Math.max(pad * 1.4, u)), y = Math.min(n - pad, Math.max(pad, v)); if (!w && (x !== u || y !== v)) continue;
       g.font = `700 ${12 * dpr}px Unbounded, "Arial Black", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; const long = g.measureText(s.name).width / 2 + 5 * dpr, x1 = Math.min(n - long - 5 * dpr, Math.max(long + 5 * dpr, x));
       g.fillStyle = w ? ORANGE : INK; g.fillRect(x1 - long, y - 9 * dpr, long * 2, 18 * dpr); g.fillStyle = w ? INK : SNOW; g.fillText(s.name, x1, y + dpr);
     }
@@ -66,7 +67,7 @@ export class MiniMap {
 }
 
 /** The whole run once, from above: the run itself, what stands beside it, the jumps, and the rails and logs. The golden pig is not on it. */
-function drawHill(T, park, c = document.createElement('canvas')) {
+export function drawHill(T, park, c = document.createElement('canvas')) {
   c.width = HALF * 2 * PX; c.height = Math.ceil(FOOT) * PX; const g = c.getContext('2d'); g.setTransform(PX, 0, 0, PX, HALF * PX, 0);
   const z = (s) => s * FALL, dot = (x, s, r) => { g.beginPath(); g.arc(x, z(s), r, 0, 7); g.fill(); };
   g.fillStyle = WOODS; g.fillRect(-HALF, 0, HALF * 2, FOOT); g.fillStyle = '#6b525b'; g.fillRect(-T.width / 2, 0, T.width, FOOT);
@@ -81,7 +82,7 @@ function drawHill(T, park, c = document.createElement('canvas')) {
   return c;
 }
 /** The village once, from above. */
-function drawTown(village, walls) {
+export function drawTown(village, walls) {
   const c = document.createElement('canvas'), [x0, x1] = LIMITS.x, [z0, z1] = LIMITS.z; c.width = (x1 - x0) * PX; c.height = (z1 - z0) * PX; const g = c.getContext('2d');
   g.setTransform(PX, 0, 0, PX, -x0 * PX, -z0 * PX); g.fillStyle = DRIFT; g.fillRect(x0, z0, x1 - x0, z1 - z0);
   g.globalCompositeOperation = 'screen'; g.globalAlpha = 0.85; g.drawImage(village.paths.image, -SIZE[0] / 2, MID - SIZE[1] / 2, ...SIZE); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;

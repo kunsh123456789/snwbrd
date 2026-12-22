@@ -42,12 +42,12 @@ export class Breakables {
     if (p.words) { p.words.visible = true; p.words.matrix.copy(_m).multiply(p.words.userData.place); p.words.matrixWorldNeedsUpdate = true; }
   }
 
-  /** What she is about to go through: at `p` (village axes, `y` her feet), `v` her speed, `dt` how long until this is asked again. Breaks it, and returns the share of her speed she keeps. */
-  through(p, v, dt, riding) {
+  /** What she is about to go through: at `p` (village axes, `y` her feet), `v` her speed, `dt` how long until this is asked again. Breaks it (but not `spared`), and returns the share of her speed she keeps. */
+  through(p, v, dt, riding, spared = null) {
     const speed = Math.hypot(v.x, v.z); if (speed < (riding ? RIDING : RUNNING)) return 1;
     let keep = 1;
     for (const o of this.all) {
-      if (o.down) continue;
+      if (o.down || o === spared) continue;
       const dx = o.x - p.x, dz = o.z - p.z; if (Math.abs(dx) > 5 || Math.abs(dz) > 5 || dx * v.x + dz * v.z < 0) continue;
       const { spec } = this.kinds[o.kind], reach = (riding ? 0.62 : 0.42) + speed * dt * 2 + 0.06; if (p.y > o.y + spec.h + 0.15 || p.y < o.y - 1.5) continue;
       let gap; // from her to its nearest side

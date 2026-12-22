@@ -94,3 +94,6 @@ export const RAMPAGE = [
   [6, ['Somebody take that board off her!', ['Somebody try.', 'smug']]],
   [10, ['HIDE THE CHAIRS!', ['Okay, piggy. That\'s enough. ...One more.', 'wink']]],
 ];
+
+/** Grandma, when he has the print of a boot on his face. */
+export const NICE_ONE = ['Oh, that\'s a nice one, dear. Size six?'];
