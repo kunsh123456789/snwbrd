@@ -5,6 +5,7 @@ import { RiderFace } from '../render/RiderFace.js';
 import { RiderHair } from '../render/RiderHair.js';
 import { softenSun } from '../render/RiderView.js';
 import { pushOut } from './walls.js';
+import { wardrobe } from '../wardrobe/Wardrobe.js';
 
 export const WALK = 2.1, SPRINT = 9;                    // m/s
 const METRES = { Walk: 1.76, Run: 3.40, Sprint: 5.20, Dash: 4.20, Carry: 1.76 };               // one loop of each clip carries her this far (tools/walk_clips.py)
@@ -86,6 +87,7 @@ export class Walker {
     this.mixer.update(0);
     this.head = model.getObjectByName('head');
     this.hair = new RiderHair(model);
+    wardrobe.add(model, this.board);
   }
 
   /** Board slung across her back, or under her feet when she sits on the lift. */

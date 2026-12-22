@@ -1,0 +1,108 @@
+import * as THREE from 'three';
+import { Tailor } from '../resort/people/bodies.js';
+import { USUAL, colorOf, tidyLook } from './styles.js';
+import { deck } from './deck.js';
+
+const { clamp, smoothstep, lerp } = THREE.MathUtils;
+const CLOTH = { JACKET: 0.045, HOOD: 0.048, SLEEVES: 0.047, PANTS_hips: 0.038, PANTS_legs: 0.04 }; // how light her own black is
+const COVERS = new Set(['beanie', 'pom', 'cat', 'cap', 'beret']);  // hats her hair has to go under
+const HERS = { arms: 1, out: 0, cut: [[0, 1, 1, 1], [2, 1, 1, 1]] };                                // her own shape, nothing let out
+const INK = new THREE.Color('#1b1b20');
+const hex = (c) => new THREE.Color(c ?? '#24242a');
+const lum = (a, i) => (a.getX(i) + a.getY(i) + a.getZ(i)) / 3;
+
+/** Dresses every Lily there is: on foot, on the board, and (her hair) in the lab. Nothing of hers is lost: the usual look puts it all back. */
+export class Wardrobe {
+  constructor() { this.look = { ...USUAL }; this.lilies = []; }
+
+  /** A model of hers has loaded. `board` may have been taken off it already. */
+  add(model, board = model.getObjectByName('BOARD_snowboard'), hairOnly = false) {
+    const parts = {}, first = {}; model.traverse((o) => { if (o.isSkinnedMesh) parts[o.name] = o; });
+    if (!parts.HAIR || (!hairOnly && !parts.JACKET)) return;              // the earlier puffer model has none of this
+    for (const n in parts) { const g = parts[n].geometry; first[n] = { color: g.attributes.color, position: g.attributes.position }; }
+    const deckMat = [], both = /^SHEET_board(_base)?$/; board?.traverse((o) => { if (o.isMesh && both.test(o.material.name)) deckMat.push({ m: o.material, map: o.material.map, color: o.material.color.clone() }); }); // the top, and the base: that is what shows on her back
+    const l = { model, parts, first, hairOnly, deckMat, extra: null };
+    if (!hairOnly) {
+      const bones = parts.JACKET.skeleton.bones.map((b) => b.name.replace(/(?<=[a-z\d])([LR])$/, '.$1'));
+      l.tailor = new Tailor(Object.fromEntries(Object.entries(parts).map(([n, m]) => [n, m.geometry.clone()])), bones);
+      l.tailor.dye = hex; l.tailor.build = HERS; l.tailor.who = { wear: {} };
+      l.cloth = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide }); l.cloth.onBeforeCompile = parts.JACKET.material.onBeforeCompile;
+    }
+    this.lilies = this.lilies.filter((o) => !hairOnly || o.model !== model).concat(l); this.dress(l);
+  }
+  remove(model) { this.lilies = this.lilies.filter((l) => l.model !== model); }
+
+  wear(look) { this.look = tidyLook(look); for (const l of this.lilies) this.dress(l); }
+
+  dress(l) {
+    const k = this.look; this.hair(l, colorOf('hair', k), !l.hairOnly && COVERS.has(k.hat));
+    const art = deck(k.board); if (!l.hairOnly) for (const { m, map, color } of l.deckMat) { m.map = art ?? map; if (art) m.color.set('#ffffff'); else m.color.copy(color); m.needsUpdate = true; }
+    if (l.hairOnly) return;
+    const main = colorOf('jacket', k), second = hex(colorOf('second', k)), base = main ? hex(main) : INK;
+    const paint = {
+      plain: main ? () => base : null,
+      blocks: (x, y) => (y > 1.31 ? second : base), fade: (x, y) => _c.copy(second).lerp(base, smoothstep(y, 1.1, 1.42)),
+      stripe: (x, y) => (y > 1.27 && y < 1.33 ? second : base), checks: (x, y, z) => ((Math.floor(y / 0.052) + Math.floor((Math.atan2(z, x) + 7) / 0.42)) % 2 ? base : second),
+    }[k.pattern], sleeve = {
+      plain: paint, blocks: (x) => (Math.abs(x) < 0.36 ? second : base), fade: (x) => _c.copy(base).lerp(second, smoothstep(Math.abs(x), 0.3, 0.64)),
+      stripe: (x) => (Math.abs(x) > 0.27 && Math.abs(x) < 0.34 ? second : base), checks: (x, y, z) => ((Math.floor(Math.abs(x) / 0.055) + Math.floor((Math.atan2(z, y - 1.36) + 7) / 1.047)) % 2 ? base : second),
+    }[k.pattern];
+    this.dye(l, 'JACKET', paint); this.dye(l, 'SLEEVES', sleeve); this.dye(l, 'HOOD', k.pattern === 'blocks' || k.pattern === 'checks' ? () => second : main ? () => base : null);
+    const pants = colorOf('pants', k), pc = pants ? hex(pants) : INK, flat = pants ? () => pc : null, own = k.legs === 'cargo';
+    this.dye(l, 'PANTS_hips', flat); this.dye(l, 'PANTS_legs', flat); l.parts.PANTS_legs.visible = own;
+    this.sew(l, own ? null : pc);
+  }
+
+  /** One garment dyed: `paint(x, y, z)` gives its colour there, a whole facet at a time. Folds, trim and stitching keep their shade. */
+  dye(l, name, paint) {
+    const m = l.parts[name], { color, position: p } = l.first[name], g = m.geometry;
+    if (!paint) { g.setAttribute('color', color); return; }
+    const n = color.count, out = new Float32Array(n * 3), index = g.index, base = CLOTH[name], c = new THREE.Color();
+    const put = (i, q) => { const k = lum(color, i) / base; if (k < 0.58) c.setRGB(color.getX(i), color.getY(i), color.getZ(i)); else if (k > 2.2) c.copy(q).lerp(_w, lum2(q) > 0.45 ? -0.35 : 0.6); else c.copy(q).multiplyScalar(clamp(k, 0.72, 1.3)); out[i * 3] = Math.max(0, c.r); out[i * 3 + 1] = Math.max(0, c.g); out[i * 3 + 2] = Math.max(0, c.b); };
+    const at = index ? (t) => index.getX(t) : (t) => t, total = index ? index.count : n;
+    for (let t = 0; t < total; t += 3) { const a = at(t), b = at(t + 1), d = at(t + 2), q = paint((p.getX(a) + p.getX(b) + p.getX(d)) / 3, (p.getY(a) + p.getY(b) + p.getY(d)) / 3, (p.getZ(a) + p.getZ(b) + p.getZ(d)) / 3); put(a, q); put(b, q); put(d, q); }
+    g.setAttribute('color', new THREE.BufferAttribute(out, 3));
+  }
+
+  /** Her hair's colour, and out of the way of a hat: flat to her head under it, the bun low at the back. */
+  hair(l, color, under) {
+    const m = l.parts.HAIR, { color: own, position } = l.first.HAIR, g = m.geometry, n = own.count;
+    if (color) { const q = new THREE.Color(color), out = new Float32Array(n * 3); for (let i = 0; i < n; i++) { const k = clamp(lum(own, i) / 0.037, 0.5, 1.7); out[i * 3] = q.r * k; out[i * 3 + 1] = q.g * k; out[i * 3 + 2] = q.b * k; } g.setAttribute('color', new THREE.BufferAttribute(out, 3)); }
+    else g.setAttribute('color', own);
+    if (!under) { g.setAttribute('position', position); return; }
+    const p = position.clone(), { skinIndex: j, skinWeight: w } = g.attributes, bun = m.skeleton.bones.findIndex((b) => b.name === 'bun');
+    for (let i = 0; i < n; i++) {
+      let x = p.getX(i), y = p.getY(i), z = p.getZ(i), b = 0; for (let k = 0; k < 4; k++) if (j.getComponent(i, k) === bun) b += w.getComponent(i, k);
+      if (b > 0.5) { x *= 0.86; y = 1.672 + (y - 1.8) * 0.8; z = -0.15 + (z + 0.169) * 0.8; }
+      else { const k = lerp(1, 0.87, smoothstep(y, 1.775, 1.82)); x *= k; z = -0.01 + (z + 0.01) * k; if (y > 1.8) y = 1.8 + (y - 1.8) * 0.66; }
+      p.setXYZ(i, x, y, z);
+    }
+    g.setAttribute('position', p);
+  }
+
+  /** The things that aren't cut from her own clothes: other trousers, hats, a scarf. One mesh on her skeleton. */
+  sew(l, legs) {
+    const k = this.look, t = l.tailor, hc = colorOf('hatdye', k) ?? '#24242a', sc = colorOf('extradye', k) ?? '#24242a'; t.list = []; t.seed = 11;
+    if (legs) { t.legs2(k.legs, legs, legs.clone().lerp(lum2(legs) > 0.4 ? INK : _w, k.legs === 'check' ? 0.72 : 0.85)); }
+    const from = t.list.length, dark = `#${hex(hc).multiplyScalar(0.62).getHexString()}`;
+    if (k.hat === 'beanie') t.thing('beanie', hc, dark);
+    if (k.hat === 'pom') t.thing('beanie', hc, dark, '#f1ece2');
+    if (k.hat === 'cat') { t.thing('beanie', hc, dark); for (const s of [-1, 1]) { t.add(new THREE.ConeGeometry(0.042, 0.075, 4).rotateY(0.785).scale(1, 1, 0.5).rotateZ(-s * 0.36).translate(s * 0.066, 1.885, 0.004), hc); t.add(new THREE.ConeGeometry(0.024, 0.048, 4).rotateY(0.785).scale(1, 1, 0.5).rotateZ(-s * 0.36).translate(s * 0.065, 1.876, 0.018), '#f0a3b8'); } }
+    if (k.hat === 'cap') t.thing('cap', hc, dark);
+    if (k.hat === 'beret') t.thing('beret', hc);
+    if (k.hat === 'headband') t.shell(new THREE.Color(hc), (a) => 1.782 - 0.02 * a, { thick: 0.043, top: 0.66, rings: 2, jitter: 0 });
+    if (k.hat === 'headphones') t.thing('headphones', hc);
+    if (k.hat === 'goggles') { const at = (r, h, a) => new THREE.CylinderGeometry(r, r, h, 16, 1, true, -a, 2 * a).scale(0.95, 1, 1.12).translate(0, 1.812, 0.002); t.shell(new THREE.Color('#1d1d22'), () => 1.794, { thick: 0.036, top: 0.62, rings: 1, jitter: 0, from: 0.8, to: 6.2832 - 0.8 }); t.add(at(0.124, 0.08, 0.95), '#1d1d22', 'head', 0).add(at(0.127, 0.056, 0.88), hc, 'head', 0.12); }
+    // her hair is thicker than anybody's: everything on her head is a size up
+    _m.makeScale(1.13, 1.12, 1.13).setPosition(0, -0.12 * 1.745, 0.001); for (const g of t.list.slice(from)) g.applyMatrix4(_m);
+    if (k.extra === 'scarf' || k.extra === 'both') t.thing('scarf', sc);
+    if (k.extra === 'shades' || k.extra === 'both') { for (const s of [-1, 1]) { t.add(new THREE.CylinderGeometry(0.034, 0.034, 0.012, 14).scale(1.14, 1, 1.05).rotateX(Math.PI / 2).rotateY(s * 0.42).translate(s * 0.043, 1.708, 0.103), '#15151a', 'head', 0.05); t.box([0.006, 0.008, 0.115], [s * 0.093, 1.722, 0.04], '#2a2a30', 'head'); } t.box([0.03, 0.008, 0.008], [0, 1.722, 0.116], '#2a2a30', 'head'); }
+    if (l.extra) { l.extra.removeFromParent(); l.extra.geometry.dispose(); l.extra = null; }
+    if (!t.list.length) return;
+    const from2 = l.parts.JACKET, m = l.extra = new THREE.SkinnedMesh(t.join(), l.cloth); m.name = 'WARDROBE'; m.castShadow = m.receiveShadow = true; m.frustumCulled = false;
+    m.position.copy(from2.position); m.quaternion.copy(from2.quaternion); m.scale.copy(from2.scale); m.bind(from2.skeleton, from2.bindMatrix); from2.parent.add(m);
+  }
+}
+const _c = new THREE.Color(), _w = new THREE.Color(1, 1, 1), _m = new THREE.Matrix4(), lum2 = (c) => 0.3 * c.r + 0.59 * c.g + 0.11 * c.b;
+/** The one there is. Her models find it by themselves as they load. */
+export const wardrobe = new Wardrobe();

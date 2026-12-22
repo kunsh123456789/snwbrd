@@ -18,18 +18,19 @@ export const PLANS = {
     r.put(F.rug(5.4, 3.8), 0, -2.9);
     r.put(F.sofa(2.6), 0, -0.9, Math.PI, [1.3, 0.46, 0.95]); r.put(F.sofa(1.05, LEATHER, RED), -2.2, -3.2, H - 0.25, [0.55, 0.46, 0.95]); r.put(F.sofa(1.05, LEATHER, TEAL), 2.2, -3.2, -H + 0.25, [0.55, 0.46, 0.95]);
     r.put(F.table(1.5, 0.8, PALE, 0.42), 0, -2.6, 0, [0.75, 0.4, 0.45]); k.box([0.3, 0.04, 0.2], TEAL, { at: [0.3, 0.44, -2.6], rot: [0, 0.4, 0] }); F.cup(k, -0.3, 0.42, -2.5); F.cup(k, -0.1, 0.42, -2.8, RED);
-    for (const z of [-3.6, 0.2, 4.0]) { // long tables down the right
+    for (const z of [0.2, 4.0]) { // long tables down the right
       r.put(F.table(2.6, 0.95), 5.4, z, 0, [1.3, 0.48, 0.8]); for (const s of [-1, 1]) r.put(F.bench(2.4), 5.4, z + s * 0.85, 0, [1.2, 0.18, 0.5]);
       for (let i = 0; i < 4; i++) F.cup(k, 4.5 + i * 0.6, 0.76, z + (i % 2 ? 0.25 : -0.25), GEAR[(i * 2 + 1) % 9]); k.cyl(0.05, 0.07, 0.2, IRON, { at: [5.4, 0.86, z] }).ball(0.04, '#ffe3ae', { at: [5.4, 1.0, z], mat: 'glow' });
     }
     r.put(F.stairs(1.7, 14, 0.2), -6.9, back + 4.3, 0, null); r.walls.boxes.push({ x: -6.9, z: back + 2.3, hw: 0.95, hd: 2.4, h: 3.5, rot: 0 }); r.put(F.rope(1.5), -6.9, back + 5.0, 0, [0.85, 0.1, 1]);
     k.box([2.2, 0.16, 1.2], PLANK, { at: [-6.9, 2.95, back + 0.3] });
     r.put(F.shelves(2.6, 2.1, 5, F.books), -7.78, 0.9, H, [1.35, 0.2, 2.1]); r.put(F.sofa(1.05, GREEN, CREAM), -6.4, 3.0, H + 0.5, [0.55, 0.46, 0.95]); r.put(F.round(0.3, WOOD, 0.55), -6.9, 4.1, 0, 0.32); F.cup(k, -6.9, 0.55, 4.1);
+    r.put(F.lockers(5, 3), 5.3, back + 0.32, 0, [1.65, 0.34, 2]); r.locker = [5.3, back + 1.35]; r.put(F.rug(2.6, 1.5), 5.3, back + 1.5); r.lights.push([5.3, 2.7, back + 2.6, 9]);
     r.put(F.plant(2), 2.9, back + 0.7, 0, 0.35); r.put(F.plant(1.8), -7.3, 6.2, 0, 0.35); r.put(F.plant(1.8), 7.2, 6.2, 0, 0.35);
     for (const s of [-1, 1]) { k.box([0.1, 1.9, 0.03], s > 0 ? RED : TEAL, { at: [s * 0.35, 3.2, back + 0.62], rot: [0, 0, s * 0.62] }); } // old skis over the mantel
     for (const z of [-3, 2.2]) { F.chandelier(k, 0, 4.1, z, 7, 1); r.lights.push([0, 3.9, z, 22]); } r.lights.push([5.2, 2.6, 0.2, 13]);
     for (const [x, z] of [[-7.7, -1.2], [7.7, -5.2], [7.7, -1.7], [7.7, 2.1]]) k.box([0.12, 0.3, 0.16], LIT, { at: [x, 2.2, z], mat: 'glow' }).box([0.16, 0.06, 0.22], IRON, { at: [x, 2.02, z] });
-    r.art(1, -3.45, 2.0, 1.6, 1.05, 1); r.art(1, 0.2, 2.0, 1.6, 1.05, 2); r.art(0, 4.6, 2.1, 1.9, 1.2, 3); r.art(0, -4.2, 2.1, 1.9, 1.2, 4);
+    r.art(1, -3.45, 2.0, 1.6, 1.05, 1); r.art(1, 0.2, 2.0, 1.6, 1.05, 2); r.art(0, -4.2, 2.1, 1.9, 1.2, 4);
   } },
 
   HOTEL: { name: 'The hotel', enter: 'Go into the hotel', w: 12, d: 9, h: 3.3, windows: [[-3.6, 2.4], [3.6, 2.4]], low: DARK, wall: '#a9604a', make(r) {

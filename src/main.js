@@ -28,6 +28,9 @@ import { Save } from './core/Save.js';
 import { TitleMenu } from './title/TitleMenu.js';
 import { Intro } from './intro/Intro.js';
 import { Bubbles } from './resort/people/Bubbles.js';
+import { wardrobe } from './wardrobe/Wardrobe.js';
+import { Locker } from './wardrobe/Locker.js';
+import { tidyLook } from './wardrobe/styles.js';
 import { Finale } from './movie/Finale.js';
 // Example attachment, not mounted by default:
 // import { Thruster } from './attachments/examples/Thruster.js';
@@ -61,7 +64,7 @@ const snow = new SnowFX(gfx.scene, riderView, slope, gfx.renderer, gfx.sunOffset
 hill.fx = snow;
 const forces = new ForceDebug(gfx.scene, rider);
 const input = new Input();
-const look = new Look(gfx.renderer.domElement, () => !lab?.active && !resort.title && !(resort.active && resort.ui.choosing) && !finale.on);
+const look = new Look(gfx.renderer.domElement, () => !lab?.active && !resort.title && !(resort.active && (resort.ui.choosing || resort.dressing)) && !finale.on);
 const hud = document.getElementById('hud');
 // The title screen. Inside an embedded frame keys only arrive after a click; its buttons give that click.
 const off = (b, go) => { b?.blur(); window.focus(); look.lock(); chatter.hush(); go(); };
@@ -74,6 +77,7 @@ const setting = {
 const menu = new TitleMenu({
   save, onPlay: play, onVillage: (b) => off(b, () => resort.begin()), onSetting: (key, v) => setting[key](v),
   onRestart: () => { save.restart(); resort.seenLab = false; lab?.startOver(); play(); },
+  onLocker: () => locker.open({ onClose: () => menu.lockerButton.focus({ preventScroll: true }) }),
   onRandomHill: () => { window.focus(); look.lock(); chatter.hush(); freeRide(); },
 });
 /** Back to the title from wherever you are. What you have done is kept; where she stood is not. */
@@ -81,6 +85,8 @@ function toTitle() {
   look.free();
   resort.ui.fade(() => { if (lab?.active) lab.leave(); offWanted = false; menu.refresh(); toVillage('title'); });
 }
+const locker = new Locker({ look: tidyLook(save.settings.look), say: (text, face) => chatter.say(text, face), onLook: (l) => { wardrobe.wear(l); save.set('look', l); } });
+wardrobe.wear(save.settings.look);
 let press = null;
 gfx.renderer.domElement.addEventListener('pointerdown', (e) => { press = resort.title && !menu.sheetOpen ? [e.clientX, e.clientY] : null; });
 window.addEventListener('pointerup', (e) => { if (press && resort.title && Math.hypot(e.clientX - press[0], e.clientY - press[1]) < 10 && resort.shot.hit(e.clientX, e.clientY)) resort.shot.poke(); press = null; });
@@ -199,6 +205,7 @@ function scenery(dt, z) {
 }
 // Lily has things to say while you play, more so when you don't. In the lab she has her own lines (lab/lines.js).
 const chatter = new Chatter((text) => naming.say(text)), chatterBox = new ChatterBox(), bubbles = new Bubbles(resort.people.stroll.people);
+resort.onLocker = (how) => locker.open(how);
 resort.say = (text, face) => chatter.say(text, face);
 for (const n of ['keydown', 'pointerdown', 'mousemove', 'wheel']) window.addEventListener(n, () => chatter.poke());
 let flap = 0, swung = 0;      // swung: pixels the player has turned the camera since she stopped
@@ -212,6 +219,7 @@ function faceToFace(head) {
 }
 function chat(dt) {
   if (lab?.active) { chatter.poke(); chatter.hush(); }
+  else if (locker.on) { chatter.poke(); chatter.next = Math.max(chatter.next, 14); if (chatter.line) chatter.update(dt); }
   else if (resort.title || resort.opening || finale.on) { chatter.poke(); chatter.next = Math.max(chatter.next, 40); if (chatter.line) chatter.update(dt); }
   else {
     if (input.down.size || (!resort.active && rider.state.speed > 2)) chatter.poke(); // holding a key, or coasting along
@@ -310,4 +318,4 @@ const loop = new Loop({
 loop.start();
 
 // Handy for poking at the sim from the browser console.
-window.snwbrd = { save, finale, intro, firstSlope, menu, toTitle, gfx, cam, physics, slope, snowMap, bumps, terrain, newHill, resort, toVillage, RUNS, input, look, chatter, get place() { return place === yard ? 'yard' : 'hill'; }, yard, hill, hopOff, rider, riderView, reset, camera: gfx.camera, get lab() { return lab; } };
+window.snwbrd = { save, locker, wardrobe, finale, intro, firstSlope, menu, toTitle, gfx, cam, physics, slope, snowMap, bumps, terrain, newHill, resort, toVillage, RUNS, input, look, chatter, get place() { return place === yard ? 'yard' : 'hill'; }, yard, hill, hopOff, rider, riderView, reset, camera: gfx.camera, get lab() { return lab; } };

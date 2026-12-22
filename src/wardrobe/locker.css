@@ -1,0 +1,31 @@
+/* painted steel, like the door it stands behind */
+#locker { --steel: #2c5560; --deep: #1d3a42; --paper: #f4ecd9; position: fixed; z-index: 7; left: 24px; top: 50%; translate: 0 -50%; box-sizing: border-box; display: none; flex-direction: column; width: min(400px, calc(100vw - 32px)); max-height: calc(100vh - 48px); padding: 20px 22px; border-radius: 6px; background: var(--steel); color: var(--paper); font: 16px/1.35 "Trebuchet MS", "Gill Sans", sans-serif; }
+#locker.on { display: flex; }
+#locker h2 { margin: 0 0 14px; font-size: 24px; line-height: 1.15; }
+#locker button { min-height: 44px; border: 0; border-radius: 4px; background: var(--deep); color: inherit; font: inherit; cursor: pointer; }
+#locker button:focus-visible { outline: 3px solid #ffb45e; outline-offset: 2px; }
+#locker .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+#locker .tabs button:hover, #locker .styles button:hover { background: #16303a; }
+#locker .tabs button[aria-selected="true"] { background: var(--paper); color: #23262c; font-weight: 700; }
+#locker .rows { flex: 1; min-height: 268px; overflow: auto; margin: 0 -6px; padding: 4px 6px 12px; }
+#locker .rows p { flex: 0 0 100%; margin: 14px 0 0; font-weight: 700; }
+#locker .rows p span { margin-left: 8px; font-weight: 400; }
+#locker .rows > div { display: flex; flex-wrap: wrap; gap: 8px; }
+#locker .styles button { padding: 0 14px; }
+#locker .styles .deck { display: flex; align-items: center; gap: 10px; flex: 1 1 45%; min-height: 60px; padding: 0 10px; text-align: left; }
+#locker .deck i { flex: none; width: 13px; height: 48px; border-radius: 7px; background: linear-gradient(150deg, #212024 38%, #34476f 38% 56%, #7b7f93 56% 74%, #212024 74%); background-size: 100% 100%; }
+#locker .styles button[aria-pressed="true"] { background: var(--paper); color: #23262c; }
+#locker .dyes button { width: 44px; background: var(--c); border: 2px solid rgba(244, 236, 217, .35); }
+#locker .dyes button[aria-pressed="true"] { border: 4px solid var(--paper); box-shadow: inset 0 0 0 2px var(--steel); }
+#locker .acts { display: flex; flex-wrap: wrap; gap: 8px; }
+#locker .acts button { padding: 0 16px; }
+#locker .acts .main { background: #ffb45e; color: #23262c; font-weight: 700; }
+.at-locker .help, .at-locker #resort, .at-locker #title h1, .at-locker #title nav, .at-locker #hud { display: none; }
+.at-locker:not(.at-title) #chatter { left: calc(50% + 200px); }
+@media (max-aspect-ratio: 1/1) {
+  #locker { left: 0; right: 0; top: auto; bottom: 0; translate: none; width: 100%; max-height: 54vh; padding: 14px 16px; border-radius: 6px 6px 0 0; }
+  #locker h2 { display: none; }
+  #locker .rows { min-height: 0; }
+  .at-locker:not(.at-title) #chatter { left: 16px; right: 16px; top: 12px; transform: none; max-width: none; }
+  .at-locker.at-title #chatter { top: 12px; }
+}

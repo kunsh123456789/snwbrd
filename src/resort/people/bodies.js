@@ -40,6 +40,11 @@ export class Tailor {
     return g;
   }
 
+  /** Other trousers, one of the THINGS, and everything so far in one piece: for Lily's own wardrobe. */
+  legs2(name, color, stripe) { LEGS[name].call(this, color, stripe, stripe); }
+  thing(name, ...how) { this.hat = false; THINGS[name].call(this, ...how); return this; }
+  join() { const g = mergeGeometries(this.list); g.computeVertexNormals(); return g; }
+
   /** One of her garments, altered to fit and dyed. Its folds keep their shade; what was trim on hers takes the trim's colour. */
   cloth(name, color, trim, dye) {
     const src = this.parts[name].index ? this.parts[name].toNonIndexed() : this.parts[name], at = src.attributes, n = at.position.count, pos = new Float32Array(n * 3), col = new Float32Array(n * 3), skin = !trim, { cut, arms, out } = this.build;
@@ -72,7 +77,7 @@ export class Tailor {
     for (const a of Object.keys(g.attributes)) if (a !== 'position' && a !== 'normal') g.deleteAttribute(a);
     if (!g.attributes.normal) g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
     for (let i = 0; i < n; i++) {
-      if (i % 3 === 0) c.copy(typeof color === 'function' ? color((p.getY(i) + p.getY(i + 1) + p.getY(i + 2)) / 3, (p.getX(i) + p.getX(i + 1) + p.getX(i + 2)) / 3, (p.getZ(i) + p.getZ(i + 1) + p.getZ(i + 2)) / 3) : color.isColor ? color : D(color)).multiplyScalar(1 + (this.rand() * 2 - 1) * vary);
+      if (i % 3 === 0) c.copy(typeof color === 'function' ? color((p.getY(i) + p.getY(i + 1) + p.getY(i + 2)) / 3, (p.getX(i) + p.getX(i + 1) + p.getX(i + 2)) / 3, (p.getZ(i) + p.getZ(i + 1) + p.getZ(i + 2)) / 3) : color.isColor ? color : (this.dye ?? D)(color)).multiplyScalar(1 + (this.rand() * 2 - 1) * vary);
       col.set([c.r, c.g, c.b], i * 3);
       const w = typeof hold === 'string' ? [[hold, 1]] : hold(p.getX(i), p.getY(i), p.getZ(i)); w.forEach(([b, k], j) => { si[i * 4 + j] = this.bone[b]; sw[i * 4 + j] = k; });
     }

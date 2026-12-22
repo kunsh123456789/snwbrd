@@ -6,7 +6,7 @@ const button = (parent, text, click, cls) => { const b = el('button', cls, paren
 
 /** The words of the title screen: the game's name, the buttons, and the sheets behind Settings and Restart. */
 export class TitleMenu {
-  constructor({ save, onPlay, onVillage, onRestart, onSetting, onRandomHill }) {
+  constructor({ save, onPlay, onVillage, onRestart, onSetting, onRandomHill, onLocker }) {
     this.save = save;
     const root = this.root = el('div', null, document.body); root.id = 'title';
     el('h1', 'float', root, 'snwbrd');
@@ -14,6 +14,7 @@ export class TitleMenu {
     const play = button(nav, 'Play', onPlay, 'play');
     play.insertAdjacentHTML('beforeend', '<svg aria-hidden="true" viewBox="0 0 330 32" preserveAspectRatio="none"><path d="M5 17 C127 -9 207 37 325 15" fill="none" stroke="currentColor" stroke-width="10" stroke-linecap="round"/></svg>');
     const village = button(nav, 'Village', onVillage);      // for those who have been there
+    this.lockerButton = button(nav, 'Locker', onLocker);
     this.nameButton = button(nav, '', () => this.open(this.naming));
     this.settingsButton = button(nav, 'Settings', () => this.open(this.settings));
     this.restartButton = button(nav, 'Restart', () => { if (save.begun) this.open(this.sure); else onRestart(); });

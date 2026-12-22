@@ -1,6 +1,6 @@
 /** What the game remembers between visits: how far you are, and how you like it set up. */
 const KEY = 'snwbrd', START = { introDone: false, seenLab: false, board: null };
-const SETTINGS = { mouse: 1, picture: 'auto', sound: true, bumps: true, name: null }; // the player's name; null until they have been asked
+const SETTINGS = { mouse: 1, picture: 'auto', sound: true, bumps: true, name: null, look: null }; // the player's name; null until they have been asked. What Lily wears (src/wardrobe)
 
 export class Save {
   constructor(store) {

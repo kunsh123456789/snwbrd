@@ -8,6 +8,7 @@ import { RiderPose } from './RiderPose.js';
 import { RiderAnimator } from './RiderAnimator.js';
 import { RiderFace } from './RiderFace.js';
 import { RiderHair } from './RiderHair.js';
+import { wardrobe } from '../wardrobe/Wardrobe.js';
 
 const MODELS = { sheet: sheetB64, puffer: pufferB64 };
 
@@ -144,6 +145,7 @@ export class RiderView {
       this.anim = new RiderAnimator(model, gltf.animations);
       model.traverse((o) => { if (o.isMesh && o.material.name === 'SHEET_face') this.face = new RiderFace(o.material); });
       if (RiderHair.supports(model)) this.hair = new RiderHair(model);
+      wardrobe.add(model);
     }
   }
 

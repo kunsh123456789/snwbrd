@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { wardrobe } from '../wardrobe/Wardrobe.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import lilyB64 from '../../assets/models/lily_lab.glb?base64';
 import { RiderFace } from '../render/RiderFace.js';
@@ -54,6 +55,7 @@ export class LabGuide {
     if (SEATED) this.stool();
     this.clipboard(model.getObjectByName('handL') ?? model.getObjectByName('hand.L'));
     this.hair = new RiderHair(model);
+    wardrobe.add(model, null, true);     // she keeps her lab clothes on, but her hair is her hair
     onReady?.(deck);
   }
 

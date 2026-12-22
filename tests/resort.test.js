@@ -184,6 +184,14 @@ const R = 0.34, v = new Village(new THREE.Scene()), W = v.walls;
   { const { s, t } = world(), p = s.people[3]; t.bumped(p, 3); const oi = p.saying?.text; t.end(); p.saying = null; t.bumped(p, 3); const again = p.saying; const q = s.people[5]; t.random = () => 0; t.landed(q.x, q.z + 0.1, 'Jump'); check('they mind being run into, though not every step of the way', /!$/.test(oi) && !again); check('and have views on jumping', s.people.some((o) => o.saying?.text === 'Show-off.')); t.stop(); check('nothing is left hanging when she goes indoors', s.people.every((o) => !o.saying && !o.hold)); }
 }
 
+// The locker
+{
+  const { TABS, USUAL, SAYS, tidyLook, anyLook, colorOf } = await import('../src/wardrobe/styles.js'), same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  check('a look that cannot be read is her usual one', same(tidyLook(null), tidyLook(USUAL)) && tidyLook({ hat: 'traffic cone', jacket: 'cherry' }).hat === 'none' && tidyLook({ jacket: 'cherry' }).jacket === 'cherry');
+  check('whatever "surprise me" picks can be worn and saved', Array.from({ length: 50 }, () => anyLook()).every((l) => same(tidyLook(JSON.parse(JSON.stringify(l))), l)));
+  check('her usual is black, and she has a word for every tab', colorOf('jacket', USUAL) === null && colorOf('pants', USUAL) === null && TABS.every((t) => SAYS[t.name].length > 1));
+}
+
 // Jumping on foot
 {
   const { registerHooks } = await import('node:module'); // models, pictures and styles are the bundler's business

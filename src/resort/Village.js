@@ -450,13 +450,14 @@ export class Village {
   }
 }
 
-/** A painted sign. */
-function board(text, w, h, back, ink, arrow = false) {
+/** A painted sign, on both sides. */
+function board(text, w, h, back, ink, arrow = false, reverse = false) {
   const px = 190, s = picture(Math.round(w * px), Math.round(h * px), w, h, (c, W, H) => {
     c.fillStyle = back; c.fillRect(0, 0, W, H); c.strokeStyle = ink; c.lineWidth = H * 0.045; if (!arrow) c.strokeRect(H * 0.09, H * 0.09, W - H * 0.18, H * 0.82);
     let size = H * 0.56; const font = () => `bold ${size}px "Trebuchet MS", "Gill Sans", sans-serif`;
     c.font = font(); size *= Math.min(1, (W * 0.88) / c.measureText(text).width); c.font = font(); c.fillStyle = ink; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, W / 2, H * 0.53);
   });
-  s.material.side = THREE.DoubleSide;
+  const turned = text.startsWith('←') ? `${text.slice(1).trim()}  →` : text.endsWith('→') ? `←  ${text.slice(0, -1).trim()}` : text; // from behind, the same way is on the other hand
+  if (!reverse) { const b = turned === text ? new THREE.Mesh(s.geometry, s.material) : board(turned, w, h, back, ink, arrow, true); b.rotation.y = Math.PI; b.position.z = -0.004; b.receiveShadow = true; s.add(b); }
   return s;
 }

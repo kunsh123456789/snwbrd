@@ -28,6 +28,7 @@ export class Paths {
 
   /** Corners to walk to, one after the other. Empty if there is no way. */
   find(from, to) {
+    if (this.free[this.cell(to.x, to.z)] && this.clear(from, to)) return [{ x: to.x, z: to.z }]; // straight there
     const a = this.near(from.x, from.z), b = this.near(to.x, to.z), { cost, back, free } = this, goal = this.at(b), heap = [];
     cost.fill(Infinity); cost[a] = 0; back[a] = -1;
     const push = (f, c) => { let i = heap.push([f, c]) - 1; while (i) { const p = (i - 1) >> 1; if (heap[p][0] <= f) break; heap[i] = heap[p]; i = p; } heap[i] = [f, c]; };
@@ -39,7 +40,7 @@ export class Paths {
       for (let v = -1; v <= 1; v++) for (let u = -1; u <= 1; u++) {
         const x = i + u, y = j + v, n = y * NX + x; if ((!u && !v) || x < 0 || y < 0 || x >= NX || y >= NZ || !free[n] || (u && v && (!free[c + u] || !free[c + v * NX]))) continue;
         const g = cost[c] + (u && v ? 1.414 : 1); if (g >= cost[n]) continue;
-        cost[n] = g; back[n] = c; push(g + Math.hypot(goal.x - (x * CELL - X), goal.z - (y * CELL + Z0)) / CELL, n);
+        cost[n] = g; back[n] = c; push(g + 1.6 * Math.hypot(goal.x - (x * CELL - X), goal.z - (y * CELL + Z0)) / CELL, n); // leaning towards the goal: not the very shortest way, but found much sooner
       }
     }
     if (cost[b] === Infinity) return [];
@@ -109,7 +110,7 @@ export class Stroll {
       p.x += p.vx * dt; p.z += p.vz * dt; this.keepOut(p);
       p.moved = Math.hypot(p.x - x0, p.z - z0);
       if (dt > 0) p.speed += (p.moved / dt - p.speed) * (1 - Math.exp(-10 * dt));
-      if (p.way.length && p.wait <= 0 && !p.hold) { p.stuck = p.speed < 0.25 ? p.stuck + dt : 0; if (p.stuck > 2 && plans-- > 0) { if (this.random() < 0.5) this.leave(p); else { p.way = this.paths.find(p, p.goal); p.stuck = 0; } } }
+      if (p.way.length && p.wait <= 0 && !p.hold) { p.stuck = p.speed < 0.25 ? p.stuck + dt : 0; if (p.stuck > 2 && plans-- > 0) { this.leave(p); /* never mind, then: somewhere else */ } }
       // heads turn when Lily comes by
       const seen = far < 5.5 && Math.abs(turn(p.heading, Math.atan2(dx, dz))) < 1.75; p.glance = seen ? p.glance + dt : 0;
       const to = seen ? Math.atan2(dx, dz) : p.chat ? Math.atan2(p.chat.x - p.x, p.chat.z - p.z) : null, idle = p.wait > 0 && to === null ? 0.5 * Math.sin(this.time * 0.37 + p.pace * 40) * Math.sin(this.time * 0.13 + p.pace * 90) : 0;
