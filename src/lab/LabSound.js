@@ -13,6 +13,10 @@ export class LabSound {
   }
 
   lift() { this.rec('catch', 0.2, 1.4); this.tone(280, 420, 0.07, 0.05, 'triangle'); }
+  /** Down it goes. */
+  gulp() { this.tone(170, 420, 0.09, 0.2, 'sine'); this.tone(300, 95, 0.13, 0.2, 'sine', 0.09); }
+  /** Glass. */
+  glass() { this.rec('crack', 0.7, 1.7); this.rec('metal', 0.3, 1.9); for (let i = 0; i < 9; i++) { const f = 2400 + 3200 * Math.random(); this.tone(f, f * 0.96, 0.12 + 0.25 * Math.random(), 0.035, 'sine', 0.01 + 0.05 * i * Math.random()); } }
   tick() { this.tone(900, 1100, 0.04, 0.035, 'triangle'); }
   clunk(v = 1) { this.rec('thud', 0.35 * v, 1.1); this.tone(170, 70, 0.12, 0.16 * v, 'triangle'); this.tone(620, 300, 0.04, 0.05 * v, 'square'); }
   /** Skin on skin: a crack of noise with a thump under it, then ringing ears. */

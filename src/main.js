@@ -101,7 +101,7 @@ const feet = () => _feet.copy(rider.state.position), _feet = new THREE.Vector3()
 function trickNews(what, v) {
   const s = rider.state, n = tricks.combo?.items.length ?? 0;
   switch (what) {
-    case 'sketchy': sketchy = true; riderView.anim?.play('Wobble'); shake(0.16); break;
+    case 'sketchy': sketchy = true; score.fell(); riderView.anim?.play('Wobble'); shake(0.16); break;
     case 'landed': fx.all(stomp(v)); shake(Math.min(0.14, 0.025 * tricks.flew + 0.008 * n)); if (n >= 5 || v.items.some((i) => i.kind === 'wild')) linger(0.16, 0.3); break;
     case 'perfect': fx.all(ring.perfect()); trickHud.shout('Perfect', '', 2, 0.9); sparks.ring(feet(), s.velocity, 40, 7, GOLD); linger(0.13, 0.25); break;
     case 'done': if (v.kind !== 'grab') { fx.all(ring.done(n - 1)); if (v.kind !== 'whirl') sparks.burst(feet(), s.velocity, 8, 2.4, SNOWY, { keep: 1, size: 0.09, span: 0.4 }); } break;
@@ -326,6 +326,7 @@ function overTheLine() {
   if (!rider.state.grounded) return;
   tricks.bank(); crossed = false;
   const done = score.finish(score.id && save.progress.runs[score.id]);
+  save.note({ falls: done.falls });
   if (done.id) save.note({ runs: { ...save.progress.runs, [done.id]: done.keep } });
   offWanted = true;
 }
@@ -384,7 +385,7 @@ function hearMoments(dt) {
   if (menu.paused || lab?.active) return;
   const riding = !resort.active && !finale.on && !intro.waiting;
   const close = riding && place === hill ? beside() : null;
-  fx.all(heard.ride.update(dt, riding ? { state: rider.state, ollie: rider.control.ollieTimer } : null, tricks, close, sketchy)); sketchy = false; if (riding && place === hill) shaves(close);
+  fx.all(heard.ride.update(dt, riding ? { state: rider.state, ollie: rider.control.ollieTimer } : null, tricks, close, sketchy)); sketchy = false; if (heard.ride.hits > (heard.hits ?? 0)) { heard.hits = heard.ride.hits; score.fell(); } if (riding && place === hill) shaves(close);
   fx.all(heard.foot.update(resort.active && !resort.title ? resort.walker : null));
   if (tricks.pips > heard.pips && riding) fx.all(chime.pip()); heard.pips = tricks.pips;
   const l = intro.lessons, done = `${l.i}:${l.done.filter((d) => d >= 1).length}:${l.learnt}`;
@@ -574,4 +575,4 @@ const loop = new Loop({
 loop.start();
 
 // Handy for poking at the sim from the browser console.
-window.snwbrd = { park, things, terrain, parkView, sparks, loop, music, jukebox, fx, heard, score, results, snowSound, villageSound, save, closet, wardrobe, finale, intro, firstSlope, menu, toTitle, gfx, cam, physics, slope, snowMap, bumps, terrain, newHill, resort, toVillage, RUNS, input, look, chatter, get place() { return place === yard ? 'yard' : 'hill'; }, yard, hill, hopOff, rider, riderView, reset, tricks, trickHud, MOVES, camera: gfx.camera, get lab() { return lab; } };
+window.snwbrd = { SCENES, story, park, things, terrain, parkView, sparks, loop, music, jukebox, fx, heard, score, results, snowSound, villageSound, save, closet, wardrobe, finale, intro, firstSlope, menu, toTitle, gfx, cam, physics, slope, snowMap, bumps, terrain, newHill, resort, toVillage, RUNS, input, look, chatter, get place() { return place === yard ? 'yard' : 'hill'; }, yard, hill, hopOff, rider, riderView, reset, tricks, trickHud, MOVES, camera: gfx.camera, get lab() { return lab; } };

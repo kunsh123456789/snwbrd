@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Kit, picture, rnd } from './Kit.js';
 import { Bay, BACK, HAND } from './Bay.js';
+import { mop } from '../../story/Body.js';
 import * as F from '../../resort/rooms/furniture.js';
 import { poster, toy, telly } from './fandom.js';
 
@@ -116,6 +117,7 @@ export function kitchen(x) {
   b.item('guitar', 'A guitar', [-1.02, 0.6, -1.3], [0.42, 1.2, 0.34]);
   b.item('cards', 'Cards', [tx - 0.08, ty + 0.03, tz + 0.32], [0.3, 0.08, 0.22]);
   b.item('sofa', 'Sofa', [ox, 0.45, oz], [1.35, 0.9, 1.3]);
+  { const m = mop(); m.rotation.set(-0.14, 0.4, 0.05, 'YXZ'); b.hang(m, -0.74, 0, -1.28).rotation.y = 0.25; }
   // what she is a fan of
   poster(b, 'fallout', -1.14, 2.44, 0.88); poster(b, 'south', -0.81, 2.45, 0.88); poster(b, 'titans', -0.48, 2.43, 0.88); poster(b, 'college', -0.15, 2.45, 0.88); poster(b, 'avatar', 0.18, 2.44, 0.88);
   telly(b, -2.12, 1.9); toy(b, 'reactor', -0.74, top, cz, 0.1); toy(b, 'pizzabear', -1.02, top, cz + 0.04, 0.2, 1.05);

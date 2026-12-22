@@ -1,0 +1,101 @@
+import * as THREE from 'three';
+import { Kit, rnd } from '../lab/Kit.js';
+import { Hands, GRIPS, facing } from './Hands.js';
+
+const { smoothstep: ease, lerp } = THREE.MathUtils, V = (x, y, z) => new THREE.Vector3(x, y, z), _e = new THREE.Vector3(), _d = new THREE.Vector3(), _q = new THREE.Quaternion();
+export const TOP = 0.838; const SLAM = 0.24; // s until his hands are down, and how high his wrists are then
+/** Where the bucket is, seen from his eyes: right, up, ahead of him (m), and how far it is tipped towards him. */
+export const GRASP = { x: 0.124, y: -0.085, z: 0.094, yaw: 0.36, roll: 1.74 }; // his right wrist on it: from the middle of the rim, and turned round its side
+const BUCKET = { gone: [0, -0.95, 0.5, 0], held: [0, -0.4, 0.5, 0], chin: [0, -0.2, 0.36, 0.3], jolt: [0, -0.27, 0.46, 0.05], sip: [0, -0.13, 0.235, 0.82] };
+
+/**
+ * What he does with his hands in a scene, and the things he does it with. One thing at a time (`act`), named in scenes.js:
+ *   slap   both hands flat on the bench, and a lamp that did not deserve it
+ *   lift, closer, stop, sip, lower   a bucket
+ *   null   hands back in his pockets
+ */
+export class Body {
+  constructor(sound) { this.sound = sound; this.hands = new Hands(); this.name = null; this.t = 0; this.at = [...BUCKET.gone]; this.bucket = bucket(); this.bucket.visible = false; this.slosh = { x: 0, v: 0 }; this.down = 0; this.pull = 1; }
+  /** Into the room the scene plays in, whose middle is at `x`. */
+  enter(scene, x) { this.x = x; scene.add(this.hands.group, this.bucket); }
+  leave() { this.act(null); this.hands.group.visible = this.bucket.visible = false; this.at = [...BUCKET.gone]; this.hands.group.removeFromParent(); this.bucket.removeFromParent(); this.kind = null; }
+  act(name) {
+    if (name === 'slap') { this.kind = 'bench'; this.hit = false; } else if (name) this.kind = 'bucket';
+    this.name = name; this.t = 0; this.from = [...this.at];
+    if (name === 'lift') this.sound.rec('metal', 0.18, 0.7); if (name === 'stop') { this.slosh.v += 7; this.sound.rec('snow', 0.4, 0.6); } if (name === 'lower') this.clanked = false; if (name === 'sip') this.gulps = 0;
+  }
+  /** `camera`: his eyes. */
+  update(dt, camera) {
+    this.t += dt; if (!this.kind) return; const { hands } = this, dir = camera.getWorldDirection(_d), yaw = Math.atan2(-dir.x, -dir.z);
+    if (this.kind === 'bench') this.bench(camera); else this.pail(dt, camera, yaw);
+  }
+  elbow(camera, side, yaw, out = 0.24, low = 0.34, back = 0.06) { return _e.set(side * out, -low, back).applyAxisAngle(V(0, 1, 0), yaw).add(camera.position); }
+
+  bench(camera) {
+    const { hands, t } = this, off = this.name === null, k = off ? 1 - ease(t, 0, 0.3) : Math.min(1, t / SLAM) ** 2.2; hands.group.visible = k > 0.001; if (off && k <= 0.001) { this.kind = null; return; }
+    if (!off && t >= SLAM && !this.hit) { this.hit = true; this.onSlam?.(); }
+    const shake = this.hit && !off ? 0.0035 * Math.exp(-5 * (t - SLAM)) * Math.sin(70 * t) : 0;
+    for (const h of hands.both) {
+      const s = h.side, down = V(this.x + 0.5 + s * 0.135 + (s > 0 ? 0.005 : 0), TOP + shake, 0.525), up = V(this.x + 0.5 + s * 0.24, 1.12, 0.98), at = up.lerp(down, k); at.y += (off ? 0.05 : 0.2) * Math.sin(Math.PI * k);
+      h.put(at, facing(s * 0.12, 0.7 * (1 - k)), V(this.x + 0.5 + s * 0.23, lerp(1.0, 0.95, k), 0.9)); h.pose(off ? GRIPS.loose : GRIPS.flat, off ? 1 - k : 1);
+    }
+  }
+
+  pail(dt, camera, yaw) {
+    const { hands, bucket: b, name, t, slosh: w } = this, to = { lift: 'held', closer: 'chin', stop: 'jolt', sip: 'sip', hold: 'held', lower: 'gone' }[name] ?? 'gone', long = { lift: 0.6, closer: 2.5, stop: 0.16, sip: 0.7, hold: 0.45, lower: 0.5 }[name] ?? 0.35, k = ease(t / long, 0, 1), was = this.at[2] + this.at[1];
+    this.at = this.at.map((_, i) => lerp(this.from[i], BUCKET[to][i], k));
+    if (name === 'sip' && t > 0.7 && this.gulps < 3 && t > 0.7 + this.gulps * 0.42) { this.gulps++; this.sound.gulp(); w.v += 1.5; }
+    if (name === 'lower' && k > 0.9 && !this.clanked) { this.clanked = true; this.sound.rec('metal', 0.5, 0.6); this.sound.rec('thud', 0.4, 0.9); }
+    const on = this.at[1] > -0.9; hands.group.visible = b.visible = on; if (!on && (name === null || name === 'lower') && t > long) { this.kind = null; return; }
+    // the water is always a little behind
+    const push = (this.at[2] + this.at[1] - was) / Math.max(dt, 1e-3), step = Math.min(dt, 0.03); w.v += (-70 * w.x - 3.4 * w.v + 5 * push) * step; w.x = THREE.MathUtils.clamp(w.x + w.v * step, -0.35, 0.35);
+    const [x, y, z, tip] = this.at, place = V(x, y, -z).applyAxisAngle(V(0, 1, 0), yaw).add(camera.position); b.position.copy(place); b.quaternion.copy(facing(yaw, tip));
+    const { water } = b.userData; water.rotation.x = -tip * 0.86 + w.x * 0.5; water.rotation.z = w.x * 0.35; water.position.y = -0.045 + 0.02 * tip;
+    for (const h of hands.both) {
+      const s = h.side, at = V(s * GRASP.x, GRASP.y, GRASP.z).applyQuaternion(b.quaternion).add(place), q = _q.copy(b.quaternion).multiply(facing(-s * GRASP.yaw, 0, -s * GRASP.roll)); h.put(at, q, this.elbow(camera, s, yaw, 0.3, 0.52, 0)); h.pose(GRIPS.hold);
+    }
+  }
+}
+
+/** A tin bucket of what was on the floor. Its middle is the middle of the rim. */
+function bucket() {
+  const k = new Kit(), g = new THREE.Group(), tin = { mat: 'metal', sides: 48, vary: 0.02 };
+  k.cyl(0.1, 0.142, 0.25, '#7f8a91', { ...tin, open: true, at: [0, -0.125, 0] }).cyl(0.1, 0.1, 0.008, '#6f7980', { ...tin, at: [0, -0.248, 0] }).torus(0.143, 0.0065, '#aab4ba', { mat: 'metal', sides: 30, rot: [Math.PI / 2, 0, 0] }).torus(0.122, 0.004, '#7b868d', { mat: 'metal', sides: 30, at: [0, -0.13, 0], rot: [Math.PI / 2, 0, 0] });
+  for (const s of [-1, 1]) k.box([0.012, 0.036, 0.034], '#7b868d', { mat: 'metal', at: [0, -0.02, s * 0.143] });
+  k.torus(0.146, 0.0035, '#6f7980', { mat: 'metal', sides: 24, arc: Math.PI, at: [0, -0.016, 0], rot: [0.5, 0, Math.PI] });
+  const shell = k.build(); shell.traverse((o) => { if (o.isMesh) o.material.side = THREE.DoubleSide; }); g.add(shell);
+  const water = new THREE.Group(), top = new THREE.Mesh(new THREE.CircleGeometry(0.133, 30).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#5d686c', roughness: 0.16, metalness: 0.1 })), bits = new Kit();
+  for (let i = 0; i < 26; i++) { const a = rnd(0, 6.3), r = 0.118 * Math.sqrt(rnd(0.1, 1)), d = rnd(0.004, 0.011); bits.ball(d, '#a9b4b4', { at: [r * Math.cos(a), 0.001, r * Math.sin(a)], scale: [1, 0.22, 1], detail: 2, vary: 0.03 }); } // old suds
+  for (let i = 0; i < 7; i++) { const a = rnd(0, 6.3), r = rnd(0.02, 0.1); bits.box([0.034, 0.0015, 0.002], '#4a6b3a', { at: [r * Math.cos(a), 0.002, r * Math.sin(a)], rot: [0, rnd(0, 3), 0] }); } // pine
+  water.add(top, bits.build({ cast: false })); water.position.y = -0.045; g.add(water); g.userData.water = water; top.receiveShadow = true; g.traverse((o) => { o.frustumCulled = false; }); return g;
+}
+
+/** The little oil lamp at the back of the bench. After a certain evening it has no glass. */
+export class Lamp {
+  constructor(x, y, z) {
+    this.group = new THREE.Group(); this.group.position.set(x, y, z); this.group.rotation.order = 'YXZ'; const k = new Kit(), g = new Kit();
+    k.cyl(0.05, 0.044, 0.014, '#c4933f', { mat: 'metal', sides: 18, at: [0, 0.007, 0] }).ball(0.043, '#2b6f74', { detail: 2, scale: [1, 0.75, 1], at: [0, 0.045, 0] }).cyl(0.022, 0.026, 0.02, '#c4933f', { mat: 'metal', at: [0, 0.084, 0] }).torus(0.012, 0.003, '#c4933f', { mat: 'metal', at: [0.036, 0.084, 0] });
+    g.cyl(0.024, 0.036, 0.045, '#fff3d8', { mat: 'glass', open: true, sides: 16, at: [0, 0.115, 0] }).cyl(0.036, 0.02, 0.085, '#fff3d8', { mat: 'glass', open: true, sides: 16, at: [0, 0.18, 0] });
+    this.glass = g.build({ cast: false }); this.flame = new THREE.Mesh(new THREE.SphereGeometry(0.011, 8, 8).scale(1, 2, 1), new THREE.MeshBasicMaterial({ color: 0xffc56a, toneMapped: false })); this.flame.position.y = 0.118;
+    this.light = new THREE.PointLight(0xffb45e, 0.5, 1.4, 1.6); this.light.position.y = 0.15; this.group.add(k.build(), this.glass, this.flame, this.light);
+    this.bits = new THREE.InstancedMesh(new THREE.TetrahedronGeometry(0.011).scale(1, 0.3, 1.3), new THREE.MeshStandardMaterial({ color: 0xe8f2f0, roughness: 0.1, transparent: true, opacity: 0.6 }), 22); this.bits.visible = false; this.bits.frustumCulled = false; this.shards = []; this.top = y; this.whole(true);
+  }
+  whole(yes) { this.t = null; this.glass.visible = this.flame.visible = yes; this.light.intensity = yes ? 0.5 : 0; this.bits.visible = false; this.group.rotation.set(0, 0, yes ? 0 : 0.07); }
+  smash() {
+    this.whole(true); this.t = 0; this.broke = false;
+  }
+  update(dt, time) {
+    if (this.flame.visible) { const f = 1 + 0.12 * Math.sin(time * 11) + 0.08 * Math.sin(time * 17.3); this.flame.scale.y = f; this.light.intensity = 0.5 * f; }
+    if (this.t === null) return false; this.t += dt; const u = Math.min(1, this.t / 0.42), a = u * u * 1.48, bounce = u === 1 ? 0.1 * Math.exp(-7 * (this.t - 0.42)) * Math.abs(Math.sin(16 * (this.t - 0.42))) : 0; this.group.rotation.set(a - bounce, -0.25, 0);
+    let now = false; if (u === 1 && !this.broke) { now = this.broke = true; this.glass.visible = this.flame.visible = false; this.light.intensity = 0; this.bits.visible = true; const p = this.group.position; this.shards = Array.from({ length: this.bits.count }, () => ({ p: V(p.x - 0.04 + rnd(-0.03, 0.03), this.top + 0.05, p.z + 0.17 + rnd(-0.03, 0.03)), v: V(rnd(-0.55, 0.55), rnd(0.4, 1.3), rnd(-0.3, 0.75)), r: V(rnd(0, 6), rnd(0, 6), rnd(0, 6)), w: rnd(-14, 14) })); }
+    if (this.broke) { const m = new THREE.Matrix4(), q = new THREE.Quaternion(), one = V(1, 1, 1); this.shards.forEach((s, i) => { if (s.v) { s.v.y -= 7 * dt; s.p.addScaledVector(s.v, dt); s.r.x += s.w * dt; if (s.p.y < this.top + 0.006 && s.v.y < 0 && s.p.z < 0.5) { s.p.y = this.top + 0.004; if (s.v.y > -0.6) { s.v = null; s.r.x = s.r.z = 0; } else { s.v.multiplyScalar(0.35); s.v.y *= -1; } } } this.bits.setMatrixAt(i, m.compose(s.p, q.setFromEuler(new THREE.Euler(s.r.x, s.r.y, s.r.z)), one)); }); this.bits.instanceMatrix.needsUpdate = true; }
+    return now;
+  }
+}
+
+/** Her mop, leaning where it always leans. */
+export function mop() {
+  const k = new Kit(); k.cyl(0.012, 0.011, 1.2, '#b28a58', { at: [0, 0.6, 0] }).box([0.13, 0.05, 0.05], '#7b868d', { mat: 'metal', at: [0, 1.21, 0] }); // stood on its handle to dry
+  for (let i = 0; i < 30; i++) { const u = i / 29 - 0.5, f = i % 2 ? 1 : -1, w = 0.012 * Math.sin(i * 2.7), x = u * 0.13; k.pipe([[x, 1.23, 0], [x * 1.25, 1.262, f * 0.03], [x * 1.5, 1.2, f * 0.062], [x * 1.6 + w, 1.03 + 2 * w, f * 0.058]], 0.0088, i % 3 ? '#e3dccb' : '#c3bba8', { sides: 6 }); }
+  return k.build();
+}
