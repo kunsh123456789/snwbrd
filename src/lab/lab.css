@@ -33,7 +33,7 @@
 .lab-map div::before { content: ""; position: absolute; left: 50%; top: 4px; bottom: 4px; border-left: 1px dashed #8f9aa5; }
 .lab-map i { position: absolute; width: 9px; height: 9px; margin: -6.5px; background: #ff7a3c; border: 2px solid #fff; border-radius: 50%; transition: left .3s, top .3s; }
 
-.lab-bar { position: fixed; right: 16px; bottom: 16px; display: flex; gap: 8px; }
+.lab-bar { position: fixed; right: 25vw; bottom: 16px; display: flex; gap: 8px; }
 .lab-bar button { padding: 9px 14px; min-height: 40px; background: var(--paper); border: 0; border-radius: 8px; box-shadow: 0 3px 10px rgba(0,0,0,.35); font-size: 14px !important; }
 .lab-bar button:hover { background: #fff8e8; }
 .lab-hint { position: fixed; left: 16px; bottom: 16px; margin: 0; padding: 10px 14px; font-size: 14px; color: #f4ecd9; background: rgba(20,22,28,.72); border-radius: 8px; pointer-events: none; }

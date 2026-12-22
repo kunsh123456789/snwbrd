@@ -4,7 +4,10 @@ import lilyB64 from '../../assets/models/lily_lab.glb?base64';
 import { RiderFace } from '../render/RiderFace.js';
 import { RiderHair } from '../render/RiderHair.js';
 import { Kit } from './Kit.js';
+import { BENCH_TOP } from './LabRoom.js';
 
+const SEATED = true; // false: on her feet, clipboard on her arm (also change SEATED in tools/lab_clips.py and rebuild her)
+const SEAT = { x: 0.35, z: 0.21, top: 0.58 };
 const FADE = 0.35;
 const STILL = new THREE.Vector3();
 const _v = new THREE.Vector3(), _q = new THREE.Quaternion(), _p = new THREE.Quaternion(), _e = new THREE.Euler();
@@ -46,9 +49,28 @@ export class LabGuide {
     this.play('Idle');
     this.mixer.update(0);
     this.group.updateWorldMatrix(true, true);
+    if (SEATED) this.stool();
     this.clipboard(model.getObjectByName('handL') ?? model.getObjectByName('hand.L'));
     this.hair = new RiderHair(model);
     onReady?.(deck);
+  }
+
+  /** A wide padded stool, with room for her hands either side of her. */
+  stool() {
+    const k = new Kit(), { x, z, top } = SEAT, r = 0.07, s = new THREE.Shape(), b = 0.022;
+    const X = x - b, Z = z - b;
+    s.moveTo(-X + r, -Z).lineTo(X - r, -Z).quadraticCurveTo(X, -Z, X, -Z + r).lineTo(X, Z - r).quadraticCurveTo(X, Z, X - r, Z).lineTo(-X + r, Z).quadraticCurveTo(-X, Z, -X, Z - r).lineTo(-X, -Z + r).quadraticCurveTo(-X, -Z, -X + r, -Z);
+    k.add(new THREE.ExtrudeGeometry(s, { depth: 0.035, bevelSize: b, bevelThickness: 0.02, bevelSegments: 3, curveSegments: 4 }), '#7c3b35', { at: [0, top - 0.02, 0], rot: [Math.PI / 2, 0, 0], vary: 0.03 });
+    k.box([2 * x - 0.07, 0.05, 2 * z - 0.07], '#5d3d28', { at: [0, top - 0.098, 0] });
+    for (const i of [-1, 1]) {
+      for (const j of [-1, 1]) {
+        k.pipe([[i * (x - 0.07), top - 0.08, j * (z - 0.06)], [i * (x - 0.03), 0, j * (z - 0.01)]], 0.021, '#8f6340');
+        for (let n = -3; n <= 3; n++) k.ball(0.008, '#c4933f', { at: [n * 0.09, top - 0.066, j * (z - 0.004)], detail: 0, mat: 'metal' });
+      }
+      k.pipe([[i * (x - 0.045), 0.17, -z + 0.03], [i * (x - 0.045), 0.17, z - 0.03]], 0.013, '#8f6340');
+    }
+    k.pipe([[-x + 0.05, 0.17, 0], [x - 0.05, 0.17, 0]], 0.013, '#8f6340');
+    this.group.add(k.build());
   }
 
   clipboard(hand) {
@@ -56,6 +78,11 @@ export class LabGuide {
     k.box([0.2, 0.27, 0.01], '#7a5236', { vary: 0.03 }).box([0.175, 0.225, 0.004], '#f6f0e2', { at: [0, -0.008, 0.007], vary: 0.01 }).box([0.08, 0.025, 0.014], '#c4933f', { at: [0, 0.125, 0.008], mat: 'metal' });
     for (let i = 0; i < 6; i++) k.box([i % 3 === 2 ? 0.08 : 0.135, 0.005, 0.002], i ? '#8b98a3' : '#d9693a', { at: [i % 3 === 2 ? -0.028 : 0, 0.08 - i * 0.031, 0.01], vary: 0 });
     const b = k.build();
+    if (SEATED) { // put down on the end of the bench, by the mug
+      b.position.set(0.885, BENCH_TOP + 0.012, 0.0);
+      b.rotation.set(-Math.PI / 2, 0, 0.22);
+      return void this.group.parent.add(b);
+    }
     // Resting on her forearm, page turned up toward her: placed in the room, then handed to the hand bone.
     hand.getWorldPosition(b.position).add(_v.set(-0.045, 0.045, 0.02).applyQuaternion(this.group.quaternion));
     b.quaternion.copy(this.group.quaternion).multiply(_q.setFromEuler(_e.set(-1.05, Math.PI - 0.25, 0.12, 'YXZ')));

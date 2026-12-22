@@ -108,7 +108,7 @@ into the ride yet.
   have a socket on top, so they stack (up to three). Positions use the same frame as `Attachment`.
 - **Board** choices are length, flex and edges. Only length and weight affect the test sheet's numbers so far.
 - **Lily** (`LabGuide.js`) is `assets/models/lily_lab.glb`: the rider's head and rig with a lab coat
-  (`tools/lab_outfit.py`) and standing clips (`tools/lab_clips.py`). Rebuild with `python tools/build_rider_sheet.py lab`.
+  (`tools/lab_outfit.py`) and clips of her sat on a stool (`tools/lab_clips.py`; `SEATED` there and in `LabGuide.js` puts her back on her feet). Rebuild with `python tools/build_rider_sheet.py lab`.
 - **Dialogue** is all in `lines.js`, as `[text, expression, body clip]`. She is arrogant and a little put-upon, but she likes the player,
   smiles a lot and praises good work, and the building lines all teach something true about the board. Unfortunate things
   happened to her earlier assistants. The story: her snow machine blew up and scattered its pieces over the mountain.

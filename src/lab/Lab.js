@@ -29,7 +29,7 @@ export class Lab {
     this.yaw = this.yawTo = -Math.PI / 2 + 0.16; // nose to the left, a little toward us
     this.tilt = this.tiltTo = 0.12;
     this.guide = new LabGuide((deck) => { this.board.setDeck(deck); this.greet(); });
-    this.guide.group.position.set(1.34, 0, -0.12);
+    this.guide.group.position.set(1.4, 0, -0.02);
     this.guide.group.rotation.y = -0.2;
     this.scene.add(this.guide.group);
     this.sound = new LabSound();
@@ -125,11 +125,11 @@ export class Lab {
   resize() {
     const w = window.innerWidth, h = window.innerHeight, cam = this.camera, narrow = w / h < 0.85;
     cam.aspect = w / h;
-    // frame the bench and Lily whatever the window's shape: 3.55 m across, at least 2 m tall
-    const half = Math.max(2.02 / 2, 3.55 / 2 / cam.aspect), fov = Math.min(2 * Math.atan(half / 3.15), 1);
+    // frame the bench and Lily whatever the window's shape: 3.8 m across, at least 2 m tall
+    const half = Math.max(2.02 / 2, 3.8 / 2 / cam.aspect), fov = Math.min(2 * Math.atan(half / 3.15), 1);
     cam.fov = THREE.MathUtils.radToDeg(fov);
-    cam.position.set(-0.02, 1.72, half / Math.tan(fov / 2) - 0.1); // tall windows: step back instead of going fish-eyed
-    cam.lookAt(-0.02, narrow ? 0.72 : 1.2, 0);
+    cam.position.set(0.1, 1.72, half / Math.tan(fov / 2) - 0.1); // tall windows: step back instead of going fish-eyed
+    cam.lookAt(0.1, narrow ? 0.72 : 1.1, 0);
     cam.updateProjectionMatrix();
     cam.updateMatrixWorld();
     this.size = { w, h };

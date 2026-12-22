@@ -7,7 +7,7 @@ Every clip is a list of keys (time in frames, pose). A pose only names what diff
     L, R   (x, y, z)            where the wrist sits, measured from that shoulder
     eL, eR (x, y, z)            which way that elbow points
     shrug                       metres-ish, both shoulders up
-    gripL, gripR (waist, chin)  0..1, that hand takes hold of her waist, or rests at her chin (see HOLDS), instead of hanging at L or R
+    gripL, gripR (waist, chin, seat)  0..1, that hand takes hold of her waist, rests at her chin, or leans on what she sits on (see HOLDS), instead of hanging at L or R
     curlL, curlR (a, b, thumb)  degrees the fingers bend at the knuckles and half way, and the thumb
     kL, kR (x, y, z)            on foot: which way that knee points
 Axes: she faces -Y, +X is the nose of the board (her left), +Z up. pitch + folds forward, yaw + turns to the nose,
@@ -25,9 +25,10 @@ LAG = dict(gripL=0, gripR=0, curlL=0, curlR=0, kL=0, kR=0, hip=0, hips=0, spine=
 # What a hand can hold on to, for her left one: a body part it stays fixed to, where the wrist goes, the way the fingers point
 # and the way the back of the hand faces (all as she stands in the bind pose).
 HOLDS = [('spine', Vector((.172, .000, 1.122)), Vector((-.50, -.84, -.20)), Vector((.85, -.52, .05))),
-         ('head', Vector((.098, -.172, 1.522)), Vector((-.62, .10, .78)), Vector((.45, -.80, .40)))]
+         ('head', Vector((.098, -.172, 1.522)), Vector((-.62, .10, .78)), Vector((.45, -.80, .40))),
+         ('hips', Vector((.285, -.025, .912)), Vector((.80, -.58, -.10)), Vector((.10, -.02, 1)))]
 HEAD_Z = 1.585
-WAIST, CHIN = (1, 0, 0), (0, 1, 0)
+WAIST, CHIN, SEAT = (1, 0, 0), (0, 1, 0), (0, 0, 1)
 WRAP, FIST, LIMP = (34, 40, 18), (48, 62, 10), (16, 24, 6)
 POISE = dict(gripL=WAIST, curlL=WRAP, eL=(1, .30, .05), gripR=(0, 0, 0), curlR=LIMP, R=(-.085, -.045, -.485), eR=(-.45, 1, -.2))       # one hand holding her waist, the other just dangling
 CRUISE = dict(hip=(0, .01, -.02), spine=(3, 0, 0))
@@ -217,7 +218,7 @@ def build(rig, clips=None, standing=False, defaults=None):
             m = sk.m(b); cur = m.to_quaternion(); sk.turn(b, Quaternion().slerp((want @ q0) @ cur.inverted(), share))
         face('neck', neck0, .5); face('head', head0, 1)
         for s in 'LR':
-            at, held = sk.head(f'upper_arm.{s}') + p[s], [(max(0, min(1, w)), *hold(sk, s, k)) for k, w in enumerate(p['grip' + s][:2]) if w > .001]
+            at, held = sk.head(f'upper_arm.{s}') + p[s], [(max(0, min(1, w)), *hold(sk, s, k)) for k, w in enumerate(p['grip' + s]) if w > .001]
             for w, wrist, _ in held: at = at.lerp(wrist, w)
             sk.reach(f'upper_arm.{s}', f'forearm.{s}', at, p['e' + s])
             for w, _, q in held:

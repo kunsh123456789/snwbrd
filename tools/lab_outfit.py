@@ -1,6 +1,7 @@
 """Lily's frame and lab clothes, built with the tools in build_rider_sheet.py: a white coat slipped off her shoulders, over a tight long-sleeved top, denim shorts and long socks, and goggles."""
 import math
 from mathutils import Vector
+import lab_clips
 
 WIDER, HIGHER, HEAD_DROP = .020, .034, .034       # m her shoulders move out and up, and her head down, from the shared rig
 
@@ -26,6 +27,7 @@ def build(g):
 
     def w_coat(v):  # the skirt follows the hips, and the thighs a little
         if v.z > 1.06: return w_torso(v)
+        if lab_clips.SEATED: return {'hips': 1}
         t = (1 - smooth(.66, 1.0, v.z)) * smooth(.02, .12, abs(v.x)) * .45
         return {'hips': 1 - t, f'thigh.{side(v)}': t}
 
@@ -77,6 +79,9 @@ def build(g):
     H = [  # z, half width, front, back, half the opening in degrees
         (.70, .222, .158, .180, 47), (.74, .219, .156, .177, 46), (.82, .210, .148, .168, 43), (.90, .194, .138, .157, 39), (.99, .162, .124, .134, 33),
         (1.07, .125, .107, .109, 30), (1.125, .117, .102, .106, 31), (1.18, .131, .108, .115, 36), (1.23, .158, .118, .134, 46), (1.268, .176, .122, .150, 60)]
+    if lab_clips.SEATED:    # more rows, so the tails can fold over the edge of her stool
+        fine = sorted({q[0] for q in H} | {.70 + .015 * i for i in range(20)})
+        H = [next(tuple(a[i] + (c[i] - a[i]) * (z - a[0]) / (c[0] - a[0]) if i else z for i in range(5)) for a, c in zip(H, H[1:]) if a[0] <= z <= c[0]) for z in fine]
     def at(z, w, f, b, deg, inset=0):  # one point of the wrap; deg 0 is the front, + toward her left
         a = math.radians(deg); c, s = math.sin(a), -math.cos(a)
         x = math.copysign(abs(c) ** .87, c) * (w - inset); y = math.copysign(abs(s) ** .87, s) * ((b if s > 0 else f) - inset)
@@ -122,6 +127,28 @@ def build(g):
         d = 62 + 236 * i / 22; c = on(1.268, d); q = Vector((c.x, c.y, 0)).normalized(); back = .5 - .5 * math.cos(math.radians(d))
         secs.append([c + q * o + Vector((0, 0, h)) for o, h in ((-.012, -.004), (-.006, .020), (.012, .026), (.030, .010), (.036 + .010 * back, -.030 - .035 * back), (.026 + .010 * back, -.034 - .035 * back), (.012, -.006))])
     D.loft(secs, COAT, caps=(True, True), vary=.05)
+
+    if lab_clips.SEATED:
+        # Sat down, the tails lie back along the seat and hang off its edge. Worked out in the bind pose, where the seat comes at SEAT.
+        SEAT, EDGE = .92 - lab_clips.SINK, (.362, .222)
+        for v in C.v:
+            if v.z > 1.0: continue
+            z = max(.70, v.z)
+            w, f, b = next([a[i] + (c[i] - a[i]) * (z - a[0]) / (c[0] - a[0]) for i in (1, 2, 3)] for a, c in zip(H, H[1:]) if a[0] <= z <= c[0])
+            y0 = v.y - .002; sx, sy = (abs(v.x) / w) ** (1 / .87), (abs(y0) / (b if y0 > 0 else f)) ** (1 / .87); r = math.hypot(sx, sy); lift = (r - 1) * w     # how far off the cloth's outer face
+            a = math.atan2(math.copysign(sx, v.x), math.copysign(sy, -y0)); top = SEAT + .022
+            p = Vector(at(max(v.z, top), *next([q[i] + (c[i] - q[i]) * (max(z, top) - q[0]) / (c[0] - q[0]) for i in (1, 2, 3)] for q, c in zip(H, H[1:]) if q[0] <= max(z, top) <= c[0]), math.degrees(a)))
+            k = 1 - smooth(.92, 1.0, v.z)
+            if p.y < .06: p.x = math.copysign(max(abs(p.x), abs(p.x) + (.205 - abs(p.x)) * k), p.x)     # clear of her thighs
+            out = Vector((math.sin(a), -math.cos(a), 0)); left = top - v.z
+            if left > 0:
+                d = Vector((.45 * math.sin(a), .9, 0)).normalized()
+                run = min(left, *[(e - abs(c)) / abs(g) if g * c > 0 or c == 0 else 9 for e, c, g in ((EDGE[0], p.x, d.x), (EDGE[1], p.y, d.y)) if abs(g) > 1e-4]); run = max(0, run)
+                bend = min(1, left / .04)
+                p += d * run + out * lift * (1 - bend); p.z = SEAT + .016 + (top - SEAT - .016) * (1 - bend) + lift * bend
+                if left > run: p.z -= left - run; p += d * (lift + .004)
+            else: p += out * lift
+            v.x, v.y, v.z = p
 
     # ---------------------------------------------------------------- sleeves bunched on her upper arms, with turned-up cuffs
     S = Part('COAT_sleeves', w_arm); W = Part('COAT_web', w_arm)
