@@ -4,6 +4,7 @@ import { Give } from '../src/render/Give.js';
 import { Shed } from '../src/render/Shed.js';
 import { Forest, shaken } from '../src/render/Trees.js';
 import { Weather } from '../src/render/Weather.js';
+import { collar } from '../src/wardrobe/Wardrobe.js';
 import { WIND, FLAP, flutter } from '../src/render/air.js';
 
 let failed = 0;
@@ -27,4 +28,8 @@ const forest = (() => { const m = (x, z, s) => new THREE.Matrix4().compose(new V
 { shaken.clear(); const t = forest.shake(forest.at[0], 0, 3, 0.8); let far = 0; for (let i = 0; i < 60; i++) { shaken.update(1 / 60); far = Math.max(far, Math.abs(shaken.list[0].dz)); } check('it swings', far > 0.15 && far <= 0.75, `${far.toFixed(2)} m`); for (let i = 0; i < 300; i++) shaken.update(1 / 60); check('and is still again, without its snow', Math.abs(shaken.list[0].dz) < 0.01 && shaken.list[0].bare > 0.75); check('where it stands in the world', t.z === 100);
   for (let i = 0; i < 20; i++) shaken.push(i * 9, 0, 1, 0, 1); check('no more than the picture can take', shaken.list.length === 6); }
 { const s = new Shed(), fx = { n: 0, bad: 0, spray: { spawn: (p, v) => { fx.n++; if (!(p.y > 0.2 && p.y < 6 && Math.hypot(p.x, p.z) < 3 && v.y < 0)) fx.bad++; } }, lumps: { spawn: () => { fx.n++; } } }; s.add({ x: 0, y: 0, z: 0, s: 1 }, 1, new V(0, 0, 14)); for (let i = 0; i < 200; i++) s.update(1 / 60, fx); check('its snow comes down, all from the tree', fx.n > 200 && fx.n < 420 && !fx.bad, `${fx.n}`); check('and then no more', s.falls.length === 0); }
+{ // her collar: bones 0 chest, 1 neck; one corner low on the hood, one half way up, one at the very top
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0, 1.4, -0.1, 0, 1.53, 0.1, 0, 1.59, 0.1], 3)); g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute([0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0], 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute([1, 0, 0, 0, 0.8, 0.2, 0, 0, 0.6, 0.4, 0, 0], 4));
+  const m = { geometry: g, skeleton: { bones: [{ name: 'chest' }, { name: 'neck' }] } }, neck = (i) => { let a = 0; for (let k = 0; k < 4; k++) if (g.attributes.skinIndex.getComponent(i, k) === 1) a += g.attributes.skinWeight.getComponent(i, k); return a; }, all = (i) => [0, 1, 2, 3].reduce((a, k) => a + g.attributes.skinWeight.getComponent(i, k), 0);
+  collar(m); const once = neck(1); collar(m); check('the top of her collar goes with her neck, the hood with her back', neck(0) === 0 && neck(1) > 0.3 && neck(1) < 0.8 && neck(2) > 0.9, [0, 1, 2].map((i) => neck(i).toFixed(2)).join(' ')); check('and nothing of it is lost, however often she is dressed', [0, 1, 2].every((i) => Math.abs(all(i) - 1) < 1e-6) && neck(1) === once); }
 console.log(failed ? `${failed} FAILED` : 'all passed'); process.exit(failed ? 1 : 0);

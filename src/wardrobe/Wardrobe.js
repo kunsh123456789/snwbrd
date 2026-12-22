@@ -13,6 +13,19 @@ const INK = new THREE.Color('#1b1b20');
 const hex = (c) => new THREE.Color(c ?? '#24242a');
 const lum = (a, i) => (a.getX(i) + a.getY(i) + a.getZ(i)) / 3;
 
+/** Her collar stands round her neck. As it was made it hangs on her chest, and gapes when she folds forward and looks up: the higher up, the more it goes with the neck. */
+export function collar(mesh) {
+  const g = mesh?.geometry, n = mesh?.skeleton.bones.findIndex((b) => b.name === 'neck') ?? -1; if (n < 0 || g.userData.collar) return;
+  g.userData.collar = true; const { position: p, skinIndex: j, skinWeight: w } = g.attributes, bones = new Uint16Array(p.count * 4), much = new Float32Array(p.count * 4);
+  for (let i = 0; i < p.count; i++) {
+    const all = []; let has = 0; for (let k = 0; k < 4; k++) { const b = j.getComponent(i, k), x = w.getComponent(i, k); if (b === n) has += x; else if (x > 0) all.push([b, x]); }
+    const to = Math.max(has, FOLLOWS * smoothstep(p.getY(i), 1.47, 1.585)), rest = all.reduce((a, q) => a + q[1], 0) || 1; all.sort((a, b) => b[1] - a[1]);
+    [[n, all.length ? to : 1], ...all.slice(0, 3).map(([b, x]) => [b, x / rest * (1 - to)])].forEach(([b, x], k) => { bones[i * 4 + k] = b; much[i * 4 + k] = x; });
+  }
+  g.setAttribute('skinIndex', new THREE.BufferAttribute(bones, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(much, 4));
+}
+const FOLLOWS = 0.95;
+
 /** Dresses every Lily there is: on foot, on the board, and (her hair) in the lab. Nothing of hers is lost: the usual look puts it all back. */
 export class Wardrobe {
   constructor() { this.look = { ...USUAL }; this.lilies = []; }
@@ -26,6 +39,7 @@ export class Wardrobe {
     const deckMat = [], both = /^SHEET_board(_base)?$/; board?.traverse((o) => { if (o.isMesh && both.test(o.material.name)) deckMat.push({ m: o.material, map: o.material.map, color: o.material.color.clone() }); }); // the top, and the base: that is what shows on her back
     const l = { model, parts, first, hairOnly, deckMat, extra: null };
     if (!hairOnly) {
+      collar(parts.HOOD);
       const bones = parts.JACKET.skeleton.bones.map((b) => b.name.replace(/(?<=[a-z\d])([LR])$/, '.$1'));
       l.tailor = new Tailor(Object.fromEntries(Object.entries(parts).map(([n, m]) => [n, m.geometry.clone()])), bones);
       l.tailor.dye = hex; l.tailor.build = HERS; l.tailor.who = { wear: {} };
