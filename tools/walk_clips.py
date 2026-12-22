@@ -132,6 +132,13 @@ RIDER = {
                         (90, P(SIT, look=(-4, -30, -2), chest=(0, -6, 0), fL=(0, -.02, .010), fR=(0, .02, .010)))]),
 }
 
+# On the title screen, seen from behind her right shoulder: hands clasped behind her back and pushed away from it, her weight on her right leg,
+# the left foot crossed behind on its toes, looking back over the raised shoulder. Hardly moves: a breath and a slow sway.
+TITLE = B(P(STAND, hip=(-.035, -.015, -.010), hips=(-5, 0, 7), spine=(-6, -4, -4), chest=(-7, -8, -6)), look=(3, -66, 7), shrug=(.55, 0, 0),
+          L=(-.172, .235, -.440), R=(.168, .225, -.462), eL=(.7, .6, .1), eR=(-.7, .6, .1), curlL=(40, 50, 20), curlR=(26, 36, 14),
+          fR=(.055, -.02, 0), tR=(0, 0, 0), kR=(.05, -1, 0), fL=(-.150, .150, .075), tL=(48, 0, 0), kL=(-.35, -1, 0))
+RIDER['Title'] = (120, True, [(0, TITLE), (30, P(TITLE, chest=(-3, 0, 0), look=(-2, 2, 0), shrug=(.15, 0, 0))), (60, P(TITLE, hip=(-.006, 0, 0), look=(1, 5, -3))), (90, P(TITLE, chest=(-2, 0, 1), look=(0, 3, -1), shrug=(.10, 0, 0)))])
+
 # Lily carries her clipboard on her left arm; only the right one swings, loosely. Chin up, hips doing the work.
 def lily_arm(which):
     right = arms(which, .13); run = which != 'walk'
