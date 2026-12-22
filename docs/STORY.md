@@ -238,3 +238,358 @@ In the lab you do them yourself. In the village you do them as Lily. People who 
 28. **Introduce Yourself** (village). She wrote the speech. "Hello. I'm Lily's piggy. I'm not very good, but I'm *grateful*." Grandma: "Lovely posture, dear. Harold used to slouch."
 29. **The Auction** (village). She auctions you for a day; the bids go down, and the flirt offers himself. She buys you back for two coins. "Overpaid. Get in the lab." She keeps the receipt in her desk.
 30. **The Promotion.** "You want a title?" "Yes." "Yes *what*?" "...Yes, mommy." The badge says HEAD PIGGY. *Wear it:* "Look at you. You're *glowing*. It's a bit sad." *Throw it away:* there are 49 more in the drawer.
+
+## Ski lift chats (decided)
+
+One chat per ride up, so the lift has a purpose. Lily talks to the voice in her head: the player. Five choices each. **A** is him trying to have some pride and failing; **B** is him not even trying. What she says next depends on the choice just made. When he submits she laughs, warms up and rewards him.
+
+- The ride has to be longer than its 15 seconds, with a skip button.
+- "Mommy" only from lift 4 on, after The M Word. Lift 8 is serious on purpose.
+- The devotion lines are extra: they turn up between the choices, mostly after a **B**.
+- *Suggested:* a second version for players who are not men; a badge by what was chosen most ("Mouthy" or "Chief Worshipper"), which she brings up in the basement; after the basement, a cup of bathwater on his desk: "On the house. — M."
+
+### Lift 1. Snowdrop
+
+**1.** Lily: "First time? I'll be gentle. That's a lie, but it relaxes people."
+- **A** "I've done this loads." → "With *other people*, or just on your own?"
+- **B** "Please don't be gentle." → *(a surprised laugh)* "Oh, I *like* you. Nine seconds and you're already mine."
+
+**2.** *After A:* "How long do you usually last?"
+- **A** "On a slope? Ages!" → "Your voice just cracked."
+- **B** "Two minutes." → "And you *said* that. Out loud. To a woman."
+
+*After B:* "Do you beg everyone, or am I special?"
+- **A** "I wasn't begging!" → "Your hands are *clasped*."
+- **B** "I also begged the bus driver." → "Did it work?" → "No." → "No. It wouldn't."
+
+**3.** *After A:* "Rule one. I'm on top."
+- **A** "What if I want to be on top?" → "You'd get *vertigo*."
+- **B** "Oh, thank God." → *(laughing)* "Most men argue for a week. Come here, your hat's crooked."
+
+*After B:* "Rule one. You don't finish until I say."
+- **A** "I've got great control." → "You cried at a yoghurt advert."
+- **B** "What if I already have?" → "...The *slope*, piggy. Tell me you meant the slope."
+
+**4.** *After A:* "Grip the bar. Not like that. Have you never held one?"
+- **A** "Mine's different." → "Smaller?"
+- **B** "Only my own." → "I walked into that. I'm going to go and *lie down*."
+
+*After B:* "When did somebody last touch you?"
+- **A** "Recently!" → "The dentist doesn't count."
+- **B** "The dentist." → "And you *enjoyed* it, didn't you?" → "He was very thorough."
+
+**5.** *After A:* "Bend your knees, loosen your hips and stop thinking about your mother."
+- **A** "I wasn't!" → "You are now."
+- **B** "How did you know?" → "It's written all over you."
+
+*After B:* "You're shaking."
+- **A** "It's cold." → "It's *sunny*."
+- **B** "Your knee touched mine." → "Through *four layers*, piggy."
+
+**He would do anything**
+- "I'd eat soup out of your boot." → *(laughs)* "What *flavour*?" → "Boot."
+- "I'd lick this lift clean if you sat on it once." → "I've sat on *all* of them, piggy." → "...I'll need the week off."
+- "If you spat in my coffee, I'd ask for a large." → "*Large!* Oh, you're staying."
+
+### Lift 2. Long Shadow
+
+**1.** Lily: "Did you wax it like I showed you?"
+- **A** "Obviously. Like a pro." → "A pro gets *paid*. You do it alone in the dark."
+- **B** "Three times. I couldn't stop." → *(snorts)* "I know. I turned my music down to listen."
+
+**2.** *After A:* "Show me the motion."
+- **A** *(You show her.)* → "That's far too *practised*."
+- **B** "I'm shy." → "You weren't shy at 2 a.m., when you were *humming*."
+
+*After B:* "Were you thinking about the board?"
+- **A** "Yes!" → "You said *my name*. To a plank."
+- **B** "I was thinking about your boots." → "Left or right?" → "...Left." → "*Interesting*."
+
+**3.** *After A:* "Stiff or soft today?"
+- **A** "Stiff." → "Says who? Have you got a *witness*?"
+- **B** "Soft. It's the cold." → "It's always the cold with you."
+
+*After B:* "What would you give for my old socks?"
+- **A** "That's disgusting." → "You've got your wallet out."
+- **B** "How old?" → "I was *joking*." → "So was I." → "You weren't."
+
+**4.** *After A:* "Has anyone ever finished a run with you and said 'wow'?"
+- **A** "Yes!" → "Was it 'wow, already'?"
+- **B** "Someone said 'oh'." → "Oh, piggy. *Oh*."
+
+*After B:* "Compliment me. Make it filthy."
+- **A** "You're... well shaped." → "Like a *vase*?"
+- **B** "I'd drink your bathwater." → "It's four pounds a cup. Grandma's already on the list."
+
+**5.** *After A:* "It's long, it's slow and you'll have to work for it."
+- **A** "I'm ready." → "You've started without me. Your helmet's on backwards."
+- **B** "Will you talk me through it?" → "In *what* voice?"
+
+*After B:* "If you behave, I'll step on you at the bottom."
+- **A** "I don't want that!" → "Then why are you leaning *forward*?"
+- **B** "With both feet?" → *(giggles)* "Greedy. ...Fine. *Both*. You've earned it."
+
+**He would do anything**
+- "I'd drink your bathwater." → "It's four pounds a cup." → "I've got a loyalty card." → *(crying with laughter)* "Your tenth one's free."
+- "I'd brush my teeth with your toothbrush." → "I *wondered* why it was wet."
+- "I'd chew your gum when you're done." → *(takes it out, looks at him)* "...Open."
+
+### Lift 3. The Icebox
+
+**1.** You: "It looks really hard." Lily: "That makes one of you."
+- **A** "Hey!" → "Shh. It's not your *fault*. It's just your *body*."
+- **B** "That's fair." → *(laughs)* "No fight at all? God, you're *restful*."
+
+**2.** *After A:* "Why do you think I hired you?"
+- **A** "My talent." → *(five full seconds of laughing)* "I nearly wet myself. *Nearly*. Don't look hopeful."
+- **B** "My body?" → "I hired you *despite* it."
+
+*After B:* "You thanked me for standing on your foot at the interview."
+- **A** "I was being polite." → "You *moaned*."
+- **B** "Best day of my life." → "...That's the saddest thing I've ever heard. Do you want the other foot?"
+
+**3.** *After A:* "Who was your last girlfriend?"
+- **A** "You wouldn't know her." → "Would *she*?"
+- **B** "She was a pillow." → "And she still left?" → "...I got a new duvet set." → "Oh, that's *bleak*."
+
+*After B:* "What did you do with that shoe?"
+- **A** "Nothing!" → "It's in a *frame*. I've been in your room."
+- **B** "I sleep with it." → "'With it' or '*with* it'?" → "What's the difference?" → "Get *help*."
+
+**4.** *After A:* "If I gave you one night to impress me, what would you do?"
+- **A** "I'd blow your mind." → "You'd blow the *fuse*."
+- **B** "Cry, mostly." → "Before or *during*?"
+
+*After B:* "I could sell you, you know."
+- **A** "You wouldn't get much." → "I got *offered* a sandwich. I'm thinking about it."
+- **B** "Would you visit?" → "I'd visit the *sandwich*."
+
+**5.** *After A:* "Go in hard, don't stop, and if you slip out, get straight back in."
+- **A** "I know how it works." → "In *theory*."
+- **B** "What if it's over too quickly?" → "Then I'll say what everyone says. 'It's *fine*.'"
+
+*After B:* "You'll end up on your back, sore and crying."
+- **A** "Not this time." → "I meant *afterwards*, when I tell the village."
+- **B** "Promise?" → "...I need a new assistant."
+
+*(Then The M Word happens.)*
+
+**He would do anything**
+- "I'd wear your sweaty socks as a scarf." → "They're on the radiator. Go *mad*."
+- "I'd let you use my tongue as a doormat." → *(laughs)* "Would it say *Welcome*?" → "It'd say *Please*."
+- "I'd warm up your toilet seat every morning." → "...Seven o'clock. Don't be late."
+
+### Lift 4. Harold's Leap
+
+**1.** *(The lift stops.)* Lily: "It starts when I hear it."
+- **A** "I've got some self-respect." → "Where? Turn out your pockets."
+- **B** "Yes, mommy." → *(delighted)* "And I hadn't even *asked*. Who's my good piggy?"
+
+**2.** *After A:* "I can wait. I've left men hanging for *much* longer."
+- **A** "I'm not like them." → "No. They had *stamina*."
+- **B** "How much longer?" → "Why have you got a *notebook*?"
+
+*After B:* "Again. Like you're in church."
+- **A** "That's blasphemy!" → "So is your browser history."
+- **B** *(You put your hands together.)* "Our mommy, who art in the lab..." → "*Oh my God*." → "Hallowed be thy boots." → "Do NOT stop."
+
+**3.** *After A:* "Whisper it, and nobody needs to know."
+- **A** "...mommy." → *(into the lift's loudspeaker)* "Did everyone GET that?"
+- **B** "Can I shout it?" → "Can you *what*?"
+
+*After B:* "Say it to the people behind us."
+- **A** "There's a priest!" → "He's heard worse. He's met *Harold*."
+- **B** "SHE'S MY MOMMY!" → *(silence)* **The priest:** "...Good for you, son."
+
+**4.** *After A:* "What do good piggies get?"
+- **A** "Paid?" → "*Spanked* or *ignored*. Pick one."
+- **B** "Whatever they're given." → "I didn't even teach you that. You came with it *installed*."
+
+*After B:* "Tell me what you are."
+- **A** "A grown man." → "Say it without your *lip* wobbling."
+- **B** "Your worthless little piggy." → "You've got that on a *mug*, haven't you?" → "...It's dishwasher safe."
+
+**5.** *After A:* "Right. Big jump, long way down, brace yourself."
+- **A** "I've had bigger." → "You've *had* bigger? Tell me everything."
+- **B** "Will you catch me?" → "I'll *film* you."
+
+*After B:* "I'm starting the lift. You can let go of my leg."
+- **A** "I wasn't holding it!" → "There's a *dent*."
+- **B** "Five more minutes?" → *(pats his helmet)* "Three. And stop *sniffing* it."
+
+**He would do anything**
+- "I'd sell my kidney for your used napkin." → "You already *have* my napkin." → "I'd sell the other one for a second."
+- "I'd let you ride me to work." → "Have you got the back for it?" → "I've been doing *exercises*."
+- "I'd be your ashtray." → "I don't smoke." → "You could *start*."
+
+### Lift 5. The Washboard
+
+**1.** Lily: "Hold my drink. Hold my gloves. Hold your breath."
+- **A** "And who holds *me*?" → "Statistically? *Nobody*."
+- **B** *(You hold it until you faint.)* → "You went down *beautifully*. Didn't spill a drop."
+
+**2.** *After A:* "Would you like a cuddle?"
+- **A** "No." → "There's a *tear* on your goggles. On the *inside*."
+- **B** "Yes, please." → "Ask the goat."
+
+*After B:* "What would you do to be my chair?"
+- **A** "I'd never!" → "You're already on all *fours*."
+- **B** "I've been practising." → "With *whom*?" → "Grandma." → "She said you were *wobbly*."
+
+**3.** *After A:* "It's bouncy and rough, and it goes on for ages. Everything you're not."
+- **A** "I can be rough!" → "You apologised to a *door*."
+- **B** "I can be bouncy." → "Please don't show me. *Please* don't... he's showing me."
+
+*After B:* "Rate me out of ten."
+- **A** "Nine." → "Walk home."
+- **B** "Numbers aren't good enough for you." → "You've got a *tattoo* of me, haven't you?" → "It's temporary." → "Is it?" → "...It was meant to be."
+
+**4.** *After A:* "Do you want to know what the porter said about you?"
+- **A** "I don't care." → "He said your room is very *quiet*. Every night. *Tragically* quiet."
+- **B** "Was it nice?" → "He thought you were a *monk*."
+
+*After B:* "I might get a second piggy."
+- **A** "Good!" → "You're hyperventilating."
+- **B** "I can share." → "You'd be the one *watching*, piggy." → "...I can watch." → *(cackles, then wipes her eyes)* "No second piggy. Nobody could follow *you*."
+
+**5.** *After A:* "You'll be sore in places you didn't know you had."
+- **A** "I know all my places." → "You *would*. You've had the time."
+- **B** "Will you rub them?" → "With my *boot*."
+
+*After B:* "If you fall, what do you save?"
+- **A** "Myself." → "*Bad* piggy." → "...Your drink, sorry, your drink, I panicked."
+- **B** "Your drink. Then your gloves. Then your other glove." → "And you?" → "Who?" → "*Perfect*."
+
+**He would do anything**
+- "I'd drink your sweat after a run." → *(wrings out her headband, laughing)* "Hot or iced?"
+- "I'd sniff your boots to guess where you'd been." → "Go on, then." → "...Bakery. Lift. Bakery *again*." → "That's *incredible*. And *awful*."
+- "I'd be your bike seat." → "I haven't *got* a bike." → "I'll buy you a bike."
+
+### Lift 6. Past the Rope
+
+**1.** Lily: "It's deep, it's off limits and nobody's been in there for years."
+- **A** "I could say the same about—" → "*You* could say it about yourself."
+- **B** "Me neither." → "I know, piggy. *Everyone* knows."
+
+**2.** *After A:* "You go in first."
+- **A** "Ladies first." → "I *always* finish first. You can start."
+- **B** "How far in?" → "Until something *screams*. Ideally you."
+
+*After B:* "If something eats you, what do I tell your family?"
+- **A** "That I died a hero." → "I'll tell them you died *loudly*."
+- **B** "Tell them you knew my name." → "I'll look it up."
+
+**3.** *After A:* "What if it's got big teeth and it ties you up?"
+- **A** "I'd fight." → "You'd *blush*."
+- **B** "Is it single?" → "I'm not finding you a *yeti*, piggy."
+
+*After B:* "Any last wishes?"
+- **A** "A raise." → "*Dying* wishes. Not *stupid* ones."
+- **B** "Bury me under your doormat." → "...You've *measured* it, haven't you?"
+
+**4.** *After A:* "The last one went in alone."
+- **A** "Were they better than me?" → "...Do up your collar."
+- **B** "Did you stand on them too?" → *(She doesn't laugh.)* "Eyes front."
+
+*After B:* "The last one used to talk like that."
+- **A** "What happened?" → "I said eyes *front*."
+- **B** "I'm more pathetic, though." → "...Yes. *Much*. Stay that way."
+
+**5.** *After A:* "If I shout, you come running."
+- **A** "Like a dog?" → "Like *my* dog."
+- **B** "I'm already running." → "We're on a *chairlift*. Sit *down*."
+
+*After B:* "You're not allowed to get eaten. Nobody eats you but... no. That came out wrong."
+- **A** "Did it?" → "*Shut up*."
+- **B** "Can you say it again?" → "Stay where I can hear you. And stop *smiling*."
+
+**He would do anything**
+- "I'd let the monster have me if you got to watch." → *(laughs)* "Would you wave?" → "With both hands."
+- "I'd sleep under your bed in case you got thirsty." → "How long have you *been* under there?" → "Since Tuesday." → "...That explains the *water*."
+- "I'd crawl back to you with no legs." → *(a small smile)* "I know you would. Keep them on anyway."
+
+### Lift 7. The Throat
+
+**1.** Lily: "It's called The Throat. It's tight, it's wet, and most men don't make it to the end."
+- **A** "I'm not most men." → "No. Most men get *invited*."
+- **B** "I've never made it to the start." → "I'd laugh, but it's *so* sad."
+
+**2.** *After A:* "Can you go all the way down without stopping?"
+- **A** "Easily." → "You choked on *soup*."
+- **B** "I've practised on bananas." → "...For the *slope*?" → "What slope?"
+
+*After B:* "Kneel."
+- **A** "I've got bad knees." → "I *wonder* why."
+- **B** *(You were already kneeling.)* → "How long have you been *down* there?" → "Since the second tower." → *(laughing so hard the chair rocks)* "And you didn't say anything? You *angel*."
+
+**3.** *After A:* "Breathe through your nose, relax, and if you gag, that's on you."
+- **A** "I don't gag." → "You gagged at the word *gag*."
+- **B** "Can you hold my hair?" → "You're wearing a *helmet*."
+
+*After B:* "While you're down there, what do you say?"
+- **A** "'My back hurts.'" → "*Wrong* answer. Stay there."
+- **B** "Thank you for the view." → "It's a *boot*." → "It's a *lovely* boot."
+
+**4.** *After A:* "Bark, and I'll be nice to you all day."
+- **A** "I've got limits." → "Name them." → "..." → "It's all right. Take your *time*."
+- **B** "WOOF!" → "I hadn't finished the *sentence*, piggy."
+
+*After B:* "Is there anything you *wouldn't* do for me?"
+- **A** "Taxes." → "You've been doing my taxes since *March*."
+- **B** "Leave." → *(quietly)* "...No. You wouldn't, would you? Come here. Head on my knee. Two towers, then we're *never* discussing it."
+
+**5.** *(Something breathes, slow and heavy, in the fog.)*
+
+*After A:* "Control yourself, piggy."
+- **A** "That wasn't me." → "...Then give me your hand. For *your* sake."
+- **B** "I wish that was me." → "Quiet. *Actually* quiet."
+
+*After B:* "I'm *flattered*, but breathe normally."
+- **A** "I'm holding my breath." → "...Then who's that?"
+- **B** "I haven't breathed since you said 'mine'." → *(She stops smiling.)* "Get behind me."
+
+**He would do anything**
+- "I'd swallow anything you gave me." → "It's a *cough sweet*, piggy." → "I didn't ask."
+- "I'd let you walk me through the village on a lead." → "I've already picked the *colour*."
+- "I'd thank you for the drain hair." → *(wheezing)* "Stop, stop, I can't breathe, you're *perfect*."
+
+### Lift 8. The Quiet Side
+
+**1.** *(A long silence.)*
+- **A** "You haven't insulted me once." → "Haven't I?"
+- **B** "You look beautiful today." → "...Thank you."
+
+**2.** *After A:* "I'll do two tomorrow."
+- **A** "What's wrong?" → "Nothing. It's cold."
+- **B** "I miss it." → "Of course you do. Weirdo." *(She nearly smiles.)*
+
+*After B:* "You don't have to do that today."
+- **A** "Do what?" → "The act. If it is one."
+- **B** "I want to." → "I know. That's what worries me."
+
+**3.** *After A:* "Did you check your lamp?"
+- **A** "Did *you*?" → "Four times."
+- **B** "Twice." → "Check it again. For me."
+
+*After B:* "Have I been awful to you?"
+- **A** "Yes." → "Good. Then you'll be glad when it's over."
+- **B** "I wrote down my favourites." → *(She laughs, then nearly doesn't stop.)* "The last one used to do that."
+
+**4.** *After A:* "If I say stop, you *stop*."
+- **A** "Is that a sex thing?" → "No, [name]. That one's real."
+- **B** "Whatever you say." → "No jokes. Promise me."
+
+*After B:* "You're not useless. I should have said."
+- **A** "Who are you?" → "Don't push it."
+- **B** "Say it again?" → "...You're not useless, [name]."
+
+**5.** *After A:* "Stay close. Please."
+- **A** "You never say please." → "Then you know I mean it."
+- **B** "Yes, mommy." → *(a small laugh)* "...Good piggy."
+
+*After B:* "Come back up with me after. That's all I want."
+- **A** "And if I don't?" → "Then I'll come and *get* you. I'm not doing this twice."
+- **B** "Always." → *(She takes your hand. She doesn't make a joke about it.)* → "...I'm never washing this glove." → "I know, piggy. I *know*."
+
+**He would do anything**
+- "I'd still drink the bathwater, you know." → *(her first laugh all ride)* "I know, piggy." *(A pause.)* "...I'll run you a fresh one when we get back."
