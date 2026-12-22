@@ -10,7 +10,8 @@
     "test:sim": "node tests/sim.test.js",
     "test:terrain": "node tests/terrain.test.js",
     "test:lab": "node tests/lab.test.js",
-    "test:resort": "node tests/resort.test.js"
+    "test:resort": "node tests/resort.test.js",
+    "test:intro": "node tests/intro.test.js"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.21.0",

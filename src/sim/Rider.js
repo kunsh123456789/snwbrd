@@ -54,6 +54,7 @@ export class Rider {
     this.snow = new SnowContact(this);
     this.control = new RiderControl(this);
     this.attachments = [];
+    this.calm = 0;
 
     /** Filled by the game from the keyboard (or by an AI / replay). */
     this.input = { steer: 0, tuck: false, brake: false, jump: false, keys: new Set() };
@@ -217,10 +218,17 @@ export class Rider {
     this.debugForces.length = 0;
     this.updateState();
     this.pushAlong(dt);
+    this.holdBack();
     this.snow.apply(dt);
     this.control.apply(dt);
     for (const a of this.attachments) a.update(dt, this);
     this.input.jump = false; // edge-triggered
+  }
+
+  /** For beginners: above `calm` m/s something holds her back, less of it in a tuck. 0 = off. */
+  holdBack() {
+    const s = this.state, over = s.speed - this.calm - (this.input.tuck ? 4 : 0);
+    if (this.calm && s.grounded && over > 0) this.applyForce(_v.copy(s.velocity).multiplyScalar((-Math.min(5, 0.7 * over) * s.mass) / s.speed).clone());
   }
 
   /** On the flat W pushes with the back foot; on a slope, or once she is quick, it is a tuck. */

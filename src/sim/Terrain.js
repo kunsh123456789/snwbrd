@@ -66,7 +66,7 @@ export class Terrain {
     // Features down the run, with room between them to line up the next one.
     this.features = [];
     let last = null;
-    for (let s = between([45, 60]); s < this.length - 70;) {
+    for (let s = S.from ?? between([45, 60]); s < this.length - 70;) {
       const names = S.features.filter((n) => n !== last || S.features.length === 1), type = last = names[Math.floor(rand() * names.length)], F = FEATURES[type];
       const f = { type, s, run: between(F.run), high: between(F.high) * S.high, half: between(F.half), count: F.count ? Math.floor(between(F.count)) : 1, off: 0 };
       if (type === 'kicker' || type === 'table') f.off = (rand() - 0.5) * 8;

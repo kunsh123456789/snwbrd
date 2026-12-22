@@ -5,7 +5,7 @@ const button = (parent, text, click, cls) => { const b = el('button', cls, paren
 
 /** The words of the title screen: the name, the three buttons, and the sheets behind Settings and Restart. */
 export class TitleMenu {
-  constructor({ save, onPlay, onRestart, onSetting, onRandomHill }) {
+  constructor({ save, onPlay, onRestart, onSetting, onRandomHill, onLessons }) {
     this.save = save;
     const root = this.root = el('div', null, document.body); root.id = 'title';
     el('h1', 'float', root, 'snwbrd');
@@ -32,6 +32,7 @@ export class TitleMenu {
       const full = button(row('Full screen'), 'Off', () => { (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {}); });
       document.addEventListener('fullscreenchange', () => { full.textContent = document.fullscreenElement ? 'On' : 'Off'; });
     }
+    button(row('Learn the controls again'), 'Go', () => { this.close(); onLessons(); });
     button(row('Practise on a random hill'), 'Ride', () => { this.close(); onRandomHill(); });
     button(el('div', 'acts', s), 'Done', () => this.close(), 'main');
 

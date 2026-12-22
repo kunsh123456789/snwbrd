@@ -1,5 +1,5 @@
 /** What the game remembers between visits: how far you are, and how you like it set up. */
-const KEY = 'snwbrd', START = { seenLab: false, board: null };
+const KEY = 'snwbrd', START = { introDone: false, seenLab: false, board: null };
 const SETTINGS = { mouse: 1, picture: 'auto', sound: true, bumps: true };
 
 export class Save {
@@ -14,6 +14,6 @@ export class Save {
   note(change) { Object.assign(this.progress, change); this.write(); }
   set(key, value) { this.settings[key] = value; this.write(); }
   /** Has anything been done that starting over would lose? */
-  get begun() { return this.progress.seenLab || !!this.progress.board; }
+  get begun() { return this.progress.introDone || this.progress.seenLab || !!this.progress.board; }
   restart() { this.progress = { ...START }; this.write(); }
 }

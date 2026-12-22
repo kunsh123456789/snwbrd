@@ -19,12 +19,13 @@ import { Lab } from './lab/Lab.js';
 import { Bumps } from './sim/Bumps.js';
 import { Rails } from './render/Rails.js';
 import { Resort } from './resort/Resort.js';
-import { RUNS, TERRACE } from './resort/runs.js';
+import { RUNS, FIRST, TERRACE } from './resort/runs.js';
 import { SEAM } from './resort/Yard.js';
 import { inside } from './resort/walls.js';
 import { START, BUMPS } from './config.js';
 import { Save } from './core/Save.js';
 import { TitleMenu } from './title/TitleMenu.js';
+import { Intro } from './intro/Intro.js';
 // Example attachment, not mounted by default:
 // import { Thruster } from './attachments/examples/Thruster.js';
 
@@ -60,7 +61,7 @@ const input = new Input();
 const look = new Look(gfx.renderer.domElement, () => !lab?.active && !resort.title && !(resort.active && resort.ui.choosing));
 const hud = document.getElementById('hud');
 // The title screen. Inside an embedded frame keys only arrive after a click; its buttons give that click.
-const play = (b) => { b?.blur(); window.focus(); look.lock(); chatter.hush(); resort.begin(); };
+const play = (b) => { b?.blur(); window.focus(); look.lock(); chatter.hush(); if (save.progress.introDone) resort.begin(); else firstSlope(); };
 const setting = {
   mouse: (v) => { look.speed = v; }, picture: (v) => gfx.setPicture(v), sound: (v) => lab?.setSound(v),
   bumps: (v) => { yard.bumps.on = bumps.on = v; },
@@ -68,6 +69,7 @@ const setting = {
 const menu = new TitleMenu({
   save, onPlay: play, onSetting: (key, v) => setting[key](v),
   onRestart: () => { save.restart(); resort.seenLab = false; lab?.startOver(); play(); },
+  onLessons: () => { window.focus(); look.lock(); chatter.hush(); firstSlope(); },
   onRandomHill: () => { window.focus(); look.lock(); chatter.hush(); freeRide(); },
 });
 /** Back to the title from wherever you are. What you have done is kept; where she stood is not. */
@@ -100,10 +102,14 @@ function reset() {
   cam.snap();
   snow.clear();
 }
+const intro = new Intro({ rider, camera: gfx.camera, say: (text, face) => chatter.say(text, face), onOver: () => save.note({ introDone: true }) });
+/** How the game begins: straight to the top of an easy slope, and over the edge. */
+function firstSlope() { resort.ui.fade(() => { resort.leave(); riding(true); newHill(FIRST.seed, FIRST); intro.start(); look.take(); input.pressed.clear(); }); }
 let run = null; // the marked run she is on, or null on a random hill
 
 /** Make another hill and start at the top of it. The same number always gives the same hill. */
 function newHill(seed = 1 + Math.floor(Math.random() * 9999), marked = null) {
+  intro.stop();
   run = marked;
   terrain.generate(seed, run?.style);
   snowMap.patches = terrain.patches;
@@ -170,7 +176,7 @@ function scenery(dt, z) {
   hill.fx.show(onHill); resort.far.mesh.visible = !onHill;
   yard.fx.show(inYard); resort.village.hole.value = inYard ? 1 : 0;
   const lamp = resort.active ? resort.lamp : 0, village = smoothstep(z, 690, SEAM - 2); // the title has the village's sun, and shade fine enough to see close by
-  gfx.light(Math.max(village, lamp), village * (1 - lamp), lamp);
+  gfx.light(Math.max(village, lamp), village * (1 - lamp), Math.max(lamp, intro.close));
   const at = resort.active ? resort.walker.position : riderView.group.position;
   if (onHill && on !== hill) hill.fx.settle(dt, at);
   if (inYard && on !== yard) yard.fx.settle(dt, at);
@@ -196,6 +202,7 @@ function chat(dt) {
       const still = resort.active ? resort.walker.still > 0 : rider.state.grounded && rider.state.speed < 0.5;
       swung = still ? swung + Math.abs(look.x) + Math.abs(look.y) : 0;
       chatter.watch(dt, still && swung > 60 && faceToFace(resort.active ? resort.walker.head : riderView.group.getObjectByName('head')), still);
+      if (intro.on) chatter.next = Math.max(chatter.next, 25); // she has enough to say about the lessons
       chatter.update(dt);
     }
   }
@@ -213,7 +220,7 @@ toVillage('title');
 let fps = 60;
 const loop = new Loop({
   step() {
-    if (lab?.active || resort.active) return;
+    if (lab?.active || resort.active || intro.waiting) return;
     input.applyTo(rider.input);
     if (offWanted) { rider.input.brake = true; rider.input.tuck = false; }
     physics.step();
@@ -229,6 +236,8 @@ const loop = new Loop({
     if (input.pressed.has('Escape') && !resort.title && !resort.ui.fading && !resort.ui.choosing && !look.locked && performance.now() - freed > 400) { input.consume('Escape'); toTitle(); }
     if (lab?.active) { lab.update(frameTime); lab.render(); return; }
     resort.update(frameTime);
+    if (intro.on && input.consume('Enter')) intro.skip();
+    intro.update(frameTime, resort.active ? resort.walker.position.z > SEAM : place === yard, !resort.active);
     if (resort.active) {
       gfx.followSun(resort.walker.position);
       if (resort.title) menu.slide(resort.shot.at.x, resort.shot.at.y);
@@ -251,8 +260,10 @@ const loop = new Loop({
 
     riderView.update(alpha);
     cam.front = input.has('KeyC');
-    cam.look(look.take());
+    const turn = look.take();
+    if (!intro.filming) cam.look(turn);
     cam.update(frameTime);
+    intro.film(riderView.group.position);
     scenery(frameTime, riderView.group.position.z);
     place.fx.update(frameTime, gfx.camera, gfx.renderer.domElement.height);
     if (place !== hill) { snow.snowfall.setPx(gfx.camera, gfx.renderer.domElement.height); snow.snowfall.update(frameTime, gfx.camera); }
@@ -278,4 +289,4 @@ const loop = new Loop({
 loop.start();
 
 // Handy for poking at the sim from the browser console.
-window.snwbrd = { save, menu, toTitle, gfx, cam, physics, slope, snowMap, bumps, terrain, newHill, resort, toVillage, RUNS, input, look, chatter, get place() { return place === yard ? 'yard' : 'hill'; }, yard, hill, hopOff, rider, riderView, reset, camera: gfx.camera, get lab() { return lab; } };
+window.snwbrd = { save, intro, firstSlope, menu, toTitle, gfx, cam, physics, slope, snowMap, bumps, terrain, newHill, resort, toVillage, RUNS, input, look, chatter, get place() { return place === yard ? 'yard' : 'hill'; }, yard, hill, hopOff, rider, riderView, reset, camera: gfx.camera, get lab() { return lab; } };
