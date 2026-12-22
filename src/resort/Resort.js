@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Village, SIZE } from './Village.js';
 import { LEAP } from '../config.js';
-import { Walker, turnTo } from './Walker.js';
+import { Walker, turnTo, SPRINT } from './Walker.js';
 import { inside } from './walls.js';
 import { Lift, LIFT_LENGTH } from './Lift.js';
 import { Gondola } from './Gondola.js';
@@ -9,12 +9,15 @@ import { FarHill } from './snow.js';
 import { ResortUI } from './ResortUI.js';
 import { RUNS, TERRACE } from './runs.js';
 import { Yard, SEAM } from './Yard.js';
+import { Rooms } from './rooms/Rooms.js';
+import { PLANS } from './rooms/plans.js';
 import { TitleShot } from '../title/TitleShot.js';
 import './resort.css';
 
 const { clamp } = THREE.MathUtils;
 const REACH = 2.6;                                      // m from something to use it
 const STAGES = [[1, 46, 8], [LIFT_LENGTH - 38, LIFT_LENGTH - 3, 7]]; // the lift ride: from and to, metres along the rope, and seconds
+const INDOORS = 3.6;                                    // m/s: she can hurry, but not run through a shop
 const SEAT = 2.5;                                       // m from the rope down to the seat
 const _v = new THREE.Vector3(), _q = new THREE.Vector3(), _turn = new THREE.Quaternion();
 
@@ -23,8 +26,8 @@ const _v = new THREE.Vector3(), _q = new THREE.Vector3(), _turn = new THREE.Quat
  * main.js then runs the physics, on the hill's ground or the village's (`yard`), until she takes it off again.
  */
 export class Resort {
-  constructor({ scene, camera, physics, look, hill, input, say, onRun, onRide, onLab, onBoard }) {
-    Object.assign(this, { camera, input, look, hill, onRun, onRide, onLab, onBoard });
+  constructor({ gfx, scene, camera, physics, look, hill, input, say, onRun, onRide, onLab, onBoard }) {
+    Object.assign(this, { gfx, scene, camera, input, look, hill, onRun, onRide, onLab, onBoard });
     this.lamp = 0;                                      // 1 while the title's light still lies on the snow
     const { slope, terrain, fx: { field } } = hill;
     this.village = new Village(scene);
@@ -33,7 +36,10 @@ export class Resort {
     this.far = new FarHill(scene, slope, terrain, { uTerrain, uBounds, uGroomed });
     this.yard = new Yard(physics, this.walls());
     this.trod = { map: this.village.paths, size: SIZE, offset: [0, TERRACE.z - this.yard.slope.origin.z] };
-    this.walker = new Walker(scene, this.walls());
+    this.open = this.walls();
+    this.walker = new Walker(scene, this.open);
+    this.rooms = new Rooms();
+    this.room = null;                                   // the one she is in
     this.walker.group.visible = false;
     this.shot = new TitleShot({ camera, walker: this.walker, ground: (x, z) => this.groundAt(x, z), say, snow: () => this.hill.fx });
     this.ui = new ResortUI({ onUse: () => this.use(), onRun: (r) => this.pick(r) });
@@ -50,6 +56,7 @@ export class Resort {
       { id: 'map', at: at(19.8, -19.6), text: 'Look at the piste map' },
       { id: 'gate', at: at(...v.gate), text: null, note: 'The boundary gate is locked.' },
       { id: 'gondola', at: at(...v.gondolaSpot), text: null, note: 'The gondola isn\'t open yet. Take the chairlift, on the other side of the slope.' },
+      ...v.doors.map((d) => ({ id: 'door', door: d, at: at(d.x, d.z), text: d.id && PLANS[d.id].enter, note: d.id ? undefined : 'Somebody lives here. It\'s locked.' })),
     ];
     this.marker = new THREE.Mesh(new THREE.OctahedronGeometry(0.24), new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 1.6, 0.4) }));
     this.marker.scale.y = 1.5; this.marker.visible = false;
@@ -66,7 +73,7 @@ export class Resort {
 
   /** Another hill: its trees are in her way too, and it is what you see from below. */
   newHill() {
-    const { bumps, terrain, fx } = this.hill, w = this.walker.walls, z = TERRACE.z;
+    const { bumps, terrain, fx } = this.hill, w = this.open, z = TERRACE.z;
     w.limits.z[0] = 22;                                 // on foot she can climb all the way
     w.circles = this.village.walls.circles.map((c) => ({ ...c, z: c.z + z }));
     for (const t of terrain.things) { const p = bumps.point(t.x, t.s); w.circles.push({ x: p.x, z: p.z, r: (t.kind === 'tree' ? 0.25 : 0.5) * t.size }); }
@@ -75,6 +82,7 @@ export class Resort {
 
   /** The ground at x, z: how high it is, which way it faces, and what lies there. */
   groundAt(x, z, out = this._ground ??= { y: 0, normal: new THREE.Vector3() }) {
+    if (this.room) { out.y = TERRACE.y; out.normal.set(0, 1, 0); return out; }
     const on = z > SEAM ? this.yard : this.hill, { slope, bumps, map } = on, up = slope.normal;
     let s = 0, h = 0;
     for (let i = 0; i < 4; i++) { // straight down onto a tilted grid: a few goes settle it
@@ -103,6 +111,7 @@ export class Resort {
 
   /** `where`: 'gate' to begin at the entrance, 'finish' after a run, 'lab' out of the basement door, 'scene' where the film leaves her. */
   enter(where = 'gate') {
+    this.goOut();
     this.title = where === 'title';
     document.body.classList.toggle('at-title', this.title);
     this.active = true;
@@ -135,7 +144,7 @@ export class Resort {
     this.follow(0, true);
   }
 
-  leave() { this.active = this.title = false; this.glide = null; this.lamp = 0; this.walker.titling = false; this.walker.mood = null; this.walker.hideBoard(false); document.body.classList.remove('at-title'); this.walker.group.visible = false; this.show(false); }
+  leave() { this.goOut(); this.active = this.title = false; this.glide = null; this.lamp = 0; this.walker.titling = false; this.walker.mood = null; this.walker.hideBoard(false); document.body.classList.remove('at-title'); this.walker.group.visible = false; this.show(false); }
 
   /** Off the board, wherever she has stopped. `heading` is where its leading end points. */
   hopOff(position, heading, yaw) {
@@ -152,13 +161,41 @@ export class Resort {
   }
   hopOn() {
     const w = this.walker;
-    if (w.busy || this.mode !== 'foot' || this.ui.choosing || this.ui.fading) return;
+    if (w.busy || this.room || this.mode !== 'foot' || this.ui.choosing || this.ui.fading) return;
     w.mount(this.boardAt(w.position, w.heading));
   }
 
   show(on) {
     this.ui.show(on);
     this.marker.visible = false;
+  }
+
+  /** Through a door into a building. The windows get the view she has just turned her back on. */
+  goIn(door) {
+    const w = this.walker;
+    w.group.visible = this.marker.visible = false;
+    const r = this.room = this.rooms.enter(door), at = (x, z) => new THREE.Vector3(x, TERRACE.y, z + TERRACE.z);
+    this.rooms.look(this.gfx.renderer, this.scene);
+    w.group.visible = true; this.rooms.scene.add(w.group); this.gfx.room = this.rooms.scene;
+    this.door = door; this.away = this.distance;
+    w.walls = { boxes: r.walls.boxes.map((b) => ({ ...b, z: b.z + TERRACE.z })), circles: r.walls.circles.map((c) => ({ ...c, z: c.z + TERRACE.z })), ceiling: r.walls.ceiling }; w.top = INDOORS;
+    this.out = { id: 'out', at: at(...r.exit), text: 'Go outside' };
+    const p = at(...r.start); w.place(p.x, p.y, p.z, Math.PI);
+    this.yaw = Math.PI; this.pitch = 0.24; this.distance = 3.3; this.dragged = 0; this.near = null;
+    this.input.pressed.clear(); this.follow(1, true);
+  }
+  /** Back into the village, wherever she is going next. */
+  goOut() {
+    if (!this.room) return;
+    this.room = null; this.rooms.leave(); this.gfx.room = null; this.scene.add(this.walker.group);
+    this.walker.walls = this.open; this.walker.top = SPRINT; this.distance = this.away; this.near = null;
+  }
+  /** And out of the door again. */
+  stepOut() {
+    const d = this.door; this.goOut();
+    this.walker.place(d.x, TERRACE.y, d.z + TERRACE.z, d.rot);
+    this.yaw = d.rot; this.pitch = 0.14; this.dragged = 0;
+    this.input.pressed.clear(); this.follow(1, true);
   }
 
   get goal() { return this.seenLab ? 'lift' : 'lab'; }
@@ -168,7 +205,9 @@ export class Resort {
     if (this.mode === 'lift') return this.next();
     const s = this.near;
     if (!s?.text) return;
-    if (s.id === 'lab') this.ui.fade(() => { this.seenLab = true; this.onLab(); });
+    if (s.id === 'door') this.ui.fade(() => this.goIn(s.door));
+    else if (s.id === 'out') this.ui.fade(() => this.stepOut());
+    else if (s.id === 'lab') this.ui.fade(() => { this.seenLab = true; this.onLab(); });
     else { this.look.free(); this.ui.choose(true); }
   }
 
@@ -261,15 +300,16 @@ export class Resort {
       const n = Math.max(1, Math.hypot(x, z)), s = Math.sin(this.yaw), c = Math.cos(this.yaw); // yaw is the way the camera looks
       if (!w.busy) w.move(dt, { x: (s * z - c * x) / n, z: (c * z + s * x) / n }, input.has('ShiftLeft', 'ShiftRight'));
       if (!(w.busy && (w.shot.name === 'Leap' || (w.shot.name === 'Mount' && w.shot.t > 0.45)))) { const y = this.groundAt(w.position.x, w.position.z).y; w.position.y += (y - w.position.y) * (1 - Math.exp(-(Math.abs(y - w.position.y) > 1 ? 60 : 16) * dt)); }
-      if (w.shot?.name !== 'Leap') this.print();
+      if (w.shot?.name !== 'Leap' && !this.room) this.print();
       // the camera drifts round behind her, unless you have just turned it yourself
       this.dragged -= dt;
       if (this.dragged < 0 && z >= 0 && Math.hypot(w.velocity.x, w.velocity.z) > 0.5) this.yaw += turnTo(this.yaw, w.heading) * (1 - Math.exp(-(x ? 0.9 : 1.6) * dt));
-      this.near = this.spots.filter((p) => p.at.distanceTo(w.position) < REACH).sort((p, q) => p.at.distanceTo(w.position) - q.at.distanceTo(w.position))[0];
+      this.rooms.update(dt);
+      this.near = this.room ? (this.out.at.distanceTo(w.position) < 1.7 ? this.out : undefined) : this.spots.filter((p) => p.at.distanceTo(w.position) < REACH).sort((p, q) => p.at.distanceTo(w.position) - q.at.distanceTo(w.position))[0];
       ui.offer(can && !w.busy && this.near?.text);
-      ui.say(this.near?.note ?? (w.position.z < SEAM - 30 ? 'Q: put the board on and ride down' : this.goal === 'lab' ? 'Go to the lab: the basement door beside the lodge' : 'Take the chairlift, on the right of the village'));
+      ui.say(this.room ? this.room.name : this.near?.note ?? (w.position.z < SEAM - 30 ? 'Q: put the board on and ride down' : this.goal === 'lab' ? 'Go to the lab: the basement door beside the lodge' : 'Take the chairlift, on the right of the village'));
       const g = this.spots.find((p) => p.id === this.goal).at;
-      this.marker.visible = true;
+      this.marker.visible = !this.room;
       this.marker.position.set(g.x, g.y + 3.1 + 0.12 * Math.sin(this.village.time * 2.5), g.z); this.marker.rotation.y = this.village.time * 1.5;
     }
     this.marker.visible &&= !riding;

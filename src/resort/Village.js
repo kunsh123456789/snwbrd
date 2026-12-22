@@ -24,6 +24,7 @@ export class Village {
     scene.add(this.group);
     this.walls = { boxes: [], circles: [], limits: { x: [-62, 66], z: [-66, 63] } };
     this.time = 0;
+    this.doors = [];                                    // { id, x, z, rot }: what is behind them is in rooms/
     this.ground(); this.lodge(); this.patio(); this.pool(); this.street(); this.base(); this.plaza(); this.signs(); this.finish(); this.edge(); this.groomer(); this.trees(); this.smoke();
     calm(this.group);
   }
@@ -131,6 +132,8 @@ export class Village {
     const g = this.put(this.chalet(opts), x, z, rot, [opts.w / 2 + 0.25, opts.d / 2 + 0.25, 9]);
     this.block(x, z, rot, 1.5, 0.85, 0.6, opts.door ?? 0, opts.d / 2 + 0.35); // reaching back into the house, so that nobody is pushed that way
     (this.chimneys ??= []).push(g.localToWorld(new THREE.Vector3(...g.userData.chimney)).sub(this.group.position));
+    const [u, v] = Village.from(x, z, rot, opts.door ?? 0, opts.d / 2 + 1.75);
+    if (v < 63) this.doors.push({ id: opts.sign?.text ?? null, x: u, z: v, rot });
     return g;
   }
 
@@ -141,6 +144,7 @@ export class Village {
     this.block(L.x, L.z, L.rot, 14.2, 6.1, 5, 0, 8.1); this.block(L.x, L.z, L.rot, 9.2, 9.6, 8, 0, 8.4); // each centred inside the house, so that every push is outward
     for (const u of [-8.7, 8.7]) this.round(...Village.from(L.x, L.z, L.rot, u, 18.65), 0.6);
     this.chimneys = [g.localToWorld(new THREE.Vector3(...g.userData.chimney)).sub(this.group.position)];
+    { const [x, z] = Village.from(L.x, L.z, L.rot, 0, 19.2); this.doors.push({ id: 'lodge', x, z, rot: L.rot }); }
     { // a second, smaller hall on the side toward the gondola
       const k = new Kit(); hall(k, 10.5, -5, 5, { eave: 2.5, over: 1.6 }); siding(k, 10, 0.3, 0.9, 5, SIDING, { z: -4.9 }); stones(k, 1.6, 1.5, 6.4, { x: -3.6, z: -1 }); k.box([2, 0.3, 1.9], SNOW, { at: [-3.6, 6.5, -1] });
       const [x, z] = Village.from(L.x, L.z, L.rot, 20.6, 3); this.put(k, x, z, L.rot); this.block(x, z, L.rot, 12.6, 5.4, 7, -6.2); for (const u of [-6, 6]) this.round(...Village.from(x, z, L.rot, u, 6.65), 0.6);

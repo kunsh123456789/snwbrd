@@ -138,6 +138,7 @@ function closeLab() {
 
 // The village at the foot of the hill, in the same world as the hill.
 const resort = new Resort({
+  gfx,
   scene: gfx.scene, camera: gfx.camera, physics, look, hill, input, say: (text) => chatter.say(text),
   onRun: (r) => newHill(r.seed, r), onRide: () => { riding(true); reset(); }, onLab: () => { save.note({ seenLab: true }); openLab(); },
   onBoard: (position, heading, normal, speed, yaw, rush) => {
@@ -247,6 +248,7 @@ const loop = new Loop({
     if (intro.on) finale.await(frameTime, riderView.group.position.z);
     if (!finale.on) finale.machine.update(Math.min(frameTime, 0.05), resort.active || riderView.group.position.z > 500);
     intro.update(frameTime, resort.active ? resort.walker.position.z > SEAM : place === yard, !resort.active);
+    if (resort.active && resort.room) { gfx.render(frameTime); input.pressed.clear(); return; }
     if (resort.active) {
       gfx.followSun(resort.walker.position);
       if (resort.title) menu.slide(resort.shot.at.x, resort.shot.at.y);

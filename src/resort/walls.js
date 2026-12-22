@@ -21,7 +21,8 @@ export function pushOut(p, { boxes, circles, limits }, r) {
 }
 
 /** Is this point inside something? Used to keep the camera out of the buildings. */
-export function inside(x, y, z, { boxes }, r = 0.2) {
+export function inside(x, y, z, { boxes, ceiling }, r = 0.2) {
+  if (ceiling && y > ceiling(x) - 0.35) return true;
   return boxes.some((b) => {
     if (y > (b.h ?? 3)) return false;
     const c = Math.cos(b.rot), s = Math.sin(b.rot), dx = x - b.x, dz = z - b.z;

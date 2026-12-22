@@ -3,11 +3,13 @@ import { LEAP } from '../src/config.js';
 import * as THREE from 'three';
 
 // The village paints its signs on canvases; here nobody looks at them.
-const pen = new Proxy({}, { get: (_, k) => (k === 'measureText' ? () => ({ width: 100 }) : k === 'createRadialGradient' ? () => ({ addColorStop() {} }) : () => {}), set: () => true });
+const pen = new Proxy({}, { get: (_, k) => (k === 'measureText' ? () => ({ width: 100 }) : /^create.*Gradient/.test(String(k)) ? () => ({ addColorStop() {} }) : () => {}), set: () => true });
 globalThis.document = { createElement: () => ({ getContext: () => pen, width: 1, height: 1 }) };
 
 const { Village } = await import('../src/resort/Village.js');
 const { Lift, LIFT_LENGTH } = await import('../src/resort/Lift.js');
+const { Room } = await import('../src/resort/rooms/Room.js');
+const { PLANS } = await import('../src/resort/rooms/plans.js');
 const { pushOut } = await import('../src/resort/walls.js');
 const { TERRACE, RUNS, RIDE_Y, hillside } = await import('../src/resort/runs.js');
 const { Yard, SEAM } = await import('../src/resort/Yard.js');
@@ -27,7 +29,17 @@ const R = 0.34, v = new Village(new THREE.Scene()), W = v.walls;
   const seen = new Set([key(0, 246)]), todo = [[0, 246]];
   while (todo.length) { const [i, j] = todo.pop(); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const p = i + a, q = j + b, k = key(p, q); if (!seen.has(k) && !blocked(p * C, q * C)) { seen.add(k); todo.push([p, q]); } } }
   const reach = ([x, z], r) => { for (let i = Math.floor((x - r) / C); i <= (x + r) / C; i++) for (let j = Math.floor((z - r) / C); j <= (z + r) / C; j++) if (seen.has(key(i, j)) && Math.hypot(i * C - x, j * C - z) < r) return true; return false; };
-  for (const [name, at, r] of [['the lab door', v.labDoor, 1], ['the chairlift', v.liftSpot, 1], ['the piste map', [19.8, -19.6], 1], ['the boundary gate', v.gate, 1.5], ['the finish', [0, -61], 0.5]]) check(`on foot from the entrance to ${name}`, reach(at, r), at.map((n) => n.toFixed(1)).join(', '));
+  for (const [name, at, r] of [['the lab door', v.labDoor, 1], ['the chairlift', v.liftSpot, 1], ['the piste map', [19.8, -19.6], 1], ['the boundary gate', v.gate, 1.5], ['the finish', [0, -61], 0.5], ...v.doors.map((d) => [`the door of ${d.id ?? 'a house'}`, [d.x, d.z], 0.9])]) check(`on foot from the entrance to ${name}`, reach(at, r), at.map((n) => n.toFixed(1)).join(', '));
+}
+{ // every sign has a room behind it, and she can get about in there
+  check('every place with a sign has a room', Object.keys(PLANS).every((id) => v.doors.filter((d) => d.id === id).length === 1) && v.doors.every((d) => !d.id || PLANS[d.id]), `${Object.keys(PLANS).length} rooms`);
+  for (const id in PLANS) {
+    const r = new Room(PLANS[id]), C = 0.1, free = (x, z) => { const p = { x, z }; pushOut(p, r.walls, R); return Math.hypot(p.x - x, p.z - z) < 1e-6; }, seen = new Set(), todo = [r.start.map((n) => Math.round(n / C))];
+    const ok = free(...r.start) && free(r.exit[0], r.exit[1] - 0.1); if (ok) while (todo.length) { const [i, j] = todo.pop(), key = i * 10000 + j; if (seen.has(key) || !free(i * C, j * C)) continue; seen.add(key); todo.push([i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]); }
+    const walk = seen.size * C * C, out = seen.has(Math.round(r.exit[0] / C) * 10000 + Math.round((r.exit[1] - 0.1) / C));
+    let worst = 0, n = 0; for (const key of seen) { if (n++ % 40) continue; const p = { x: Math.round(key / 10000) * C, z: 0 }; p.z = (key - Math.round(key / 10000) * 10000) * C; for (let a = 0; a < 6.2; a += 0.5) { const q = { ...p }; for (let i = 0; i < 60; i++) { q.x += Math.cos(a) * 0.06; q.z += Math.sin(a) * 0.06; pushOut(q, r.walls, R); } for (const b of r.walls.boxes) { const c = Math.cos(b.rot), s = Math.sin(b.rot), dx = q.x - b.x, dz = q.z - b.z; worst = Math.max(worst, Math.min(b.hw - Math.abs(dx * c - dz * s), b.hd - Math.abs(dx * s + dz * c))); } for (const c of r.walls.circles) worst = Math.max(worst, c.r - Math.hypot(q.x - c.x, q.z - c.z)); } }
+    check(`inside: ${id}`, ok && out && walk > 0.22 * r.w * r.d && worst < 0.1 && r.lights.length <= 5, `${walk.toFixed(0)} of ${(r.w * r.d).toFixed(0)} m² to walk on, ${r.lights.length} lights, deepest ${(Math.max(0, worst) * 100).toFixed(0)} cm`);
+  }
 }
 { // walk at everything, hard, from everywhere: never end up inside anything
   let rand = 11, worst = 0; const rnd = () => (rand = (rand * 16807) % 2147483647) / 2147483647;

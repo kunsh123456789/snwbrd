@@ -26,6 +26,7 @@ export class Walker {
     this.velocity = new THREE.Vector3();
     this.heading = 0;                                   // rad, 0 faces +z
     this.phase = 0;
+    this.top = SPRINT;                                  // m/s she can run at here
     this.time = 0;
     this.seated = false;
     this.seatHeight = 0.8; this.seatForward = -0.1;
@@ -166,7 +167,7 @@ export class Walker {
 
   /** `want` is the direction to go in, x and z, up to length 1. */
   move(dt, want, run) {
-    const amount = Math.min(1, Math.hypot(want.x, want.z)), top = run ? SPRINT : WALK, v0 = Math.hypot(this.velocity.x, this.velocity.z), h0 = this.heading;
+    const amount = Math.min(1, Math.hypot(want.x, want.z)), top = run ? this.top : WALK, v0 = Math.hypot(this.velocity.x, this.velocity.z), h0 = this.heading;
     const k = 1 - Math.exp(-(amount ? (run ? 3.6 : 7) : 9) * dt);              // it takes her a moment to get up to a sprint
     if (amount > 0.05) this.heading += turnTo(this.heading, Math.atan2(want.x, want.z)) * (1 - Math.exp(-(v0 > 5 ? 7 : 10) * dt));
     // she goes the way she faces, so turning round is an arc and not a slide
@@ -180,7 +181,7 @@ export class Walker {
     if (dt > 0) {
       const ease = 1 - Math.exp(-8 * dt), v = Math.hypot(this.velocity.x, this.velocity.z);
       this.lean += (clamp((-turnTo(h0, this.heading) / dt) * v * 0.013, -0.36, 0.36) - this.lean) * ease;
-      this.effort = run && amount > 0.05 ? smoothstep(SPRINT - v, 0.9, 3.5) : 0;
+      this.effort = run && amount > 0.05 ? smoothstep(this.top - v, 0.9, 3.5) : 0;
       this.pitch += (clamp(((v - v0) / dt) * 0.012, -0.16, 0.14) - this.pitch) * ease;
     }
   }

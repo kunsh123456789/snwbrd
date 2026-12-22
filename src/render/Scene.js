@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { Scenery, SUN, SUN_ON_SNOW, SUN_COLOR } from './Scenery.js';
 import { Post } from './Post.js';
 
-export const VILLAGE_SUN = new THREE.Vector3(0.58, 0.36, 0.75).setLength(95);
+export const VILLAGE_SUN = new THREE.Vector3(0.58, 0.28, 0.75).setLength(95); // about as low as the disc you see
+const PORTRAIT_SUN = new THREE.Vector3(0.58, 0.36, 0.75).setLength(95);        // a little higher for the title, where it is on her face
 
 const _warm = new THREE.Color(0xeae2ea);
 
@@ -40,6 +41,8 @@ export class SceneRenderer {
     this.post = new Post(this.renderer, SUN);
     this.slow = 0;
     this.picture = 'auto';
+    this.air = 0;
+    this.room = null;                                   // the scene to draw instead, when she is in a building
     this.resize();
     window.addEventListener('resize', () => this.resize());
   }
@@ -53,7 +56,8 @@ export class SceneRenderer {
     c.left = c.bottom = -w; c.right = c.top = w; c.far = mix(90, 190, village);
     c.updateProjectionMatrix();
     this.sun.shadow.normalBias = mix(0.015, 0.09, wide);
-    this.sunOffset = this.slopeSun.clone().lerp(VILLAGE_SUN, village);
+    this.sunOffset = this.slopeSun.clone().lerp(PORTRAIT_SUN.clone().lerp(VILLAGE_SUN, wide), village);
+    this.air = wide;                                    // the haze between the houses, and the beams of sun in it
   }
 
   /** Keep the shadow-casting light centred on what the camera looks at. */
@@ -93,7 +97,8 @@ export class SceneRenderer {
 
   render(dt = 0) {
     this.watchSpeed();
+    if (this.room) { this.post.render(this.room, this.camera); return; } // indoors: a world of its own, and no sun
     this.scenery.update(dt);
-    this.post.render(this.scene, this.camera);
+    this.post.render(this.scene, this.camera, this.sun, this.air);
   }
 }
