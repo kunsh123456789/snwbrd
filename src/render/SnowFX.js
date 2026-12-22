@@ -1,3 +1,5 @@
+import { AIR } from './air.js';
+import { KINDS, inLight } from './Weather.js';
 import * as THREE from 'three';
 import { BOARD } from '../config.js';
 import { SnowField } from './SnowField.js';
@@ -6,32 +8,6 @@ const HALF_LEN = BOARD.halfExtents.z, HALF_WID = BOARD.halfExtents.x;
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3();
 const rand = (a, b) => a + Math.random() * (b - a);
 
-/** Soft round points, sized in metres. `vertex` sets p (world position), size and alpha. */
-function pointsMaterial(declarations, vertex, uniforms = {}) {
-  return new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false,
-    uniforms: { uPx: { value: 800 }, uColor: { value: new THREE.Color(1.5, 1.18, 0.86) }, ...uniforms },
-    vertexShader: `uniform float uPx; varying float vAlpha; ${declarations}
-      void main() {
-        vec3 p; float size; float alpha; ${vertex}
-        vec4 mv = viewMatrix * vec4(p, 1.0);
-        vAlpha = alpha * smoothstep(0.4, 1.5, -mv.z);
-        gl_PointSize = min(size * uPx / max(-mv.z, 0.1), 90.0);
-        gl_Position = projectionMatrix * mv;
-      }`,
-    fragmentShader: `uniform vec3 uColor; varying float vAlpha;
-      void main() {
-        float r = length(gl_PointCoord - 0.5) * 2.0;
-        float a = vAlpha * (1.0 - smoothstep(0.35, 1.0, r));
-        if (a < 0.01) discard;
-        // Lit like a tiny puff: bright toward the sun, blue underneath.
-        float lit = 0.5 + 0.5 * dot(normalize(vec2(-0.45, -0.9)), gl_PointCoord * 2.0 - 1.0);
-        gl_FragColor = vec4(mix(vec3(0.40, 0.50, 0.74), uColor, smoothstep(0.1, 0.75, lit)), a);
-        #include <colorspace_fragment>
-      }`,
-  });
-}
-
 /**
  * Flying snow. The big ones are breaths of powder: ragged, lit by the sun, bluish where they are thick, glowing when it is behind them.
  * The small ones are grains, drawn as the short streak each makes while a shutter is open.
@@ -39,7 +15,7 @@ function pointsMaterial(declarations, vertex, uniforms = {}) {
 function sprayMaterial(sun) {
   return new THREE.ShaderMaterial({
     transparent: true, depthWrite: false,
-    uniforms: { uPx: { value: 800 }, uAspect: { value: 1 }, uColor: { value: new THREE.Color(1.42, 1.16, 0.92) }, uSun: { value: sun.clone().normalize() }, uCamVel: { value: new THREE.Vector3() }, uUp: { value: new THREE.Vector3(0, 1, 0) }, uTop: { value: 0 } },
+    uniforms: { uAir: AIR, uPx: { value: 800 }, uAspect: { value: 1 }, uColor: { value: new THREE.Color(1.42, 1.16, 0.92) }, uSun: { value: sun.clone().normalize() }, uCamVel: { value: new THREE.Vector3() }, uUp: { value: new THREE.Vector3(0, 1, 0) }, uTop: { value: 0 } },
     vertexShader: `uniform float uPx, uAspect, uTop; uniform vec3 uSun, uCamVel, uUp; attribute vec4 look; attribute vec3 velocity; // look: size, alpha, age 0..1, a number of its own
       varying vec4 vLook; varying vec2 vDir; varying float vLong, vGlow;
       void main() {
@@ -62,7 +38,7 @@ function sprayMaterial(sun) {
         gl_Position = at;
         if (mist > 0.5) { vec4 nearer = projectionMatrix * vec4(mv.xy, mv.z + look.x * 0.45, 1.0); gl_Position.z = nearer.z / nearer.w * at.w; }
       }`,
-    fragmentShader: `uniform vec3 uColor; varying vec4 vLook; varying vec2 vDir; varying float vLong, vGlow;
+    fragmentShader: `uniform vec4 uAir[6]; uniform vec3 uColor; varying vec4 vLook; varying vec2 vDir; varying float vLong, vGlow;
       float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
       float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + 1.0), f.x), f.y); }
       float cloud(vec2 p) { return 0.55 * noise(p) + 0.29 * noise(p * 2.13 + 7.1) + 0.16 * noise(p * 4.41 + 3.7); }
@@ -82,7 +58,7 @@ function sprayMaterial(sun) {
           lit = 0.55 + 0.45 * vLook.w;
         }
         if (a < 0.006) discard;
-        vec3 col = mix(vec3(0.50, 0.60, 0.82), uColor, smoothstep(0.05, 0.85, lit)) + vec3(1.0, 0.72, 0.42) * vGlow * (vLook.x > 0.5 ? 1.1 * (1.0 - 0.5 * a) : 1.6);
+        vec3 col = mix(vec3(0.50, 0.60, 0.82) * uAir[4].rgb, uColor, smoothstep(0.05, 0.85, lit)) + vec3(1.0, 0.72, 0.42) * uAir[3].rgb * vGlow * (vLook.x > 0.5 ? 1.1 * (1.0 - 0.5 * a) : 1.6);
         gl_FragColor = vec4(col, a);
         #include <colorspace_fragment>
       }`,
@@ -296,29 +272,51 @@ class Lumps {
   }
 }
 
-/** Falling snow: a box of flakes that wraps around the camera, animated on the GPU. */
+/**
+ * Falling snow: a box of flakes that wraps around the camera, moved on the graphics card. Like the spray, each is drawn as the streak it makes
+ * while a shutter is open: round dots when you stand in a calm, long threads when you ride into a storm.
+ */
+const FLAKES = 7000;
 class Snowfall {
-  constructor(count = 900) {
-    const pos = new Float32Array(count * 3);
-    for (let i = 0; i < pos.length; i++) pos[i] = Math.random();
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    this.uniforms = { uTime: { value: 0 }, uCam: { value: new THREE.Vector3() } };
-    this.object = new THREE.Points(geo, pointsMaterial('uniform float uTime; uniform vec3 uCam;', `
-      vec3 box = vec3(36.0, 20.0, 36.0);
-      vec3 w = position * box + vec3(0.7, -1.5 - position.x, 0.3) * uTime;
-      w.xz += 0.35 * vec2(sin(uTime * 0.9 + position.y * 40.0), cos(uTime * 0.7 + position.x * 40.0));
-      vec3 o = mod(w - uCam, box) - 0.5 * box;
-      p = uCam + o;
-      size = 0.035 + 0.035 * position.z;
-      alpha = 0.85 * (1.0 - smoothstep(0.35, 0.5, length(o.xz) / 36.0));`, this.uniforms));
-    this.object.frustumCulled = false;
+  constructor() {
+    const pos = new Float32Array(FLAKES * 3); for (let i = 0; i < pos.length; i++) pos[i] = Math.random();
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    this.uniforms = { uAir: AIR, uPx: { value: 800 }, uTime: { value: 0 }, uSize: { value: 1 }, uGone: { value: new THREE.Vector3() }, uCam: { value: new THREE.Vector3() }, uRun: { value: new THREE.Vector3() }, uLit: { value: new THREE.Color(1.5, 1.18, 0.86) } };
+    this.object = new THREE.Points(geo, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: this.uniforms,
+      vertexShader: `uniform float uPx, uTime, uSize; uniform vec3 uGone, uCam, uRun; varying float vAlpha, vLong; varying vec2 vDir;
+        void main() {
+          vec3 box = vec3(36.0, 20.0, 36.0), w = position * box + uGone * vec3(1.0, 0.75 + 0.5 * position.x, 1.0);
+          w.xz += 0.35 * vec2(sin(uTime * 0.9 + position.y * 40.0), cos(uTime * 0.7 + position.x * 40.0));
+          vec3 o = mod(w - uCam, box) - 0.5 * box, p = uCam + o;
+          vec4 mv = viewMatrix * vec4(p, 1.0), at = projectionMatrix * mv, was = projectionMatrix * (viewMatrix * vec4(p - uRun * 0.010, 1.0)); float far = max(-mv.z, 0.1);
+          vec2 streak = (at.xy / at.w - was.xy / max(was.w, 0.05)) * uPx / vec2(projectionMatrix[0][0], projectionMatrix[1][1]);
+          float len = min(length(streak), 70.0), size = (0.035 + 0.035 * position.z) * uSize, wide = max(size * uPx / far, 1.4);
+          vDir = len > 0.5 ? normalize(vec2(streak.x, -streak.y)) : vec2(1.0, 0.0); wide = min(wide, 60.0); vLong = len / (wide + len);
+          vAlpha = 0.85 * (1.0 - smoothstep(0.35, 0.5, length(o.xz) / 36.0)) * smoothstep(0.4, 1.5, -mv.z) * min(1.0, size * uPx / far / 1.4 + 0.25) * mix(1.0, 0.5, smoothstep(2.0, 12.0, len / wide));
+          gl_PointSize = wide + len; gl_Position = at;
+        }`,
+      fragmentShader: `uniform vec3 uLit; uniform vec4 uAir[6]; varying float vAlpha, vLong; varying vec2 vDir;
+        void main() {
+          vec2 c = gl_PointCoord * 2.0 - 1.0; float along = clamp(dot(c, vDir), -vLong, vLong), r = length(c - vDir * along) / max(1.0 - vLong, 0.02);
+          float a = vAlpha * (1.0 - smoothstep(0.35, 1.0, r)); if (a < 0.01) discard;
+          float lit = 0.5 + 0.5 * dot(normalize(vec2(-0.45, -0.9)), c); // like a tiny puff: bright toward the sun, blue underneath
+          gl_FragColor = vec4(mix(vec3(0.40, 0.50, 0.74) * uAir[4].rgb, uLit, smoothstep(0.1, 0.75, lit)), a);
+          #include <colorspace_fragment>
+        }` }));
+    this.object.frustumCulled = false; this.last = null; this.fewer = false; this.weather(KINDS.sunset, 1);
   }
 
-  setPx(camera, height) { this.object.material.uniforms.uPx.value = height / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))); }
+  /** `gust`: how hard the wind blows just now, against what is usual. */
+  weather(s, gust) {
+    const v = s.wind * gust; this.uniforms.uSize.value = 1 - 0.38 * s.gale; this.wind = [0.80 * v, -1.5 - 0.35 * s.gale, -0.60 * v]; inLight(s, [1.5, 1.18, 0.86], this.uniforms.uLit.value);
+    this.object.geometry.setDrawRange(0, Math.round(Math.min(s.fall, FLAKES) * (this.fewer ? 0.45 : 1)));
+  }
+  setPx(camera, height) { this.uniforms.uPx.value = height / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))); }
   update(dt, camera) {
-    this.uniforms.uTime.value += dt;
-    this.uniforms.uCam.value.copy(camera.position);
+    const u = this.uniforms, [x, y, z] = this.wind, g = u.uGone.value, run = u.uRun.value; u.uTime.value += dt;
+    g.x = (g.x + x * dt) % 3600; g.y += y * dt; g.z = (g.z + z * dt) % 3600; // whole boxes
+    this.last ??= camera.position.clone(); run.subVectors(camera.position, this.last).divideScalar(Math.max(dt, 1e-3)); if (run.length() > 60) run.set(0, 0, 0);
+    run.set(x - run.x, y - run.y, z - run.z); this.last.copy(camera.position); u.uCam.value.copy(camera.position);
   }
 }
 

@@ -56,6 +56,13 @@ export const AWAY = [
   ['Had enough? Nobody\'s ever had enough.', 'smug'],
   ['That\'s right, eyes on the snow. For now.', 'smug'],
 ];
+/** When the weather has changed. */
+export const WEATHER = {
+  sunset: [['Golden hour. I was made for this light.', 'smug'], ['Look at that sky, piggy. Nearly as pretty as me.', 'happy'], ['Everything\'s gone pink. Including me. It\'s the cold. Shut up.', 'eyeroll']],
+  snow: [['It\'s coming down hard. ...I like it when it does that.', 'wink'], ['Snowing! Tongue out, piggy. For the flakes. What did you think?', 'smug'], ['I can\'t see a thing. Hold on to me. For safety, obviously.', 'happy'], ['Fresh powder tonight. Soft, deep, and nobody\'s been in it yet.', 'smug'], ['There\'s snow down my back. No, you may not get it out.', 'eyeroll']],
+  night: [['Night riding! I do my best work in the dark.', 'wink'], ['Just you, me and the moon, piggy. The moon can watch.', 'smug'], ['Look up. Stars. ...Okay, that\'s enough, look at me again.', 'happy'], ['Everyone sensible is in bed by now. Lucky for you, I\'m not sensible.', 'wink']],
+  day: [['Blue sky! I might have to take something off. My gloves, piggy. Breathe.', 'smug'], ['Not a cloud. Everyone can see everything. Good.', 'wink'], ['Sun\'s out! Now you\'ve no excuse for hitting trees.', 'happy']],
+};
 const NOTICES = 0.9;          // s face to face before she says something
 const OPENERS = new Map([[IDLE, 1], [STARE, 2]]); // how many lines at the head of a list always come first, in order
 const LONELY = 15;            // s without a key or the mouse before she says something

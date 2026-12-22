@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
 import { SUN_COLOR } from './Scenery.js';
+import { AIR, AIR_GLSL } from './air.js';
 
 const THICK = 0.0045;                                   // how much of what you see the village's air swallows per metre
 
@@ -16,7 +17,7 @@ const pass = (fragmentShader, uniforms) => new FullScreenQuad(new THREE.ShaderMa
 export class Post {
   constructor(renderer, sunDir) {
     this.renderer = renderer;
-    this.sunDir = sunDir;
+    this.sunDir = sunDir; this.bright_ = 1;
     const half = { type: THREE.HalfFloatType, depthBuffer: false };
     this.scene = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(1, 1, THREE.UnsignedIntType) });
     this.bright = new THREE.WebGLRenderTarget(1, 1, half);
@@ -47,7 +48,7 @@ export class Post {
         gl_FragColor = vec4(c / sum, 1.0);
       }`, { uTex: { value: this.bright.texture }, uSun: sun, uAspect: aspect });
     const depth = { value: this.scene.depthTexture }, air = this.air = { value: 0 };
-    this.pBeams = pass(`uniform sampler2D uDepth; uniform highp sampler2DShadow uShade; uniform mat4 uToShade, uToWorld; uniform vec3 uEye, uSun;
+    this.pBeams = pass(`${AIR_GLSL} uniform sampler2D uDepth; uniform highp sampler2DShadow uShade; uniform mat4 uToShade, uToWorld; uniform vec3 uEye, uSun;
       void main() {
         float z = texture2D(uDepth, vUv).r; vec4 q = uToWorld * vec4(vec3(vUv, z) * 2.0 - 1.0, 1.0); vec3 to = q.xyz / q.w - uEye;
         float far = length(to), len = min(far, 85.0); vec3 dir = to / far;
@@ -58,8 +59,8 @@ export class Post {
           lit += (known ? texture(uShade, vec3(s.xy, s.z - 0.0012)) : 0.8) * exp(-max(p.y - uEye.y - 4.0, 0.0) * 0.05); // thinner higher up
         }
         float to_ = max(dot(dir, uSun), 0.0), glow = 0.03 + 0.17 * pow(to_, 3.0) + 0.75 * pow(to_, 16.0);
-        gl_FragColor = vec4(vec3(${SUN_COLOR.toArray().map((v) => (v ** 1.6).toFixed(3)).join(',')}) * 6.6 * glow * pow(lit / 28.0, 1.5) * len * ${(THICK * 0.62).toFixed(5)} * mix(1.0, 0.35, smoothstep(120.0, 500.0, far)), 1.0);
-      }`, { uDepth: depth, uShade: { value: null }, uToShade: { value: new THREE.Matrix4() }, uToWorld: { value: new THREE.Matrix4() }, uEye: { value: new THREE.Vector3() }, uSun: { value: new THREE.Vector3() } });
+        gl_FragColor = vec4(vec3(${SUN_COLOR.toArray().map((v) => (v ** 1.6).toFixed(3)).join(',')}) * 6.6 * glow * pow(lit / 28.0, 1.5) * len * ${(THICK * 0.62).toFixed(5)} * mix(1.0, 0.35, smoothstep(120.0, 500.0, far)) * uAir[3].rgb, 1.0);
+      }`, { uAir: AIR, uDepth: depth, uShade: { value: null }, uToShade: { value: new THREE.Matrix4() }, uToWorld: { value: new THREE.Matrix4() }, uEye: { value: new THREE.Vector3() }, uSun: { value: new THREE.Vector3() } });
     const lens = this.lens = { uLens: { value: new THREE.Vector4() }, uNearFar: { value: new THREE.Vector2() }, uSize: { value: new THREE.Vector2() } };
     const EYE = `uniform vec4 uLens; uniform vec2 uNearFar, uSize; float away(float z) { return uNearFar.x * uNearFar.y / (uNearFar.y - z * (uNearFar.y - uNearFar.x)); }`;
     this.pShade = pass(`uniform sampler2D uDepth; uniform float uReach; uniform vec2 uPx; ${EYE}
@@ -92,7 +93,7 @@ export class Post {
         for (int i = 1; i < 6; i++) { float f = float(i); c += (texture2D(uTex, vUv + uStep * f).rgb + texture2D(uTex, vUv - uStep * f).rgb) * 0.147 * exp(-f * f * 0.1); }
         gl_FragColor = vec4(c, 1.0);
       }`, { uTex: { value: null }, uStep: { value: new THREE.Vector2() } });
-    this.pFinal = pass(`uniform sampler2D uTex; uniform sampler2D uBloom; uniform sampler2D uRays; uniform float uShine; uniform sampler2D uDepth, uBeams; uniform float uAir, uRush, uDark, uLamplit; uniform sampler2D uShadow; ${EYE}
+    this.pFinal = pass(`${AIR_GLSL} uniform sampler2D uTex; uniform sampler2D uBloom; uniform sampler2D uRays; uniform float uShine; uniform sampler2D uDepth, uBeams; uniform float uAiry, uRush, uDark, uLamplit; uniform sampler2D uShadow; ${EYE}
       float shaded(float d) { // from the half-size picture, only from what is as far away
         vec2 at = vUv * uSize - 0.5, f = fract(at), i = floor(at); float sum = 0.0, w = 0.0;
         for (int y = 0; y < 2; y++) for (int x = 0; x < 2; x++) { vec2 o = vec2(x, y), s = texture2D(uShadow, (i + o + 0.5) / uSize).rg, k = mix(1.0 - f, f, o); float q = (k.x * k.y + 0.02) / (0.02 + abs(s.g - d) / d); sum += s.r * q; w += q; }
@@ -114,10 +115,10 @@ export class Post {
           float s = shaded(away(texture2D(uDepth, vUv).r)); s = mix(1.0, s, uDark * clamp(seen.a, 0.0, 1.0) * (1.0 - 0.5 * smoothstep(1.1, 3.0, max(c.r, max(c.g, c.b)))));
           c *= mix(pow(vec3(s), vec3(1.2, 1.0, 0.72)), pow(vec3(s), vec3(0.92, 1.0, 1.08)), uLamplit); // blue in the shade outdoors, warm by lamplight
         }
-        if (uAir > 0.0) {
+        if (uAiry > 0.0) {
           float z = texture2D(uDepth, vUv).r, d = away(z);
           float gone = z >= 1.0 ? 0.0 : (1.0 - exp(-min(d, 110.0) * ${(THICK * 0.6).toFixed(4)})) * (1.0 - 0.85 * smoothstep(110.0, 320.0, d)); // the peaks have their own
-          c = mix(c, c * (1.0 - gone) + vec3(0.30, 0.36, 0.52) * gone * 0.8 + texture2D(uBeams, vUv).rgb, uAir);
+          c = mix(c, c * (1.0 - gone) + uAir[0].rgb * vec3(1.0, 0.973, 0.963) * gone * 0.8 + texture2D(uBeams, vUv).rgb, uAiry);
         }
         c += 0.16 * texture2D(uBloom, vUv).rgb + uShine * texture2D(uRays, vUv).rgb;
         if (uLamplit > 0.5) c = film(c * 1.9167); // Lily's rooms, as they are lit: no grading
@@ -128,9 +129,12 @@ export class Post {
         c = mix(c * 12.92, 1.055 * pow(max(c, 0.0), vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
         c += (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5) / 255.0; // no banding in the sky
         gl_FragColor = vec4(c, 1.0);
-      }`, { uTex: { value: this.scene.texture }, uBloom: { value: this.b.texture }, uRays: { value: this.rays.texture }, uShine: this.shine, uRush: this.rush, uDepth: depth, uBeams: { value: this.beams.texture }, uAir: air, uShadow: { value: this.shade.texture }, uDark: { value: 0 }, uLamplit: { value: 0 }, ...lens });
+      }`, { uTex: { value: this.scene.texture }, uBloom: { value: this.b.texture }, uRays: { value: this.rays.texture }, uShine: this.shine, uRush: this.rush, uDepth: depth, uBeams: { value: this.beams.texture }, uAiry: air, uShadow: { value: this.shade.texture }, uAir: AIR, uDark: { value: 0 }, uLamplit: { value: 0 }, ...lens });
     this._v = new THREE.Vector3();
   }
+
+  /** What shines and what does not: see Weather.js. */
+  weather(s) { this.bright_ = s.shine; }
 
   resize(w, h) {
     this.scene.setSize(w, h);
@@ -169,7 +173,7 @@ export class Post {
     this._v.copy(this.sunDir).multiplyScalar(1000).add(camera.position).project(camera);
     this.sun.value.set(this._v.x * 0.5 + 0.5, this._v.y * 0.5 + 0.5);
     const beyond = Math.max(0, Math.abs(this._v.x) - 1, Math.abs(this._v.y) - 1);
-    this.shine.value = sun && facing > 0.05 ? 0.2 * Math.max(0, 1 - beyond * 2.5) : 0;
+    this.shine.value = sun && facing > 0.05 ? 0.2 * this.bright_ * Math.max(0, 1 - beyond * 2.5) : 0;
     if (this.shine.value > 0) this.draw(this.pRays, this.rays);
     const { uTex, uStep } = this.pBlur.material.uniforms;
     if (this.shine.value > 0) { // smooths away the grain of the random start

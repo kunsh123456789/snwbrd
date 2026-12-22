@@ -44,10 +44,10 @@ export class SnowSound {
   }
 
   /** `s`: rider.state, or null when she is not riding. `glove`: it runs along the snow. */
-  update(s, glove = false) {
+  update(s, glove = false, gale = 0) {
     const hit = this.landing.update(s);
     if (!this.voices || !this.on) return;
-    const now = this.ctx.currentTime, want = levels(s, glove);
+    const now = this.ctx.currentTime, want = levels(s, glove, gale);
     for (const n in this.voices) {
       const v = this.voices[n], w = want[n]; v.g.gain.setTargetAtTime(w.gain, now, s ? 0.06 : 0.12);
       if (w.gain > 0) { v.f.frequency.setTargetAtTime(w.tone, now, 0.08); v.s.playbackRate.setTargetAtTime(w.rate, now, 0.1); }

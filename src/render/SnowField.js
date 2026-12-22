@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { BOARD, BUMPS } from '../config.js';
 import { lumpTexture, lumpsAt, LUMP_GLSL } from '../sim/lumps.js';
 import { HAZE_GLSL } from './Scenery.js';
+import { DRIFT_GLSL } from './air.js';
 
 /**
  * Snow with real depth. The physics slope stays a flat plane; the generated terrain (see Terrain.js) and the
@@ -176,7 +177,7 @@ export class SnowField {
           vec3 transformed = vec3(vSnow.x, terrain(vSnow).r + snowHeight(vSnow, 0.05 + 0.1 * max(0.0, max(away.x, away.y) - 3.6)), vSnow.y);`);
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <common>', `#include <common>
-          varying vec2 vSnow; ${this.trod ? 'uniform sampler2D uTrod; uniform vec4 uTrodAt;' : ''} uniform vec3 uSun; uniform sampler2D uGroom; uniform vec4 uJumps[${JUMPS}]; uniform mat3 uToWorld;\n${HAZE_GLSL}${HEIGHT_GLSL}
+          varying vec2 vSnow; ${this.trod ? 'uniform sampler2D uTrod; uniform vec4 uTrodAt;' : ''} uniform vec3 uSun; uniform sampler2D uGroom; uniform vec4 uJumps[${JUMPS}]; uniform mat3 uToWorld;\n${HAZE_GLSL}${DRIFT_GLSL}${HEIGHT_GLSL}
           // Middle and half width of the marked run here.
           vec2 groomAt(float s) {
             float v = clamp((s - uBounds.y) / (uBounds.w - uBounds.y), 0.0, 1.0) * float(${GROOM_ROWS - 1}); int i = int(v);
@@ -286,15 +287,16 @@ export class SnowField {
           float fineness = floor(log2(clamp(pxc, 0.002, 0.2) * 512.0)); vec2 cell = floor(vSnow * 256.0 / exp2(max(fineness, 0.0)));
           float facet = sHash(cell + 3.0), wink = smoothstep(0.93, 1.0, sin(facet * 60.0 + dot(vViewPosition, vec3(3.0, 5.0, 2.0)) * 2.0 / (1.0 + 0.12 * dist)));
           float glint = step(0.9955 - 0.004 * kind.x + 0.002 * lines, sHash(cell)) * wink * (0.5 + 1.8 * facet * facet);
-          outgoingLight += glint * vec3(1.0, 0.95, 0.86) * 1.5 * (1.0 - kind.y) * sunlit * (1.0 - smoothstep(14.0, 38.0, dist));
+          outgoingLight += glint * vec3(1.0, 0.95, 0.86) * 1.5 * uAir[3].rgb * (1.0 - kind.y) * sunlit * (1.0 - smoothstep(14.0, 38.0, dist));
           // Ice mirrors the sky, more the flatter you look at it.
           float graze = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 3.0);
-          vec3 up_ = (vec4(reflect(-normalize(vViewPosition), normal), 0.0) * viewMatrix).xyz, sky_ = mix(hazeColor(up_) * 1.15, vec3(0.20, 0.31, 0.55), smoothstep(0.08, 0.7, up_.y));
-          float peak = 0.10 + 0.07 * sNoise(up_.xz / max(length(up_.xz), 0.01) * 4.0) + 0.03 * sNoise(up_.xz / max(length(up_.xz), 0.01) * 13.0); sky_ = mix(vec3(0.17, 0.20, 0.29), sky_, smoothstep(peak - 0.03, peak + 0.03, up_.y)); // the peaks stand in it too
+          vec3 up_ = (vec4(reflect(-normalize(vViewPosition), normal), 0.0) * viewMatrix).xyz, sky_ = mix(hazeColor(up_) * 1.15, uAir[2].rgb, smoothstep(0.08, 0.7, up_.y));
+          float peak = 0.10 + 0.07 * sNoise(up_.xz / max(length(up_.xz), 0.01) * 4.0) + 0.03 * sNoise(up_.xz / max(length(up_.xz), 0.01) * 13.0); sky_ = mix(vec3(0.17, 0.20, 0.29) * uAir[4].rgb, sky_, smoothstep(peak - 0.03, peak + 0.03, up_.y)); // the peaks stand in it too
           outgoingLight = mix(outgoingLight, sky_, kind.y * (0.10 + 0.62 * graze) * (1.0 - 0.6 * scuff.r));
           #include <opaque_fragment>`)
         .replace('#include <fog_fragment>', `
           vec3 look = (vec4(-vViewPosition, 0.0) * viewMatrix).xyz;
+          gl_FragColor.rgb = mix(gl_FragColor.rgb, uAir[0].rgb * 1.45, 0.62 * drifting(cameraPosition + look, dist));
           gl_FragColor.rgb = mix(gl_FragColor.rgb, hazeColor(normalize(look)), hazeAt(dist));`);
     };
     mat.customProgramCacheKey = () => `field${this.trod ? 'T' : ''}`;

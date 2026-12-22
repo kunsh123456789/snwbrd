@@ -16,7 +16,7 @@ export const HEAD = `${HAZE_GLSL}
     vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), a = cross(sy, n), b = cross(n, sx); float det = dot(sx, a);
     return normalize(abs(det) * n - sign(det) * (dFdx(h) * a + dFdy(h) * b));
   }
-  vec3 mirrored(vec3 r) { return mix(vec3(0.62, 0.60, 0.66), mix(hazeColor(r) * 1.1, vec3(0.20, 0.31, 0.55), smoothstep(0.05, 0.7, r.y)), smoothstep(-0.12, 0.06, r.y)); } // snow below, sky above
+  vec3 mirrored(vec3 r) { return mix(vec3(0.62, 0.60, 0.66) * mix(uAir[4].rgb, uAir[3].rgb, 0.45), mix(hazeColor(r) * 1.1, uAir[2].rgb, smoothstep(0.05, 0.7, r.y)), smoothstep(-0.12, 0.06, r.y)); } // snow below, sky above
 `;
 // Each sets col, rough, metal and h (m), and how readily snow stays on it.
 const KINDS = {
