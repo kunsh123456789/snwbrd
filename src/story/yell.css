@@ -1,0 +1,11 @@
+/* his screams: the choice box's black block, torn at the edges, and shaking */
+#yell { position: fixed; left: 50%; bottom: max(40px, 8vh); z-index: 5; width: max-content; max-width: calc(100vw - 48px); translate: -50% 0; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .12s, visibility .12s; }
+#yell.on { opacity: 1; visibility: visible; animation: yell .14s steps(2, jump-none) infinite; }
+#yell b { position: relative; isolation: isolate; display: block; padding: .5em 1.1em .55em; color: #fff; font: 800 clamp(22px, 4.2vw, 46px)/1.05 Unbounded, "Arial Black", sans-serif; letter-spacing: -.03em; text-align: center; overflow-wrap: anywhere; filter: drop-shadow(0 0 1px rgba(248, 241, 234, .95)); }
+#yell b::before { content: ""; position: absolute; z-index: -1; inset: 0; background: #23151a; clip-path: polygon(0 18%, 7% 12%, 9% 0, 22% 10%, 41% 2%, 58% 11%, 74% 0, 86% 9%, 100% 4%, 97% 45%, 100% 86%, 88% 90%, 79% 100%, 62% 91%, 45% 100%, 27% 90%, 12% 100%, 2% 88%, 4% 52%); }
+#yell[data-loud="0"] b { font-size: 16px; } #yell[data-loud="0"] { animation: none; }
+#yell[data-loud="2"] b { font-size: clamp(26px, 5.4vw, 64px); } #yell[data-loud="2"] { animation-duration: .1s; }
+#yell:is([data-loud="2"], [data-loud="3"]) b { max-width: 13em; }
+#yell[data-loud="3"] b { font-size: clamp(28px, 6.2vw, 78px); } #yell[data-loud="3"] { animation-duration: .08s; }
+@keyframes yell { from { transform: translate(-5px, 3px) rotate(-1.6deg); } to { transform: translate(5px, -3px) rotate(1.4deg); } }
+@media (prefers-reduced-motion: reduce) { #yell.on { animation: none; } }

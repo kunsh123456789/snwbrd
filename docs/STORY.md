@@ -810,6 +810,19 @@ He takes it for something filthy, and is ready at once. It never is.
 - **A** "What pig?" → *(A small, real pig walks past.)* "Grandma's. I'm looking after her."
 - **B** "It fits, though." → "...It does. She can have a *ribbon*."
 
+**The Pain Test** (he really screams; she hums, chats and does her paperwork as if she cannot hear it; slapstick, no blood)
+- **L:** "Pain tolerance test! Kneel. Hands on the floor. Fingers *out*, piggy, don't be shy." / **Y:** "Will it hurt?" / **L:** "I'll be fine, thank you for asking."
+- *(Her boot comes down on your hand. Crunch.)* **Y:** "AAAAAGH!" / **L:** *(humming, ticking a box)* "Hand... located."
+- **A** "MY HAND!" → "Yes, that one. Well done."
+- **B** "IT HURTS!" → "Hm? Oh, I love this song." *(There is no song.)*
+- *(STOMP. The screen shakes and a jar falls off the shelf.)* **Y:** "AAAAAAAAAGH! MOMMY!" / **L:** "Aw. Yes, piggy?" *(She doesn't move her foot.)*
+- **A** "YOUR FOOT!" → "Cute boots, right? They're new."
+- **B** "PLEASE!" → "So polite! That's another point." *(STOMP.)*
+- *(Her heel turns slowly. She sips her cocoa.)* **Y:** "AAAAA-HA-HA-HAAAAAGH!" / **L:** "Do you think I'd suit bangs?"
+- **A** "AAAAAGH!" → "You're right. Too much."
+- **B** "YES! ANYTHING! YES!" → *(a big smile)* "You're so *sweet*." *(She grinds harder.)*
+- *(She steps off. The hand is flat as a pancake, and pops back one finger at a time.)* **L:** "And did you feel anything?" / **Y:** *(a tiny squeak)* / **L:** "Nothing! Amazing. So brave." *(She pats your head.)* "Now the other boot."
+
 **The Bucket**
 - **L:** "Every drop. I want to see the bottom." *(A bucket of cloudy grey water. It gets closer and closer.)* **L:** "MOP! With the MOP!"
 - **A** *(Put it down.)* → "You were going to *drink* it. You didn't even ask what it was."

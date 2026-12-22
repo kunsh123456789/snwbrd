@@ -24,7 +24,8 @@ class Hand {
     };
     const back = new THREE.SphereGeometry(1, 14, 10), p = back.attributes.position; // the palm: a ball pressed into a slab, narrower at the wrist
     for (let i = 0; i < p.count; i++) { const s = (v, k) => Math.sign(v) * Math.abs(v) ** k, x = s(p.getX(i), 0.6), y = s(p.getY(i), 0.7), z = s(p.getZ(i), 0.6); p.setXYZ(i, x * (0.036 - 0.0085 * z), y * 0.017 + 0.002 * (1 - x * x), z * 0.05 - 0.05); }
-    back.computeVertexNormals(); mesh(back, made.skin, this.palm);
+    back.computeVertexNormals(); this.back = mesh(back, made.skin, this.palm);
+    this.print = new THREE.Group(); for (const [w, z] of [[0.03, -0.018], [0.046, -0.036], [0.05, -0.054], [0.046, -0.072], [0.03, -0.088]]) { const m = new THREE.Mesh(made.bar, made.sore); m.scale.set(w, 0.004, 0.0085); m.position.set(0, 0.0165, z); m.rotation.y = 0.1; this.print.add(m); } this.print.visible = false; this.back.add(this.print); // the sole of a boot
     const digit = (x, z, long, thick, thumb) => {
       const root = new THREE.Group(); root.position.set(x, 0.002, z); root.rotation.order = 'YXZ'; this.palm.add(root); let at = root; const joints = [root], lengths = thumb ? [0.45, 0.32, 0.23] : [0.44, 0.31, 0.25];
       lengths.forEach((u, i) => {
@@ -38,7 +39,7 @@ class Hand {
     for (const f of FINGERS) this.joints.push(digit(...f)); this.thumb = digit(-0.03, -0.03, 0.07, 0.0145, true);
     this.group.add(this.palm);
     // the sleeve has its own way: from the wrist to wherever his elbow is
-    this.arm = new THREE.Group(); mesh(new THREE.CylinderGeometry(0.047, 0.037, 0.62, 16, 4).translate(0, 0.35, 0).rotateX(Math.PI / 2), made.sleeve, this.arm, 'SLEEVE'); mesh(new THREE.CylinderGeometry(0.038, 0.0365, 0.04, 14).translate(0, 0.026, 0).rotateX(Math.PI / 2), made.cuff, this.arm, 'SLEEVE'); mesh(new THREE.CylinderGeometry(0.024, 0.0265, 0.05, 10).rotateX(Math.PI / 2), made.skin, this.arm);
+    this.arm = new THREE.Group(); this.sleeve = mesh(new THREE.CylinderGeometry(0.047, 0.037, 0.62, 16, 4).translate(0, 0.35, 0).rotateX(Math.PI / 2), made.sleeve, this.arm, 'SLEEVE'); mesh(new THREE.CylinderGeometry(0.038, 0.0365, 0.04, 14).translate(0, 0.026, 0).rotateX(Math.PI / 2), made.cuff, this.arm, 'SLEEVE'); mesh(new THREE.CylinderGeometry(0.024, 0.0265, 0.05, 10).rotateX(Math.PI / 2), made.skin, this.arm);
     this.pose(GRIPS.loose);
   }
   pose(g, k = 1) {
@@ -46,10 +47,12 @@ class Hand {
     this.joints.forEach((j, i) => { j.forEach((b, q) => { b.rotation.x = -n.curl[q] * (1 + 0.06 * i); }); j[0].rotation.y = (1.4 - i) * n.spread; });
     this.thumb[0].rotation.set(-n.thumb[0], n.thumb[1], 0.35); this.thumb[1].rotation.x = -n.thumb[2] * 0.7; this.thumb[2].rotation.x = -n.thumb[2];
   }
+  /** Trodden flat, 0 to 1: the palm, then each finger, then the thumb. */
+  flat(f) { [this.back, ...this.joints.map((j) => j[0]), this.thumb[0]].forEach((o, i) => { const k = f[i]; o.scale.set(1 + 0.24 * k, 1 - 0.74 * k, 1 + 0.12 * k); if (o.ink) o.ink.scale.copy(o.scale); }); }
   /** Wrist at `at`, turned by `q`, and the elbow over there, all in the room. */
-  put(at, q, elbow) {
+  put(at, q, elbow, reach = false) {
     this.palm.position.copy(at); this.palm.quaternion.copy(q); this.arm.position.copy(at).addScaledVector(_a.copy(BACK).applyQuaternion(q), 0.004);
-    this.arm.quaternion.setFromUnitVectors(BACK, _b.subVectors(elbow, at).normalize());
+    this.arm.quaternion.setFromUnitVectors(BACK, _b.subVectors(elbow, at).normalize()); this.arm.scale.z = 1; const l = reach ? Math.max(1, (elbow.distanceTo(at) - 0.04) / 0.62) : 1; this.sleeve.scale.z = l; if (this.sleeve.ink) this.sleeve.ink.scale.z = l;
   }
 }
 
@@ -57,7 +60,7 @@ class Hand {
 export class Hands {
   constructor() {
     const mat = (color, rough = 0.85) => new THREE.MeshStandardMaterial({ color, roughness: rough });
-    const made = { skin: brush(mat(SKIN, 0.7), 'skin'), sleeve: brush(mat(SLEEVE), 'cloth'), cuff: brush(mat(CUFF), 'cloth'), pale: mat(NAIL, 0.5), plaster: mat(PLASTER), nail: new THREE.SphereGeometry(1, 8, 6), band: new THREE.CylinderGeometry(1, 1, 1, 12) };
+    const made = { skin: brush(mat(SKIN, 0.7), 'skin'), sleeve: brush(mat(SLEEVE), 'cloth'), cuff: brush(mat(CUFF), 'cloth'), sore: mat('#a5523f', 0.7), bar: new THREE.BoxGeometry(1, 1, 1), pale: mat(NAIL, 0.5), plaster: mat(PLASTER), nail: new THREE.SphereGeometry(1, 8, 6), band: new THREE.CylinderGeometry(1, 1, 1, 12) };
     this.group = new THREE.Group(); this.left = new Hand(-1, made); this.right = new Hand(1, made); this.both = [this.left, this.right]; this.group.add(this.left.group, this.right.group, this.left.arm, this.right.arm); this.group.visible = false;
   }
 }

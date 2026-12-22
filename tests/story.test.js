@@ -21,7 +21,7 @@ const stage = () => { const h = { line: null, log: [], eyeAt: null, options: nul
 for (const s of SCENES) {
   const walk = (steps) => steps.flatMap((p) => [p, ...(p.ask ?? []).flatMap((o) => walk(o.then ?? []))]), all = walk(s.play);
   check(`${s.name}: every place, stance and shot it names is there`, AREAS.some((a) => a.id === s.where) && (!s.her?.stance || STANCES[s.her.stance]) && CHAPTERS[s.from]?.ready && all.every((p) => !p.eye || s.shots[p.eye]));
-  const does = ['slap', 'lift', 'closer', 'stop', 'sip', 'hold', 'lower', null]; check(`${s.name}: his hands know what to do, and end up empty`, all.every((p) => !('do' in p) || does.includes(p.do)) && (!all.some((p) => p.do) || all.at(-1).do === null));
+  const does = ['slap', 'lift', 'closer', 'stop', 'sip', 'hold', 'lower', 'kneel', 'step', 'stomp', 'again', 'grind', 'harder', 'off', null]; check(`${s.name}: his hands know what to do, and end up empty`, all.every((p) => !('do' in p) || does.includes(p.do)) && (!all.some((p) => p.do) || all.at(-1).do === null));
   check(`${s.name}: always two things to choose from`, all.every((p) => !p.ask || p.ask.length === 2));
   check(`${s.name}: ends back on his feet`, all.at(-1).eye === null);
   for (const i of [0, 1]) {
@@ -56,5 +56,15 @@ for (const s of SCENES) {
   const said = [], b = new Body(new Proxy({}, { get: (_, n) => () => said.push(n) })), cam = new THREE.PerspectiveCamera(), room = new THREE.Scene(), run = (s) => { for (let i = 0; i < s * 60; i++) b.update(1 / 60, cam); }; let slams = 0; b.onSlam = () => slams++; cam.updateMatrixWorld();
   b.enter(room, 0); b.act('slap'); run(1); check('they come down once', slams === 1 && b.hands.group.visible); b.act(null); run(1); check('and go away again', !b.hands.group.visible);
   for (const a of ['lift', 'closer', 'stop', 'sip']) { b.act(a); run(2.5); } check('three gulps', said.filter((n) => n === 'gulp').length === 3 && b.bucket.visible); b.act('lower'); run(1); check('the bucket is put down', !b.bucket.visible && !b.hands.group.visible); b.act('lift'); run(0.3); b.leave(); check('left in the middle, nothing stays behind', room.children.length === 0);
+}
+{ // the pain test: he screams, louder every time, and she never says a word about it
+  const s = SCENES.find((x) => x.id === 'pain'), h = stage(), did = []; h.yell = (text, loud) => did.push(loud); h.hum = () => did.push('hum'); h.pat = () => did.push('pat'); h.pose = (p) => did.push(p); const t = new Telling(s, h); let n = 0;
+  while (t.on && n++ < 60000) { h.tick(t, 1 / 60); if (t.asking) t.pick(t.options.length - 1); }
+  const loud = did.filter((d) => typeof d === 'number'); check('it gets louder to the end, and ends in a squeak', Math.max(...loud) === 3 && loud.at(-1) === 0 && loud.slice(0, -1).every((v, i, a) => !i || v >= a[i - 1]), loud.join(' ')); check('she hums, has cocoa, and pats him', did.includes('hum') && did.includes('sip') && did.includes('pat'));
+  const v = new Save(store()), st = new Story(v); st.visit(); check('not before he has been on his knees', !st.waiting('study')); st.tell('knees', 'A'); st.visit(); check('and then she has a test for him', st.waiting('study')?.id === 'pain');
+  const b = new Body(new Proxy({}, { get: () => () => {} })), cam = new THREE.PerspectiveCamera(), guide = b.guide = {}, run = (x) => { for (let i = 0; i < x * 60; i++) b.update(1 / 60, cam); }; let hard = 0, soft = 0; b.onTread = (x) => (x ? hard++ : soft++); cam.position.set(0.14, 0.7, 0.98); cam.updateMatrixWorld(); b.enter(new THREE.Scene(), 0);
+  b.act('kneel'); run(1); check('kneeling, nobody has trodden on anything', !guide.tread && b.flat.every((f) => f === 0)); b.act('step'); run(1.5); const first = b.flat[0]; b.act('stomp'); run(1.5); check('one step, one stomp, flatter', soft === 1 && hard === 1 && first > 0.3 && b.flat[0] === 1);
+  const under = guide.tread.at[1] - 0.12; check('the sole is on the hand, off the floor', under > 0.01 && under < 0.035, `${(under * 1000).toFixed(0)} mm`); check('the jar is down', b.jar.visible && b.jar.position.y < 1); b.act('grind'); run(1); check('she turns on it', Math.abs(guide.tread.yaw) > 0.02);
+  b.act('off'); run(1.1); check('flat as a pancake', b.flat.every((f) => f === 1) && !guide.tread); run(4); check('and back, with her print on it', b.flat.every((f) => Math.abs(f) < 0.01) && b.hands.both.filter((x) => x.print.visible).length === 1); b.leave(); check('all put away', !b.hands.group.visible && !b.jar.visible);
 }
 console.log(failed ? `${failed} failed` : 'all passed'); process.exit(failed ? 1 : 0);

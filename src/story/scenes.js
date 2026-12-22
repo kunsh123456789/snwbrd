@@ -2,12 +2,14 @@
  * The scenes of the story, word for word from docs/STORY.md. The player is never seen: what he does is what the camera does.
  * `her`: how she stands meanwhile, which way she faces and a stance of lab/stances.js.
  * `when`: also has to be true, of what is saved (a bad run). `after`: the scene that has to have been, on an earlier visit. `fill`: puts numbers in the words.
- * `where`: the part of the lab it plays in. `from`: the chapter it can turn up in. `shots`: where his eyes are and what they look at,
+ * `where`: the part of the lab it plays in. `from`: the chapter it can turn up in. `shots`: where his eyes are and what they look at, (`tall`: the same on a phone)
  * in metres from the middle of that part's floor. `play`: one step after another, each any of
  *   say   [text, face, body], as in lab/lines.js
  *   eye   the name of a shot, or null for where the camera always stands; `fall`: he gets there with a thud, `fast`: without one
  *   do    what his hands do, in story/Body.js, or null to put them away
  *   reply what he says to that, when there is only one thing to say: a block to press, and no choice
+ *   yell  what comes out of him by itself, `loud` from 0 (a squeak) to 3; on a choice, `loud`: he screams it
+ *   pose  another stance for her; `hum`: a tune, `pat`: a hand on his head
  *   cut   this step does not wait for the last line to go, only for its last word
  *   ask   what he can do about it: [{ text, act: true if he does it instead of saying it, then: more steps }]
  */
@@ -39,6 +41,44 @@ export const SCENES = [
       { eye: 'up', say: ['...I was going to have you *sand* it.', 'eyeroll', 'Talk'] },
       { reply: 'Oh.' },
       { say: ['Leave your hands there. I want to remember this.', 'smug', 'Talk'], rest: 0.4 },
+      { eye: null, do: null },
+    ],
+  },
+  {
+    id: 'pain', name: 'The Pain Test', where: 'study', from: 0, after: 'knees',
+    her: { turn: 0, stance: 'notes', at: [0.08, 0] },
+    shots: { her: { at: [0.12, 1.5, 1.95], to: [0.08, 1.12, 0] }, floor: { at: [0.14, 0.7, 0.98], to: [0.12, 0.06, 0.38], tall: { at: [0.12, 1.15, 1.15], to: [0.1, 0, 0.45], fov: 50 } }, up: { at: [0.12, 0.86, 1.8], to: [0.08, 1.27, 0] } },
+    play: [
+      { eye: 'her', say: ['Pain tolerance test! Kneel. Hands on the floor. Fingers *out*, piggy, don\'t be shy.', 'happy', 'Talk'] },
+      { eye: 'floor', fall: true, do: 'kneel', cut: true, rest: 1.1 },
+      { reply: 'Will it hurt?' },
+      { eye: 'up', say: ['I\'ll be fine, thank you for asking.', 'happy', 'Talk'] },
+      { eye: 'floor', do: 'step', cut: true, rest: 0.8 },
+      { yell: 'AAAAAGH!', loud: 1, rest: 1.15 },
+      { eye: 'up', hum: true, say: ['Hand... located.', 'joy', 'Talk'] },
+      { ask: [
+        { text: 'MY HAND!', loud: 1, then: [{ say: ['Yes, that one. Well done.', 'happy', 'Talk'] }] },
+        { text: 'IT HURTS!', loud: 1, then: [{ hum: true, say: ['Hm? Oh, I love this song.', 'joy', 'Talk'] }] },
+      ] },
+      { eye: 'floor', do: 'stomp', rest: 0.75 },
+      { yell: 'AAAAAAAAAGH! MOMMY!', loud: 2, rest: 1.7 },
+      { eye: 'up', say: ['Aw. Yes, piggy?', 'happy', 'Talk'] },
+      { ask: [
+        { text: 'YOUR FOOT!', loud: 2, then: [{ say: ['Cute boots, right? They\'re new.', 'happy', 'Talk'] }] },
+        { text: 'PLEASE!', loud: 2, then: [{ say: ['So polite! That\'s another point.', 'happy', 'Talk'] }, { eye: 'floor', do: 'again', cut: true, rest: 0.75 }, { yell: 'AAAAAGH!', loud: 2, rest: 1.2 }] },
+      ] },
+      { eye: 'floor', do: 'grind', pose: 'sip', rest: 0.6 },
+      { yell: 'AAAAA-HA-HA-HAAAAAGH!', loud: 3, rest: 2.1 },
+      { eye: 'up', say: ['Do you think I\'d suit bangs?', 'happy', 'Talk'] },
+      { ask: [
+        { text: 'AAAAAGH!', loud: 3, then: [{ say: ['You\'re right. Too much.', 'content', 'Talk'] }] },
+        { text: 'YES! ANYTHING! YES!', loud: 3, then: [{ do: 'harder', say: ['You\'re so *sweet*.', 'joy', 'Talk'] }, { eye: 'floor', cut: true, rest: 1.3 }] },
+      ] },
+      { eye: 'floor', do: 'off', pose: 'notes', rest: 2.9 },
+      { eye: 'up', say: ['And did you feel anything?', 'happy', 'Talk'] },
+      { yell: 'Eep.', loud: 0, cut: true, rest: 1 },
+      { say: ['Nothing! Amazing. So brave.', 'joy', 'Talk'], pat: true },
+      { say: ['Now the other boot.', 'smug', 'Talk'] },
       { eye: null, do: null },
     ],
   },
