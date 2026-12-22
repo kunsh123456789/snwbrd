@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Kit, picture, rnd } from '../Kit.js';
+import { Kit, picture, rnd } from './Kit.js';
 import { Bay, BACK, HAND } from './Bay.js';
 import * as F from '../../resort/rooms/furniture.js';
 import { poster, toy, telly } from './fandom.js';
@@ -22,7 +22,7 @@ export function kitchen(x) {
   // the sink, and what is waiting beside it
   const sx = cx - 0.88; k.box([0.6, 0.02, 0.42], STEEL, { at: [sx, top + 0.005, cz + 0.02], ...M }).box([0.5, 0.01, 0.32], '#5c676c', { at: [sx, top + 0.018, cz + 0.03] }).pipe([[sx, top, cz - 0.24], [sx, top + 0.27, cz - 0.24], [sx, top + 0.29, cz - 0.12], [sx, top + 0.23, cz - 0.06]], 0.016, STEEL, M);
   for (const s of [-1, 1]) k.cyl(0.03, 0.03, 0.03, [RED, '#4a86b8'][(s + 1) / 2], { at: [sx + s * 0.1, top + 0.05, cz - 0.24] });
-  for (const [i, c] of [CREAM, TEAL, '#e79aa9', CREAM].entries()) k.cyl(0.115 - i * 0.004, 0.08, 0.018, c, { at: [sx - 0.06 + 0.012 * Math.sin(i * 2), top + 0.035 + i * 0.022, cz + 0.05], rot: [0.06 * Math.sin(i * 3), 0, 0.05] });
+  for (const [i, c] of [CREAM, TEAL, '#e79aa9', CREAM].entries()) k.cyl(0.115 - i * 0.004, 0.08, 0.018, c, { skin: 'enamel', at: [sx - 0.06 + 0.012 * Math.sin(i * 2), top + 0.035 + i * 0.022, cz + 0.05], rot: [0.06 * Math.sin(i * 3), 0, 0.05] });
   F.cup(k, sx - 0.06, top + 0.115, cz + 0.05, ORANGE); F.cup(k, sx + 0.16, top + 0.02, cz + 0.1, GOLD); beaker(k, glass, sx + 0.12, top + 0.02, cz - 0.06, '#6b4630', 0.16, 0.18); beaker(k, glass, sx + 0.25, top + 0.02, cz - 0.03, '#6b4630', 0.13, 0.25);
   // cocoa, the scientific way
   const bx = cx + 0.12, by = top;
@@ -66,13 +66,13 @@ export function kitchen(x) {
   cal.rotation.z = -0.03; b.hang(cal, 1.18, 1.95, wall + 0.02);
 
   // her apron, on the side of the shelf wall
-  const ax = 1.17, ay = 1.12; k.ball(0.02, GOLD, { at: [ax, ay + 0.33, wall + 0.12], mat: 'metal' }).box([0.36, 0.5, 0.03], RED, { at: [ax, ay - 0.08, wall + 0.12], vary: 0.03 }).box([0.24, 0.2, 0.03], RED, { at: [ax, ay + 0.2, wall + 0.12], vary: 0.03 }).pipe([[ax - 0.1, ay + 0.29, wall + 0.13], [ax, ay + 0.35, wall + 0.14], [ax + 0.1, ay + 0.29, wall + 0.13]], 0.008, CREAM);
+  const ax = 1.17, ay = 1.12; k.ball(0.02, GOLD, { at: [ax, ay + 0.33, wall + 0.12], mat: 'metal' }).box([0.36, 0.5, 0.03], RED, { skin: 'cloth', at: [ax, ay - 0.08, wall + 0.12], vary: 0.03 }).box([0.24, 0.2, 0.03], RED, { skin: 'cloth', at: [ax, ay + 0.2, wall + 0.12], vary: 0.03 }).pipe([[ax - 0.1, ay + 0.29, wall + 0.13], [ax, ay + 0.35, wall + 0.14], [ax + 0.1, ay + 0.29, wall + 0.13]], 0.008, CREAM);
   b.hang(picture(220, 200, 0.32, 0.29, (c, W, H) => { c.fillStyle = '#a63d2f'; c.fillRect(0, 0, W, H); c.fillStyle = '#fff3dc'; c.textAlign = 'center'; c.font = 'bold 40px Georgia,serif'; c.fillText('KISS', W / 2, 50); c.fillText('THE CHEF', W / 2, 96); c.font = `23px ${HAND}`; c.fillText('(she can\'t cook,', W / 2, 140); c.fillText('kiss her anyway)', W / 2, 172); }), ax, ay - 0.08, wall + 0.138);
 
   // the table: tonight's dinner, last night's too, and a place for you
   const tx = 0.45, tz = -0.42; b.put(F.round(0.56, PLANK, 0.72), tx, 0, tz); const ty = 0.72;
   noodles(k, tx - 0.22, ty, tz + 0.12, ORANGE, true); noodles(k, tx - 0.36, ty, tz - 0.08, RED, false); F.cup(k, tx + 0.05, ty, tz + 0.3, TEAL); b.steam(tx + 0.05, ty + 0.09, tz + 0.3, 0.04, 0.13, 0.2); F.cup(k, tx + 0.36, ty, tz - 0.16, CREAM);
-  k.cyl(0.11, 0.08, 0.014, CREAM, { at: [tx + 0.02, ty + 0.008, tz - 0.22] }).box([0.09, 0.09, 0.016], '#c98f4c', { at: [tx, ty + 0.026, tz - 0.22], rot: [-1.5, 0, 0.3] });
+  k.cyl(0.11, 0.08, 0.014, CREAM, { skin: 'enamel', at: [tx + 0.02, ty + 0.008, tz - 0.22] }).box([0.09, 0.09, 0.016], '#c98f4c', { at: [tx, ty + 0.026, tz - 0.22], rot: [-1.5, 0, 0.3] });
   for (const s of [-1, 1]) k.box([0.15, 0.012, 0.2], '#f6f0e2', { at: [tx + 0.2 + s * 0.076, ty + 0.012, tz + 0.1], rot: [0, 0, s * 0.05] }); for (let i = 0; i < 5; i++) k.box([0.1, 0.002, 0.005], i ? '#8b98a3' : ORANGE, { at: [tx + 0.125, ty + 0.021, tz + 0.03 + i * 0.03] }); k.cyl(0.006, 0.006, 0.15, GOLD, { at: [tx + 0.28, ty + 0.03, tz + 0.12], rot: [Math.PI / 2, 0, 0.6] });
   b.put(F.chair(WOOD, '#e79aa9'), tx + 0.82, 0, tz - 0.12, -1.25);
   const tag = picture(200, 80, 0.24, 0.096, (c, W, H) => { c.fillStyle = '#f7e58f'; c.fillRect(0, 0, W, H); c.fillStyle = '#23151a'; c.textAlign = 'center'; c.font = `bold 46px ${HAND}`; c.fillText('PIGGY', W / 2, 56); }); tag.material.side = THREE.DoubleSide; tag.rotation.set(0.1, -1.25, 0, 'YXZ'); tag.position.set(tx + 1.0, 0.8, tz - 0.17); b.group.add(tag); tag.position.x -= 0.02;
@@ -80,10 +80,11 @@ export function kitchen(x) {
   // the sofa, slept on
   const ox = -1.95, oz = -0.55; b.put(F.sofa(1.5, '#8a4f3a', null), ox, 0, oz, 0.95);
   b.put((q) => {
-    const g = new THREE.PlaneGeometry(1.0, 1.15, 20, 20).rotateX(-Math.PI / 2), p = g.attributes.position;
-    for (let i = 0; i < p.count; i++) { const u = p.getX(i), v = p.getZ(i), over = Math.max(0, v - 0.2); p.setXYZ(i, u, 0.6 + 0.022 * Math.sin(u * 9 + v * 5) + 0.018 * Math.sin(v * 13) + 0.3 * Math.max(0, -v - 0.3) - over * 0.85, Math.min(v, 0.26) + 0.18 + (over ? 0.04 * Math.sin(u * 12) : 0)); }
-    g.computeVertexNormals(); q.add(g, '#d9a441', { at: [0.18, 0, 0], vary: 0.06 });
-    for (let i = 0; i < 4; i++) q.box([0.98, 0.006, 0.04], [CREAM, RED][i % 2], { at: [0.18, 0.645, -0.16 + i * 0.13] });
+    const sheet = (w, from, to, up) => { const g = new THREE.PlaneGeometry(w, to - from, 30, Math.max(2, Math.round((to - from) * 26))).rotateX(-Math.PI / 2), p = g.attributes.position; // thrown over the seat, hanging down in front
+      for (let i = 0; i < p.count; i++) { const u = p.getX(i), v = p.getZ(i) + (from + to) / 2, over = Math.max(0, v - 0.2); p.setXYZ(i, u, up + 0.625 + 0.016 * Math.sin(u * 9 + v * 5) + 0.012 * Math.sin(v * 13) + 0.3 * Math.max(0, -v - 0.3) - over * 0.85, Math.min(v, 0.26) + 0.2 + (over ? up + 0.03 * Math.sin(u * 12) : 0)); }
+      g.computeVertexNormals(); return g; };
+    q.add(sheet(0.98, -0.42, 0.575, 0), '#d9a441', { at: [0.05, 0, 0] });
+    for (let i = 0; i < 5; i++) q.add(sheet(0.98, -0.3 + i * 0.17, -0.26 + i * 0.17, 0.005), [CREAM, RED][i % 2], { skin: 'cloth', at: [0.05, 0, 0] });
     q.add(new THREE.SphereGeometry(0.5, 12, 8), CREAM, { at: [-0.5, 0.64, 0.02], rot: [0.9, 0, 0.4], scale: [0.42, 0.17, 0.42], vary: 0.03 });
   }, ox, 0, oz, 0.95);
   k.box([0.42, 0.3, 0.34], PLANK, { at: [-1.05, 0.16, 0.12], rot: [0, 0.3, 0] }).box([0.2, 0.03, 0.15], TEAL, { at: [-1.1, 0.33, 0.1], rot: [0, 0.7, 0] }).box([0.2, 0.03, 0.15], RED, { at: [-1.09, 0.36, 0.1], rot: [0, 0.2, 0] }); F.cup(k, -0.95, 0.31, 0.2, '#e79aa9');

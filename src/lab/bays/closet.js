@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Kit, picture } from '../Kit.js';
+import { Kit, picture } from './Kit.js';
 import { Bay, BACK, HAND } from './Bay.js';
 import { POSES, solve, strike } from '../../wardrobe/poses.js';
 import { Walker } from '../../resort/Walker.js';
@@ -25,10 +25,10 @@ export function closet(x) {
   const rx = -1.42, rz = BACK + 0.42, ry = 1.72;
   k.pipe([[rx - 1.05, ry, rz], [rx + 1.05, ry, rz]], 0.02, GOLD, M); for (const s of [-1, 0, 1]) k.pipe([[rx + s * 1.03, ry, rz], [rx + s * 1.03, ry + 0.24, rz]], 0.014, GOLD, M);
   const coats = [BLACK, '#e8e6e2', BLACK, '#b3202c', BLACK, '#d9651d', '#2c2c34', '#e6bf4b', BLACK, '#2c6242', '#7fb9dc', BLACK, LILAC];
-  coats.forEach((c, i) => { const cx = rx - 0.93 + i * 0.155, h = [0.72, 0.62, 0.78, 0.66][i % 4]; k.pipe([[cx, ry + 0.02, rz], [cx, ry - 0.06, rz]], 0.006, STEEL, M).box([0.1, h, 0.4], c, { at: [cx, ry - 0.09 - h / 2, rz], rot: [0, 0.06 * Math.sin(i * 3), 0], vary: 0.06 }); for (const s of [-1, 1]) k.box([0.085, h * 0.86, 0.11], c, { at: [cx, ry - 0.12 - h * 0.43, rz + s * 0.24], rot: [-s * 0.1, 0, 0], vary: 0.06 }); if (i % 3 === 1) k.box([0.105, 0.07, 0.41], coats[(i + 5) % 13], { at: [cx, ry - 0.34, rz] }); });
+  coats.forEach((c, i) => { const cx = rx - 0.93 + i * 0.155, h = [0.72, 0.62, 0.78, 0.66][i % 4]; k.pipe([[cx, ry + 0.02, rz], [cx, ry - 0.06, rz]], 0.006, STEEL, M).coat([0.12, h, 0.42], c, { at: [cx, ry - 0.09 - h / 2, rz], rot: [0, 0.06 * Math.sin(i * 3), 0], vary: 0.06 }); for (const s of [-1, 1]) k.coat([0.085, h * 0.86, 0.12], c, { at: [cx, ry - 0.12 - h * 0.43, rz + s * 0.24], rot: [-s * 0.1, 0, 0], vary: 0.06 }); if (i % 3 === 1) k.box([0.118, 0.07, 0.415], coats[(i + 5) % 13], { skin: 'cloth', at: [cx, ry - 0.34, rz] }); });
   // hats along the top
   k.box([2.2, 0.045, 0.42], WOOD, { at: [rx, 1.98, rz - 0.06] });
-  [[RED, 'pom'], [LILAC, 'plain'], [BLACK, 'cat'], ['#e6bf4b', 'pom']].forEach(([c, kind], i) => { const hx = rx - 0.86 + i * 0.36, hy = 2.06, hz = rz; k.ball(0.115, c, { at: [hx, hy, hz], scale: [1, 0.85, 1], detail: 2, vary: 0.04 }).cyl(0.118, 0.115, 0.05, c, { at: [hx, 2.025, hz], vary: 0.1 }); if (kind === 'pom') k.ball(0.04, CREAM, { at: [hx, hy + 0.12, hz] }); if (kind === 'cat') for (const s of [-1, 1]) k.add(new THREE.ConeGeometry(0.036, 0.08, 4), c, { at: [hx + s * 0.06, hy + 0.11, hz] }); });
+  [[RED, 'pom'], [LILAC, 'plain'], [BLACK, 'cat'], ['#e6bf4b', 'pom']].forEach(([c, kind], i) => { const hx = rx - 0.86 + i * 0.36, hy = 2.06, hz = rz; k.ball(0.115, c, { skin: 'cloth', at: [hx, hy, hz], scale: [1, 0.85, 1], detail: 2, vary: 0.04 }).cyl(0.118, 0.115, 0.05, c, { skin: 'cloth', at: [hx, 2.025, hz], vary: 0.1 }); if (kind === 'pom') k.ball(0.04, CREAM, { at: [hx, hy + 0.12, hz] }); if (kind === 'cat') for (const s of [-1, 1]) k.add(new THREE.ConeGeometry(0.036, 0.08, 4), c, { skin: 'cloth', at: [hx + s * 0.06, hy + 0.11, hz] }); });
   F.helmet(k, rx + 0.92, 2.03, rz, ORANGE);
   // shoes under it, in what used to be pairs
   k.box([2.1, 0.035, 0.4], PLANK, { at: [rx, 0.34, rz] }); for (const s of [-1, 0, 1]) k.box([0.035, 0.34, 0.38], DARK, { at: [rx + s * 1.03, 0.17, rz] });
@@ -40,7 +40,7 @@ export function closet(x) {
   // where she changes
   const { x: hx, z: hz } = HER; for (const [p, q] of [[[hx - SIDE, ROD, FRONT], [hx + SIDE, ROD, FRONT]], [[hx - SIDE, ROD, FRONT], [hx - SIDE, ROD, BACK]], [[hx + SIDE, ROD, FRONT], [hx + SIDE, ROD, BACK]]]) k.pipe([p, q], 0.02, GOLD, M);
   for (const s of [-1, 1]) k.ball(0.035, GOLD, { at: [hx + s * SIDE, ROD, FRONT], ...M }).pipe([[hx + s * SIDE, ROD, FRONT], [hx + s * SIDE, 3.05, FRONT]], 0.01, GOLD, M);
-  b.put((q) => { for (const [r, c, y] of [[0.68, CREAM, 0.008], [0.6, '#a8324a', 0.013], [0.3, CREAM, 0.018]]) q.cyl(r, r, 0.012, c, { at: [0, y, 0], sides: 26, vary: 0.04 }); }, hx, 0, hz);
+  b.put((q) => { for (const [r, c, y] of [[0.68, CREAM, 0.008], [0.6, '#a8324a', 0.013], [0.3, CREAM, 0.018]]) q.cyl(r, r, 0.012, c, { skin: 'cloth', at: [0, y, 0], sides: 26, vary: 0.04 }); }, hx, 0, hz);
   const halves = [-1, 1].map((s) => ({ s, m: b.hang(drape(s), hx + s * SIDE, 0, FRONT) }));
   const sign = picture(300, 120, 0.46, 0.184, (c, W, H) => { c.fillStyle = '#f6efdc'; c.fillRect(0, 0, W, H); c.fillStyle = '#a8324a'; c.textAlign = 'center'; c.font = `bold 38px ${HAND}`; c.fillText('NO PEEKING', W / 2, 52); c.font = `24px ${HAND}`; c.fillText('(ok, a bit)', W / 2, 92); });
   sign.rotation.z = 0.04; b.hang(sign, hx - 0.02, 1.62, FRONT + 0.07);
@@ -53,7 +53,7 @@ export function closet(x) {
   const nx = -1.0, nz = -0.42; for (const s of [-1, 1]) k.box([0.72, 0.36, 0.02], '#b28a58', { at: [nx, 0.19, nz + s * 0.24] }).box([0.02, 0.36, 0.48], '#b28a58', { at: [nx + s * 0.36, 0.19, nz] }).box([0.02, 0.2, 0.46], '#c29a68', { at: [nx + s * 0.44, 0.33, nz], rot: [0, 0, -s * 0.9] });
   k.box([0.7, 0.02, 0.46], '#8d6a40', { at: [nx, 0.05, nz] }); for (const [i, c] of [TEAL, '#e6bf4b', '#5b8f4e', '#2a4bb0'].entries()) k.add(new THREE.SphereGeometry(0.5, 9, 6), c, { at: [nx - 0.2 + i * 0.13, 0.31 + 0.02 * (i % 2), nz + 0.08 * Math.sin(i * 2)], rot: [0.3, i, 0.2], scale: [0.34, 0.18, 0.32], vary: 0.07 });
   for (const s of [-1, 1]) k.box([0.1, 0.32, 0.03], '#5a83b5', { at: [nx + 0.25 + s * 0.06, 0.26, nz + 0.27], rot: [0, 0, s * 0.05], vary: 0.05 }); k.box([0.23, 0.1, 0.1], '#5a83b5', { at: [nx + 0.25, 0.42, nz + 0.22] });                                     // trousers over the edge
-  k.box([0.09, 0.13, 0.04], ORANGE, { at: [nx - 0.24, 0.45, nz + 0.05], rot: [0.1, 0.3, 0.2] }); for (let i = 0; i < 4; i++) k.box([0.018, 0.08, 0.03], ORANGE, { at: [nx - 0.29 + i * 0.024, 0.545, nz + 0.05], rot: [0.1, 0.3, 0.2] });                                    // one glove, waving
+  k.box([0.09, 0.13, 0.04], ORANGE, { skin: 'cloth', at: [nx - 0.24, 0.45, nz + 0.05], rot: [0.1, 0.3, 0.2] }); for (let i = 0; i < 4; i++) k.box([0.018, 0.08, 0.03], ORANGE, { skin: 'cloth', at: [nx - 0.29 + i * 0.024, 0.545, nz + 0.05], rot: [0.1, 0.3, 0.2] });                                    // one glove, waving
   for (const s of [-1, 1]) k.cyl(0.042, 0.042, 0.012, '#15151a', { at: [nx + 0.02 + s * 0.05, 0.44, nz + 0.1], rot: [1.1, 0, 0] });
   const mine = picture(300, 120, 0.42, 0.168, (c, W, H) => { c.fillStyle = '#c9a272'; c.fillRect(0, 0, W, H); c.fillStyle = '#23151a'; c.textAlign = 'center'; c.font = `bold 50px ${HAND}`; c.fillText('NOT MINE', W / 2, 62); c.font = `24px ${HAND}`; c.fillText('come and get it', W / 2, 98); }); b.hang(mine, nx - 0.12, 0.19, nz + 0.254);
   F.boot(k, nx - 0.62, 0, nz + 0.02, '#8a6a3c');

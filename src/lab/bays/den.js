@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Kit, picture, rnd } from '../Kit.js';
+import { Kit, picture, rnd } from './Kit.js';
 import { Bay, BACK, HAND } from './Bay.js';
 import * as F from '../../resort/rooms/furniture.js';
 import { poster, toy, ledge, bobble, tower, saddled } from './fandom.js';
@@ -29,7 +29,7 @@ export function den(x) {
     return [px, top + 0.1 + (over ? fold * 0.3 : fold * 0.6 + bunch) - over * 1.25 * (1 + 0.12 * Math.sin(u * 9)), Math.min(v, edge + 0.08) + (over ? 0.03 * Math.sin(u * 11) + 0.05 : 0)];
   });
   k.add(quilt, '#2b6f74', { at: [bx + 0.25, 0, bz + 0.08], vary: 0.05 });
-  for (let i = 0; i < 8; i++) k.box([0.1, 0.012, 0.1], [ORANGE, CREAM][i % 2], { at: [bx + 0.02 + (i % 4) * 0.22, top + 0.15, bz - 0.36 + Math.floor(i / 4) * 0.32], rot: [0.08, 0.785, 0.05] });
+  for (let i = 0; i < 8; i++) k.box([0.1, 0.012, 0.1], [ORANGE, CREAM][i % 2], { skin: 'cloth', at: [bx + 0.02 + (i % 4) * 0.22, top + 0.15, bz - 0.36 + Math.floor(i / 4) * 0.32], rot: [0.08, 0.785, 0.05] });
   k.box([0.24, 0.012, 0.17], '#7c3b35', { at: [bx + 0.72, top + 0.185, bz + 0.1], rot: [0.16, 0.5, 0.05] }).box([0.24, 0.012, 0.17], '#7c3b35', { at: [bx + 0.82, top + 0.185, bz + 0.22], rot: [-0.24, 0.5, 0.05] }); // a book, face down so as not to lose the page
 
   // what she really reads, propped on the drawers; and a rule for the door
@@ -40,9 +40,9 @@ export function den(x) {
 
   // the pig, tucked in
   const pig = new Kit(), eye = '#2a2024';
-  pig.ball(0.13, PINK, { scale: [1.15, 0.95, 1], detail: 2, vary: 0.03 }).ball(0.105, PINK, { at: [0.03, 0.15, 0.06], detail: 2, vary: 0.03 }).cyl(0.043, 0.047, 0.045, '#d47b8d', { at: [0.045, 0.14, 0.165], rot: [Math.PI / 2, 0, -0.1], sides: 12 });
-  for (const s of [-1, 1]) pig.ball(0.009, '#a35468', { at: [0.045 + s * 0.016, 0.142, 0.19], detail: 0 }).ball(0.013, eye, { at: [0.04 + s * 0.052, 0.185, 0.145] }).add(new THREE.ConeGeometry(0.036, 0.07, 5), '#d47b8d', { at: [0.03 + s * 0.065, 0.245, 0.05], rot: [0.3, 0, -s * 0.5] }).ball(0.045, PINK, { at: [s * 0.12, 0.02, 0.09] }).ball(0.05, PINK, { at: [s * 0.075, -0.07, 0.11] });
-  pig.torus(0.085, 0.022, RED, { at: [0.02, 0.075, 0.035], rot: [Math.PI / 2, 0, 0] }).box([0.05, 0.12, 0.02], RED, { at: [0.09, 0.02, 0.11], rot: [0.2, 0, 0.25] });
+  pig.ball(0.13, PINK, { skin: 'cloth', scale: [1.15, 0.95, 1], detail: 2, vary: 0.03 }).ball(0.105, PINK, { skin: 'cloth', at: [0.03, 0.15, 0.06], detail: 2, vary: 0.03 }).cyl(0.043, 0.047, 0.045, '#d47b8d', { skin: 'cloth', at: [0.045, 0.14, 0.165], rot: [Math.PI / 2, 0, -0.1], sides: 12 });
+  for (const s of [-1, 1]) pig.ball(0.009, '#a35468', { at: [0.045 + s * 0.016, 0.142, 0.19], detail: 0 }).ball(0.013, eye, { at: [0.04 + s * 0.052, 0.185, 0.145] }).add(new THREE.ConeGeometry(0.036, 0.07, 5), '#d47b8d', { skin: 'cloth', at: [0.03 + s * 0.065, 0.245, 0.05], rot: [0.3, 0, -s * 0.5] }).ball(0.045, PINK, { skin: 'cloth', at: [s * 0.12, 0.02, 0.09] }).ball(0.05, PINK, { skin: 'cloth', at: [s * 0.075, -0.07, 0.11] });
+  pig.torus(0.085, 0.022, RED, { skin: 'cloth', at: [0.02, 0.075, 0.035], rot: [Math.PI / 2, 0, 0] }).box([0.05, 0.12, 0.02], RED, { skin: 'cloth', at: [0.09, 0.02, 0.11], rot: [0.2, 0, 0.25] });
   const pet = b.hang(pig.build(), bx - 0.4, top + 0.25, bz + 0.16, 0.25); pet.userData.t = 9;
   b.ticks.push((t, dt) => { const u = (pet.userData.t += dt), s = 0.28 * Math.exp(-5 * u) * Math.cos(20 * u); pet.scale.set(1 + s * 0.6, 1 - s, 1 + s * 0.6); });
 
@@ -60,7 +60,7 @@ export function den(x) {
   const dx = 1.32, dz = BACK + 0.4;
   k.box([1.12, 0.86, 0.5], WOOD, { at: [dx, 0.47, dz], vary: 0.03 }).box([1.2, 0.05, 0.56], PLANK, { at: [dx, 0.92, dz] });
   for (const [i, y] of [[0, 0.74], [1, 0.48], [2, 0.22]]) { const out = i === 1 ? 0.17 : 0; k.box([1.02, 0.22, 0.04 + out], '#8f6340', { at: [dx, y, dz + 0.26 + out / 2] }); for (const s of [-1, 1]) k.ball(0.024, GOLD, { at: [dx + s * 0.28, y, dz + 0.29 + out], mat: 'metal' }); }
-  for (const [u, c, r] of [[-0.3, '#f4f1ea', 0.3], [-0.05, RED, -0.2], [0.22, '#a585d6', 0.15]]) k.box([0.22, 0.12, 0.13], c, { at: [dx + u, 0.6, dz + 0.36], rot: [0.3, 0, r], vary: 0.05 });
+  for (const [u, c, r] of [[-0.3, '#f4f1ea', 0.3], [-0.05, RED, -0.2], [0.22, '#a585d6', 0.15]]) k.box([0.22, 0.12, 0.13], c, { skin: 'cloth', at: [dx + u, 0.6, dz + 0.36], rot: [0.3, 0, r], vary: 0.05 });
   k.box([0.09, 0.3, 0.02], '#f4f1ea', { at: [dx - 0.33, 0.47, dz + 0.465], rot: [0.03, 0, 0.05], vary: 0.04 });
   k.torus(0.3, 0.035, GOLD, { at: [dx, 1.66, wall + 0.13], sides: 26, mat: 'metal' });
   const mirror = picture(256, 256, 0.6, 0.6, (c, W) => { const g = c.createLinearGradient(0, 0, W, W); g.addColorStop(0, '#b9c9cf'); g.addColorStop(0.45, '#7f8f98'); g.addColorStop(0.5, '#c9d6da'); g.addColorStop(1, '#6b7880'); c.fillStyle = g; c.beginPath(); c.arc(W / 2, W / 2, 124, 0, 7); c.fill(); c.fillStyle = '#d2334a'; c.font = `34px ${HAND}`; c.textAlign = 'center'; c.fillText('still', W / 2, 176); c.fillText('perfect', W / 2, 212); });
@@ -72,9 +72,9 @@ export function den(x) {
   // hooks: her black jacket, scarf, hats
   const hx = 2.62; k.box([0.03, 0.1, 1.5], PLANK, { at: [hx + 0.06, 1.72, -1.0] });
   for (const z of [-1.6, -1.15, -0.7, -0.4]) k.pipe([[hx + 0.05, 1.72, z], [hx - 0.06, 1.75, z]], 0.012, GOLD, { mat: 'metal' });
-  for (let i = 0; i < 5; i++) k.box([0.2 - i * 0.004, 0.135, 0.44 + 0.02 * (i % 2)], '#23232a', { at: [hx - 0.06, 1.56 - i * 0.13, -1.6], vary: 0.06 }); for (const s of [-1, 1]) k.box([0.13, 0.56, 0.12], '#2b2b33', { at: [hx - 0.07, 1.27, -1.6 + s * 0.27], rot: [s * 0.1, 0, 0], vary: 0.06 });
-  for (const s of [-1, 1]) k.box([0.03, s > 0 ? 0.85 : 0.65, 0.12], RED, { at: [hx - 0.05, s > 0 ? 1.32 : 1.42, -1.15 + s * 0.05] }).box([0.032, 0.05, 0.12], CREAM, { at: [hx - 0.05, s > 0 ? 0.97 : 1.17, -1.15 + s * 0.05] });
-  k.ball(0.11, '#a585d6', { at: [hx - 0.05, 1.68, -0.7], scale: [0.9, 0.9, 1] }).ball(0.04, CREAM, { at: [hx - 0.05, 1.8, -0.7] }).ball(0.11, '#23232a', { at: [hx - 0.05, 1.68, -0.4], scale: [0.9, 0.9, 1] }); for (const s of [-1, 1]) k.add(new THREE.ConeGeometry(0.035, 0.08, 4), '#23232a', { at: [hx - 0.05, 1.79, -0.4 + s * 0.06] });
+  k.coat([0.2, 0.72, 0.46], '#23232a', { at: [hx - 0.06, 1.29, -1.6] }); for (const s of [-1, 1]) k.coat([0.13, 0.6, 0.13], '#2b2b33', { at: [hx - 0.07, 1.27, -1.6 + s * 0.27], rot: [s * 0.1, 0, 0] });
+  for (const s of [-1, 1]) k.box([0.03, s > 0 ? 0.85 : 0.65, 0.12], RED, { skin: 'cloth', at: [hx - 0.05, s > 0 ? 1.32 : 1.42, -1.15 + s * 0.05] }).box([0.032, 0.05, 0.12], CREAM, { skin: 'cloth', at: [hx - 0.05, s > 0 ? 0.97 : 1.17, -1.15 + s * 0.05] });
+  k.ball(0.11, '#a585d6', { at: [hx - 0.05, 1.68, -0.7], scale: [0.9, 0.9, 1] }).ball(0.04, CREAM, { skin: 'cloth', at: [hx - 0.05, 1.8, -0.7] }).ball(0.11, '#23232a', { at: [hx - 0.05, 1.68, -0.4], scale: [0.9, 0.9, 1] }); for (const s of [-1, 1]) k.add(new THREE.ConeGeometry(0.035, 0.08, 4), '#23232a', { at: [hx - 0.05, 1.79, -0.4 + s * 0.06] });
   F.boot(k, 2.3, 0, -1.55, '#23232a');
 
   // the chair with all the clothes on it
@@ -83,9 +83,9 @@ export function den(x) {
   k.box([0.3, 0.5, 0.05], '#f4f1ea', { at: [2.08, 0.74, -0.68], rot: [-0.1, -0.55, 0.04], vary: 0.04 }).box([0.09, 0.42, 0.05], '#f4f1ea', { at: [1.78, 0.38, -0.28], rot: [0.1, -0.5, 0.14], vary: 0.04 });
 
   // the floor: rug, slippers, washing that nearly made it
-  b.put((q) => { for (const [r, c, y] of [[1.12, CREAM, 0.008], [1.0, '#c98d8d', 0.013], [0.72, CREAM, 0.018], [0.42, ORANGE, 0.023]]) q.cyl(r, r, 0.012, c, { at: [0, y, 0], sides: 26, vary: 0.05 }); }, -0.35, 0, -0.35);
-  for (const [px, pz, r] of [[-0.62, -0.72, 0.3], [-0.33, -0.5, -0.9]]) k.box([0.1, 0.035, 0.25], PINK, { at: [px, 0.05, pz], rot: [0, r, 0] }).ball(0.065, '#f3c1ca', { at: [px + 0.06 * Math.sin(r), 0.085, pz + 0.06 * Math.cos(r)], scale: [0.95, 0.7, 1.1] });
-  const lx = 0.95, lz = -0.65; k.cyl(0.24, 0.19, 0.42, '#b28a58', { at: [lx, 0.21, lz], sides: 14, open: true }).cyl(0.2, 0.2, 0.02, DARK, { at: [lx, 0.3, lz] }).torus(0.24, 0.02, '#9a7446', { at: [lx, 0.42, lz], rot: [Math.PI / 2, 0, 0] });
+  b.put((q) => { for (const [r, c, y] of [[1.12, CREAM, 0.008], [1.0, '#c98d8d', 0.013], [0.72, CREAM, 0.018], [0.42, ORANGE, 0.023]]) q.cyl(r, r, 0.012, c, { skin: 'cloth', at: [0, y, 0], sides: 26, vary: 0.05 }); }, -0.35, 0, -0.35);
+  for (const [px, pz, r] of [[-0.62, -0.72, 0.3], [-0.33, -0.5, -0.9]]) k.box([0.1, 0.035, 0.25], PINK, { skin: 'cloth', at: [px, 0.05, pz], rot: [0, r, 0] }).ball(0.065, '#f3c1ca', { skin: 'cloth', at: [px + 0.06 * Math.sin(r), 0.085, pz + 0.06 * Math.cos(r)], scale: [0.95, 0.7, 1.1] });
+  const lx = 0.95, lz = -0.65; k.cyl(0.24, 0.19, 0.42, '#b28a58', { skin: 'straw', at: [lx, 0.21, lz], sides: 14, open: true }).cyl(0.2, 0.2, 0.02, DARK, { at: [lx, 0.3, lz] }).torus(0.24, 0.02, '#9a7446', { at: [lx, 0.42, lz], rot: [Math.PI / 2, 0, 0] });
   for (const [i, c] of ['#f4f1ea', TEAL, '#1c1c22', '#f4f1ea', ORANGE].entries()) k.add(new THREE.SphereGeometry(0.5, 8, 6), c, { at: [lx + 0.1 * Math.cos(i * 2.2), 0.4 + 0.03 * i, lz + 0.09 * Math.sin(i * 2.2)], rot: [0.4, i, 0.3], scale: [0.3, 0.16, 0.24], vary: 0.06 });
   const sock = (px, pz, r) => k.box([0.09, 0.03, 0.42], '#f4f1ea', { at: [px, 0.045, pz], rot: [0, r, 0], vary: 0.03 }).box([0.09, 0.034, 0.17], '#f4f1ea', { at: [px + 0.24 * Math.sin(r) + 0.05 * Math.cos(r), 0.046, pz + 0.24 * Math.cos(r) - 0.05 * Math.sin(r)], rot: [0, r + 0.9, 0], vary: 0.03 }).box([0.092, 0.036, 0.03], '#23232a', { at: [px - 0.18 * Math.sin(r), 0.045, pz - 0.18 * Math.cos(r)], rot: [0, r, 0] });
   sock(0.55, -0.35, 0.7); sock(1.35, -0.2, 2.2);

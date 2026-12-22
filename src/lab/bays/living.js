@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { Kit, picture } from '../Kit.js';
+import { Kit, picture } from './Kit.js';
+import { flames } from './flames.js';
 import { Bay, BACK, HAND } from './Bay.js';
 import * as F from '../../resort/rooms/furniture.js';
 
@@ -7,24 +8,23 @@ const { WOOD, DARK, PLANK, PALE, IRON, CREAM, RED, TEAL, GOLD, STEEL } = F, COPP
 
 /** Where the day ends: a round fire in the middle with a copper hood over it, a sofa to share, and a jukebox. */
 export function living(x) {
-  const b = new Bay(x, 3.1, { floor: 'wood', wall: '#8a5f4c', low: '#4e3427' }), { k } = b, wall = BACK + 0.06, music = b.music = { on: false, loud: 0, beat: 0 };
+  const b = new Bay(x, 3.1, { floor: 'wood', wall: '#8a5f4c', low: '#4e3427', used: 0.95 }), { k } = b, wall = BACK + 0.06, music = b.music = { on: false, loud: 0, beat: 0 };
   const FIRE = [-0.1, -0.34], UP = 0.165;
 
   // --- the fire: a ring of stones, coals, logs leaning together, and flames
   const [fx, fz] = FIRE, R = 0.52, n = 15;
-  for (let row = 0; row < 3; row++) for (let i = 0; i < n; i++) { const a = ((i + row / 2) / n) * Math.PI * 2; k.box([2 * Math.PI * R / n - 0.018, 0.16, 0.2], ['#77706c', '#696468', '#857c74'][(i * 2 + row) % 3], { at: [fx + R * Math.sin(a), 0.08 + row * 0.165, fz + R * Math.cos(a)], rot: [0, a, 0], vary: 0.1 }); }
-  k.torus(R, 0.1, '#5f5a5c', { at: [fx, 0.335 + UP, fz], rot: [Math.PI / 2, 0, 0], sides: 30, tube: 5, vary: 0.05 }).cyl(R - 0.08, R - 0.08, 0.05, '#1d1917', { at: [fx, 0.2 + UP, fz], sides: 20 });
-  for (let i = 0; i < 26; i++) { const a = i * 2.4, r = 0.36 * Math.sqrt(i / 26); k.ball(0.055, i % 3 ? '#241a17' : ['#ff6a1f', '#ff9a34'][i % 2], { at: [fx + r * Math.cos(a), 0.235 + UP, fz + r * Math.sin(a)], rot: [i, i, 0], detail: 0, ...(i % 3 ? {} : G) }); }
-  for (let i = 0; i < 6; i++) { const a = i * 1.05 + 0.3; k.pipe([[fx + 0.31 * Math.cos(a), 0.24 + UP, fz + 0.31 * Math.sin(a)], [fx + 0.03 * Math.cos(a), 0.56 + UP, fz + 0.03 * Math.sin(a)]], 0.043, i % 2 ? '#3a241a' : '#4d3122'); }
-  // tongues of flame: tall red ones outside, orange in them, and a yellow heart
-  const FLAMES = [[7, 0.2, 0.13, 0.62, [1.7, 0.13, 0.01], 0.75], [6, 0.12, 0.115, 0.6, [2.1, 0.42, 0.015], 0.8], [3, 0.045, 0.085, 0.46, [2.6, 1.25, 0.12], 0.9]], tongue = (r, h) => { const g = new THREE.LatheGeometry([[0, 0], [0.75, 0.06], [1, 0.2], [0.82, 0.42], [0.42, 0.7], [0, 1]].map(([u, v]) => new THREE.Vector2(u * r, v * h)), 7); return g; };
-  const flames = FLAMES.flatMap(([many, out, r, h, c, opacity], layer) => Array.from({ length: many }, (_, i) => { const a = (i / many) * Math.PI * 2 + layer, m = new THREE.Mesh(tongue(r, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(...c), transparent: true, opacity, depthWrite: false })); m.position.set(fx + out * Math.cos(a), 0.25 + UP, fz + out * Math.sin(a)); m.renderOrder = layer + 1; m.userData = { a, lean: 0.9 * out }; b.group.add(m); return m; }));
+  for (let row = 0; row < 3; row++) for (let i = 0; i < n; i++) { const a = ((i + row / 2) / n) * Math.PI * 2; k.box([2 * Math.PI * R / n - 0.018, 0.16, 0.2], ['#77706c', '#696468', '#857c74'][(i * 2 + row) % 3], { skin: 'stone', soft: 0.035, at: [fx + R * Math.sin(a), 0.08 + row * 0.165, fz + R * Math.cos(a)], rot: [0, a, 0], vary: 0.1 }); }
+  k.cyl(R + 0.055, R + 0.055, 0.5, '#4a4441', { skin: 'concrete', at: [fx, 0.25, fz], open: true });
+  k.torus(R, 0.1, '#5f5a5c', { skin: 'stone', whole: true, at: [fx, 0.335 + UP, fz], rot: [Math.PI / 2, 0, 0], sides: 30, tube: 5, vary: 0.05 }).cyl(R - 0.08, R - 0.08, 0.05, '#1d1917', { at: [fx, 0.2 + UP, fz], sides: 20 });
+  for (let i = 0; i < 26; i++) { const a = i * 2.4, r = 0.36 * Math.sqrt(i / 26); k.ball(0.06, '#241a17', { skin: 'ember', scale: [1, 0.8, 1.15], at: [fx + r * Math.cos(a), 0.235 + UP, fz + r * Math.sin(a)], rot: [i, i, 0], detail: 0, flat: true }); }
+  for (let i = 0; i < 6; i++) { const a = i * 1.05 + 0.3; k.pipe([[fx + 0.31 * Math.cos(a), 0.24 + UP, fz + 0.31 * Math.sin(a)], [fx + 0.03 * Math.cos(a), 0.56 + UP, fz + 0.03 * Math.sin(a)]], 0.043, '#3b2a20', { skin: 'bark' }); }
+  const fire = flames(1.12, 0.8); fire.group.position.set(fx, 0.22 + UP, fz); b.group.add(fire.group);
   const glow = b.glowAt(fx, 1.1, fz + 0.1, 0xff8a3c, 9, 6), under = b.glowAt(fx, 0.85, fz - 0.9, 0xff7a30, 3, 3);
   const embers = Array.from({ length: 16 }, (_, i) => { const m = new THREE.Mesh(new THREE.OctahedronGeometry(0.007), new THREE.MeshBasicMaterial({ color: new THREE.Color(5, 2, 0.5) })); m.userData.o = i / 16; b.group.add(m); return m; });
   let stoked = 0;
   b.ticks.push((t, dt) => {
     stoked = Math.max(0, stoked - dt * 0.45); const big = 1 + 0.55 * stoked + 0.35 * music.loud;
-    flames.forEach((m, i) => { const s = 0.8 + 0.26 * Math.sin(t * (7 + (i % 5) * 1.3) + i * 2) + 0.12 * Math.sin(t * 23 + i), { a, lean } = m.userData; m.scale.set(1.15 - 0.15 * s, s * big, 1.15 - 0.15 * s); m.rotation.set(-lean * Math.sin(a) + 0.09 * Math.sin(t * 5 + i), t * 0.7 + i, lean * Math.cos(a) + 0.11 * Math.sin(t * 6.3 + i * 2)); });
+    fire.set(t, 0.85 + 0.32 * (big - 1) + 0.05 * Math.sin(t * 3.1));
     glow.intensity = (9 + 1.3 * Math.sin(t * 11) + 0.9 * Math.sin(t * 23.7)) * big; under.intensity = 0.33 * glow.intensity;
     embers.forEach((m, i) => { const u = (t * (0.3 + 0.03 * (i % 5)) + m.userData.o) % 1; m.position.set(fx + 0.2 * Math.sin(i * 5 + t) * (1 - 0.6 * u), 0.5 + UP + u, fz + 0.16 * Math.cos(i * 3 + t * 1.3)); m.scale.setScalar((1 - u) * (1 + 2 * stoked)); });
   });
@@ -37,8 +37,8 @@ export function living(x) {
 
   // --- the long sofa behind it, cushions, a blanket, and something hanging over her seat
   const sx = -0.75, sz = BACK + 0.62; b.put(F.sofa(2.5, '#a4552f', null), sx, 0, sz);
-  for (const [u, c, r] of [[-1.0, TEAL, 0.3], [-0.72, GOLD, -0.25], [0.72, CREAM, 0.2], [0.98, RED, -0.3]]) k.box([0.36, 0.36, 0.13], c, { at: [sx + u, 0.72, sz - 0.12 + (Math.abs(u) < 0.9 ? 0.09 : 0)], rot: [-0.3, 0, r], vary: 0.05 });
-  k.box([0.5, 0.03, 0.62], '#d9a441', { at: [sx + 0.62, 0.575, sz + 0.12], rot: [0.02, 0.1, 0] }).box([0.5, 0.36, 0.03], '#d9a441', { at: [sx + 0.65, 0.4, sz + 0.44], rot: [-0.05, 0.1, 0] }); for (let i = 0; i < 3; i++) k.box([0.505, 0.032, 0.04], i % 2 ? RED : CREAM, { at: [sx + 0.62, 0.578, sz + 0.0 + i * 0.13], rot: [0.02, 0.1, 0] });
+  for (const [u, c, r] of [[-1.0, TEAL, 0.3], [-0.72, GOLD, -0.25], [0.72, CREAM, 0.2], [0.98, RED, -0.3]]) k.box([0.36, 0.36, 0.13], c, { at: [sx + u, 0.72, sz - 0.12 + (Math.abs(u) < 0.9 ? 0.09 : 0)], rot: [-0.3, 0, r], skin: 'cloth', soft: 0.062 });
+  k.box([0.5, 0.03, 0.62], '#d9a441', { skin: 'cloth', at: [sx + 0.62, 0.575, sz + 0.12], rot: [0.02, 0.1, 0] }).box([0.5, 0.36, 0.03], '#d9a441', { skin: 'cloth', at: [sx + 0.65, 0.4, sz + 0.44], rot: [-0.05, 0.1, 0] }); for (let i = 0; i < 3; i++) k.box([0.505, 0.032, 0.04], i % 2 ? RED : CREAM, { skin: 'cloth', at: [sx + 0.62, 0.578, sz + 0.0 + i * 0.13], rot: [0.02, 0.1, 0] });
   const mx = sx - 0.12; k.cyl(0.004, 0.004, 0.85, '#7a1f24', { at: [mx, 2.62, sz + 0.12] }); for (let i = 0; i < 9; i++) { const a = i * 2.4; k.ball(0.05, i % 2 ? '#4f7f3f' : '#5f9150', { at: [mx + 0.07 * Math.cos(a), 2.18 - 0.012 * i, sz + 0.12 + 0.05 * Math.sin(a)], scale: [1, 0.45, 0.6], rot: [0, a, 0.7] }); } for (let i = 0; i < 4; i++) k.ball(0.014, '#fffaf0', { at: [mx + 0.025 * Math.cos(i * 1.6), 2.1, sz + 0.15 + 0.02 * Math.sin(i * 1.6)] }); k.box([0.12, 0.035, 0.03], RED, { at: [mx, 2.225, sz + 0.13] });
 
   // --- pictures over the sofa: a night window with snow going by, and house rules
@@ -59,12 +59,12 @@ export function living(x) {
   const gk = new Kit(), bark = '#8a6440', groot = new THREE.Group(); gk.cyl(0.026, 0.02, 0.12, bark, { at: [0, 0.06, 0], sides: 7 }).cyl(0.03, 0.036, 0.075, bark, { at: [0, 0.155, 0], sides: 8 }).ball(0.034, bark, { at: [0, 0.195, 0] }); for (let i = 0; i < 5; i++) gk.pipe([[0.02 * Math.cos(i * 1.26), 0.21, 0.02 * Math.sin(i * 1.26)], [0.03 * Math.cos(i * 1.26), 0.25 + 0.012 * (i % 2), 0.03 * Math.sin(i * 1.26)]], 0.006, '#6f4f31'); for (const s of [-1, 1]) gk.ball(0.0095, '#17110d', { at: [s * 0.015, 0.175, 0.033] }).ball(0.003, '#ffffff', { at: [s * 0.015 + 0.003, 0.179, 0.042], ...G }).pipe([[s * 0.022, 0.1, 0], [s * 0.065, 0.13, 0.01], [s * 0.075, 0.185, 0.01]], 0.007, bark); gk.box([0.02, 0.003, 0.004], '#3a2617', { at: [0, 0.15, 0.036] }).ball(0.012, '#7fb356', { at: [0.03, 0.245, 0], scale: [1, 0.4, 0.7] });
   groot.add(gk.build()); groot.scale.setScalar(1.15); b.hang(groot, rx + 0.32, 1.08, rz + 0.06, -0.1); k.cyl(0.05, 0.068, 0.1, '#b5653c', { at: [rx + 0.32, 1.035, rz + 0.06], sides: 12 }).torus(0.068, 0.009, '#a4562f', { at: [rx + 0.32, 1.08, rz + 0.06], rot: [Math.PI / 2, 0, 0] });
   b.ticks.push((t) => { const m = music.on ? 1 : 0.06; groot.rotation.z = 0.3 * m * Math.sin(t * 6.2); groot.rotation.y = -0.1 + 0.5 * m * Math.sin(t * 3.1); groot.position.y = 1.08 + 0.012 * m * Math.abs(Math.sin(t * 6.2)); });
-  for (const [i, [u, v]] of [[0, 0], [1, 0], [2, 0], [3, 0], [0.5, 1], [1.5, 1], [2.5, 1], [1, 2], [2, 2]].entries()) k.cyl(0.075, 0.075, 0.42, i % 3 ? '#6b4630' : '#7c5338', { at: [-2.86 + u * 0.155, 0.08 + v * 0.135, -0.42], rot: [Math.PI / 2, 0, 0], sides: 9 }).cyl(0.066, 0.066, 0.424, PALE, { at: [-2.86 + u * 0.155, 0.08 + v * 0.135, -0.42], rot: [Math.PI / 2, 0, 0], sides: 9 });
+  for (const [i, [u, v]] of [[0, 0], [1, 0], [2, 0], [3, 0], [0.5, 1], [1.5, 1], [2.5, 1], [1, 2], [2, 2]].entries()) k.cyl(0.075, 0.075, 0.42, '#3b2a20', { skin: 'bark', at: [-2.86 + u * 0.155, 0.08 + v * 0.135, -0.42], rot: [Math.PI / 2, 0, 0], sides: 9 }).cyl(0.066, 0.066, 0.424, PALE, { skin: 'end', at: [-2.86 + u * 0.155, 0.08 + v * 0.135, -0.42], rot: [Math.PI / 2, 0, 0], sides: 9 });
 
   // --- the jukebox: an arch of coloured tubes that move with what is playing
-  const jx = 2.12, jz = BACK + 0.52, turn = -0.42, box = new THREE.Group(), j = new Kit(), arch = (r, h, z, c, w, o) => { const pts = [[-r, 0.16, z], [-r, h, z]]; for (let i = 1; i < 12; i++) { const a = Math.PI - (i / 12) * Math.PI; pts.push([r * Math.cos(a), h + r * Math.sin(a), z]); } pts.push([r, h, z], [r, 0.16, z]); return new Kit().pipe(pts, w, c, o); };
+  const jx = 2.12, jz = BACK + 0.52, turn = -0.42, box = new THREE.Group(), j = new Kit(), arch = (r, h, z, c, w, o) => { const pts = [[-r, 0.16, z], [-r, h, z]]; for (let i = 1; i < 12; i++) { const a = Math.PI - (i / 12) * Math.PI; pts.push([r * Math.cos(a), h + r * Math.sin(a), z]); } pts.push([r, h, z], [r, 0.16, z]); return new Kit().add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)), false, 'centripetal'), 72, w, 14), c, o); };
   const slab = (r, h, d, c, z, o) => { const s = new THREE.Shape(); s.moveTo(-r, 0.06).lineTo(-r, h).absarc(0, h, r, Math.PI, 0, true).lineTo(r, 0.06); j.add(new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: false, curveSegments: 16 }), c, { at: [0, 0, z], ...o }); };
-  slab(0.47, 0.98, 0.5, '#5a2f1e', -0.27, { vary: 0.04 }); slab(0.35, 0.98, 0.02, '#2a1420', 0.235, { vary: 0 });
+  slab(0.47, 0.98, 0.5, '#5a2f1e', -0.27, { skin: 'wood', vary: 0.04 }); slab(0.35, 0.98, 0.02, '#2a1420', 0.235, { vary: 0 });
   j.box([1.02, 0.1, 0.62], IRON, { at: [0, 0.05, 0] });
   // the window with the records in it, the song list, the buttons, the speaker
   j.box([0.6, 0.02, 0.05], GOLD, { at: [0, 0.98, 0.265], ...M }).box([0.62, 0.17, 0.09], '#e7ded0', { at: [0, 0.86, 0.27], rot: [-0.45, 0, 0], ...M }); for (let i = 0; i < 10; i++) j.box([0.042, 0.03, 0.02], i % 5 === 1 ? RED : '#fffaf0', { at: [-0.235 + i * 0.052, 0.835, 0.325], rot: [-0.45, 0, 0] });
@@ -79,7 +79,7 @@ export function living(x) {
   for (const [i, [u, v, c]] of [[1.5, 2.28, GOLD], [1.98, 2.42, '#c8ccd2'], [2.48, 2.3, GOLD]].entries()) k.cyl(0.15, 0.15, 0.012, c, { at: [u, v, wall + 0.03], rot: [Math.PI / 2, 0, 0], sides: 26, vary: 0.02, ...M }).cyl(0.045, 0.045, 0.016, [RED, TEAL, '#7a5aa6'][i], { at: [u, v, wall + 0.032], rot: [Math.PI / 2, 0, 0], sides: 16 });
 
   // --- a glitter ball, and the spots it throws while there is music
-  const ball = new THREE.Group(), bk = new Kit(); bk.ball(0.15, '#c9d2dc', { detail: 3, vary: 0.3, ...M }); ball.add(bk.build({ cast: false })); b.hang(ball, 1.2, 2.55, -0.35); k.cyl(0.004, 0.004, 0.5, STEEL, { at: [1.2, 2.9, -0.35] });
+  const ball = new THREE.Group(), bk = new Kit(); bk.ball(0.15, '#c9d2dc', { detail: 6, flat: true, vary: 0.3, ...M }); ball.add(bk.build({ cast: false })); b.hang(ball, 1.2, 2.55, -0.35); k.cyl(0.004, 0.004, 0.5, STEEL, { at: [1.2, 2.9, -0.35] });
   const N = 64, spots = new THREE.InstancedMesh(new THREE.CircleGeometry(0.045, 10), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }), N), o = new THREE.Object3D(); spots.frustumCulled = false; for (let i = 0; i < N; i++) spots.setColorAt(i, new THREE.Color(['#ffd9a0', '#ff9ab0', '#9fe0ff', '#fff3d0'][i % 4])); b.group.add(spots); let party = 0, spin = 0, extra = 0;
   b.ticks.push((t, dt) => {
     extra = Math.max(0, extra - dt); party += ((music.on || extra ? 1 : 0) - party) * (1 - Math.exp(-2 * dt)); spin += dt * (0.12 + 0.5 * party + (extra ? 1.6 : 0)); ball.rotation.y = spin * 1.6; spots.material.opacity = party * (0.2 + 0.2 * music.loud); spots.visible = party > 0.02;
@@ -88,8 +88,8 @@ export function living(x) {
 
   // --- the floor: a rug, a bear that is not real, and cushions to sit on
   b.put(F.rug(3.5, 2.3, '#7c3b35', '#d9a441', TEAL), fx, 0, fz - 0.05, 0);
-  const pelt = '#efe6d6'; b.put((q) => { q.add(new THREE.SphereGeometry(0.5, 14, 8), pelt, { at: [0, 0.03, 0], scale: [0.85, 0.09, 1.15], vary: 0.05 }).ball(0.16, pelt, { at: [0, 0.11, 0.66], scale: [1, 0.8, 1.05], detail: 2 }).ball(0.07, '#f8f2e6', { at: [0, 0.09, 0.81], detail: 2 }).ball(0.026, '#23151a', { at: [0, 0.12, 0.87] }); for (const s of [-1, 1]) { q.ball(0.05, pelt, { at: [s * 0.11, 0.23, 0.6] }).ball(0.016, '#23151a', { at: [s * 0.06, 0.18, 0.79] }); for (const z of [-0.4, 0.38]) q.add(new THREE.SphereGeometry(0.2, 10, 6), pelt, { at: [s * 0.47, 0.03, z], scale: [1.35, 0.14, 0.7], rot: [0, s * z * 1.2, 0], vary: 0.05 }); } }, -1.75, 0.03, 0.18, 0.75);
-  for (const [u, v, c, e] of [[1.12, 0.5, TEAL, CREAM], [1.55, 0.05, '#d9693a', GOLD]]) k.cyl(0.29, 0.27, 0.13, c, { at: [u, 0.1, v], sides: 18, vary: 0.04 }).torus(0.28, 0.02, e, { at: [u, 0.1, v], rot: [Math.PI / 2, 0, 0], sides: 20 }).ball(0.02, e, { at: [u, 0.172, v] });
+  const pelt = '#efe6d6'; b.put((q) => { q.add(new THREE.SphereGeometry(0.5, 14, 8), pelt, { skin: 'fur', at: [0, 0.03, 0], scale: [0.85, 0.09, 1.15], vary: 0.05 }).ball(0.16, pelt, { skin: 'fur', at: [0, 0.11, 0.66], scale: [1, 0.8, 1.05], detail: 2 }).ball(0.07, '#f8f2e6', { skin: 'fur', at: [0, 0.09, 0.81], detail: 2 }).ball(0.026, '#23151a', { at: [0, 0.12, 0.87] }); for (const s of [-1, 1]) { q.ball(0.05, pelt, { skin: 'fur', at: [s * 0.11, 0.23, 0.6] }).ball(0.016, '#23151a', { at: [s * 0.06, 0.18, 0.79] }); for (const z of [-0.4, 0.38]) q.add(new THREE.SphereGeometry(0.2, 10, 6), pelt, { skin: 'fur', at: [s * 0.47, 0.03, z], scale: [1.35, 0.14, 0.7], rot: [0, s * z * 1.2, 0], vary: 0.05 }); } }, -1.75, 0.03, 0.18, 0.75);
+  for (const [u, v, c, e] of [[1.12, 0.5, TEAL, CREAM], [1.55, 0.05, '#d9693a', GOLD]]) k.cyl(0.29, 0.27, 0.13, c, { skin: 'cloth', at: [u, 0.1, v], sides: 18, vary: 0.04 }).torus(0.28, 0.02, e, { skin: 'cloth', at: [u, 0.1, v], rot: [Math.PI / 2, 0, 0], sides: 20 }).ball(0.02, e, { at: [u, 0.172, v] });
   F.cup(k, 1.2, 0.165, 0.44, RED); b.steam(1.2, 0.25, 0.44, 0.04, 0.13, 0.2);
 
   b.fairy([[-2.95, 2.74, BACK + 0.28], [-1.0, 2.82, BACK + 0.28], [1.0, 2.82, BACK + 0.28], [2.95, 2.72, BACK + 0.28]]);

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Kit, picture, rnd } from '../Kit.js';
+import { Kit, picture, rnd } from './Kit.js';
 import { BACK, HAND } from './Bay.js';
 import { POSTERS, PAGE, SHEET } from './posters.js';
 import * as F from '../../resort/rooms/furniture.js';

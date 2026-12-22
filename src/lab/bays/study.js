@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Kit, picture, rnd } from '../Kit.js';
+import { Kit, picture, rnd } from './Kit.js';
 import { Bay, BACK, HAND } from './Bay.js';
 import * as F from '../../resort/rooms/furniture.js';
 import { poster, toy, hailMary, eridian, beetles, creeper } from './fandom.js';
@@ -65,7 +65,7 @@ export function study(x) {
   // a lamp bent over the papers
   const lx = dx + 0.42, lz = dz - 0.2; k.cyl(0.08, 0.07, 0.025, TEAL, { at: [lx, top + 0.07, lz] }).pipe([[lx, top + 0.08, lz], [lx + 0.1, top + 0.32, lz], [lx - 0.1, top + 0.5, lz + 0.1]], 0.009, GOLD, M).cyl(0.085, 0.03, 0.11, TEAL, { at: [lx - 0.13, top + 0.46, lz + 0.13], rot: [-0.25, 0, -0.35], open: true, sides: 14 }).ball(0.034, '#fff0cf', { at: [lx - 0.14, top + 0.43, lz + 0.14], mat: 'glow' });
   // her chair: the spare coat over the back, a cushion, pushed out as she left it
-  const q = new Kit(); { q.cyl(0.03, 0.03, 0.36, IRON, { at: [0, 0.24, 0], ...M }).box([0.46, 0.07, 0.44], TEAL, { at: [0, 0.46, 0] }).add(new THREE.SphereGeometry(0.5, 12, 8), ORANGE, { at: [0, 0.52, 0], scale: [0.42, 0.13, 0.4], vary: 0.04 }).box([0.42, 0.42, 0.06], TEAL, { at: [0, 0.82, -0.23], rot: [-0.1, 0, 0] }).box([0.05, 0.3, 0.03], IRON, { at: [0, 0.6, -0.24] }); for (let i = 0; i < 5; i++) { const a = i * 1.257; q.pipe([[0, 0.08, 0], [0.26 * Math.cos(a), 0.06, 0.26 * Math.sin(a)]], 0.018, IRON, M).ball(0.03, '#1c1c20', { at: [0.27 * Math.cos(a), 0.03, 0.27 * Math.sin(a)] }); }
+  const q = new Kit(); { q.cyl(0.03, 0.03, 0.36, IRON, { at: [0, 0.24, 0], ...M }).box([0.46, 0.07, 0.44], TEAL, { skin: 'cloth', at: [0, 0.46, 0] }).add(new THREE.SphereGeometry(0.5, 12, 8), ORANGE, { skin: 'cloth', at: [0, 0.52, 0], scale: [0.42, 0.13, 0.4], vary: 0.04 }).box([0.42, 0.42, 0.06], TEAL, { skin: 'cloth', at: [0, 0.82, -0.23], rot: [-0.1, 0, 0] }).box([0.05, 0.3, 0.03], IRON, { at: [0, 0.6, -0.24] }); for (let i = 0; i < 5; i++) { const a = i * 1.257; q.pipe([[0, 0.08, 0], [0.26 * Math.cos(a), 0.06, 0.26 * Math.sin(a)]], 0.018, IRON, M).ball(0.03, '#1c1c20', { at: [0.27 * Math.cos(a), 0.03, 0.27 * Math.sin(a)] }); }
     q.box([0.5, 0.56, 0.035], '#f4f1ea', { at: [0, 0.76, -0.285], rot: [-0.08, 0, 0.03], vary: 0.03 }).box([0.5, 0.05, 0.13], '#f4f1ea', { at: [0, 1.04, -0.25], vary: 0.03 }).box([0.48, 0.2, 0.03], '#f4f1ea', { at: [0, 0.95, -0.195], rot: [-0.1, 0, 0], vary: 0.03 }); for (const s of [-1, 1]) q.box([0.12, 0.5, 0.09], '#f4f1ea', { at: [s * 0.27, 0.78, -0.22], rot: [0.06, 0, s * 0.12], vary: 0.03 }).box([0.125, 0.05, 0.095], ORANGE, { at: [s * 0.302, 0.55, -0.205], rot: [0.06, 0, s * 0.12] }); } const chair = b.hang(q.build(), 0, 0, 0); // it rolls about the room, and round
   const roll = (t) => { const u = t * 0.32; chair.position.set(-0.42 + 0.46 * Math.sin(u), 0, -0.72 + 0.1 * Math.sin(2 * u)); const lap = (t % 17) / 3.2, s = Math.min(1, lap); chair.rotation.y = 0.42 * Math.sin(u + 1.1) + 2 * Math.PI * s * s * (3 - 2 * s); }; roll(0); b.ticks.push((t) => roll(t));
 

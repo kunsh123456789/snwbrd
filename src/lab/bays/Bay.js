@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { Kit, rnd } from '../Kit.js';
+import { Kit, rnd } from './Kit.js';
+import { settle } from '../../resort/skins.js';
 
 export const BACK = -2.3, CEIL = 3.05, WING = 0.35;  // the back wall, the ceiling, and how far out the walls between the areas come
 export const HAND = '"Segoe Print","Bradley Hand","Chalkboard SE","Comic Sans MS",cursive';
@@ -10,29 +11,29 @@ const WOOD = '#7a5236', DARK = '#4c3527', STONE = '#6d6a70';
  * while you are elsewhere. Everything is placed from the middle of its floor; `hw` is half its width.
  */
 export class Bay {
-  constructor(x, hw, { floor = 'stone', wall = '#8a8078', low = null, bare = false, y = 0 } = {}) {
-    this.x = x; this.y = y; this.hw = hw; this.time = 0; this.items = []; this.ticks = [];
+  constructor(x, hw, { floor = 'stone', wall = '#8a8078', low = null, gloss = false, bare = false, y = 0, used = 0.5, back = BACK, top = CEIL } = {}) {
+    this.room = { x, y, half: hw, back, top: y + top, used }; this.x = x; this.y = y; this.hw = hw; this.time = 0; this.items = []; this.ticks = [];
     this.scene = new THREE.Scene();
     this.group = new THREE.Group(); this.group.position.set(x, y, 0); this.scene.add(this.group);
     this.box = new THREE.Box3(new THREE.Vector3(x - hw - 0.15, -0.1, BACK - 0.2), new THREE.Vector3(x + hw + 0.15, CEIL + 0.2, 3.4));
     this.k = new Kit(); this.glass = new Kit();
-    if (!bare) this.shell(floor, wall, low);
+    if (!bare) this.shell(floor, wall, low, gloss);
   }
 
-  shell(floor, wall, low) {
+  shell(floor, wall, low, gloss) {
     const k = this.k, { hw } = this, W = 2 * hw + 0.3;
-    k.box([W, 0.02, 6], '#35323a', { at: [0, -0.06, 0.65] });
-    if (floor === 'stone') { const n = Math.round(W / 0.78), s = W / n; for (let x = 0; x < n; x++) for (let z = 0; z < 8; z++) k.box([s - 0.02, 0.06, 0.7], '#5b565a', { at: [-W / 2 + (x + 0.5) * s, -0.03 + rnd(-0.006, 0.004), BACK + 0.35 + z * 0.72], vary: 0.09 }); }
-    else if (floor === 'tile') { const n = Math.round(W / 0.45), s = W / n; for (let x = 0; x < n; x++) for (let z = 0; z < 13; z++) k.box([s - 0.012, 0.06, 0.438], (x + z) % 2 ? '#b9ab93' : '#7d4a3e', { at: [-W / 2 + (x + 0.5) * s, -0.03, BACK + 0.22 + z * 0.45], vary: 0.08 }); }
+    k.box([W, 0.02, 6], '#35323a', { skin: 'concrete', at: [0, -0.06, 0.65] });
+    if (floor === 'stone') { const n = Math.round(W / 0.78), s = W / n; for (let x = 0; x < n; x++) for (let z = 0; z < 8; z++) k.box([s - 0.02, 0.06, 0.7], '#5b565a', { skin: 'stone', whole: true, at: [-W / 2 + (x + 0.5) * s, -0.03 + rnd(-0.006, 0.004), BACK + 0.35 + z * 0.72], vary: 0.09 }); }
+    else if (floor === 'tile') { const n = Math.round(W / 0.45), s = W / n; for (let x = 0; x < n; x++) for (let z = 0; z < 13; z++) k.box([s - 0.012, 0.06, 0.438], (x + z) % 2 ? '#b9ab93' : '#7d4a3e', { skin: 'tile', at: [-W / 2 + (x + 0.5) * s, -0.03, BACK + 0.22 + z * 0.45], vary: 0.08 }); }
     else for (let z = 0; z < 26; z++) { const cut = rnd(-hw * 0.6, hw * 0.6); for (const [a, b] of [[-W / 2, cut], [cut, W / 2]]) k.box([b - a - 0.01, 0.06, 0.212], '#84593b', { at: [(a + b) / 2, -0.03 + rnd(-0.003, 0.003), BACK + 0.11 + z * 0.22], vary: 0.13 }); }
     // the back wall and the two between the areas: stone low down (or boards), plaster above
     const course = (len, place) => { for (let r = 0; r < 5; r++) for (let s = -len / 2; s < len / 2 - 0.02;) { const w = Math.min(rnd(0.32, 0.62), len / 2 - s); place(s + w / 2, 0.14 + r * 0.27, Math.max(0.03, w - 0.025), 0.25, rnd(0.1, 0.17)); s += w; } };
     const deep = WING - BACK, mid = (WING + BACK) / 2;
-    if (low) { const n = Math.round(W / 0.17); for (let i = 0; i < n; i++) k.box([W / n - 0.012, 1.36, 0.07], low, { at: [-W / 2 + (i + 0.5) * W / n, 0.68, BACK + 0.02], vary: 0.1 }); for (const s of [-1, 1]) for (let i = 0; i < 15; i++) k.box([0.07, 1.36, deep / 15 - 0.012], low, { at: [s * (hw + 0.03), 0.68, BACK + (i + 0.5) * deep / 15], vary: 0.1 }); }
-    else { course(W, (s, y, w, h, d) => k.box([w, h, d], STONE, { at: [s, y, BACK + 0.02], vary: 0.13 })); for (const q of [-1, 1]) course(deep, (s, y, w, h, d) => k.box([d, h, w], STONE, { at: [q * (hw + 0.06), y, mid + s], vary: 0.13 })); }
-    k.box([W, 2, 0.1], wall, { at: [0, 2.3, BACK - 0.03], vary: 0 }).box([W, 0.07, 0.2], DARK, { at: [0, 1.38, BACK + 0.06] });
+    if (low) { const n = Math.round(W / 0.17); for (let i = 0; i < n; i++) k.box([W / n - 0.012, 1.36, 0.07], low, { skin: gloss ? 'board' : 'wood', at: [-W / 2 + (i + 0.5) * W / n, 0.68, BACK + 0.02], vary: 0.1 }); for (const s of [-1, 1]) for (let i = 0; i < 15; i++) k.box([0.07, 1.36, deep / 15 - 0.012], low, { skin: gloss ? 'board' : 'wood', at: [s * (hw + 0.03), 0.68, BACK + (i + 0.5) * deep / 15], vary: 0.1 }); }
+    else { course(W, (s, y, w, h, d) => k.box([w, h, d], STONE, { skin: 'stone', at: [s, y, BACK + 0.02], vary: 0.13 })); for (const q of [-1, 1]) course(deep, (s, y, w, h, d) => k.box([d, h, w], STONE, { skin: 'stone', at: [q * (hw + 0.06), y, mid + s], vary: 0.13 })); }
+    k.box([W, 2, 0.1], wall, { skin: 'plaster', at: [0, 2.3, BACK - 0.03], vary: 0 }).box([W, 0.07, 0.2], DARK, { at: [0, 1.38, BACK + 0.06] });
     for (const s of [-1, 1]) {
-      k.box([0.1, 1.75, deep], wall, { at: [s * (hw + 0.09), 2.2, mid], vary: 0 }).box([0.12, 0.07, deep], DARK, { at: [s * (hw + 0.06), 1.38, mid] });
+      k.box([0.1, 1.75, deep], wall, { skin: 'plaster', at: [s * (hw + 0.09), 2.2, mid], vary: 0 }).box([0.12, 0.07, deep], DARK, { at: [s * (hw + 0.06), 1.38, mid] });
       k.box([0.16, CEIL, 0.2], WOOD, { at: [s * (hw + 0.075), CEIL / 2, WING], vary: 0.1 }).box([0.16, 0.22, 3], WOOD, { at: [s * (hw + 0.075), CEIL - 0.06, WING + 1.4], vary: 0.1 }).box([0.15, 0.03, 3], WOOD, { at: [s * (hw + 0.08), 0.012, WING + 1.5], vary: 0.1 });
       k.box([0.17, CEIL, 0.17], WOOD, { at: [s * (hw - 0.05), CEIL / 2, BACK + 0.1], vary: 0.1 }).box([0.1, 0.62, 0.1], WOOD, { at: [s * (hw - 0.27), CEIL - 0.35, BACK + 0.1], rot: [0, 0, s * Math.PI / 4] });
     }
@@ -86,6 +87,6 @@ export class Bay {
   /** Lily is here, or not: with somebody moving about, the shadows have to be drawn every time. */
   company(yes) { this.here = yes; this.scene.traverse((o) => { if (o.isSpotLight) { o.shadow.autoUpdate = yes; o.shadow.needsUpdate = true; } }); }
 
-  done() { this.group.add(this.k.build(), this.glass.build({ cast: false, receive: false })); this.k = this.glass = null; return this; }
-  update(dt) { this.time += dt; for (const f of this.ticks) f(this.time, dt); }
+  done() { this.group.add(this.k.build(), this.glass.build({ cast: false, receive: false })); this.k = this.glass = null; this.air = settle(this.group, this.room); return this; }
+  update(dt) { this.time += dt; if (this.air) this.air.y = this.time; for (const f of this.ticks) f(this.time, dt); }
 }

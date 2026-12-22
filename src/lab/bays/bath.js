@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Kit, picture } from '../Kit.js';
+import { Kit, picture } from './Kit.js';
 import { Bay, BACK, HAND } from './Bay.js';
 import * as F from '../../resort/rooms/furniture.js';
 import { poster, noclip, qblock, sheep } from './fandom.js';
@@ -13,17 +13,17 @@ const duck = (k, x, y, z, s, turn = 0) => {
   for (const q of [-1, 1]) k.ball(0.008 * s, '#23151a', { at: at(q * 0.024, 0.15, 0.07), detail: 0 });
 };
 /** A towel over a bar. */
-const towel = (k, x, y, z, w, h, c, band) => { k.box([w, h, 0.03], c, { at: [x, y - h / 2, z + 0.03], vary: 0.04 }).box([w, h * 0.7, 0.03], c, { at: [x, y - h * 0.35, z - 0.03], vary: 0.04 }).box([w, 0.03, 0.09], c, { at: [x, y + 0.005, z] }).box([w + 0.004, 0.04, 0.034], band, { at: [x, y - h + 0.09, z + 0.031] }); };
+const towel = (k, x, y, z, w, h, c, band) => { k.box([w, h, 0.03], c, { skin: 'cloth', at: [x, y - h / 2, z + 0.03], vary: 0.04 }).box([w, h * 0.7, 0.03], c, { skin: 'cloth', at: [x, y - h * 0.35, z - 0.03], vary: 0.04 }).box([w, 0.03, 0.09], c, { skin: 'cloth', at: [x, y + 0.005, z] }).box([w + 0.004, 0.04, 0.034], band, { skin: 'cloth', at: [x, y - h + 0.09, z + 0.031] }); };
 
 /** Where she has her best ideas: a tub, more bottles than anybody needs, and a duck with a job. */
 export function bath(x) {
-  const b = new Bay(x, 2.6, { floor: 'tile', wall: '#8fa8a6', low: '#6f9896' }), { k, glass } = b, wall = BACK + 0.06;
+  const b = new Bay(x, 2.6, { floor: 'tile', wall: '#8fa8a6', low: '#6f9896', gloss: true }), { k, glass } = b, wall = BACK + 0.06;
 
   // the tub, on feet, full of bubbles
   const tx = -1.3, tz = BACK + 0.78, rim = 0.64;
-  const shell = new THREE.CylinderGeometry(0.46, 0.34, 0.5, 26, 1, true); k.add(shell, WHITE, { at: [tx, rim - 0.25, tz], scale: [1.95, 1, 0.95], vary: 0.02 }).add(new THREE.CylinderGeometry(0.42, 0.42, 0.02, 24), '#bfe3e6', { at: [tx, rim - 0.09, tz], scale: [1.95, 1, 0.95] }).add(new THREE.TorusGeometry(0.46, 0.035, 8, 30), WHITE, { at: [tx, rim, tz], rot: [Math.PI / 2, 0, 0], scale: [1.95, 0.95, 1], vary: 0.02 });
+  const shell = new THREE.CylinderGeometry(0.46, 0.412, 0.5, 48, 1, true); k.add(shell, WHITE, { at: [tx, rim - 0.25, tz], scale: [1.95, 1, 0.95], vary: 0.02 }).add(new THREE.CylinderGeometry(0.42, 0.42, 0.02, 24), '#bfe3e6', { at: [tx, rim - 0.09, tz], scale: [1.95, 1, 0.95] }).add(new THREE.TorusGeometry(0.46, 0.035, 12, 56), WHITE, { at: [tx, rim, tz], rot: [Math.PI / 2, 0, 0], scale: [1.95, 0.95, 1], vary: 0.02 });
   for (const s of [-1, 1]) for (const q of [-1, 1]) k.ball(0.07, GOLD, { at: [tx + s * 0.52, 0.07, tz + q * 0.2], ...M }).cyl(0.03, 0.06, 0.2, GOLD, { at: [tx + s * 0.5, 0.15, tz + q * 0.18], ...M });
-  k.add(new THREE.CylinderGeometry(0.34, 0.26, 0.06, 24), WHITE, { at: [tx, rim - 0.52, tz], scale: [1.95, 1, 0.95], vary: 0.02 });
+  k.add(new THREE.CylinderGeometry(0.412, 0.31, 0.06, 48), WHITE, { at: [tx, rim - 0.52, tz], scale: [1.95, 1, 0.95], vary: 0.02 });
   const foam = new Kit(); for (let i = 0; i < 46; i++) { const a = i * 2.4, r = Math.sqrt(i / 46); foam.ball(0.055 + 0.035 * ((i * 7) % 5) / 5, '#ffffff', { at: [0.72 * r * Math.cos(a), 0.05 * (1 - r) + 0.03 * ((i * 3) % 4) / 4, 0.33 * r * Math.sin(a)], vary: 0.02 }); }
   const suds = b.hang(foam.build(), tx, rim - 0.04, tz); let froth = 0; b.ticks.push((t, dt) => { froth = Math.max(0, froth - dt * 0.4); suds.scale.set(1, 1 + 0.05 * Math.sin(t * 0.9) + 0.9 * froth, 1); });
   k.pipe([[tx - 0.98, 0, tz], [tx - 0.98, rim + 0.26, tz], [tx - 0.82, rim + 0.28, tz], [tx - 0.76, rim + 0.17, tz]], 0.02, GOLD, M); for (const s of [-1, 1]) k.cyl(0.035, 0.035, 0.03, [RED, '#4a86b8'][(s + 1) / 2], { at: [tx - 0.98, rim + 0.14, tz + s * 0.09], rot: [Math.PI / 2, 0, 0] });
@@ -61,9 +61,9 @@ export function bath(x) {
 
   // towels, and some trunks nobody came back for
   const ry = 1.88; k.pipe([[1.42, ry, wall + 0.1], [2.34, ry, wall + 0.1]], 0.014, GOLD, M); towel(k, 1.62, ry, wall + 0.1, 0.32, 0.56, PINK, CREAM);
-  k.box([0.38, 0.14, 0.05], ORANGE, { at: [2.08, ry - 0.06, wall + 0.12] }); for (const s of [-1, 1]) k.box([0.185, 0.24, 0.05], ORANGE, { at: [2.08 + s * 0.1, ry - 0.23, wall + 0.12], rot: [0, 0, s * 0.07] }); for (let i = 0; i < 6; i++) k.ball(0.028, i % 2 ? YELLOW : '#5b8f4e', { at: [1.96 + (i % 3) * 0.12, ry - 0.12 - Math.floor(i / 3) * 0.15, wall + 0.15], scale: [1, 1, 0.3] });
+  k.box([0.38, 0.14, 0.05], ORANGE, { skin: 'cloth', at: [2.08, ry - 0.06, wall + 0.12] }); for (const s of [-1, 1]) k.box([0.185, 0.24, 0.05], ORANGE, { skin: 'cloth', at: [2.08 + s * 0.1, ry - 0.23, wall + 0.12], rot: [0, 0, s * 0.07] }); for (let i = 0; i < 6; i++) k.ball(0.028, i % 2 ? YELLOW : '#5b8f4e', { at: [1.96 + (i % 3) * 0.12, ry - 0.12 - Math.floor(i / 3) * 0.15, wall + 0.15], scale: [1, 1, 0.3] });
   // her robe on the end wall
-  const rx = 2.5; k.pipe([[rx + 0.06, 1.75, -1.05], [rx - 0.05, 1.78, -1.05]], 0.012, GOLD, M).box([0.12, 0.98, 0.46], '#a585d6', { at: [rx - 0.05, 1.22, -1.05], vary: 0.05 }).box([0.14, 0.06, 0.48], '#7a5aa6', { at: [rx - 0.05, 1.16, -1.05] }); for (const s of [-1, 1]) k.box([0.1, 0.55, 0.12], '#a585d6', { at: [rx - 0.06, 1.36, -1.05 + s * 0.27], rot: [s * 0.12, 0, 0], vary: 0.05 });
+  const rx = 2.5; k.pipe([[rx + 0.06, 1.75, -1.05], [rx - 0.05, 1.78, -1.05]], 0.012, GOLD, M).coat([0.14, 0.98, 0.48], '#a585d6', { at: [rx - 0.05, 1.22, -1.05], vary: 0.05 }).box([0.14, 0.06, 0.48], '#7a5aa6', { at: [rx - 0.05, 1.16, -1.05] }); for (const s of [-1, 1]) k.coat([0.11, 0.55, 0.13], '#a585d6', { at: [rx - 0.06, 1.36, -1.05 + s * 0.27], rot: [s * 0.12, 0, 0], vary: 0.05 });
 
   // a green pipe, and who lives in it
   const px = 1.32, pz = BACK + 0.36; k.cyl(0.12, 0.12, 0.34, '#3aa648', { at: [px, 0.17, pz], sides: 16 }).cyl(0.15, 0.15, 0.11, '#47bb55', { at: [px, 0.37, pz], sides: 16 }).cyl(0.115, 0.115, 0.006, '#14301a', { at: [px, 0.427, pz], sides: 16 });

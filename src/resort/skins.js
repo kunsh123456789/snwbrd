@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { HEAD } from '../render/surfaces.js';
 
 /** What the village is made of, told by the colour a thing was given. All of it is one material, so a house stays one drawing. */
-export const KIND = { paint: 0, wood: 1, stone: 2, snow: 3, plaster: 4, iron: 5, cloth: 6, leather: 7, tile: 8, leaf: 9, ice: 10, glass: 11, end: 12, bark: 13, straw: 14, metal: 15, concrete: 16, board: 17, sheet: 18, net: 19, water: 24, rim: 23, window: 20, hall: 21, lamp: 22 };
+export const KIND = { paint: 0, wood: 1, stone: 2, snow: 3, plaster: 4, iron: 5, cloth: 6, leather: 7, tile: 8, leaf: 9, ice: 10, glass: 11, end: 12, bark: 13, straw: 14, metal: 15, concrete: 16, board: 17, sheet: 18, net: 19, water: 24, rim: 23, ember: 25, fur: 26, enamel: 27, card: 28, window: 20, hall: 21, lamp: 22 };
 const BY = {};
 const say = (kind, list) => { for (const c of list.split(' ')) BY[`#${c}`] = kind; };
 say('wood', '7a5236 4c3527 8f6340 4a3022 966a45 c9a274 a5674b 925a42 4a2f22 6b4530 8a4a2e 6b4a34 7b4a2f 6d4427 8f6847 96704f 8a6547 5d3723 6b4a30 7b4a2c 6b3f2a');
@@ -26,6 +26,8 @@ const MORE = `varying float vKind; varying vec2 vSpan;
   vec3 dull(vec3 c, float k) { return mix(c, grey(c) * vec3(1.06, 1.0, 0.93), k); }`;
 
 /** Rooms are lit by lamps and have a ceiling: how wide, high and deep the one she is in is. */
+/** Lily's rooms: `uLab` is the middle of the floor (x, y), half the width, and where the back wall is; `uLab2` the ceiling, the time, and how far eyes are used to the warm light. */
+const HOME = () => ({ uLab: { value: new THREE.Vector4(0, 0, 3.8, -2.3) }, uLab2: { value: new THREE.Vector4(3.05, 0, 0.5, 0) } });
 export const uRoom = { value: new THREE.Vector4(8, 3, 8, 0) };
 
 const SOLID = (inside) => `
@@ -60,7 +62,7 @@ const SOLID = (inside) => `
     float mortar = 1.0 - smoothstep(0.008, 0.018, joint); col = mix(col, vec3(0.17, 0.155, 0.14) * (0.8 + 0.4 * grit), mortar * fine); rough = 0.93; keep = 0.85 * (1.0 - mortar);
     h = (0.022 * smoothstep(0.0, 0.05, joint) + 0.012 * mid) * seen(0.05, px) + 0.006 * lump * seen(0.05, px) + 0.0014 * grit * seen(0.012, px);
   } else if (kind == 16) {
-    float big = sN(P * 1.3), grit = sN(P * 90.0), hole = smoothstep(0.80, 0.86, sN(P * 30.0)) * seen(0.03, px); col = dull(base, 0.45) * (0.7 + 0.45 * big) * (0.85 + 0.3 * mix(0.5, grit, seen(0.012, px))) * (1.0 - 0.45 * hole); rough = 0.94; keep = 0.5; h = 0.0012 * grit * seen(0.012, px) - 0.004 * hole;
+    float big = sN(P * 1.3), grit = sN(P * 90.0), hole = smoothstep(0.80, 0.86, sN(P * 30.0)) * seen(0.03, px)${inside === 'lab' ? ' * 0.16' : ''}; col = dull(base, 0.45) * (0.7 + 0.45 * big) * (0.85 + 0.3 * mix(0.5, grit, seen(0.012, px))) * (1.0 - 0.45 * hole); rough = 0.94; keep = 0.5; h = 0.0012 * grit * seen(0.012, px) - 0.004 * hole;
   } else if (kind == 4) { // plaster, put on by hand
     float sweep = sN(vec3(P.x + P.z, P.y, P.x - P.z) * vec3(3.0, 5.0, 3.0) + 2.0 * sN(P * 2.0)), small = sN(P * 26.0), grit = sN(P * 110.0), cloud = sN(P * 0.8 + 5.0);
     col = dull(base, ${inside ? '0.42' : '0.20'}) * (0.84 + 0.22 * cloud) * (0.93 + 0.14 * mix(0.5, small, seen(0.04, px))) * (0.95 + 0.1 * mix(0.5, grit, seen(0.01, px))); float crack = vein(sN(P * 1.1 + 0.3 * small + 30.0), 0.006) * smoothstep(0.62, 0.75, sN(P * 0.7 + 9.0)) * seen(0.02, px); col *= 1.0 - 0.35 * crack;
@@ -77,8 +79,17 @@ const SOLID = (inside) => `
   } else if (kind == 24) { // warm water, lit from below
     float t = uRoom.w; float a = sN(vec3(P.xz * 1.6, t * 0.5)), b = sN(vec3(P.xz * 4.3 + 9.0, t * 0.9)), web = vein(sN(vec3(P.xz * 2.6 + 0.8 * a, t * 0.6)), 0.09);
     col = mix(vec3(0.02, 0.20, 0.24), vec3(0.06, 0.40, 0.44), a) + 0.10 * web; rough = 0.08; h = 0.05 * a + 0.018 * b; sheen = 0.0;
-  } else if (kind == 6) { // woven
-    vec2 w = q * 210.0; float knit = mix(0.5, 0.5 + 0.5 * sin(w.x) * sin(w.y), seen(0.012, px)), nap = sN(P * 34.0), fold = sN(P * 5.0 + own);
+  } ${inside === 'lab' ? `else if (kind == 25) { // charcoal, alight in its cracks
+    float crack = vein(sN(P * 26.0), 0.10), breath = 0.55 + 0.45 * sN(vec3(P.xz * 7.0, uLab2.y * 0.7)); col = vec3(0.035, 0.028, 0.026) + 0.10 * smoothstep(0.55, 0.9, sN(P * 40.0)) * max(up, 0.0); rough = 0.95; h = -0.01 * crack;
+    totalEmissiveRadiance += (vec3(2.6, 0.55, 0.05) * crack + vec3(0.75, 0.10, 0.01)) * breath * smoothstep(0.75, 0.2, own / 37.0);
+  } else if (kind == 26) { // fur, lying one way
+    float lie = 3.0 * sN(P * 2.5), a = sN(vec3(P.x * 26.0 + lie * 3.0, P.y * 40.0, P.z * 95.0)), b = sN(vec3(P.x * 70.0 + lie * 6.0, P.y * 60.0, P.z * 260.0)), tuft = sN(P * vec3(9.0, 9.0, 15.0)); fine = seen(0.012, px);
+    col = dull(base, 0.2) * (0.62 + 0.30 * tuft + 0.38 * mix(0.5, 0.5 * a + 0.5 * b, fine)); rough = 1.0; sheen = 0.5; h = (0.010 * a + 0.004 * b) * fine + 0.018 * tuft;
+  } else if (kind == 27) { float cloud = sN(P * 2.2); col = dull(base, 0.35) * (0.93 + 0.10 * cloud); rough = 0.13; h = 0.0006 * cloud; sheen = 0.0; }
+  else if (kind == 28) {
+    float fibre = sN(vec3(q.x * 40.0, q.y * 160.0, own)), wave = 0.5 + 0.5 * sin(q.x * 620.0), stain = sN(P * 4.0 + own); col = dull(base, 0.22) * (0.80 + 0.22 * stain) * (0.93 + 0.14 * mix(0.5, fibre, seen(0.008, px))) * (0.97 + 0.05 * wave * seen(0.006, px)); col = mix(col, col * 0.72, edge * 0.6); rough = 0.95; h = 0.0006 * wave * seen(0.008, px) + 0.004 * stain;
+  }` : ''} else if (kind == 6) { // woven
+    vec2 w = q * ${inside === 'lab' ? '640.0' : '210.0'}; float knit = mix(0.5, 0.5 + 0.5 * sin(w.x) * sin(w.y), seen(${inside === 'lab' ? '0.0035' : '0.012'}, px)), nap = sN(P * 34.0), fold = sN(P * 5.0 + own);
     col = dull(base, 0.34) * (0.82 + 0.28 * knit) * (0.80 + 0.26 * fold) * (0.88 + 0.24 * mix(0.5, nap, seen(0.03, px))); rough = 1.0; sheen = 0.35; h = 0.0012 * knit * seen(0.012, px) + 0.006 * fold + 0.0015 * nap * seen(0.03, px);
   } else if (kind == 7) {
     float crease = vein(sN(P * 11.0 + 2.0 * sN(P * 3.0)), 0.05), grain = vein(sN(P * 95.0), 0.16), worn = sN(P * 3.2 + 8.0); col = dull(base, 0.2) * (0.70 + 0.55 * worn) * (1.0 - 0.28 * crease * seen(0.02, px)) * (1.0 - 0.2 * grain * seen(0.01, px)); rough = 0.42 + 0.2 * worn; h = -0.0022 * crease * seen(0.02, px) - 0.0005 * grain * seen(0.01, px) + 0.008 * sN(P * 4.0);
@@ -97,16 +108,18 @@ const SOLID = (inside) => `
   vec3 bent = smoothN; float round = min(0.014, 0.35 * min(vSpan.x, vSpan.y)) * (kind == 1 || kind == 17 || kind == 5 || kind == 0 || kind == 15 || kind == 8 ? 1.0 : 0.0);
   vec3 dx = dFdx(-vViewPosition), dy = dFdy(-vViewPosition); vec2 ux = dFdx(vRun), uy = dFdy(vRun); float det = ux.x * uy.y - uy.x * ux.y; vec3 T = (dx * uy.y - dy * ux.y) / (abs(det) < 1e-12 ? 1.0 : det), B = (dy * ux.x - dx * uy.x) / (abs(det) < 1e-12 ? 1.0 : det);
   if (round > 0.0 && e < 0.03 && px < 0.02) bent = normalize(smoothN + (gap.x < gap.y ? T * sign(q.x) : B * sign(q.y)) * 0.8 * (1.0 - smoothstep(0.0, round, e))); // no edge is quite sharp
+  ${inside === 'lab' ? 'h *= (kind == 2 || kind == 13 ? 0.55 : 1.0) * smoothstep(0.08, 0.6, dot(smoothN, normalize(vViewPosition))); // seen edge on, bumps would only glitter' : ''}
   vec3 roughN = bumped(bent, h);
   ${inside ? '' : `if (keep > 0.0) { float lies = 0.8 * up + 0.2 * (vec4(roughN, 0.0) * viewMatrix).y + 0.5 * (sN(P * 3.3 + 3.0) - 0.5) + 0.2 * (sN(P * 17.0) - 0.5) * seen(0.05, px); white = smoothstep(-0.02, 0.07, lies - mix(1.12, 0.80, keep)); }`}
   diffuseColor.rgb = mix(col, vec3(0.80, 0.83, 0.88), white);`;
 
 function solid(inside) {
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 });
+  const lab = inside === 'lab' && HOME(); if (lab) mat.userData.home = lab;
   mat.onBeforeCompile = (sh) => {
-    sh.uniforms.uRoom = uRoom;
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${VERT[0]}`).replace('#include <begin_vertex>', `#include <begin_vertex>\n${VERT[1]}`);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\n${HEAD}\n${MORE} uniform vec4 uRoom;`)
+    sh.uniforms.uRoom = uRoom; if (lab) Object.assign(sh.uniforms, lab);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${VERT[0]}${lab ? ' varying vec3 vAt;' : ''}`).replace('#include <begin_vertex>', `#include <begin_vertex>\n${VERT[1]}${lab ? '\nvAt = (modelMatrix * vec4(position, 1.0)).xyz;' : ''}`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\n${HEAD}\n${MORE} uniform vec4 uRoom;${lab ? ' uniform vec4 uLab, uLab2; varying vec3 vAt;' : ''}`)
       .replace('#include <color_fragment>', `#include <color_fragment>\n${SOLID(inside)}`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(clamp(rough, 0.05, 1.0), 1.0, white);')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = metal * (1.0 - white);')
@@ -114,7 +127,9 @@ function solid(inside) {
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
         vec3 to = normalize(-vViewPosition), r = (vec4(reflect(to, normal), 0.0) * viewMatrix).xyz; float grazing = pow(1.0 - max(dot(normal, -to), 0.0), 5.0);
         vec3 about = ${inside ? 'mix(vec3(0.16, 0.10, 0.06), vec3(0.62, 0.47, 0.33), smoothstep(-0.5, 0.6, r.y)) * (0.7 + 0.6 * sN(r * 3.0))' : 'mirrored(normalize(mix(r, wN, rough * 0.6)))'};
-        ${inside ? `vec3 off = vec3(0.5 * uRoom.x - abs(vP.x), min(vP.y, uRoom.y - vP.y), 0.5 * uRoom.z - abs(vP.z)), nook = mix(vec3(1.0), smoothstep(-0.25, 0.75, off), 0.55 * (1.0 - abs(wN))); // corners and the foot of the walls are darker
+        ${lab ? `vec3 off = vec3(uLab.z - abs(vAt.x - uLab.x), min(vAt.y - uLab.y, uLab2.x - vAt.y), vAt.z - uLab.w), nook = mix(vec3(1.0), smoothstep(-0.20, 0.70, off), 0.60 * (1.0 - abs(wN))); // corners and the foot of the walls are darker
+          float shut = nook.x * nook.y * nook.z; vec3 used = mix(vec3(1.0), vec3(0.74, 1.04, 1.62), uLab2.z); reflectedLight.indirectDiffuse *= 1.12 * shut; reflectedLight.directDiffuse *= used * mix(1.0, shut, 0.6); reflectedLight.directSpecular *= used;`
+        : inside ? `vec3 off = vec3(0.5 * uRoom.x - abs(vP.x), min(vP.y, uRoom.y - vP.y), 0.5 * uRoom.z - abs(vP.z)), nook = mix(vec3(1.0), smoothstep(-0.25, 0.75, off), 0.55 * (1.0 - abs(wN))); // corners and the foot of the walls are darker
           float shut = nook.x * nook.y * nook.z; reflectedLight.indirectDiffuse *= 1.38 * shut; reflectedLight.directDiffuse *= mix(1.0, shut, 0.5);`
         : 'reflectedLight.directDiffuse *= mix(vec3(0.72, 0.70, 0.74), vec3(1.0), white); reflectedLight.indirectDiffuse *= mix(0.58 + 0.42 * smoothstep(-0.7, 0.5, up), 1.0, white);'}
         if (kind == 11 || kind == 10 || kind == 24) reflectedLight.indirectSpecular += about * (0.24 + 0.76 * grazing);
@@ -167,3 +182,6 @@ const get = (name, inside) => made[name + inside] ??= Object.assign(name === 'so
 export const skin = (m, inside = false) => (m.transparent ? m : get(m.isMeshBasicMaterial ? 'shine' : 'solid', inside));
 /** The same things, indoors. */
 export const indoors = (group) => group.traverse((o) => { const s = o.material?.userData?.skin; if (s) o.material = get(s, true); });
+/** For Lily's rooms, each with a room of its own to be dark in the corners of: `settle` says which. */
+export const homely = () => solid('lab');
+export const settle = (group, { x, y = 0, half, back, top, used = 0.5 }) => { const a = new THREE.Vector4(x, y, half, back), b = new THREE.Vector4(top, 0, used, 0); group.traverse((o) => { const h = o.material?.userData?.home; if (h) { h.uLab.value = a; h.uLab2.value = b; } }); return b; };

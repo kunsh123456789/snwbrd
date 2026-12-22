@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { Kit, picture, rnd } from './Kit.js';
+import { Kit, picture, rnd } from './bays/Kit.js';
+import { settle } from '../resort/skins.js';
 import { WING } from './bays/Bay.js';
 
 const WOOD = '#7a5236', DARKWOOD = '#4c3527', STONE = '#6d6a70', PLASTER = '#8a8078', IRON = '#3b4048', BRASS = '#b98a3e', COPPER = '#a8623c', TEAL = '#1f6a6d', ORANGE = '#d9693a', CREAM = '#e9dfc8';
@@ -19,14 +20,15 @@ export class LabRoom {
     this.wall();
     this.clutter();
     this.lights(scene);
+    this.air = settle(this.group, { x: 0, half: 3.7, back: BACK, top: CEIL });
   }
 
   shell() {
     const k = new Kit();
     for (let x = 0; x < 10; x++) for (let z = 0; z < 8; z++) { // flagstones
-      k.box([0.76, 0.06, 0.7], '#5b565a', { at: [LEFT + 0.38 + x * 0.78, -0.03 + rnd(-0.006, 0.004), BACK + 0.35 + z * 0.72], vary: 0.09 });
+      k.box([0.76, 0.06, 0.7], '#5b565a', { skin: 'stone', whole: true, at: [LEFT + 0.38 + x * 0.78, -0.03 + rnd(-0.006, 0.004), BACK + 0.35 + z * 0.72], vary: 0.09 });
     }
-    k.box([8, 0.02, 7], '#35323a', { at: [0, -0.06, 0.6] });
+    k.box([8, 0.02, 7], '#35323a', { skin: 'concrete', at: [0, -0.06, 0.6] });
     // stone courses low on the walls, plaster above
     const course = (len, place) => {
       for (let r = 0; r < 5; r++) {
@@ -38,12 +40,12 @@ export class LabRoom {
         }
       }
     };
-    course(7.6, (s, y, w, h, d) => k.box([w, h, d], STONE, { at: [s, y, BACK + 0.02], vary: 0.13 }));
+    course(7.6, (s, y, w, h, d) => k.box([w, h, d], STONE, { skin: 'stone', at: [s, y, BACK + 0.02], vary: 0.13 }));
     // the walls to the areas either side stop short of the camera, which goes past in front of them (bays/Bay.js)
     const deep = WING - BACK, mid = (WING + BACK) / 2;
-    course(deep, (s, y, w, h, d) => { k.box([d, h, w], STONE, { at: [LEFT, y, s + mid], vary: 0.13 }); k.box([d, h, w], STONE, { at: [RIGHT, y, s + mid], vary: 0.13 }); });
-    k.box([7.6, 2, 0.1], PLASTER, { at: [0, 2.3, BACK - 0.03], vary: 0 });
-    for (const s of [-1, 1]) k.box([0.13, 1.75, deep], PLASTER, { at: [s * 3.77, 2.2, mid], vary: 0 }).box([0.16, CEIL, 0.2], WOOD, { at: [s * 3.77, CEIL / 2, WING], vary: 0.1 }).box([0.16, 0.22, 3], WOOD, { at: [s * 3.77, CEIL - 0.06, WING + 1.4], vary: 0.1 }).box([0.15, 0.03, 3], WOOD, { at: [s * 3.775, 0.012, WING + 1.5], vary: 0.1 });
+    course(deep, (s, y, w, h, d) => { k.box([d, h, w], STONE, { skin: 'stone', at: [LEFT, y, s + mid], vary: 0.13 }); k.box([d, h, w], STONE, { skin: 'stone', at: [RIGHT, y, s + mid], vary: 0.13 }); });
+    k.box([7.6, 2, 0.1], PLASTER, { skin: 'plaster', at: [0, 2.3, BACK - 0.03], vary: 0 });
+    for (const s of [-1, 1]) k.box([0.13, 1.75, deep], PLASTER, { skin: 'plaster', at: [s * 3.77, 2.2, mid], vary: 0 }).box([0.16, CEIL, 0.2], WOOD, { at: [s * 3.77, CEIL / 2, WING], vary: 0.1 }).box([0.16, 0.22, 3], WOOD, { at: [s * 3.77, CEIL - 0.06, WING + 1.4], vary: 0.1 }).box([0.15, 0.03, 3], WOOD, { at: [s * 3.775, 0.012, WING + 1.5], vary: 0.1 });
     k.box([7.6, 0.07, 0.2], DARKWOOD, { at: [0, 1.38, BACK + 0.06] });
     // timber frame
     for (const x of [LEFT + 0.12, -1.62, 1.62, RIGHT - 0.12]) k.box([0.17, CEIL, 0.17], WOOD, { at: [x, CEIL / 2, BACK + 0.1], vary: 0.1 });
@@ -52,7 +54,7 @@ export class LabRoom {
     for (let i = 0; i < 7; i++) k.box([0.16, 0.2, 6], DARKWOOD, { at: [LEFT + 0.5 + i * 1.12, CEIL + 0.02, 0.6], vary: 0.1 });
     k.box([7.8, 0.05, 6.4], '#3a2c25', { at: [0, CEIL + 0.14, 0.6] });
     // round rug under the bench
-    for (const [r, c, y] of [[1.55, '#7c3b35', 0.004], [1.4, CREAM, 0.007], [1.3, TEAL, 0.01], [0.95, '#7c3b35', 0.013]]) k.cyl(r, r, 0.006, c, { at: [-0.1, y, 0.35], sides: 28, vary: 0.04 });
+    for (const [r, c, y] of [[1.55, '#7c3b35', 0.004], [1.4, CREAM, 0.007], [1.3, TEAL, 0.01], [0.95, '#7c3b35', 0.013]]) k.cyl(r, r, 0.006, c, { skin: 'cloth', at: [-0.1, y, 0.35], sides: 28, vary: 0.04 });
     this.group.add(k.build());
   }
 
@@ -123,7 +125,7 @@ export class LabRoom {
     k.box([w + 0.18, 0.09, 0.14], WOOD, { at: [x, y + h / 2 + 0.03, z + 0.03] }).box([w + 0.26, 0.07, 0.24], WOOD, { at: [x, y - h / 2 - 0.03, z + 0.07] });
     for (const s of [-1, 0, 1]) k.box([s ? 0.09 : 0.035, h, s ? 0.14 : 0.05], WOOD, { at: [x + s * (w / 2 + 0.03), y, z + 0.03] });
     // snow piled against the glass, and some on the sill
-    for (let i = 0; i < 12; i++) k.ball(rnd(0.09, 0.15), '#dfeaf6', { at: [x - w / 2 + 0.05 + i * 0.096, y - h / 2 + 0.01 + 0.09 * Math.abs(Math.sin(i * 0.55 + 0.6)), z + 0.02], scale: [1, 0.8, 0.25], vary: 0.03 });
+    for (let i = 0; i < 12; i++) k.ball(rnd(0.09, 0.15), '#dfeaf6', { skin: 'snow', at: [x - w / 2 + 0.05 + i * 0.096, y - h / 2 + 0.01 + 0.09 * Math.abs(Math.sin(i * 0.55 + 0.6)), z + 0.02], scale: [1, 0.8, 0.25], vary: 0.03 });
     k.cyl(0.05, 0.04, 0.09, ORANGE, { at: [x + 0.48, y - h / 2 + 0.05, z + 0.13] });
     for (let i = 0; i < 6; i++) k.ball(0.035, '#4d7a45', { at: [x + 0.48 + 0.035 * Math.cos(i), y - h / 2 + 0.13 + 0.03 * (i % 3), z + 0.13 + 0.03 * Math.sin(i)], detail: 0, vary: 0.15 });
     this.group.add(k.build());

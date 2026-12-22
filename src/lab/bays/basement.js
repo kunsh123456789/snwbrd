@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { Kit, picture, rnd } from '../Kit.js';
+import { Kit, picture, rnd } from './Kit.js';
+import { Kit as Plain } from '../Kit.js';
 import * as F from '../../resort/rooms/furniture.js';
 import { Bay, HAND } from './Bay.js';
 
@@ -22,7 +23,7 @@ const GAMES = [
 
 /** The skier. Hats, chains, opinions. He is all right: see the noodles. */
 function skier() {
-  const g = new THREE.Group(), body = new Kit(), head = new Kit(), top = new THREE.Group(), eyes = new THREE.Group(), SUIT = '#e8c53a', SKIN = '#d9a47c';
+  const g = new THREE.Group(), body = new Plain(), head = new Plain(), top = new THREE.Group(), eyes = new THREE.Group(), SUIT = '#e8c53a', SKIN = '#d9a47c';
   for (const s of [-1, 1]) {
     body.box([0.17, 0.72, 0.2], '#2c5fa8', { at: [s * 0.11, 0.46, 0] }).box([0.18, 0.2, 0.34], '#e6e6ea', { at: [s * 0.12, 0.1, 0.05] }).box([0.185, 0.03, 0.2], RED, { at: [s * 0.12, 0.16, 0.06] });
     body.pipe([[s * 0.24, 1.36, 0], [s * 0.47, 1.42, 0.05], [s * 0.55, 1.72, -0.02]], 0.062, SUIT).ball(0.07, '#23262c', { at: [s * 0.56, 1.8, -0.02] });
@@ -45,7 +46,7 @@ function skier() {
 
 /** Under the lab, and not on any plan of it. Built round the middle of its floor like the areas upstairs, but far bigger, and most of it left empty on purpose: `arena` is that floor. */
 export function basement(x) {
-  const b = new Bay(x, HALF, { bare: true, y: DEEP }), { k, glass } = b, wall = FAR + 0.06, W = 2 * HALF;
+  const b = new Bay(x, HALF, { bare: true, y: DEEP, back: FAR, top: HIGH }), { k, glass } = b, wall = FAR + 0.06, W = 2 * HALF;
   b.box = new THREE.Box3(new THREE.Vector3(x - 32, DEEP - 0.2, FAR - 0.3), new THREE.Vector3(x + 32, -0.12, 6));
 
   // the ground you come down through, with what has got lost in it
@@ -103,7 +104,7 @@ export function basement(x) {
   sign(1.3, 0.62, gx + 0.02, 2.72, wall + 0.05, -0.02, (c, w, h) => { c.fillStyle = '#f4e9cf'; c.fillRect(0, 0, w, h); line(c, 'DAY 12', 78, w, 70, '#b8372b'); line(c, 'still says skiing', 150, w, 52); line(c, 'is better', 212, w, 52); });
   sign(0.62, 0.42, gx - 1.38, 2.12, wall + 0.05, 0.05, (c, w, h) => { c.fillStyle = '#bfe3e0'; c.fillRect(0, 0, w, h); line(c, 'days since', 48, w, 36); line(c, 'he escaped:', 90, w, 36); line(c, '2', 154, w, 62, '#b8372b'); });
   for (let i = 0; i < 12; i++) k.box([i % 5 === 4 ? 0.36 : 0.02, i % 5 === 4 ? 0.02 : 0.2, 0.012], '#efe8dc', { at: [gx + 1.05 + (i % 5 === 4 ? 0.105 : (i % 5) * 0.07) + Math.floor(i / 5) * 0.42, 1.8, wall + 0.05], rot: [0, 0, i % 5 === 4 ? 0.4 : 0.04 * (i % 3 - 1)] });
-  F.skisUp(k, gx - 1.35, FAR + 0.32, RED, 1.45); k.cyl(0.1, 0.07, 0.12, '#f4ecd9', { at: [gx + 0.62, 0.06, gz + 0.35] }).cyl(0.09, 0.09, 0.01, '#e3b95a', { at: [gx + 0.62, 0.12, gz + 0.35] }).cyl(0.035, 0.035, 0.3, '#8fe0dc', { at: [gx + 0.95, 0.15, gz + 0.2] }).box([0.5, 0.08, 0.36], '#e79aa9', { at: [gx - 0.68, 0.05, gz + 0.3], rot: [0, 0.2, 0] }); // noodles, water, a cushion
+  F.skisUp(k, gx - 1.35, FAR + 0.32, RED, 1.45); k.cyl(0.1, 0.07, 0.12, '#f4ecd9', { at: [gx + 0.62, 0.06, gz + 0.35] }).cyl(0.09, 0.09, 0.01, '#e3b95a', { at: [gx + 0.62, 0.12, gz + 0.35] }).cyl(0.035, 0.035, 0.3, '#8fe0dc', { at: [gx + 0.95, 0.15, gz + 0.2] }).box([0.5, 0.08, 0.36], '#e79aa9', { skin: 'cloth', at: [gx - 0.68, 0.05, gz + 0.3], rot: [0, 0.2, 0] }); // noodles, water, a cushion
 
   // what basements are for: a washer, a shelf of things to deal with one day, boxes
   const ux = -5.95, uz = FAR + 0.5; k.box([0.7, 0.92, 0.66], '#dfe3e4', { at: [ux, 0.47, uz], vary: 0.02 }).torus(0.21, 0.035, STEEL, { at: [ux, 0.45, uz + 0.34], sides: 20, ...M }).box([0.62, 0.1, 0.02], '#b9c4c8', { at: [ux, 0.84, uz + 0.335] }).box([0.05, 0.03, 0.02], '#8fe08a', { at: [ux + 0.22, 0.84, uz + 0.345], mat: 'glow' });
