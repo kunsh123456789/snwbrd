@@ -131,6 +131,7 @@ def build(g):
     if lab_clips.SEATED:
         # Sat down, the tails lie back along the seat and hang off its edge. Worked out in the bind pose, where the seat comes at SEAT.
         SEAT, EDGE = .92 - lab_clips.SINK, (.292, .202)
+        C.shapes['up'] = [v.copy() for v in C.v]      # how it hangs when she is on her feet; the game blends to it as she gets up
         for v in C.v:
             if v.z > 1.0: continue
             z = max(.70, v.z)

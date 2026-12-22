@@ -144,4 +144,23 @@ LILY = {
     'LabWalk': gait('walk', L_REST, lily_arm('walk'), True),
     'LabRun': gait('run', L_REST, lily_arm('run'), True),
 }
+# Poked once too often (src/lab/Slap.js): off the stool, over to the camera with her fists balled, and a slap.
+UP = -.40                                          # m in front of the stool that she stands up; the game moves her on by the same
+BALLED = dict(curlL=(62, 74, 40), curlR=(62, 74, 40), gripL=(0, 0, 0), gripR=(0, 0, 0))
+CROSS = B(L_REST, **BALLED, L=(.13, -.03, -.45), R=(-.13, -.03, -.45), eL=(.6, 1, -.2), eR=(-.6, 1, -.2), spine=(3, 0, 0), chest=(2, 0, 0), look=(4, 0, 0), shrug=(.45, 0, 0))
+AIM = B(CROSS, curlR=(0, 0, 0))
+if lab_clips.SEATED:
+    SAT, there = lab_clips.SAT, dict(fL=(0, UP, 0), fR=(0, UP, 0), hip=(0, UP, -.012))
+    UPRIGHT = B(CROSS, **there)
+    LILY['LabUp'] = (20, False, [(0, SAT), (6, B(SAT, hip=(0, -.05, SAT['hip'][2] + .01), spine=(14, 0, 0), chest=(10, 0, 0), look=(-14, 0, 0), fL=(0, UP, 0), tL=(0, 0, 0), kL=(0, -1, 0), fR=(.01, UP, .09), tR=(0, 0, 0), kR=(0, -1, 0))),
+        (12, B(UPRIGHT, hip=(0, UP + .10, -.13), spine=(14, 0, 0), chest=(8, 0, 0), look=(-10, 0, 0))), (17, P(UPRIGHT, hip=(0, 0, .006), chest=(-5, 0, 0), look=(-6, 0, 0), shrug=(.3, 0, 0))), (20, UPRIGHT)])
+_n, _loop, _keys = gait('walk', CROSS, arms('walk', .13), True)
+LILY['LabStomp'] = (_n, _loop, [(i, P(p, spine=(5, 0, 0), chest=(4, 0, 0), look=(-3, 0, 0), shrug=(.4, 0, 0))) for i, p in _keys])
+LILY['LabSlap'] = (52, False, [(0, CROSS), (8, P(CROSS, look=(3, 0, 0))), (15, P(CROSS, chest=(-2, 0, 0), look=(-3, 0, 7))),
+    (25, B(P(AIM, chest=(-6, -34, 3), spine=(-3, -10, 0), look=(4, 34, 4), hips=(0, -8, 0)), R=(-.34, .02, .16), eR=(-.5, .8, -.5))),       # right back
+    (29, B(P(AIM, chest=(-6, -38, 3), spine=(-3, -12, 0), look=(4, 38, 4), hips=(0, -8, 0)), R=(-.35, .05, .17), eR=(-.5, .8, -.5))),
+    (32, B(P(AIM, chest=(0, -12, 0), spine=(1, -4, 0), look=(3, 14, 0)), R=(-.24, -.36, .29), eR=(-.9, .3, -.5))),
+    (34, B(P(AIM, chest=(4, 10, 0), spine=(2, 5, 0), look=(2, -8, 0)), R=(.02, -.46, .31), eR=(-1, .1, -.4))),                              # smack
+    (36, B(P(AIM, chest=(5, 34, -3), spine=(3, 12, 0), look=(2, -30, -4), hips=(0, 8, 0)), R=(.25, -.33, .20), eR=(-1, -.1, -.6))),
+    (42, B(P(AIM, chest=(3, 28, -2), spine=(2, 10, 0), look=(-2, -26, -4), hips=(0, 6, 0)), R=(.20, -.28, .0), eR=(-1, 0, -.6))), (52, CROSS)])
 def build(rig, lab): rider_clips.build(rig, LILY if lab else RIDER, True, L_REST if lab else STAND)

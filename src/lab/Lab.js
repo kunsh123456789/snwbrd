@@ -6,6 +6,7 @@ import { LabGuide } from './LabGuide.js';
 import { LabUI } from './LabUI.js';
 import { LabSound } from './LabSound.js';
 import { PARTS, CHOICES, buildPart } from './parts.js';
+import { Slap } from './Slap.js';
 import * as SAY from './lines.js';
 
 const STAND = new THREE.Vector3(-0.2, BENCH_TOP + 0.32, -0.1);
@@ -33,6 +34,7 @@ export class Lab {
     this.guide.group.rotation.y = -0.2;
     this.scene.add(this.guide.group);
     this.sound = new LabSound();
+    this.slap = new Slap(this);
     this.ui = new LabUI({
       choices: CHOICES,
       choice: this.board.choice,
@@ -115,6 +117,7 @@ export class Lab {
 
   leave() {
     this.active = false;
+    this.slap.stop();
     this.drop();
     this.guide.talking = false;
     document.body.classList.remove('in-lab');
@@ -132,6 +135,7 @@ export class Lab {
     cam.lookAt(0.1, narrow ? 0.72 : 1.1, 0);
     cam.updateProjectionMatrix();
     cam.updateMatrixWorld();
+    this.view = { position: cam.position.clone(), quaternion: cam.quaternion.clone(), fov: cam.fov };
     this.size = { w, h };
     this.ui.setNarrow(narrow, w < 1150 || h < 660);
   }
@@ -158,7 +162,7 @@ export class Lab {
     this.ui.setMore(this.queue.length > 0);
   }
 
-  hush() { this.line = null; this.ui.bubble(null); this.guide.mood = 'content'; this.guide.talking = false; if (this.guide.name !== 'Flip') this.guide.play('Idle'); }
+  hush() { this.line = null; this.ui.bubble(null); this.guide.mood = 'content'; this.guide.talking = false; if (this.guide.name !== 'Flip' && !this.slap.on) this.guide.play('Idle'); }
 
   speak(dt) {
     const l = this.line, g = this.guide;
@@ -188,11 +192,13 @@ export class Lab {
 
   /** Clicked on: she wants to know what you want. If she was in the middle of explaining something, she goes back to it. */
   poke() {
+    if (this.slap.on) return;
     const p = (this.poked ??= { n: 0, at: -99 });
     if (this.time - p.at > 7) p.n = 0;
     p.at = this.time;
-    const cross = p.n++ - 3, line = cross >= 0 ? SAY.POKED_LOTS[cross % SAY.POKED_LOTS.length] : this.turn('poked', SAY.POKED);
+    const n = ++p.n, line = SAY.POKED_COUNT[n] ?? (n > 9 ? this.turn('short', SAY.POKED_SHORT) : n > 3 ? SAY.POKED_LOTS[n - 4] : this.turn('poked', SAY.POKED));
     const back = this.queue.length ? [...(this.now && !this.now.poke ? [this.now] : []), ...this.queue] : [];
+    if (n >= SAY.ENOUGH) { p.n = 0; this.slap.start(back); this.say([line]); return; }
     this.say([Object.assign([...line], { poke: true }), ...back]);
     this.glare = 2.5;
     if (this.staring) this.staring.rest = Math.max(this.staring.rest, 3);
@@ -232,7 +238,7 @@ export class Lab {
   }
 
   down(e) {
-    if (e.button) return;
+    if (e.button || this.slap.on) return;
     this.sound.wake();
     this.pointer.set(e.clientX, e.clientY);
     const part = this.pick(e.clientX, e.clientY);
@@ -428,7 +434,7 @@ export class Lab {
       const u = s.userData; u.t -= dt; u.v.y -= 3 * dt; s.position.addScaledVector(u.v, dt); s.scale.setScalar(Math.max(0.01, u.t * 3)); if (u.t < 0) s.visible = false;
     }
 
-    this.stare(dt);
+    if (this.slap.on) this.slap.update(dt); else this.stare(dt);
     this.guide.update(dt);
     this.speak(dt);
     this.ui.moveBubble(this.screen(this.guide.headPoint(_w)), this.size);

@@ -61,9 +61,9 @@ export const BUMPS = {
 
 // On the flat, holding W pushes along with the back foot.
 export const PUSH = {
-  top: 7.5,                   // m/s she can push herself up to
-  period: 0.78,               // s from one push to the next
-  accel: 8,                   // m/s^2 at the strongest moment of a push
+  top: 12,                    // m/s she can push herself up to
+  period: 0.7,                // s from one push to the next
+  accel: 15,                  // m/s^2 at the strongest moment of a push
   flat: 0.985,                // how level it must be: cosine of the steepest ground she pushes on
 };
 

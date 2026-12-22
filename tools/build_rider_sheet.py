@@ -96,6 +96,7 @@ class Part:
     def __init__(self, name, weights, mat='SHEET_paint', smooth=False, image=None):
         self.name, self.weights, self.mat, self.smooth, self.image = name, weights, mat, smooth, image
         self.v, self.f, self.c = [], [], []
+        self.shapes = {}                                                 # name -> another place for every vertex, exported as a morph target
         self.own = {}                                                    # vertex -> weights that replace the usual ones
     def add(self, pts):
         i = len(self.v); self.v += [Vector(p) for p in pts]; return list(range(i, i + len(pts)))
@@ -141,6 +142,10 @@ class Part:
             for k, x in w.items():
                 if k not in groups: groups[k] = o.vertex_groups.new(name=k)
                 groups[k].add([i], x / t, 'REPLACE')
+        if self.shapes: o.shape_key_add(name='Basis')
+        for name, at in self.shapes.items():
+            k = o.shape_key_add(name=name); k.value = 0
+            for i, p in enumerate(at): k.data[i].co = p
         o.parent = rig; o.modifiers.new('Armature', 'ARMATURE').object = rig
         return o
 

@@ -97,11 +97,31 @@ export const POKED = [
 /** Clicked on again and again: it gets worse, and then she gives in. */
 export const POKED_LOTS = [
   ['Okay. Stop that.', 'eyeroll', 'Talk'],
-  ['Piggy. I am warning you.', 'focus', 'Point'],
+  ['Piggy. I am warning you.', 'angry', 'Point'],
   ['STOP. POKING. ME.', 'grimace', 'Worry'],
   ['I will put you on that stand and measure your swing weight.', 'focus', 'Point'],
   ['...You\'re not going to stop, are you?', 'bored', 'Worry'],
   ['Fine! Fine. You\'re funny. There, I said it. Now build my board.', 'joy', 'Flip'],
+];
+
+/** From the tenth poke on she counts. At the last number she gets up (Slap.js). */
+export const ENOUGH = 40;
+export const POKED_COUNT = {
+  10: ['Ten. That\'s ten. I\'m counting now, piggy.', 'smug', 'Point'],
+  15: ['Fifteen. Do you even know what happens at forty?', 'smug', 'Talk'],
+  20: ['Twenty. You have no survival instinct at all.', 'eyeroll', 'Worry'],
+  25: ['Twenty-five. My hand is getting itchy.', 'bored', 'Think'],
+  30: ['Thirty. I\'m being so patient. Look how patient I am.', 'focus', 'Talk'],
+  35: ['Thirty-five. Walk away, piggy.', 'angry', 'Point'],
+  36: ['Four more. I dare you.', 'smug', 'Point'], 37: ['Three.', 'angry', 'Point'], 38: ['Two...', 'angry', 'Point'], 39: ['One. Last chance.', 'smug', 'Point'],
+  40: ['FORTY. That is IT.', 'angry', 'Up'],
+};
+/** In between the numbers. */
+export const POKED_SHORT = [['Stop.', 'eyeroll', 'Talk'], ['Piggy.', 'bored', 'Talk'], ['Quit it!', 'grimace', 'Worry'], ['No.', 'bored', 'Talk'], ['HEY.', 'angry', 'Point'], ['Hands. Off.', 'angry', 'Point']];
+export const SLAPPED = [
+  ['There. Now we\'re even.', 'smug', 'Flip'],
+  ['Oh, stop it, that was a *gentle* one. Are you okay? ...Good.', 'happy', 'Talk'],
+  ['The handprint suits you, piggy. Now build my board.', 'wink', 'Point'],
 ];
 
 export const QUIET = [

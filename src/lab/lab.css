@@ -65,3 +65,14 @@
 .small .lab-stats div { padding: 2px 0; font-size: 13px; }
 .small .lab-bubble { font-size: 14px; padding: 9px 13px 10px; }
 .small .lab-hint { font-size: 13px; padding: 8px 11px; max-width: 30vw; }
+
+/* the slap */
+.slapping .lab-sheet, .slapping .lab-bar, .slapping .lab-hint, .slapping .lab-tag { visibility: hidden; }
+.slap-print, .slap-dark { position: fixed; inset: 0; pointer-events: none; opacity: 0; z-index: 30; }
+.slap-print { display: grid; place-items: center; background: radial-gradient(circle, #ff3b3000 30%, #d3202055); }
+.slap-print svg { height: 88vmin; transform: rotate(24deg); filter: blur(5px); mix-blend-mode: multiply; }
+.slap-print path { fill: #e2342f; opacity: .72; }
+.slap-print.on { opacity: 1; }
+.slap-print.fade { opacity: 0; transition: opacity 6s ease-in .6s; }
+.slap-dark { background: #0a0508; z-index: 31; transition: opacity .7s ease; }
+.slap-dark.on { opacity: 1; transition: opacity .5s ease-in; }

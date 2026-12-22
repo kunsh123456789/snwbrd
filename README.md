@@ -132,7 +132,8 @@ pick, and the run coasts out into the village. **Q** puts the board on or takes 
 - **Lily's chatter** (`core/Chatter.js`): lines at the top of the screen after 15 s without input, and now and then anyway.
   Secret ones (`STARE`, `AWAY`) when she is standing still and the player turns the camera to look her in the face.
   In the lab it is the pointer resting on her face (`STARED`, `LOOKED_AWAY` in `lab/lines.js`),
-  and clicking on her annoys her (`POKED`, then `POKED_LOTS`).
+  and clicking on her annoys her (`POKED`, then `POKED_LOTS`, then she counts).
+  Easter egg: at the 40th poke (`ENOUGH`) without a 7 s break she gets up and slaps the camera (`lab/Slap.js`).
 - **Getting on at a run** (`Leap` in `Walker.js`): over 3.5 m/s, Q is one leap onto the board. She lands at `LEAP.boost` times her speed and glides
   for `LEAP.glide` seconds (`config.js`).
 - **Mouse** (`core/Look.js`): pointer lock, or dragging where a page does not allow it.

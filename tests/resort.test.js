@@ -62,7 +62,7 @@ const R = 0.34, v = new Village(new THREE.Scene()), W = v.walls;
   {
     const w = world(); start(w, 0, 58, Math.PI);
     w.run(4, () => { w.inp.tuck = true; });
-    check('W pushes her along on the flat', w.s.speed > 4 && w.s.speed < 8.5 && w.s.grounded, `${w.s.speed.toFixed(1)} m/s after 4 s, ${(58 + TERRACE.z - w.s.position.z).toFixed(1)} m`);
+    check('W pushes her along on the flat', w.s.speed > 9 && w.s.speed < 13 && w.s.grounded, `${w.s.speed.toFixed(1)} m/s after 4 s, ${(58 + TERRACE.z - w.s.position.z).toFixed(1)} m`);
     const h = Math.atan2(w.s.lead.x, w.s.lead.z); let turned = 0, last = h;
     w.run(1.2, () => { w.inp.tuck = true; w.inp.steer = 1; const a = Math.atan2(w.s.lead.x, w.s.lead.z); turned += Math.atan2(Math.sin(a - last), Math.cos(a - last)); last = a; });
     check('she turns right on the flat', turned < -0.4, `${(turned * 57.3).toFixed(0)} degrees in 1.2 s`);

@@ -26,6 +26,7 @@ EXPRESSIONS = {   # lid: how open (her left, her right). brow: (raise mm, tilt: 
     'smug': dict(lid=(.68, .62), brow=((9, 0), (-4, -3)), mouth='smirk'),
     'eyeroll': dict(lid=(.74, .74), brow=((2, 3), (2, 3)), mouth='flat', gaze=(6, 13)),
     'drawl': dict(lid=(.62, .62), brow=((-1, 0), (-1, 0)), mouth='talk'),
+    'angry': dict(lid=(.66, .66), brow=((-8, -15), (-8, -15)), mouth='frown', blush=1),
     'wink': dict(lid=(-1, .95), brow=((-3, 0), (6, 0)), mouth='smirk', blush=1),
 }
 
@@ -92,6 +93,7 @@ def paint(path, lid=(.95, .95), brow=((0, 0), (0, 0)), mouth='soft', blush=0, sm
     if mouth == 'soft': line(smile(15, 53, 5.5), 'lip', 3.6)
     elif mouth == 'set': line([(-11, 50), (11, 50)], 'lip', 3)
     elif mouth == 'flat': line([(-10, 48.5), (0, 51), (10, 49.5)], 'lip', 3.4)
+    elif mouth == 'frown': line(smile(12, 48, -5.5), 'lip', 3.6)
     elif mouth == 'smirk': line([(-10, 50), (-2, 48.5), (7, 50), (15, 56)], 'lip', 3)
     elif mouth == 'grit':
         poly([(-16, 55), (16, 55), (14, 43), (-14, 43)], 'ink'); poly([(-13, 52.5), (13, 52.5), (11, 45.5), (-11, 45.5)], 'white')

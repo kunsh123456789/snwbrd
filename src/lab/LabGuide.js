@@ -34,9 +34,11 @@ export class LabGuide {
       if (!o.isMesh) return;
       o.castShadow = o.receiveShadow = true;
       if (o.isSkinnedMesh) o.frustumCulled = false;
+      if (o.morphTargetDictionary?.up !== undefined) this.coat = o; // the tails lie on the stool until she gets up
       if (o.material.name === 'SHEET_face') this.face = new RiderFace(o.material);
     });
     this.group.add(model);
+    this.hang(0);
     this.head = model.getObjectByName('head');
     this.mixer = new THREE.AnimationMixer(model);
     for (const src of gltf.animations) {
@@ -44,8 +46,8 @@ export class LabGuide {
       src.tracks = src.tracks.filter((t) => !/^(hair|bun|root)/.test(t.name) && (t.name.endsWith('.quaternion') || t.name === 'hips.position'));
       this.actions[src.name.slice(3)] = this.mixer.clipAction(src);
     }
-    for (const a of [this.actions.Flip, this.actions.Fidget]) if (a) { a.setLoop(THREE.LoopOnce); a.clampWhenFinished = true; }
-    this.mixer.addEventListener('finished', () => this.play('Idle'));
+    for (const a of ['Flip', 'Fidget', 'Up', 'Slap'].map((n) => this.actions[n])) if (a) { a.setLoop(THREE.LoopOnce); a.clampWhenFinished = true; }
+    this.mixer.addEventListener('finished', () => { if (!this.loose) this.play('Idle'); });
     this.play('Idle');
     this.mixer.update(0);
     this.group.updateWorldMatrix(true, true);
@@ -70,7 +72,7 @@ export class LabGuide {
       k.pipe([[i * (x - 0.045), 0.17, -z + 0.03], [i * (x - 0.045), 0.17, z - 0.03]], 0.013, '#8f6340');
     }
     k.pipe([[-x + 0.05, 0.17, 0], [x - 0.05, 0.17, 0]], 0.013, '#8f6340');
-    this.group.add(k.build());
+    this.group.add((this.seat = k.build()));
   }
 
   clipboard(hand) {
@@ -98,6 +100,19 @@ export class LabGuide {
     this.current?.fadeOut(FADE);
     this.current = next;
     this.name = name;
+  }
+
+  /** Off her stool: it stays where it is while she goes somewhere. */
+  getUp() { this.loose = true; this.home = { position: this.group.position.clone(), y: this.group.rotation.y }; if (this.seat) this.group.parent.attach(this.seat); }
+  /** 0 the coat lies on the stool, 1 it hangs. */
+  hang(k) { if (this.coat) this.coat.morphTargetInfluences[this.coat.morphTargetDictionary.up] = k; }
+  /** Back on it, at once. */
+  sitDown() {
+    if (!this.loose) return;
+    this.loose = false; this.watch = null; this.hang(0);
+    this.group.position.copy(this.home.position); this.group.rotation.y = this.home.y; this.group.updateWorldMatrix(true, true);
+    if (this.seat) this.group.attach(this.seat);
+    this.mixer.stopAllAction(); this.current = null; this.play('Idle');
   }
 
   /** Where the top of her head is, for the speech bubble. */

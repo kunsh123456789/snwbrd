@@ -14,6 +14,17 @@ export class LabSound {
   lift() { this.tone(280, 420, 0.07, 0.05, 'triangle'); }
   tick() { this.tone(900, 1100, 0.04, 0.035, 'triangle'); }
   clunk(v = 1) { this.tone(170, 70, 0.12, 0.16 * v, 'triangle'); this.tone(620, 300, 0.04, 0.05 * v, 'square'); }
+  /** Skin on skin: a crack of noise with a thump under it, then ringing ears. */
+  slap() {
+    if (!this.on || !this.ctx) return;
+    const c = this.ctx, n = c.sampleRate * 0.16, b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (c.sampleRate * 0.022));
+    const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+    s.buffer = b; f.type = 'bandpass'; f.frequency.value = 1700; f.Q.value = 0.6; g.gain.value = 0.7;
+    s.connect(f).connect(g).connect(c.destination); s.start();
+    this.tone(190, 60, 0.14, 0.3, 'triangle');
+    this.tone(2900, 2800, 1.6, 0.012, 'sine', 0.05);
+  }
   /** Heavier parts land lower. */
   snap(mass) { this.tone(240 / (1 + mass * 0.12), 55, 0.16, 0.24, 'triangle'); this.tone(1500, 700, 0.035, 0.07, 'square'); this.tone(1180, 1180, 0.22, 0.035, 'sine', 0.03); }
   voice() { const f = 330 + Math.random() * 110; this.tone(f, f * 0.9, 0.055, 0.022, 'triangle'); }
