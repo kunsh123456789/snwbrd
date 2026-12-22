@@ -122,7 +122,7 @@ export class RiderControl {
 
     // --- slip angle that gives that turn (inverse of SnowContact), plus the skids
     let slip = 0.5 * Math.asin(Math.min(0.9, (2 * ask) / (SNOW.bite * s.snow.bite)));
-    slip += (inp.tuck ? 0.5 : 1) * degToRad(C.washDeg) * s.snow.wash * lean * lean * room * smoothstep(v, ...C.washSpeed);
+    slip += (inp.tuck ? 0.5 : 1) * (1 - 0.4 * this.rider.carve.dig) * degToRad(C.washDeg) * s.snow.wash * lean * lean * room * smoothstep(v, ...C.washSpeed);
     let slipTarget = dir * slip;
     if (!inp.press) slipTarget -= loose * degToRad(C.kickDeg) * this.edgeVel * smoothstep(v, 1, 5);
     const steering = Math.min(1, Math.abs(inp.steer)) * room;
