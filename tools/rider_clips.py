@@ -54,6 +54,10 @@ BACK_GRAB = dict(hip=(-.15, .04, -.29), hips=(16, 4, -14), spine=(14, 6, -12), c
 SPIN = dict(hip=(0, .03, -.14), hips=(6, 12, 0), spine=(4, 16, 0), chest=(2, 20, 0), look=(4, 38, 0),
             L=(.16, -.02, -.30), R=(.20, -.34, -.04), eL=(.7, .8, -.2), eR=(-.7, -.2, -.6))
 
+TITLE_AIR = dict(hip=(.03, .33, -.36), hips=(-32, 0, 0), spine=(14, -4, 0), chest=(20, -8, 4), look=(-8, -104, 8), shrug=(.8, 0, 0),
+                 fL=(0, 0, 0), fR=(0, 0, 0), tL=(0, 0, 0), tR=(0, 0, 0), kL=(.15, -.5, 1), kR=(-.1, -.5, 1),     # knees up in front of her
+                 L=(-.02, -.09, -.54), eL=(.8, .6, -.1), curlL=(12, 16, 4), R=(.08, -.13, .37), eR=(-.55, 1, .2), curlR=(12, 14, 4))
+
 def plus(base, **k):
     """A pose offset from another: tuples add up."""
     out = dict(base)
@@ -117,6 +121,9 @@ CLIPS = {  # name: (frames, loops, keys)
     # Spinning, wound up with the head leading. Open = turning to the nose side, Closed = the other way.
     'SpinOpen': (20, True, [(0, SPIN), (10, plus(SPIN, hip=(0, 0, -.012), chest=(0, 5, 0), look=(0, 6, 0)))]),
     'SpinClosed': (20, True, [(0, yaw_flip(SPIN)), (10, yaw_flip(plus(SPIN, hip=(0, 0, -.012), chest=(0, 5, 0), look=(0, 6, 0))))]),
+    # For the title screen: thrown right back over the heel edge, front hand trailing down at it, back arm up over her head.
+    'TitleAir': (96, True, [(0, TITLE_AIR), (24, plus(TITLE_AIR, hip=(0, 0, -.012), L=(0, .02, .02), R=(0, -.02, .015), look=(-1, 2, 1))), (48, plus(TITLE_AIR, hip=(0, .008, 0), chest=(-2, 0, 1), R=(.01, .01, -.01))),
+                            (72, plus(TITLE_AIR, hip=(0, 0, .010), L=(0, -.01, .015), R=(0, .01, .01), look=(1, -2, 0)))]),
     # One-shots.
     'Pop': (12, False, [(0, dict(hip=(0, .01, .02), L=(.34, .02, -.12), R=(-.30, .02, -.12))),
                         (3, dict(hip=(0, -.03, .11), hips=(-6, 0, 0), spine=(-8, 0, 0), chest=(-10, 0, 0), look=(-10, 0, 0), shrug=(.8, 0, 0), L=(.30, -.14, .40), R=(-.28, -.14, .42), eL=(.6, .6, -.4), eR=(-.6, .6, -.4))),
@@ -174,7 +181,7 @@ class Skeleton:
 
 def sample(keys, n, loop, ch, f, REST=REST):
     """Smooth value of one channel at frame f (Catmull-Rom through the keys, wrapping round for loops)."""
-    pts = [(t, Vector(p.get(ch, REST[ch]))) for t, p in keys]
+    pts = [(t, Vector(p.get(ch, REST.get(ch)))) for t, p in keys]
     if loop:
         f %= n; pts = [(t - n, v) for t, v in pts[-2:]] + pts + [(t + n, v) for t, v in pts[:2]]
     else:
@@ -249,7 +256,7 @@ def build(rig, clips=None, standing=False, defaults=None):
         if old: bpy.data.actions.remove(old)
         act = bpy.data.actions.new(name); act.use_fake_user = True; ad.action = act; last = {}
         for f in list(range(0, n, 2 if loop and n > 24 else 1)) + [n]:
-            pose({ch: sample(keys, n, loop, ch, f - (LAG[ch] if loop or 0 < f < n else 0), REST) for ch in REST})
+            pose({ch: sample(keys, n, loop, ch, f - (LAG.get(ch, 0) if loop or 0 < f < n else 0), REST) for ch in [*REST, *(c for c in keys[0][1] if c not in REST)]})
             for b in used[1:]:
                 pb = rig.pose.bones[b]; loc, q, _ = sk.basis[b].decompose()
                 if b in last and last[b].dot(q) < 0: q.negate()
