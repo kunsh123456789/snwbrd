@@ -13,7 +13,7 @@ The plan for the story. **Nothing here is in the game yet** unless it says so.
 
 ## Who is who
 
-- **You** are Lily's assistant. In the lab you are at the table yourself. On the mountain and in the village you play as Lily.
+- **You** are Lily's assistant. In the lab you are at the table yourself. On the mountain and in the village you play as Lily. On the ski lift you are yourself again, in the seat next to her.
 - **Lily** built the snow machine. She says there were eight parts.
 - **The old woman** in the garage says Lily is lying. Only the player hears it.
 - **The missing assistant**: somebody Lily lost on the mountain. Why she built the signal.
@@ -212,7 +212,7 @@ In the lab you do them yourself. In the village you do them as Lily. People who 
 
 ## Ski lift chats (decided)
 
-One chat per ride up, so the lift has a purpose. Lily talks to the voice in her head: the player. Five choices each. **A** is him trying to have some pride and failing; **B** is him not even trying. What she says next depends on the choice just made. When he submits she laughs, warms up and rewards him.
+One chat per ride up, so the lift has a purpose. **First person**, from the seat next to Lily: look over at her while she talks, down at her boots, or ahead at the slope that is coming. At the top it goes back to the usual view for the run. Five choices each. **A** is him trying to have some pride and failing; **B** is him not even trying. What she says next depends on the choice just made. When he submits she laughs, warms up and rewards him.
 
 - The ride has to be longer than its 15 seconds, with a skip button.
 - "Mommy" only from lift 4 on, after The M Word. Lift 8 is serious on purpose.
@@ -583,7 +583,7 @@ One chat per ride up, so the lift has a purpose. Lily talks to the voice in her 
 
 Short scenes between Lily and the player, for between the runs. **First person:** the player is never seen. What he does shows as what the camera and his hands do, or Lily says it out loud. The camera often moves before the player has chosen anything. **L** is Lily, **Y** is you.
 
-*Open:* the lift chats have him sitting next to her, but on the mountain the player sees Lily from behind. *Suggested:* the lift rides are first person too, from the seat beside her. The café and village scenes below would need the same.
+The lift rides are first person too. *Suggested:* the café and village scenes below as well, and on the slopes and in the village the camera behind Lily **is** him, running after her. That is why the old woman can look straight into it.
 
 ### In charge
 
