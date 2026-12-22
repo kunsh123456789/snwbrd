@@ -93,23 +93,20 @@ Lily is the star. He is behind her with the bags.
 
 The last row is what the joke is for: by then the player knows that she likes being looked at, so it stands out when she does not want them to look. Her secrets are found by watching what makes her nervous.
 
-### Her trademark: The Count and The Stamp (decided)
+### Her trademark: The Stamp (decided)
 
-**The Count.** Lily says "Three." and nothing else. He has three seconds to do what she wants, or stop what he is doing. It can come at any time: in the lab, on the lift, in the middle of a run.
+"Down." The camera drops, the sole of her boot comes, *thump*. The bootprint stays on the screen for the whole of the next run. "Wear it. It suits you."
 
-**The Stamp.** "Down." The camera drops, the sole of her boot comes, *thump*. The bootprint stays on the screen for the whole of the next run. "Wear it. It suits you."
-
-*Suggested: how the two go together*
-- In time: "Good piggy." At "one": "Cutting it *fine*." Before she has said anything: "I hadn't even *started*. Oh, I like that."
-- Zero is The Stamp. A second one before the first has worn off is a second print.
-- Zero with two prints on already: black. He wakes up somewhere stupid: the roof, a chair at the top of the lift, the snowman's place, next to the skier ("Mmf"). She never explains.
+*Suggested*
+- For: talking back too often, crashing her board, staring too long, breaking her things.
+- Again before it has worn off: a second print. Three is the most: "I've run out of *face*."
 - The print sits at the edges and thins out in the middle, so a run can always be finished. A setting makes it fainter.
 - It comes off after a run, or she wipes it off with her sleeve when she is proud of him.
 - He can hold still for it on purpose. "...Did you just *want* that one?"
-- In the basement she says "Three" and the metal restraints click shut by themselves.
-- Lift 8, The Quiet Side: she says "Three", then "...never mind".
+- People in the village see it. Grandma: "Oh, that's a *nice* one, dear. Size six?"
+- Lift 8, The Quiet Side: he does something that always gets a stamp, and she does nothing.
 - After the basement she lifts her boot out of habit, stops, and puts it down.
-- The end of Act 3: he counts, for once. "Three." She does it at "two". "Tell *anyone* and I'll stamp you flat."
+- The end of Act 3: "Down." He goes down. She kneels as well, and wipes his face clean.
 
 ## From Act 1 to Act 2
 
