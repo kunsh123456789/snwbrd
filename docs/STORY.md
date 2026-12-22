@@ -216,7 +216,7 @@ One chat per ride up, so the lift has a purpose. Lily talks to the voice in her 
 
 - The ride has to be longer than its 15 seconds, with a skip button.
 - "Mommy" only from lift 4 on, after The M Word. Lift 8 is serious on purpose.
-- The devotion lines are extra: they turn up between the choices, mostly after a **B**.
+- The devotion lines are extra: they turn up between the choices, mostly after a **B**. In some of them she is disgusted, and secretly loves it: her words say no, and what she does says yes.
 - *Suggested:* a second version for players who are not men; a badge by what was chosen most ("Mouthy" or "Chief Worshipper"), which she brings up in the basement; after the basement, a cup of bathwater on his desk: "On the house. — M."
 
 ### Lift 1. Snowdrop
@@ -303,7 +303,7 @@ One chat per ride up, so the lift has a purpose. Lily talks to the voice in her 
 **He would do anything**
 - "I'd drink your bathwater." → "It's four pounds a cup." → "I've got a loyalty card." → *(crying with laughter)* "Your tenth one's free."
 - "I'd brush my teeth with your toothbrush." → "I *wondered* why it was wet."
-- "I'd chew your gum when you're done." → *(takes it out, looks at him)* "...Open."
+- "I'd chew your gum when you're done." → "*No!* Ew! Absolutely not." *(Three seconds.)* "...It's lost its flavour, though." → "I don't mind." → "I *know* you don't. Open."
 
 ### Lift 3. The Icebox
 
@@ -432,7 +432,7 @@ One chat per ride up, so the lift has a purpose. Lily talks to the voice in her 
 - **B** "Your drink. Then your gloves. Then your other glove." → "And you?" → "Who?" → "*Perfect*."
 
 **He would do anything**
-- "I'd drink your sweat after a run." → *(wrings out her headband, laughing)* "Hot or iced?"
+- "I'd drink your sweat after a run." → "You're *foul*. Who says that to a lady?" *(She hangs her headband on his side of the chair.)* "I'm just *drying* it. Don't make it weird."
 - "I'd sniff your boots to guess where you'd been." → "Go on, then." → "...Bakery. Lift. Bakery *again*." → "That's *incredible*. And *awful*."
 - "I'd be your bike seat." → "I haven't *got* a bike." → "I'll buy you a bike."
 
@@ -522,7 +522,7 @@ One chat per ride up, so the lift has a purpose. Lily talks to the voice in her 
 **He would do anything**
 - "I'd swallow anything you gave me." → "It's a *cough sweet*, piggy." → "I didn't ask."
 - "I'd let you walk me through the village on a lead." → "I've already picked the *colour*."
-- "I'd thank you for the drain hair." → *(wheezing)* "Stop, stop, I can't breathe, you're *perfect*."
+- "I'd thank you for the drain hair." → "*Bleurgh.* You're a sick little piggy." → "Sorry, Lily." → "...I left you some. It's in an envelope. *Don't* read the card."
 
 ### Lift 8. The Quiet Side
 
@@ -565,16 +565,16 @@ One chat per ride up, so the lift has a purpose. Lily talks to the voice in her 
 **He would do anything**
 - "I'd still drink the bathwater, you know." → *(her first laugh all ride)* "I know, piggy." *(A pause.)* "...I'll run you a fresh one when we get back."
 - "I'd use your snotty tissue as a bookmark." → *(laughs)* "You can *read*?" → "No. I just like the bookmark."
-- "I'd wear your old plaster." → "It's been on my *heel*, piggy." → "Is it still warm?"
-- "I'd keep your toenail clippings in a locket." → "Whose picture is on the other side?" → "More toenails."
+- "I'd wear your old plaster." → "*Ew.* It's been on my *heel*!" → "Is it still warm?" → "You're *disgusting*." *(A pause. She peels it off.)* "...Which arm?"
+- "I'd keep your toenail clippings in a locket." → "That's *revolting*. Don't look at me." *(She's gone bright red.)* "...Gold or silver?"
 - "I'd floss with your hair." → *(plucks one out)* "Go on, then. ...Oh, he's *doing* it."
-- "I'd drink the water you soak your feet in." → "Before or after the *foot powder*?" → "The powder's the best bit."
+- "I'd drink the water you soak your feet in." → *(hides her face in her scarf)* "Stop it. That's vile." → "Sorry." → *(from inside the scarf)* "...I didn't say *sorry*. I said stop it."
 - "I'd eat the crumbs out of your bed." → "I've been eating *crackers* in there." → "I know. I've had a few."
-- "I'd use your earwax as lip balm." → *(shrieks with laughter)* "What *flavour*?" → "Listening."
+- "I'd use your earwax as lip balm." → "*EWW!* Get off my lift!" *(She's holding his sleeve so he can't.)*
 - "I'd catch your sneeze in my mouth." → "I had a cold last week." → "I *know*. So did I."
-- "I'd lick the inside of your ski boots." → "They've been wet since *November*." → "Vintage."
+- "I'd lick the inside of your ski boots." → "Ugh! They've been wet since *November*!" → "Vintage." → *(turns away so he can't see her smile)* "...I hate you. Left one's worse."
 - "I'd pop your blisters and say thank you." → "...To *me*?" → "To the blister."
 - "I'd sprinkle your dandruff on my chips." → "I haven't *got* dandruff." → "...Then what have I been using?"
-- "I'd hold your hair when you're sick, and keep the bucket." → *(wheezing)* "Keep it *where*?" → "On the shelf. With the other one."
+- "I'd hold your hair when you're sick, and keep the bucket." → "That's the most disgusting thing anyone's ever—" *(Her voice goes funny.)* "...Nobody's ever held my hair."
 - "I'd clean your plughole with my tongue." → "It's blocked." → "Not any more."
-- "I'd chew your foot skin like gum." → *(can't speak for laughing)* "Mint?" → "*Cheese*."
+- "I'd chew your foot skin like gum." → *(gags, then giggles, then gags again)* "Why am I *laughing*? What have you *done* to me?"
