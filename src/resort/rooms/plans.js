@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { picture, rnd } from '../../lab/Kit.js';
+import { picture, rnd } from '../Kit.js';
 import * as F from './furniture.js';
 
 const { WOOD, DARK, PLANK, PALE, IRON, CREAM, RED, TEAL, GOLD, LEATHER, LIT, GREEN, STEEL, GEAR } = F, H = Math.PI / 2, M = { mat: 'metal' };
@@ -35,7 +35,7 @@ export const PLANS = {
 
   HOTEL: { name: 'The hotel', enter: 'Go into the hotel', w: 12, d: 9, h: 3.3, windows: [[-3.6, 2.4], [3.6, 2.4]], low: DARK, wall: '#a9604a', make(r) {
     const { k } = r, b = -4.5;
-    r.put(F.rug(3, 6.4), 0, 0.6); r.put(F.counter(4, { c: DARK, top: GOLD }), 0, b + 1.75, 0, [2.1, 0.45, 1.05]);
+    r.put(F.rug(3, 6.4), 0, 0.6); r.put(F.counter(4, { c: DARK, top: '#6b4530' }), 0, b + 1.75, 0, [2.1, 0.45, 1.05]);
     k.add(new THREE.SphereGeometry(0.06, 10, 5, 0, 6.29, 0, 1.6), GOLD, { at: [0.6, 1.02, b + 1.95], ...M }).box([0.42, 0.05, 0.3], CREAM, { at: [-0.6, 1.04, b + 1.8] }).box([0.3, 0.3, 0.04], IRON, { at: [1.4, 1.25, b + 1.65], rot: [-0.2, 0.2, 0] });
     r.put(F.shelves(3.2, 2.5, 6, (q, x, y, i) => { if (i % 3) q.box([0.05, 0.11, 0.02], GOLD, { at: [x, y + 0.17, 0.02], ...M }); else q.box([0.16, 0.11, 0.01], CREAM, { at: [x, y + 0.08, 0.04], rot: [-0.3, 0, 0.1] }); }, { d: 0.24, step: 0.31, from: 1.0 }), 0, b + 0.14, 0, [1.6, 0.14, 2.5]); for (let i = 0; i <= 10; i++) k.box([0.03, 1.5, 0.22], WOOD, { at: [-1.55 + i * 0.31, 1.75, b + 0.14] });
     r.put(F.stairs(1.6, 13, 0.22), 4.9, b + 3.9, 0, null); r.walls.boxes.push({ x: 4.9, z: b + 2.1, hw: 0.9, hd: 2.2, h: 3.3, rot: 0 }); r.put(F.rope(1.4), 4.9, b + 4.6, 0, [0.8, 0.1, 1]);

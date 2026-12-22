@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { TERRACE } from '../runs.js';
 import { Room } from './Room.js';
+import { uRoom } from '../skins.js';
 import { PLANS } from './plans.js';
 
 const FOV = 80, WIDE = 2.2, FAR = 15, LAMPS = 5;         // the view out: degrees up and down, width to height, metres away from the glass
@@ -27,7 +28,7 @@ export class Rooms {
   /** Go in by `door`: { id, x, z, rot }, in the village's axes. */
   enter(door) {
     if (this.now) this.root.remove(this.now.group);
-    const r = this.now = this.room(door.id); this.root.add(r.group);
+    const r = this.now = this.room(door.id); this.root.add(r.group); uRoom.value.set(r.w, r.vault ? 60 : r.h, r.d, uRoom.value.w);
     r.group.traverse((o) => { if (o.isMesh && o.position.y === 0 && o.material.vertexColors) o.castShadow = !o.material.isMeshBasicMaterial && !o.material.transparent; });
     this.lamps.forEach((l, i) => { const [x, y, z, power, color] = r.lights[i] ?? [0, 2, 0, 0]; l.position.set(x, y, z); l.intensity = power; l.color.set(color ?? lampLight); });
     this.outside.position.set(0, 1.7, r.d / 2 + FAR);

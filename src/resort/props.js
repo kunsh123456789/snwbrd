@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Kit, rnd } from '../lab/Kit.js';
+import { Kit, rnd } from './Kit.js';
 
 const WOOD = '#7a5236', DARK = '#4c3527', PLANK = '#8f6340', SNOW = '#eef2f6', IRON = '#30363e', CREAM = '#e9dfc8', RED = '#a63d2f', TEAL = '#1f6a6d', CHAIR = '#c8281f', ORANGE = '#e8691f', BLUE = '#2c6fc4', GOLD = '#e9c04a';
 const GEAR = ['#d9693a', '#1f6a6d', '#e9c04a', '#2c6fc4', '#c23f56', '#ece4d4', '#23262c', '#5b8f4e', '#7a5aa6'];
@@ -44,7 +44,7 @@ export const PROPS = {
   barrel: { r: 0.4, h: 1, slow: 0.92, sound: 'wood', snow: 4, parts: () => { const N = 10, all = [0, 1, 2, 3, 4].map((g) => part((k) => { for (const i of [g * 2, g * 2 + 1]) { const a = (i / N) * 6.283; k.box([0.24, 0.94, 0.05], '#6d4427', { at: [Math.sin(a) * 0.35, 0.47, Math.cos(a) * 0.35], rot: [0, a, 0], vary: 0.14 }); } })); for (const y of [0.2, 0.74]) all.push(part((k) => k.torus(0.385, 0.03, IRON, { at: [0, y, 0], rot: [Math.PI / 2, 0, 0] }))); all.push(part((k) => k.cyl(0.35, 0.35, 0.1, SNOW, { at: [0, 0.95, 0] }))); return all; } },
   /** Straw in a sack, at the corners of things worth hitting. */
   bale: { box: [0.75, 0.4], h: 0.75, slow: 0.86, sound: 'soft', parts: () => [-0.5, 0, 0.5].map((x) => part((k) => k.box([0.49, 0.7, 0.74], '#d8b45a', { at: [x, 0.35, 0], vary: 0.09 }).box([0.06, 0.73, 0.77], '#a8782e', { at: [x, 0.35, 0] }))) },
-  planter: { box: [0.6, 0.32], h: 1.1, slow: 0.92, sound: 'wood', snow: 4, parts: () => [part((k) => k.box([1.2, 0.5, 0.62], DARK, { at: [0, 0.25, 0], vary: 0.08 })), ...[-0.32, 0.32].map((x) => part((k) => k.add(new THREE.ConeGeometry(0.28, 0.8, 7), '#2f5540', { at: [x, 0.88, 0], vary: 0.14 }).add(new THREE.ConeGeometry(0.17, 0.4, 7), SNOW, { at: [x, 1.12, 0] })))] },
+  planter: { box: [0.6, 0.32], h: 1.1, slow: 0.92, sound: 'wood', snow: 4, parts: () => [part((k) => k.box([1.2, 0.5, 0.62], DARK, { at: [0, 0.25, 0], vary: 0.08 })), ...[-0.32, 0.32].map((x) => part((k) => k.shrub(x, 0.47, 0, 0.3, 0.86, '#2f5540', { white: true })))] },
   /** Boards and skis stood against a rail. */
   rack: { box: [1.45, 0.5], h: 1.5, slow: 0.86, sound: 'wood', parts: () => [
     part((k) => { for (const s of [-1, 1]) for (const t of [-1, 1]) k.pipe([[s * 1.4, 0, t * 0.5], [s * 1.4, 1.1, 0]], 0.045, IRON); k.pipe([[-1.4, 1.1, 0], [1.4, 1.1, 0]], 0.05, IRON); }),

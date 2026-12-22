@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Kit } from '../lab/Kit.js';
+import { Kit } from './Kit.js';
 import { BOOSTS, PAD, along, bare, land, rise } from './land.js';
 
 const DECK = '#8f6340', DARK = '#4c3527', BLACK = '#17191d', RED = '#a63d2f', SNOW = '#eef2f6';

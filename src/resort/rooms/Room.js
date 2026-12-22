@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { Kit, picture, rnd } from '../../lab/Kit.js';
+import { Kit, picture, rnd } from '../Kit.js';
+import { indoors } from '../skins.js';
 import { WOOD, DARK, PLANK, PLASTER, IRON, LIT, CREAM, GOLD, lamp } from './furniture.js';
 
 const _m = new THREE.Matrix4();
@@ -18,7 +19,8 @@ export class Room {
     this.shell(floor, wall, low, windows, beams);
     make(this);
     this.group.add(this.k.build());
-    this.group.traverse((o) => { if (o.material?.isMeshBasicMaterial && o.material.vertexColors) o.material.color.setRGB(2.1, 1.7, 1.25); });
+    this.group.traverse((o) => { if (o.material?.isMeshBasicMaterial && o.material.vertexColors && !o.material.userData.skin) o.material.color.setRGB(2.1, 1.7, 1.25); });
+    indoors(this.group);
     this.start = [door, d / 2 - 2.6]; this.exit = [door, d / 2 - 0.5];
   }
 
@@ -41,7 +43,7 @@ export class Room {
       for (const [y0, tall, a, b] of [[0.62, 0.42, '#6d7f9c', '#e9eef4'], [0.8, 0.3, '#47597a', '#ffffff']]) { let x = -20; while (x < W) { const wide = 50 + 60 * r(), top = H * (y0 - tall * (0.5 + 0.5 * r())); c.fillStyle = a; c.beginPath(); c.moveTo(x, H); c.lineTo(x + wide / 2, top); c.lineTo(x + wide, H); c.fill(); c.fillStyle = b; c.beginPath(); c.moveTo(x + wide * 0.32, top + (H - top) * 0.36); c.lineTo(x + wide / 2, top); c.lineTo(x + wide * 0.66, top + (H - top) * 0.32); c.lineTo(x + wide * 0.52, top + (H - top) * 0.22); c.fill(); x += wide * 0.6; } }
       c.fillStyle = '#eef2f6'; c.fillRect(0, H * 0.84, W, H); c.fillStyle = '#2f5540'; for (let i = 0; i < 9; i++) { const x = r() * W, t = 14 + 16 * r(); c.beginPath(); c.moveTo(x, H * 0.9 - t); c.lineTo(x + t / 3, H * 0.9); c.lineTo(x - t / 3, H * 0.9); c.fill(); }
     });
-    this.hang(p, side, u, y, 0.09);
+    p.material.color.set(0xb0a698); this.hang(p, side, u, y, 0.09); // old varnish
     const at = side ? [side * (this.w / 2 - 0.05), y, u] : [u, y, -this.d / 2 + 0.05], s = side ? [0.05, h + 0.14, w + 0.14] : [w + 0.14, h + 0.14, 0.05];
     this.k.box(s, seed % 2 ? GOLD : DARK, { at });
   }
@@ -54,16 +56,16 @@ export class Room {
   shell(floor, wall, low, windows, beams) {
     const { k, w, d, h, vault, door } = this;
     // floorboards, or tiles if `floor` is a pair of colours
-    if (Array.isArray(floor)) { const s = 0.6, nx = Math.ceil(w / s), nz = Math.ceil(d / s); for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) k.box([w / nx - 0.012, 0.05, d / nz - 0.012], floor[(i + j) % 2], { at: [-w / 2 + (i + 0.5) * w / nx, -0.025, -d / 2 + (j + 0.5) * d / nz], vary: 0.05 }); }
+    if (Array.isArray(floor)) { const s = 0.6, nx = Math.ceil(w / s), nz = Math.ceil(d / s); for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) k.box([w / nx - 0.012, 0.05, d / nz - 0.012], floor[(i + j) % 2], { at: [-w / 2 + (i + 0.5) * w / nx, -0.025, -d / 2 + (j + 0.5) * d / nz], vary: 0.05, skin: 'tile' }); }
     else { const n = Math.round(w / 0.24); for (let i = 0; i < n; i++) for (let z = -d / 2 - (i % 3) * 0.8; z < d / 2; z += 2.4) { const a = Math.max(z, -d / 2), b = Math.min(z + 2.4, d / 2); if (b > a) k.box([w / n - 0.008, 0.05, b - a - 0.008], floor, { at: [-w / 2 + (i + 0.5) * w / n, -0.025, (a + b) / 2], vary: 0.09 }); } }
     k.box([w + 1, 0.04, d + 1], '#2a211c', { at: [0, -0.08, 0] });
     // three walls: boards to the hip, plaster above, a rail between
-    const side = (len, place) => { place(0, h / 2, len, h, 0.1, wall, 0); const n = Math.round(len / 0.3); for (let i = 0; i < n; i++) place(-len / 2 + (i + 0.5) * len / n, 0.5, len / n - 0.012, 1.0, 0.04, low, 0.06, 0.07); place(0, 1.03, len, 0.07, 0.08, DARK, 0.06); place(0, 0.07, len, 0.14, 0.06, DARK, 0.07); };
-    side(w, (u, y, a, b, c, col, out, vary = 0.015) => k.box([a, b, c], col, { at: [u, y, -d / 2 - 0.05 + out], vary }));
-    for (const s of [-1, 1]) side(d, (u, y, a, b, c, col, out, vary = 0.015) => k.box([c, b, a], col, { at: [s * (w / 2 + 0.05 - out), y, u], vary }));
+    const side = (len, place) => { place(0, h / 2, len, h, 0.1, wall, 0, 0.015, 'plaster'); const n = Math.round(len / 0.3); for (let i = 0; i < n; i++) place(-len / 2 + (i + 0.5) * len / n, 0.5, len / n - 0.012, 1.0, 0.04, low, 0.06, 0.07); place(0, 1.03, len, 0.07, 0.08, DARK, 0.06); place(0, 0.07, len, 0.14, 0.06, DARK, 0.07); };
+    side(w, (u, y, a, b, c, col, out, vary = 0.015, skin) => k.box([a, b, c], col, { at: [u, y, -d / 2 - 0.05 + out], vary, skin }));
+    for (const s of [-1, 1]) side(d, (u, y, a, b, c, col, out, vary = 0.015, skin) => k.box([c, b, a], col, { at: [s * (w / 2 + 0.05 - out), y, u], vary, skin }));
     // the front wall, round its door and windows
     const f = d / 2 + 0.05, holes = [{ x: door, w: 1.3, y0: 0, y1: 2.35 }, ...windows.map(([x, ww, y0 = 0.95, y1 = 2.35]) => ({ x, w: ww, y0, y1 }))].sort((a, b) => a.x - b.x);
-    const wallBit = (x0, x1, y0, y1) => { if (x1 - x0 < 0.01 || y1 - y0 < 0.01) return; k.box([x1 - x0, y1 - y0, 0.1], wall, { at: [(x0 + x1) / 2, (y0 + y1) / 2, f], vary: 0.015 }); if (y0 < 0.9) k.box([x1 - x0, Math.min(y1, 1) - y0, 0.04], low, { at: [(x0 + x1) / 2, (y0 + Math.min(y1, 1)) / 2, f - 0.06], vary: 0.04 }); };
+    const wallBit = (x0, x1, y0, y1) => { if (x1 - x0 < 0.01 || y1 - y0 < 0.01) return; k.box([x1 - x0, y1 - y0, 0.1], wall, { at: [(x0 + x1) / 2, (y0 + y1) / 2, f], vary: 0.015, skin: 'plaster' }); if (y0 < 0.9) k.box([x1 - x0, Math.min(y1, 1) - y0, 0.04], low, { at: [(x0 + x1) / 2, (y0 + Math.min(y1, 1)) / 2, f - 0.06], vary: 0.04 }); };
     let x = -w / 2;
     if (!vault) { for (const o of holes) { wallBit(x, o.x - o.w / 2, 0, h); wallBit(o.x - o.w / 2, o.x + o.w / 2, 0, o.y0); wallBit(o.x - o.w / 2, o.x + o.w / 2, o.y1, h); x = o.x + o.w / 2; } wallBit(x, w / 2, 0, h); }
     for (const o of holes.slice()) if (o.y0) {
@@ -76,10 +78,10 @@ export class Room {
     for (const s of [-1, 1]) k.box([0.14, 2.42, 0.18], DARK, { at: [door + s * 0.66, 1.21, f - 0.02] }); k.box([1.46, 0.14, 0.18], DARK, { at: [door, 2.4, f - 0.02] });
     for (let i = 0; i < 5; i++) k.box([0.235, 1.05, 0.07], WOOD, { at: [door + (i - 2) * 0.24, 0.55, f], vary: 0.09 });
     for (const s of [-1, 1]) k.box([0.22, 1.22, 0.07], WOOD, { at: [door + s * 0.49, 1.7, f] }); k.box([1.2, 0.18, 0.07], WOOD, { at: [door, 2.24, f] }).box([0.76, 0.07, 0.05], DARK, { at: [door, 1.62, f] }).box([0.05, 1.1, 0.05], DARK, { at: [door, 1.62, f] }).ball(0.045, GOLD, { at: [door + 0.46, 1.02, f - 0.09], mat: 'metal' });
-    k.box([1.2, 0.02, 0.75], '#4d3b30', { at: [door, 0.01, d / 2 - 0.55], vary: 0.04 }).box([1.05, 0.02, 0.6], '#6b5443', { at: [door, 0.014, d / 2 - 0.55], vary: 0.06 });
+    k.box([1.2, 0.02, 0.75], '#4d3b30', { at: [door, 0.01, d / 2 - 0.55], vary: 0.04, skin: 'cloth' }).box([1.05, 0.02, 0.6], '#6b5443', { at: [door, 0.014, d / 2 - 0.55], vary: 0.06, skin: 'cloth' });
     // the ceiling
     if (!vault) {
-      k.box([w, 0.06, d], '#8a6547', { at: [0, h + 0.03, 0], vary: 0.02 });
+      for (let i = 0, n = Math.round(d / 0.28); i < n; i++) k.box([w, 0.06, d / n - 0.008], '#8a6547', { at: [0, h + 0.03, -d / 2 + (i + 0.5) * d / n], vary: 0.05 }); k.box([w, 0.02, d], DARK, { at: [0, h + 0.07, 0] });
       if (beams) for (let i = 0, n = Math.round(d / 1.5); i < n; i++) k.box([w, 0.2, 0.18], DARK, { at: [0, h - 0.09, -d / 2 + (i + 0.5) * d / n], vary: 0.08 });
       for (const s of [-1, 1]) for (const q of [-1, 1]) k.box([0.18, h, 0.18], DARK, { at: [s * (w / 2 - 0.06), h / 2, q * (d / 2 - 0.06)] });
       return;

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { skin } from './skins.js';
 import { PROPS } from './props.js';
 import { land } from './land.js';
 
@@ -13,7 +14,7 @@ const rand = (a, b) => a + (b - a) * Math.random();
  * its bits, which fly on, tumble, lie in the snow and are cleared away. `on(prop, v)` is told. Village axes throughout.
  */
 export class Breakables {
-  constructor(group, material = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.85 })) {
+  constructor(group, material = skin(new THREE.MeshStandardMaterial())) {
     Object.assign(this, { group, material, all: [], kinds: {}, bits: [], on: () => {} });
   }
 
@@ -97,10 +98,10 @@ export class Breakables {
 function merge(parts) {
   const total = parts.reduce((n, p) => n + p.geo.attributes.position.count, 0), out = new THREE.BufferGeometry();
   for (const p of parts) { p.geo.computeBoundingBox(); const s = p.geo.boundingBox.getSize(new THREE.Vector3()); p.half = Math.max(0.03, Math.min(s.x, s.y, s.z) / 2); }
-  for (const name of ['position', 'normal', 'color']) {
-    const a = new Float32Array(total * 3); let n = 0;
-    for (const { geo, at } of parts) { const b = geo.attributes[name].array; for (let i = 0; i < b.length; i += 3) for (let j = 0; j < 3; j++) a[n++] = b[i + j] + (name === 'position' ? at.getComponent(j) : 0); }
-    out.setAttribute(name, new THREE.BufferAttribute(a, 3));
+  for (const [name, size] of [['position', 3], ['normal', 3], ['color', 3], ['run', 4], ['span', 2]]) {
+    const a = new Float32Array(total * size); let n = 0;
+    for (const { geo, at } of parts) { const b = geo.attributes[name].array; for (let i = 0; i < b.length; i += size) for (let j = 0; j < size; j++) a[n++] = b[i + j] + (name === 'position' ? at.getComponent(j) : 0); }
+    out.setAttribute(name, new THREE.BufferAttribute(a, size));
   }
   return out;
 }

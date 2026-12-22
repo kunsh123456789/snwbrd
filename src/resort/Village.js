@@ -1,9 +1,10 @@
 import * as THREE from 'three';
-import { Kit, picture, rnd } from '../lab/Kit.js';
+import { Kit, picture, rnd } from './Kit.js';
 import { Forest } from '../render/Trees.js';
 import { snowMaterial } from './snow.js';
 import { TERRACE, RUNS } from './runs.js';
 import { STATION } from './Lift.js';
+import { uRoom } from './skins.js';
 import { calm } from './calm.js';
 import { MACHINE } from '../movie/Machine.js';
 import { GONDOLA } from './Gondola.js';
@@ -137,7 +138,7 @@ export class Village {
     // door with steps and a little roof
     k.box([1.9, 2.35, 0.16], trim, { at: [door, base + 1.17, f + 0.04] }).box([1.6, 2.15, 0.12], DARK, { at: [door, base + 1.08, f + 0.1], vary: 0.03 }).box([0.7, 0.8, 0.05], GLOW, { at: [door, base + 1.6, f + 0.16], mat: 'glow' }).ball(0.06, '#c4933f', { at: [door + 0.6, base + 1, f + 0.2] });
     for (let i = 0; i < 3; i++) k.box([2.6 + i * 0.3, base / 3, 0.42 * (3 - i) + 0.4], STONE, { at: [door, base - (i + 0.5) * (base / 3), f + 0.35 + i * 0.21 + 0.2], vary: 0.06 });
-    k.box([2.9, 0.12, 1.5], DARK, { at: [door, base + 2.66, f + 0.7], rot: [0.16, 0, 0] }).box([3, 0.28, 1.6], SNOW, { at: [door, base + 2.86, f + 0.72], rot: [0.16, 0, 0] });
+    if (!balcony) k.box([2.9, 0.12, 1.5], DARK, { at: [door, base + 2.66, f + 0.7], rot: [0.16, 0, 0] }).box([3, 0.28, 1.6], SNOW, { at: [door, base + 2.86, f + 0.72], rot: [0.16, 0, 0] });
     if (balcony) for (let l = 1; l < (balcony === 'all' ? floors : 2); l++) {
       const y = base + l * fh;
       if (l > 1) for (const x of [-1, 0, 1]) k.box([0.2, 0.9, 0.2], DARK, { at: [x * (w / 2 - 0.8), y - 0.42, f + 0.5], rot: [0.8, 0, 0] });
@@ -201,7 +202,7 @@ export class Village {
     const k = new Kit();
     // lights strung over the street, and the snow that was shovelled off it
     const hues = ['#ffd27a', '#ffd27a', '#ffb45e', '#fff0cf'];
-    for (const [x, z, u, v] of [[-10, 52, 9.6, 48], [-9.4, 45, 9.4, 41], [-8.6, 36, 9.4, 35], [-8.6, 29.5, 10, 32.5]]) { const n = 16; for (let j = 0; j <= n; j++) { const t = j / n; k.ball(0.075, hues[j % 4], { at: [x + (u - x) * t, 6.1 - 5 * t * (1 - t), z + (v - z) * t], detail: 0, mat: 'glow' }); } k.pipe(Array.from({ length: 9 }, (_, j) => { const t = j / 8; return [x + (u - x) * t, 6.16 - 5 * t * (1 - t), z + (v - z) * t]; }), 0.018, IRON); }
+    for (const [x, z, u, v] of [[-10, 52, 9.6, 48], [-9.4, 45, 9.4, 41], [-8.6, 36, 9.4, 35], [-8.6, 29.5, 10, 32.5]]) { const n = 16; for (let j = 0; j <= n; j++) { const t = j / n; k.ball(0.075, hues[j % 4], { at: [x + (u - x) * t, 6.1 - 5 * t * (1 - t), z + (v - z) * t], mat: 'glow' }); } k.pipe(Array.from({ length: 9 }, (_, j) => { const t = j / 8; return [x + (u - x) * t, 6.16 - 5 * t * (1 - t), z + (v - z) * t]; }), 0.018, IRON); }
     for (const [x, z, r] of [[-7.2, 40, 1.2], [-6.6, 26.2, 1.4], [7.4, 43.6, 1.25], [7.6, 30.6, 1.3], [-6.6, 55.6, 1.1], [-12.5, 21.4, 1.1]]) { for (let i = 0; i < 5; i++) k.ball(r * rnd(0.45, 0.8), SNOW, { at: [x + rnd(-0.6, 0.6) * r, 0.05, z + rnd(-0.7, 0.7) * r], scale: [1, 0.72, 1], detail: 2, vary: 0.012 }); this.round(x, z, r * 0.95); }
     for (const [x, z, r] of [[-5.9, 47.5, 1.68], [6.2, 36.5, -1.44], [-5.8, 33, 1.42], [6.4, 50, -1.66]]) this.prop('bench', x, z, r);
     for (const [x, z, r] of [[-5.6, 36.6, 1.5], [6.6, 40.6, -1.5], [-6.4, 28.4, 1.4], [6.6, 46.4, -1.6]]) this.prop('menu', x, z, r);
@@ -247,7 +248,7 @@ export class Village {
     k.box([23, 0.2, 15], '#a08c7f', { at: [X, 0.02, Z], vary: 0.02 });
     for (let i = 0; i < 26; i++) for (let j = 0; j < 17; j++) if ((i + j) % 2) k.box([0.8, 0.02, 0.8], '#8d7a6e', { at: [X - 11 + i * 0.88, 0.125, Z - 7 + j * 0.88], vary: 0.06 });
     const ring = (rx, rz, h, color, y, o) => k.cyl(1, 1, h, color, { at: [X, y, Z], scale: [rx, 1, rz], sides: 30, ...o });
-    ring(5.9, 3.9, 0.3, '#a5968a', 0.16, { vary: 0.05 }); ring(5.4, 3.4, 0.05, '#4fb8c4', 0.32, { mat: 'glow', vary: 0.02 }); this.block(X, Z, 0, 4.6, 3.3, 0.5); for (const s of [-1, 1]) this.round(X + s * 3.2, Z, 2.7);
+    ring(5.9, 3.9, 0.3, '#a5968a', 0.16, { vary: 0.05 }); ring(5.4, 3.4, 0.05, '#4fb8c4', 0.32, { skin: 'water' }); this.block(X, Z, 0, 4.6, 3.3, 0.5); for (const s of [-1, 1]) this.round(X + s * 3.2, Z, 2.7);
     for (const [x, z, r, h] of [[-7, 2.6, 1.7, 1.5], [-5.2, 4.3, 1.4, 1.0], [-7.6, 0.2, 1.2, 0.9], [5.4, -4.4, 1.3, 0.9]]) { k.cyl(r, r * 0.86, h, '#9c8468', { at: [X + x, h / 2, Z + z], sides: 9, vary: 0.1 }).cyl(r * 0.96, r * 0.8, 0.42, SNOW, { at: [X + x, h + 0.18, Z + z], sides: 14, vary: 0.012 }); this.round(X + x, Z + z, r); }
     for (const u of [-0.35, 0.35]) k.pipe([[X + 5.1, 0.3, Z + u], [X + 5.2, 1.0, Z + u], [X + 5.9, 1.0, Z + u], [X + 6.1, 0.2, Z + u]], 0.03, '#d5d9de', { mat: 'metal' });
     for (let i = 0; i < 7; i++) this.prop('lounger', X - 8.6 + i * 1.8, Z - 5.7, 0);
@@ -264,8 +265,8 @@ export class Village {
     this.place({ w: 7.5, d: 5.5, floors: 1, roof: 0.42, wall: SIDING2, sign: { text: 'SKI SCHOOL', w: 3.4, y: 4.0 } }, 100, -47, -0.9);
     { // the shed, open at the front
       const k = new Kit(), w = 9, d = 9, h = 4.4;
-      for (const s of [-1, 1]) k.box([0.3, h, d], '#59636d', { at: [s * w / 2, h / 2, 0], vary: 0.05 });
-      k.box([w, h, 0.3], '#59636d', { at: [0, h / 2, -d / 2], vary: 0.05 }).box([w + 0.4, 0.9, 0.4], '#d9693a', { at: [0, h + 0.1, d / 2], vary: 0.02 }).box([w + 0.8, 0.2, d + 0.8], IRON, { at: [0, h + 0.6, 0], rot: [0.05, 0, 0] }).box([w + 0.9, 0.42, d + 0.9], SNOW, { at: [0, h + 0.9, 0], rot: [0.05, 0, 0] }).box([w - 1, 0.1, 0.2], GLOW, { at: [0, h - 0.5, -1], mat: 'glow' });
+      for (const s of [-1, 1]) k.box([0.3, h, d], '#59636d', { at: [s * w / 2, h / 2, 0], skin: 'sheet' });
+      k.box([w, h, 0.3], '#59636d', { at: [0, h / 2, -d / 2], skin: 'sheet' }).box([w + 0.4, 0.9, 0.4], '#d9693a', { at: [0, h + 0.1, d / 2], vary: 0.02 }).box([w + 0.8, 0.2, d + 0.8], IRON, { at: [0, h + 0.6, 0], rot: [0.05, 0, 0] }).box([w + 0.9, 0.42, d + 0.9], SNOW, { at: [0, h + 0.9, 0], rot: [0.05, 0, 0] }).box([w - 1, 0.1, 0.2], GLOW, { at: [0, h - 0.5, -1], mat: 'glow' });
       const [x, z, r] = [-98, -46, 1.1]; this.put(k, x, z, r); this.block(x, z, r, 0.3, d / 2, 5, -w / 2); this.block(x, z, r, 0.3, d / 2, 5, w / 2); this.block(x, z, r, w / 2, 0.3, 5, 0, -d / 2);
       this.groomer(...Village.from(x, z, r, 0, 1.6), r);
     }
@@ -296,24 +297,24 @@ export class Village {
     this.round(0, z0, 1.35);
     for (const a of [0.6, 1.9, 3.4, 5.1]) { // log benches
       const x = Math.cos(a) * 3.6, z = z0 + Math.sin(a) * 3.6, r = -a + Math.PI / 2;
-      k.cyl(0.27, 0.25, 2.1, WOOD, { at: [x, 0.3, z], rot: [0, r, Math.PI / 2], sides: 9 }).box([1.9, 0.07, 0.36], SNOW, { at: [x, 0.57, z], rot: [0, r, 0] });
+      k.cyl(0.27, 0.25, 2.1, WOOD, { at: [x, 0.3, z], rot: [0, r, Math.PI / 2], sides: 16, skin: 'bark' }).box([1.9, 0.09, 0.4], SNOW, { at: [x, 0.57, z], rot: [0, r, 0] });
       this.block(x, z, r, 1.05, 0.28, 0.6);
     }
     // lamp posts round the plaza with strings of lights between them
     const posts = [0, 1, 2, 3, 4, 5, 6].map((i) => { const a = -Math.PI / 2 + 0.42 + (i / 7) * Math.PI * 2; return [Math.cos(a) * 11.5, z0 + Math.sin(a) * 11.5]; });
     for (const [x, z] of posts) lamp(k, x, 0, z), this.round(x, z, 0.16);
     const hues = ['#ffd27a', '#ff8a5c', '#7fd6ff', '#ffd27a', '#9be08a'];
-    posts.forEach(([x, z], i) => { const [u, v] = posts[(i + 1) % posts.length]; for (let j = 1; j < 14; j++) { const t = j / 14; k.ball(0.065, hues[j % 5], { at: [x + (u - x) * t, 4 - 3.4 * t * (1 - t), z + (v - z) * t], detail: 0, mat: 'glow' }); } k.pipe(Array.from({ length: 8 }, (_, j) => { const t = j / 7; return [x + (u - x) * t, 4.05 - 3.4 * t * (1 - t), z + (v - z) * t]; }), 0.012, IRON, { sides: 4 }); });
+    posts.forEach(([x, z], i) => { const [u, v] = posts[(i + 1) % posts.length]; for (let j = 1; j < 14; j++) { const t = j / 14; k.ball(0.065, hues[j % 5], { at: [x + (u - x) * t, 4 - 3.4 * t * (1 - t), z + (v - z) * t], mat: 'glow' }); } k.pipe(Array.from({ length: 8 }, (_, j) => { const t = j / 7; return [x + (u - x) * t, 4.05 - 3.4 * t * (1 - t), z + (v - z) * t]; }), 0.012, IRON, { sides: 4 }); });
     for (const [x, z, r] of [[16.4, 14.6, -1.52], [16.2, 18.2, -1.52]]) this.prop('rack', x, z, r);
     this.prop('snowman', 10, 17, 2.5);
     for (const [x, z, a] of [[7.6, -20.6, 3.4], [8.9, -20.3, 3.1], [10.2, -20.5, 2.9], [-13.5, 8, 1.7], [-13.7, 9.6, 1.5]]) this.prop('chair', x, z, a);
     for (const [x, z, r] of [[-9.4, -8.4, 0.8], [12.6, 6.4, -1.6], [-4.4, 17.8, 3], [4.8, -10.4, 0.2]]) this.prop('bench', x, z, r);
     this.here.add(k.build());
     { // the big tree, with lights on
-      const [x, z] = [8.5, -11], t = new Kit();
-      t.cyl(0.4, 0.3, 1.6, DARK, { at: [0, 0.7, 0] }).cyl(1.25, 1.1, 0.6, STONE, { at: [0, 0.25, 0], sides: 10, vary: 0.12 });
-      for (let i = 0; i < 6; i++) { const r = 3.1 - i * 0.48, y = 2.1 + i * 1.32; t.add(new THREE.ConeGeometry(r, 2.4, 11), '#2f5540', { at: [0, y, 0], rot: [0, i, 0], vary: 0.12 }).add(new THREE.ConeGeometry(r * 0.72, 1.5, 11), SNOW, { at: [0, y + 0.52, 0], rot: [0, i, 0], vary: 0.02 }); for (let j = 0; j < 11 - i; j++) { const a = (j / (11 - i)) * 6.283 + i * 0.7; t.ball(0.12, hues[(i + j) % 5], { at: [Math.cos(a) * r * 0.93, y - 1.06, Math.sin(a) * r * 0.93], detail: 0, mat: 'glow' }); } }
-      t.add(new THREE.OctahedronGeometry(0.42), GLOW, { at: [0, 10.6, 0], scale: [1, 1.4, 0.5], mat: 'glow' });
+      const [x, z] = [8.5, -11], t = new Kit(), S = 2.15, reach = (y) => S * (1.42 * (1 - y) ** 0.86 + 0.2); this.tall = [...this.out(x, z), this.oy, S]; // a real fir, planted with the others in trees()
+      t.cyl(1.25, 1.1, 0.6, STONE, { at: [0, 0.25, 0], sides: 18, vary: 0.12 }).cyl(1.1, 1.0, 0.16, SNOW, { at: [0, 0.6, 0], sides: 18 });
+      for (let i = 0; i < 150; i++) { const u = i / 150, a = i * 0.41 - 0.6 * Math.sin(i * 1.7) * 0.1, r = reach(u) * 0.80, y = S * (0.36 + 4.08 * u ** 0.86); t.ball(0.085, hues[i % 5], { at: [Math.cos(a) * r, y, Math.sin(a) * r], mat: 'glow' }); } // lights wound round it
+      t.add(new THREE.OctahedronGeometry(0.42), GLOW, { at: [0, S * 4.95, 0], scale: [1, 1.4, 0.5], mat: 'glow' });
       this.put(t, x, z); this.round(x, z, 1.5);
     }
     // the fire itself
@@ -367,7 +368,7 @@ export class Village {
     k.box([18.6, 1.3, 0.3], RED, { at: [0, 4.9, z], vary: 0.02 });
     for (let i = 0; i < 23; i++) for (let j = 0; j < 2; j++) if ((i + j) % 2) k.box([0.8, 0.4, 0.34], CREAM, { at: [-8.8 + i * 0.8, 4.45 + j * 0.4 - 0.4, z], vary: 0.01 });
     this.round(-9, z, 0.35); this.round(9, z, 0.35);
-    for (const s of [-1, 1]) for (let i = 0; i < 7; i++) { const x = s * (10.5 + i * 3.2); k.cyl(0.05, 0.05, 1.5, '#e9c04a', { at: [x, 0.75, z - 1] }); if (i) { k.box([3.2, 0.9, 0.03], '#d9693a', { at: [x - s * 1.6, 0.85, z - 1], vary: 0.04 }); this.block(x - s * 1.6, z - 1, 0, 1.65, 0.1, 1.4); } }
+    for (const s of [-1, 1]) for (let i = 0; i < 7; i++) { const x = s * (10.5 + i * 3.2); k.cyl(0.05, 0.05, 1.5, '#e9c04a', { at: [x, 0.75, z - 1] }); if (i) { k.box([3.2, 0.9, 0.03], '#d9693a', { at: [x - s * 1.6, 0.85, z - 1], skin: 'net' }); this.block(x - s * 1.6, z - 1, 0, 1.65, 0.1, 1.4); } }
     this.here.add(k.build());
     for (const r of [0, Math.PI]) { const s = board('FINISH', 5, 1.05, '#23262c', '#ffffff'); s.rotation.y = r; s.position.set(0, 5, z + (r ? -0.2 : 0.2)); this.here.add(s); }
   }
@@ -472,7 +473,7 @@ export class Village {
       spots.push([x, z, 0.8 + 0.75 * rand()]);
     }
     const o = new THREE.Object3D(); this.forest = new Forest(this.group, spots.length + 4);
-    this.forest.set(spots.map(([x, z, s], i) => { o.position.set(x, sheet(x, z) - 0.05, z); o.rotation.y = i * 2.4; o.scale.setScalar(s); o.updateMatrix(); if (!beyond(x, z)) this.round(x, z, 0.4 * s); return o.matrix.clone(); }));
+    this.forest.set([...spots.map(([x, z, s], i) => { o.position.set(x, sheet(x, z) - 0.05, z); o.rotation.y = i * 2.4; o.scale.setScalar(s); o.updateMatrix(); if (!beyond(x, z)) this.round(x, z, 0.4 * s); return o.matrix.clone(); }), (() => { const [x, z, y, s] = this.tall; o.position.set(x, y + 0.2, z); o.rotation.y = 1; o.scale.setScalar(s); o.updateMatrix(); return o.matrix.clone(); })()]);
   }
 
   smoke() {
@@ -483,7 +484,7 @@ export class Village {
 
   /** `her`: where she is, { x, z }, for what gets put up again behind her back. */
   update(dt, near, her = null) {
-    this.time += dt; this.props.update(dt, her); this.strips.update(dt);
+    this.time += dt; uRoom.value.w = this.time; this.props.update(dt, her); this.strips.update(dt);
     const t = this.time;
     this.fire.intensity = near ? 34 + 9 * Math.sin(t * 11) + 6 * Math.sin(t * 23.7) : 0;
     if (!near) return;
@@ -508,9 +509,16 @@ function lamp(k, x, y, z) { k.cyl(0.09, 0.06, 4, IRON, { at: [x, y + 2, z], side
 /** A painted sign, on both sides. */
 function board(text, w, h, back, ink, arrow = false, reverse = false) {
   const px = 190, s = picture(Math.round(w * px), Math.round(h * px), w, h, (c, W, H) => {
-    c.fillStyle = back; c.fillRect(0, 0, W, H); c.strokeStyle = ink; c.lineWidth = H * 0.045; if (!arrow) c.strokeRect(H * 0.09, H * 0.09, W - H * 0.18, H * 0.82);
+    let n = text.length * 131 + 7; const r = () => (n = (n * 16807) % 2147483647) / 2147483647, dark = parseInt(back.slice(1, 3), 16) < 128;
+    c.fillStyle = back; c.fillRect(0, 0, W, H); const rows = Math.max(1, Math.round(h / 0.32)); // planks, painted over
+    for (let i = 0; i < W * 0.55; i++) { const y = r() * H, x = r() * W, l = W * (0.05 + 0.3 * r()); c.strokeStyle = r() < 0.5 ? `rgba(0,0,0,${0.05 + 0.13 * r()})` : `rgba(255,240,215,${(dark ? 0.02 : 0.05) + 0.06 * r()})`; c.lineWidth = 0.6 + 1.4 * r(); c.beginPath(); c.moveTo(x, y); c.bezierCurveTo(x + l * 0.3, y + 2 * r() - 1, x + l * 0.6, y + 3 * r() - 1.5, x + l, y); c.stroke(); }
+    for (let i = 1; i < rows; i++) { c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(0, i * H / rows - 1, W, 2.5); c.fillStyle = 'rgba(255,240,215,.10)'; c.fillRect(0, i * H / rows + 1.5, W, 1.5); }
+    const cut = (draw) => { for (const [d, k] of [[-1.6, 'rgba(0,0,0,.55)'], [1.6, 'rgba(255,245,225,.22)'], [0, ink]]) { c.save(); c.translate(d, d); c.strokeStyle = c.fillStyle = k; draw(); c.restore(); } }; // carved in: a shadow above, light below
+    c.lineWidth = H * 0.045; if (!arrow) cut(() => c.strokeRect(H * 0.09, H * 0.09, W - H * 0.18, H * 0.82));
     let size = H * 0.56; const font = () => `bold ${size}px "Trebuchet MS", "Gill Sans", sans-serif`;
-    c.font = font(); size *= Math.min(1, (W * 0.88) / c.measureText(text).width); c.font = font(); c.fillStyle = ink; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, W / 2, H * 0.53);
+    c.font = font(); size *= Math.min(1, (W * 0.88) / c.measureText(text).width); c.font = font(); c.textAlign = 'center'; c.textBaseline = 'middle'; cut(() => c.fillText(text, W / 2, H * 0.53));
+    for (let i = 0; i < W * H / 700; i++) { c.globalAlpha = 0.25 + 0.5 * r(); c.fillStyle = back; const l = 2 + 9 * r(); c.fillRect(r() * W, r() * H, l, 0.7 + 1.1 * r()); } c.globalAlpha = 1; // worn by the weather
+    const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(0,0,0,.28)'); g.addColorStop(0.2, 'rgba(0,0,0,0)'); g.addColorStop(0.85, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.25)'); c.fillStyle = g; c.fillRect(0, 0, W, H);
   });
   const turned = text.startsWith('←') ? `${text.slice(1).trim()}  →` : text.endsWith('→') ? `←  ${text.slice(0, -1).trim()}` : text; // from behind, the same way is on the other hand
   if (!reverse) { const b = turned === text ? new THREE.Mesh(s.geometry, s.material) : board(turned, w, h, back, ink, arrow, true); b.rotation.y = Math.PI; b.position.z = -0.004; b.receiveShadow = true; s.add(b); }

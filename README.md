@@ -103,6 +103,7 @@ The `sheet` rider has her own animations:
 - **Jumps** on the marked runs have blue dye along the lip and up the sides, also drawn by `SnowField.js`.
 - **Stone, planks, bark, steel, chipped paint** and the snow on them are `render/surfaces.js`: worked out per pixel in metres, no pictures. Used by the boulders, fences, rails and logs.
 - **Cliffs** far off are sharpened in `Scenery.js`; `hazeAt` there is the one haze for everything on the hill. Shadows are softened in `Scene.js`.
+- **The village** is built with `resort/Kit.js`, the lab's Kit plus what each thing is made of. `resort/skins.js` tells that by colour (or by `skin: '…'`) and draws it all as one material: wood, laid stone, plaster, cloth, sheet metal, water. Lit windows have a room behind the glass; `SNOW` boxes become soft drifts. The lab still uses the plain Kit.
 - **Firs** (`render/Trees.js`): bent sheets with a picture of a branch, whole up to `NEAR` metres away and simpler beyond. The picture is drawn in Blender by `tools/fir_bough.py` (`pip install bpy pillow`).
 
 ## Tricks

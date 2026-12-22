@@ -5,7 +5,7 @@ import { HAZE_GLSL } from './Scenery.js';
  * What the things on the mountain are made of: stone, planks, bark, steel, chipped paint, snow lying on them. No pictures: every
  * pixel works out its own colour and height, in metres, so a big rock has more grain and not bigger grain. Detail finer than a pixel fades out.
  */
-const HEAD = `${HAZE_GLSL}
+export const HEAD = `${HAZE_GLSL}
   varying vec3 vP; varying vec2 vRun; varying float vOwn;
   float sH(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
   float sN(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); vec2 o = vec2(0, 1);
