@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Kit, picture, rnd } from './Kit.js';
+import { WING } from './bays/Bay.js';
 
 const WOOD = '#7a5236', DARKWOOD = '#4c3527', STONE = '#6d6a70', PLASTER = '#8a8078', IRON = '#3b4048', BRASS = '#b98a3e', COPPER = '#a8623c', TEAL = '#1f6a6d', ORANGE = '#d9693a', CREAM = '#e9dfc8';
 const BACK = -2.3, LEFT = -3.7, RIGHT = 3.7, CEIL = 3.05;
@@ -38,9 +39,11 @@ export class LabRoom {
       }
     };
     course(7.6, (s, y, w, h, d) => k.box([w, h, d], STONE, { at: [s, y, BACK + 0.02], vary: 0.13 }));
-    course(6, (s, y, w, h, d) => { k.box([d, h, w], STONE, { at: [LEFT, y, s + 0.6], vary: 0.13 }); k.box([d, h, w], STONE, { at: [RIGHT, y, s + 0.6], vary: 0.13 }); });
+    // the walls to the areas either side stop short of the camera, which goes past in front of them (bays/Bay.js)
+    const deep = WING - BACK, mid = (WING + BACK) / 2;
+    course(deep, (s, y, w, h, d) => { k.box([d, h, w], STONE, { at: [LEFT, y, s + mid], vary: 0.13 }); k.box([d, h, w], STONE, { at: [RIGHT, y, s + mid], vary: 0.13 }); });
     k.box([7.6, 2, 0.1], PLASTER, { at: [0, 2.3, BACK - 0.03], vary: 0 });
-    k.box([0.1, 2, 6], PLASTER, { at: [LEFT, 2.3, 0.6], vary: 0 }).box([0.1, 2, 6], PLASTER, { at: [RIGHT, 2.3, 0.6], vary: 0 });
+    for (const s of [-1, 1]) k.box([0.13, 1.75, deep], PLASTER, { at: [s * 3.77, 2.2, mid], vary: 0 }).box([0.16, CEIL, 0.2], WOOD, { at: [s * 3.77, CEIL / 2, WING], vary: 0.1 }).box([0.16, 0.22, 3], WOOD, { at: [s * 3.77, CEIL - 0.06, WING + 1.4], vary: 0.1 }).box([0.15, 0.03, 3], WOOD, { at: [s * 3.775, 0.012, WING + 1.5], vary: 0.1 });
     k.box([7.6, 0.07, 0.2], DARKWOOD, { at: [0, 1.38, BACK + 0.06] });
     // timber frame
     for (const x of [LEFT + 0.12, -1.62, 1.62, RIGHT - 0.12]) k.box([0.17, CEIL, 0.17], WOOD, { at: [x, CEIL / 2, BACK + 0.1], vary: 0.1 });
@@ -195,8 +198,8 @@ export class LabRoom {
     k.cyl(0.055, 0.02, 0.09, '#4fc3c7', { at: [-1.36, y + 0.047, -0.28], mat: 'glow', vary: 0.05 }).cyl(0.018, 0.018, 0.09, '#e98a4e', { at: [-1.24, y + 0.05, -0.3], mat: 'glow', vary: 0.05 });
     glass.cyl(0.066, 0.02, 0.13, '#dff4f6', { at: [-1.36, y + 0.065, -0.28], mat: 'glass' }).cyl(0.02, 0.022, 0.06, '#dff4f6', { at: [-1.36, y + 0.155, -0.28], mat: 'glass' }).cyl(0.024, 0.024, 0.17, '#dff4f6', { at: [-1.24, y + 0.085, -0.3], mat: 'glass' });
     // boot rack and a crate on the left wall
-    k.box([0.4, 0.05, 1.3], WOOD, { at: [LEFT + 0.32, 0.5, 0.3] }).box([0.4, 0.05, 1.3], WOOD, { at: [LEFT + 0.32, 0.95, 0.3] });
-    for (const [bz, by, c] of [[-0.1, 0.52, TEAL], [0.25, 0.52, ORANGE], [0.6, 0.52, CREAM], [0.05, 0.97, '#7c3b35'], [0.45, 0.97, TEAL]]) for (const s of [-1, 1]) k.box([0.26, 0.1, 0.1], c, { at: [LEFT + 0.34, by + 0.05, bz + s * 0.062] }).box([0.12, 0.2, 0.1], c, { at: [LEFT + 0.27, by + 0.17, bz + s * 0.062] });
+    k.box([0.4, 0.05, 1.3], WOOD, { at: [LEFT + 0.32, 0.5, -0.33] }).box([0.4, 0.05, 1.3], WOOD, { at: [LEFT + 0.32, 0.95, -0.33] });
+    for (const [bz, by, c] of [[-0.73, 0.52, TEAL], [-0.38, 0.52, ORANGE], [-0.03, 0.52, CREAM], [-0.58, 0.97, '#7c3b35'], [-0.18, 0.97, TEAL]]) for (const s of [-1, 1]) k.box([0.26, 0.1, 0.1], c, { at: [LEFT + 0.34, by + 0.05, bz + s * 0.062] }).box([0.12, 0.2, 0.1], c, { at: [LEFT + 0.27, by + 0.17, bz + s * 0.062] });
     // stool, coiled rope, bin of rolled-up plans
     k.cyl(0.17, 0.17, 0.045, '#7c3b35', { at: [-1.95, 0.6, 0.1], sides: 16 });
     for (let i = 0; i < 3; i++) k.pipe([[-1.95 + 0.1 * Math.cos(i * 2.1), 0.58, 0.1 + 0.1 * Math.sin(i * 2.1)], [-1.95 + 0.2 * Math.cos(i * 2.1), 0, 0.1 + 0.2 * Math.sin(i * 2.1)]], 0.016, IRON, { mat: 'metal' });
