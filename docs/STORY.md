@@ -578,3 +578,153 @@ One chat per ride up, so the lift has a purpose. Lily talks to the voice in her 
 - "I'd hold your hair when you're sick, and keep the bucket." → "I know you would. That's why I keep you." *(She winds a bit of hair round his finger, to show him.)* "Like that. Tighter. You'll hold it all night, you won't say a word, and you'll have the bucket rinsed by morning." → "Can I keep it?" → "It's already got your name on."
 - "I'd clean your plughole with my tongue." → "It's blocked." → "Not any more."
 - "I'd chew your foot skin like gum." → "I know you would. Kneel. Boots off. *Mine*, piggy." *(He fumbles the laces. She waits.)* "Socks next. Fold them. We're not animals. Well, *I'm* not." → "Can I start?" → "You can file, for an hour. What comes off, you can keep. Thank each toe as you go."
+
+## Lab scenes (decided)
+
+Short scenes between Lily and the player, for between the runs. **First person:** the player is never seen. What he does shows as what the camera and his hands do, or Lily says it out loud. The camera often moves before the player has chosen anything. **L** is Lily, **Y** is you.
+
+*Open:* the lift chats have him sitting next to her, but on the mountain the player sees Lily from behind. *Suggested:* the lift rides are first person too, from the seat beside her. The café and village scenes below would need the same.
+
+### In charge
+
+**The Inspection** (before a run)
+- **L:** "Stand up straight. Arms out. Turn round. ...Slower. I'm *shopping*."
+- **Y:** "What are you checking?"
+- **L:** "Whether you're worth the electricity. Bend over and touch your toes."
+- *(The camera tips down to your own boots. Something creaks.)*
+- **L:** "Was that the floor?" / **Y:** "...No."
+- **L:** "Stay down there. I need somewhere to put my coffee." *(A mug lands on your back, out of sight. The view may not move.)*
+
+**The Measurements** (fitting a harness)
+- **L:** "Hold still. I'm measuring you." / **Y:** "It's cold in here, just so you know."
+- **L:** "I'm measuring your *leg*, piggy." / **Y:** "Oh. Then it's normal in here."
+- **L:** *(writing, close to you)* "'Panicked... before... I even... got there.'"
+- **Y:** "Do you have to write that?" / **L:** "It's going on the fridge." *(It is on the fridge from then on.)*
+
+**The Noise** (morning)
+- **L:** "What were you doing at two o'clock this morning?" / **Y:** "Exercise."
+- **L:** "It was very *short* exercise." / **Y:** "It was high intensity."
+- **L:** "You said sorry at the end. To *whom*?" / **Y:** "...Your photo."
+- **L:** "Next time, turn me round first. I don't want to see that."
+
+**The Itch** (lift)
+- **L:** "My back itches. Glove off. Up a bit. Left. ...*There*." *(Your hand, on the back of her jacket.)* / **Y:** "Here?"
+- **L:** "Did I say talk? Harder. Use your nails. Oh, that's *disgustingly* good." / **Y:** "Your leg's kicking."
+- **L:** "If you tell anyone, I'll have it stuffed. *Yours*, not mine." / **Y:** "Can I stop? My hand's gone numb."
+- **L:** "Then use the other one. God gave you *two*."
+
+**The Leftovers** (café)
+- **L:** "Are you hungry?" / **Y:** "Starving."
+- **L:** *(eats the whole plate, slowly, looking into the camera)* "Mm. There's a bit of sauce left." / **Y:** "Can I have a spoon?"
+- **L:** "You've got a *tongue*." *(The plate comes up until it fills the screen. When it goes down, the barista has stopped dead.)*
+- **L:** "Don't stare at him. He gets shy when he's *feeding*."
+
+**Dinner** (the lab, after that)
+- *(She scrapes her plate onto the floor. The camera is down there already.)* **L:** "Dinner."
+- **Y:** "Is that the bit you chewed?" / **L:** "It was gristle. I gave up on it." / **Y:** "It's still warm."
+- **L:** "Hands behind your back. What do we say before we eat?" *(Your hands leave the screen.)*
+- **Y:** "Thank you, mommy, for what you didn't want." / **L:** "Good piggy. You missed a pea."
+
+**The Punishment** (after a bad run)
+- **L:** "You crashed four times. What do we do with bad piggies?" / **Y:** "Forgive them?"
+- **L:** "Over the bench. Hands flat." *(The bench rushes up, your hands slap down on it, and a lamp smashes.)*
+- **L:** "...I was going to have you *sand* it." / **Y:** "Oh."
+- **L:** "Leave your hands there. I want to remember this."
+
+**The Dream** (lift)
+- **Y:** "I had a dream about you." / **L:** "Was I on top?"
+- **Y:** "You were a giant. You used me as a toothpick." / **L:** "And then?"
+- **Y:** "You got the bit of spinach out, and you threw me in a bin." / **L:** "And how did you *wake up*, piggy?"
+- **Y:** "...Happy." / **L:** "Change your own sheets."
+
+**The Interview** (a grown-up applicant at the door)
+- **Applicant:** "What does the job involve?" / **L:** "Show them, piggy."
+- *(In one second the camera is on the floor and both your hands are held out in front of it.)*
+- **Applicant:** "...Is he all right?" / **L:** "He's *perfect*. It took six weeks. The first five were just him saying 'thank you'."
+- **Applicant:** "I think I'll go." / **L:** "They always go. Close your mouth, you've won."
+
+**The Chair**
+- *(She gets up for a tool. The camera leans in until there is nothing but leather. Footsteps come back.)*
+- **L:** "How long was I gone?" / **Y:** *(muffled)* "Four seconds."
+- **L:** "And you couldn't wait?" / **Y:** "It goes cold."
+- **L:** "What do you get from it?" / **Y:** "...Leather. Chips. *Authority*."
+- **L:** "Stay there. I'm sitting back down in three. Two." *(Black.)*
+
+**The Floor** (village)
+- **L:** *(far ahead)* "Why are you ten steps behind me?" / **Y:** "I'm doing the footprints."
+- **L:** "Doing *what* to them?" *(A bootprint in the snow comes up close. A kiss. The next one.)*
+- **L:** "All of them? From the *lodge*?" / **Y:** "I skipped one. A dog had been there."
+- **L:** "Did I say you could skip one?" *(The camera turns round and goes back.)*
+
+**The Doormat** (a running joke, when she comes home)
+- *(You are looking up at the door from the floor. Both her boots come down below the screen, and wipe. She is reading her post.)*
+- **L:** "You're lumpy today." / **Y:** "Sorry. I had breakfast."
+- **L:** "Don't. It ruins the finish. Other side." *(The view rolls over.)*
+- **L:** "What does a doormat say?" / **Y:** "'Welcome home.'" / **L:** "A doormat says *nothing*, piggy."
+- *Suggested, Act 3:* she steps over the camera. "Not today. You've earned the day off."
+
+**The Bathroom**
+- **L:** *(in the doorway, sideways)* "Why are you hugging my toilet?" / **Y:** "I was cleaning it."
+- **L:** "With your *nose*?" / **Y:** "I was checking my work." / **L:** "And?"
+- **Y:** "Lemon. With a hint of... *you*." / **L:** "I haven't used it today."
+- **Y:** "...Then who's been in here?" *(From far below: "Mmf.")*
+
+### Not what he thought
+
+He takes it for something filthy, and is ready at once. It never is.
+
+**The Yellow Bottle** (the fridge)
+- *(An unmarked bottle, something warm and yellow. Your hand holds an empty glass.)*
+- **L:** "Did you drink that?" / **Y:** "...All of it."
+- **L:** "What did you think it *was*?" / **Y:** "I'd rather not say." / **L:** "Say it." / **Y:** "I thought it was a *gift*."
+- *(A very long pause.)* **L:** "It's apple juice, piggy. The fridge is broken." / **Y:** "Oh."
+- **L:** "You sound *disappointed*." / **Y:** "It was very good apple juice." / **L:** "You said *grace* first. I heard you through the wall."
+- *Suggested, later, in the café:* "Apple juice. Warm. He'll want a moment alone with it."
+
+**The Used Pad** (after a run)
+- **L:** "Piggy, have you seen my used pad?" *(The camera freezes. Your hands go behind you.)* / **Y:** "Which... used pad?"
+- **L:** "The left one. I've been sweating in it all day. Why is your *tongue* out?" / **Y:** "No reason."
+- **L:** "Show me your hands." *(They come up, holding a spotless knee pad.)* **L:** "...This was covered in mud." / **Y:** "Was it?"
+- **L:** "Did you *lick* my knee pad clean?" / **Y:** "I didn't know it was a *knee* pad until halfway."
+- **L:** "And you kept going?" / **Y:** "I'm not a quitter." / **L:** *(throws you the other one)* "Then do the right one. They have to *match*."
+
+**The Sausage**
+- *(Her back is to you. Wet slapping.)* **L:** "It's too big. It won't go in." *(The view creeps closer. Your breathing gets louder.)* **L:** "Come here and hold the end."
+- **A** *(Hold it.)* → *(Your shaking hands reach round her.)* "Grip it. It's only a *sausage*. ...Why are your eyes shut?"
+- **B** "I'm not ready!" → "To make *lunch*?"
+
+**On Your Knees**
+- **L:** "Get on your knees and open wide." *(The camera drops at once. A thud.)* **L:** "...The *cupboard*, piggy. The low one."
+- **A** "I knew that." → "Then close your mouth. I can see your *breakfast*."
+- **B** *(Stay there.)* → "Fine. Since you're down there, my lace is undone."
+
+**The Hole**
+- **L:** "I need you to put your finger in my hole." *(The screen goes pink at the edges.)* **L:** "In the *pipe*. It's leaking."
+- **A** *(Put it in.)* → "Good. Don't move." *(She leaves. The clock jumps three hours.)*
+- **B** "Which pipe?" → "How many did you *think* there were?"
+
+**The Whipping**
+- **L:** "I'm going to whip you." *(The view spins round to the wall, your hands flat on it.)* **L:** "...some *cream*. For the cocoa."
+- **A** *(Turn round.)* → "You *assumed the position*. Who taught you the position?"
+- **B** *(Stay facing the wall.)* → *(A long pause. A spoon taps your helmet, once.)* "There. Happy?"
+
+**The Moaning** (outside her door)
+- *(Loud groaning.)* **L:** "Oh... *oh*, that's it... right there..."
+- **A** *(Knock.)* → "COME IN, I'm *stuck*." *(She is halfway into a ski boot.)*
+- **B** *(Keep listening.)* → *(The door opens. The floor comes up.)* "You were *leaning* on it."
+
+**The Collar**
+- *(In a box: a leather collar with a tag, PIGGY. Your hands put it on. Click. You look in the mirror, which is steamed up.)* **L:** "That's for the *pig*."
+- **A** "What pig?" → *(A small, real pig walks past.)* "Grandma's. I'm looking after her."
+- **B** "It fits, though." → "...It does. She can have a *ribbon*."
+
+**The Bucket**
+- **L:** "Every drop. I want to see the bottom." *(A bucket of cloudy grey water. It gets closer and closer.)* **L:** "MOP! With the MOP!"
+- **A** *(Put it down.)* → "You were going to *drink* it. You didn't even ask what it was."
+- **B** *(Take a sip.)* → "...Well?" / "Pine." / "I'm *so* worried about you."
+
+**Tied Up**
+- **L:** *(far off)* "I'm a bit tied up at the moment." *(The view sprints down the corridor, skids round the corner and stops at her door.)*
+- **L:** *(on the phone, not tied up)* "...I'll call you back. He's *sweating*."
+- **A** "I came to help." → "You brought a *camera*."
+- **B** "I ran." → "I heard. You fell twice."
