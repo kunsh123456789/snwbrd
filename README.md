@@ -45,6 +45,11 @@ the same 24 numbers for that (`air.js`), and with the sunset's all looks as if t
 one comes slowly by itself if you stay about; the player can also pick one in the settings. The first slope and the film stay at sunset. The physics
 do not know about any of it. At night the lamps and lit windows light the village: `src/resort/lamplight.js` gathers them once into one small picture.
 
+### The camera
+`render/CameraRig.js` stays behind her on the slope: it steps round trees (`dodge`), and when she is high in the air it rises and looks down to where she will land (`above`). In the village `Resort.follow` does it.
+`render/Operator.js` is the person holding it (her assistant, see `docs/STORY.md`): an unsteady hand, knees that give at a hard landing, steps when she walks or runs, and how much melted snow is on the glass. It only adds to where the camera already is, and never goes nearer to her by itself.
+The glass is in `Post.js` (`LENS_GLSL`): what is behind her goes out of focus when you look at her from the front (C) or she talks to somebody, and drops sit at the edges in falling snow and after a landing in powder. Settings has *Camera: Handheld / Steady*; with reduced motion it is always steady. Checked by `npm run test:camera`.
+
 ## Generated hills
 
 `src/sim/Terrain.js` makes a hill from a number: a winding run between banks, steeper and mellower stretches, kickers, tables, rollers and drops, trees and rocks, and where the powder and ice lie. The same number always gives the same hill. The board, snow shader, shadows, camera and scenery all read its one height grid. Add a kind of jump in `FEATURES`. `npm run test:terrain` rides 16 of them from top to bottom (`HILLS=1` prints a table). If frames come slowly, `Scene.js` lowers the sharpness by itself.
