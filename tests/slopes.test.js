@@ -27,7 +27,7 @@ const go = (g, lane, { board = {}, from = 6, to = 735, v = 0, keys = () => {}, t
   let t = 0, off = 0, drift = 0, snags = 0, stop = 0; const at = {};
   while (t < 90) {
     const s = r.state, d = slope.distanceAlong(s.position); if (d > to) break; at[Math.floor(d / 10) * 10] ??= s.speed; let aim = T.lane(L(d + 12), d + 12); for (const o of T.things) if (o.s > d + 2 && o.s < d + 26) { const x = s.position.x + (aim - s.position.x) * Math.min(1, (o.s - d) / 12), by = o.x - x; if (Math.abs(by) < 1.7) { aim = o.x - Math.sign(by || 1) * 2.4; break; } } const want = Math.atan2(aim - s.position.x, 12), have = Math.atan2(s.velocity.x, slope.along(s.velocity)); r.input.steer = Math.max(-1, Math.min(1, -(want - have) * 3));
-    r.input.tuck = tuck; r.input.brake = !!dawdle?.(d) && !news.includes('in'); r.input.jump = false; keys(r, d, t); banks.update(T, s.position.x, d, s.grounded); bridge.update(physics.dt, s.position.x, d, slope.heightOf(s.position)); physics.step(); t += physics.dt;
+    r.input.tuck = tuck && s.speed < 25; r.input.brake = !!dawdle?.(d) && !news.includes('in'); r.input.jump = false; keys(r, d, t); banks.update(T, s.position.x, d, s.grounded); bridge.update(physics.dt, s.position.x, d, slope.heightOf(s.position)); physics.step(); t += physics.dt;
     if (r.grind.snag) { r.grind.snag = false; snags++; } if (d > 60 && t > 0.5) drift = Math.max(drift, Math.abs(s.position.x - T.lane(L(d), d))); if (d > 60) off = Math.max(off, Math.abs(s.position.x - T.centre(d)) - T.half(d)); if (s.speed < 2 && t > 4) stop += physics.dt;
   }
   return { t, news, walls, off, drift, snags, at, stop, bridge, T };
