@@ -19,6 +19,7 @@ import { SceneRenderer, VILLAGE_SUN } from './render/Scene.js';
 import { RiderView } from './render/RiderView.js';
 import { Things } from './render/Things.js';
 import { Operator } from './render/Operator.js';
+import { aimOf, rushOf } from './render/speed.js';
 import { CameraRig } from './render/CameraRig.js';
 import { ForceDebug } from './render/ForceDebug.js';
 import { SnowFX } from './render/SnowFX.js';
@@ -49,7 +50,7 @@ import { Closet } from './wardrobe/Closet.js';
 import { tidyLook } from './wardrobe/styles.js';
 import { SnowSound } from './sound/SnowSound.js';
 import { Effects, buttons } from './sound/Effects.js';
-import { RideMoments, FootMoments, CountMoments, Mumble, OtherFeet, banked, chime, ring, pitch, shove, smash, boost, stomp } from './sound/moments.js';
+import { RideMoments, FootMoments, CountMoments, Mumble, OtherFeet, banked, chime, ring, pitch, shove, outOf, smash, boost, stomp } from './sound/moments.js';
 import { RunScore } from './run/RunScore.js';
 import { RunSheet } from './run/RunSheet.js';
 import { Music } from './sound/Music.js';
@@ -110,6 +111,12 @@ const rails = new Rails(gfx.scene, slope, terrain, bumps);
 const parkView = new ParkView(gfx.scene, park), sparks = new Sparks(gfx.scene);
 // Snowdrop: bumps to press down on, snowmen like bowling pins, and the part of the machine that landed there
 let pumped = 0;               // how often she has got one right: until then she is told how
+/** She lets go of a carve, the `n`-th in a row: what was in it, `size` m/s, comes out forwards. Not for beginners. See sim/Carve.js. */
+rider.carve.on = (n, size, full) => {
+  if (rider.calm || finale.on) return;
+  tricks.carved(size); fx.all(outOf(n, full)); place.fx.spray.burst(riderView.group, rider.state, 1.2 + 3 * full); if (!calmly.matches) cam.kick = Math.max(cam.kick, 0.18 + 0.3 * full);
+  if (n > 2) trickHud.shout(`Carve × ${n}`, 'small', 1, 0.7);
+};
 const pump = new Pump(rider, (what, n) => { if (what === 'pump') { pumped++; tricks.pumped(n); } else if (n > 0 && n < 3) brag(BUMPY, 0.4); });
 const partView = new PartView(gfx.scene), found = { here: null };
 const snowmen = new Snowmen(gfx.scene, terrain, bumps, (what, n) => tricks.bowled(n, what === 'strike'), (o, v, spec) => burstSnow(o, v, spec));
@@ -464,7 +471,7 @@ function shaves(b) {
   tricks.near(shaved.id.kind); fx.all(ring.near(shaved.side)); if (shaved.id.slalom) tricks.burst(1.5 + 4.5 * (1 - Math.max(0, shaved.d) / 1.5)); // the closer, the more
 }
 /** What the snow and the air look like when she is doing well, and the seconds running out. */
-let heat = 0, tock = 0, ticking = 0;
+let heat = 0, tock = 0, ticking = 0; const _aim = new THREE.Vector2();
 const ASH = [1.42, 1.16, 0.92], _ash = new THREE.Color(), FIRE = new THREE.Color(3.2, 1.05, 0.25);
 function flourish(dt) {
   const s = rider.state, g = rider.grind.on, p = feet(), v = s.velocity, on = !resort.active && !finale.on;
@@ -472,7 +479,9 @@ function flourish(dt) {
   if (on && g) for (let i = 0; i < Math.ceil(dt * 150); i++) sparks.spawn(p.x, p.y - 0.03, p.z, v.x * 0.55 + 4 * (Math.random() - 0.5), v.y * 0.55 + 2.6 * Math.random(), v.z * 0.55 + 3 * (Math.random() - 0.5), 0.07, 0.25 + 0.4 * Math.random(), g.line.kind === 'rail' ? STEEL : g.line.kind === 'log' ? [1.1, 0.6, 0.3] : SNOWY, 9);
   if (on && heat > 0.1 && s.speed > 3) for (let i = 0; i < Math.ceil(dt * 90 * heat); i++) { const k = 0.75 * (Math.random() * 2 - 1); sparks.spawn(p.x + s.forward.x * k, p.y + 0.05, p.z + s.forward.z * k, v.x * 0.35 + Math.random() - 0.5, v.y * 0.35 + 1.4 * Math.random(), v.z * 0.35 + Math.random() - 0.5, 0.16, 0.35 + 0.4 * Math.random(), Math.random() < 0.4 ? GOLD : EMBER, -1.5); }
   if (on && tricks.slid?.full) sparks.burst(p, v, 2, 3, EMBER, { size: 0.09, span: 0.35, keep: 0.4 });
-  const fast = calmly.matches || !on ? 0 : 0.4 * THREE.MathUtils.smoothstep(s.speed, 18, 32) + 0.5 * cam.kick + 0.25 * heat; gfx.post.rush.value += (Math.min(1, fast) - gfx.post.rush.value) * (1 - Math.exp(-6 * dt));
+  const fast = calmly.matches || !on || finale.on || intro.filming ? 0 : rushOf(s.speed, cam.kick, heat), { rush, rushAt, aim } = gfx.post; // see render/speed.js
+  rush.value += (fast - rush.value) * (1 - Math.exp(-(fast > rush.value ? 7 : 4) * dt)); rushAt.value = (rushAt.value + dt * (0.8 + 0.5 * rush.value)) % 1000;
+  if (rush.value > 0.01) aim.value.lerp(aimOf(gfx.camera, v, _aim), 1 - Math.exp(-6 * dt));
   if (tricks.combo && s.grounded && on && tricks.left < 0.4 && (tock -= dt) <= 0) { tock = 0.13; fx.all(ring.hurry(tricks.left / 0.4)); }
 }
 /** The firs she gets into, on the board or on foot: they swing and their snow comes down. Now and then one lets go by itself. */
@@ -672,7 +681,7 @@ const loop = new Loop({
     else if (place.slope.isOff(p) && !resort.ui.fading) { if (place === yard) resort.ui.fade(() => toVillage('gate')); else reset(); }
   },
   render(alpha, frameTime) {
-    snowSound.update(menu.paused || fullMap.on || lab?.active || resort.active || finale.on || intro.waiting ? null : rider.state, !!riderView.trickPose?.touch, gfx.weather.state.gale * gfx.weather.gust);
+    snowSound.update(menu.paused || fullMap.on || lab?.active || resort.active || finale.on || intro.waiting ? null : rider.state, !!riderView.trickPose?.touch, gfx.weather.state.gale * gfx.weather.gust, rider.carve.dig);
     hearVillage(); hearMoments(Math.min(frameTime, 0.1));
     if (menu.paused || fullMap.on) { if (still-- > 0) { if (lab?.active) lab.render(); else gfx.render(0); } return; }
     if (!(resort.active && (resort.ui.choosing || results.on)) && input.consume('Escape')) { hadMouse = false; halt = true; } // the run chooser closes with it instead
@@ -724,6 +733,7 @@ const loop = new Loop({
     const turn = look.take();
     if (!intro.filming) cam.look(turn);
     cam.show = tricks.act?.kind === 'wild' && tricks.act.u < 0.8 && cam.idle > 1 ? 0.85 * tricks.act.flip : 0;
+    cam.dig = calmly.matches ? 0 : rider.carve.dig;
     cam.update(frameTime);
     hold.follow(rider.state); if (!intro.filming) film(frameTime * loop.rate, { speed: rider.state.speed }, 0.8 * cam.frontMix, riderView.group.position);
     intro.film(riderView.group.position);

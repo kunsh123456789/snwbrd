@@ -6,6 +6,7 @@ import { Slope } from '../src/sim/Slope.js';
 import { Rider } from '../src/sim/Rider.js';
 import { Thruster } from '../src/attachments/examples/Thruster.js';
 import { Bumps } from '../src/sim/Bumps.js';
+import { Input } from '../src/core/Input.js';
 import { START } from '../src/config.js';
 
 await initPhysics();
@@ -131,6 +132,23 @@ function glide(kmh, seconds) { const f = flat(kmh); run(f.physics, seconds); f.r
   check('hard turn at speed slides the tail', k.maxSlip > 0.28 && k.maxSlip < 0.5, `slip<=${k.maxSlip.toFixed(2)}`);
   check('tucked turn carves instead', c.maxSlip < 0.2 && c.t > k.t, `slip<=${c.maxSlip.toFixed(2)} in ${c.t.toFixed(2)}s vs ${k.t.toFixed(2)}s`);
 }
+{ // holding W must not take her turning away, at any speed
+  const least = Math.min(...[12, 30, 50, 80].map((kmh) => turnFor(kmh, 1, 25).t / turnFor(kmh, 1, 25, 6, { tuck: true }).t));
+  check('W still lets her turn', least > 0.6, `at worst ${(least * 100).toFixed(0)}% as quick as without it`);
+}
+{ // carving: what a held turn puts in comes out when she lets go of it
+  const ride = (kmh, play, secs = 8) => { const { physics, slope, rider } = setup(), got = []; rider.body.setLinvel(new THREE.Vector3(0, 0, kmh / 3.6).applyQuaternion(slope.rotation), true); let dig = 0; rider.carve.on = (n, size, c) => got.push({ n, size, c }); run(physics, secs, (t) => { Object.assign(rider.input, { steer: 0, tuck: false, brake: false }, play(t)); dig = Math.max(dig, rider.carve.dig); }); return { got, dig, rider }; };
+  const swing = (half) => (t) => ({ steer: Math.floor(t / half) % 2 ? 1 : -1 }), once = ride(50, (t) => ({ steer: t < 1.2 ? 1 : 0 }), 3), row = ride(50, swing(1.1)), quick = ride(50, swing(0.35)), short = ride(50, swing(0.7));
+  check('letting go of a carve gives a shove, once', once.got.length === 1 && once.got[0].size > 2 && once.dig > 0.7, `${once.got.map((g) => g.size.toFixed(1))} m/s`);
+  check('side to side makes a row, each worth more', row.got.length >= 5 && row.got.at(-1).n === row.got.length && row.got[4].size > row.got[1].size * 1.2, row.got.map((g) => g.size.toFixed(1)).join(' '));
+  check('wiggling is worth nothing', quick.got.length === 0, ''); check('a short turn less than a deep one', short.got[1].size < row.got[1].size * 0.75, `${short.got[1].size.toFixed(1)} against ${row.got[1].size.toFixed(1)}`);
+  check('nothing for going straight, too slowly, or with the brake on', ride(60, () => ({})).got.length + ride(5, (t) => ({ steer: t < 0.6 ? 1 : 0 }), 1).got.length + ride(50, (t) => ({ steer: t < 1.2 ? 1 : 0, brake: t > 0.9 && t < 1.3 }), 3).got.length === 0, '');
+}
+{ // the keys: with A and D both down the last one counts, and letting go of it gives the other back
+  const on = {}, inp = new Input({ addEventListener: (n, f) => { on[n] = f; } }), steer = () => { const r = {}; inp.applyTo(r); return r.steer; }, dn = (code, repeat = false) => { on.keydown({ code, repeat, preventDefault() {} }); return steer(); }, up = (code) => { on.keyup({ code }); return steer(); };
+  const got = [dn('KeyW'), dn('KeyD'), dn('KeyA'), dn('KeyD', true), up('KeyA'), dn('KeyA'), up('KeyD'), up('KeyA')];
+  check('from D to A without a gap', got.join() === '0,1,-1,-1,1,-1,-1,0', got.join());
+}
 { // powerslide: brake + steer still turns, but scrubs hard
   const k = turnFor(55, 1, 60, 6, { brake: true });
   const keep = k.speed / glide(55, k.t);
@@ -207,7 +225,8 @@ for (const steer of [1, -1]) { // a 180 lands switch and stays switch; a second 
 }
 { const a = spin(4, 0); check('straight ollie keeps her stance', a.rider.state.stance === 1 && a.turned < 5, `turned=${a.turned.toFixed(0)} deg`); }
 { const a = spin(4, 0.12); check('a tap does not spin her round', a.rider.state.stance === 1, `turned=${a.turned.toFixed(0)} deg`); }
-{ const a = spin(4, 2); check('holding steer all the way round still lands upright', a.rider.state.up.dot(a.slope.normal) > 0.95, `turned=${a.turned.toFixed(0)} deg landing slip=${a.landSlip.toFixed(2)}`); }
+{ const a = spin(4, 2); run(a.physics, 0.1, () => { a.rider.input.steer = 0; }); a.rider.updateState(); // out of the turn she lands in
+  check('holding steer all the way round still lands upright', a.rider.state.up.dot(a.slope.normal) > 0.985, `turned=${a.turned.toFixed(0)} deg landing slip=${a.landSlip.toFixed(2)}`); }
 
 { // each kind of snow has its own feel
   const feel = {};

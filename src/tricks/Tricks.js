@@ -283,6 +283,8 @@ export class Tricks {
   burst(size) { if (this.rider.input.brake || this.rider.state.speed < 2) return; this.push = { left: size, rate: size / SHOVE }; this.on('burst', size); }
   /** Off a boost strip: a harder one, and it works from a standstill. */
   boost(size = 9) { const s = this.rider.state; if (s.speed < 2) this.rider.applyImpulse(_v.copy(s.lead).multiplyScalar(3 * s.mass)); this.push = { left: size, rate: size / 0.45 }; }
+  /** Out of a carve: a shove of its own, on top of what is left of another. */
+  carved(size) { this.push = { left: size + (this.push?.left ?? 0), rate: Math.max(this.push?.rate ?? 0, size / 0.35) }; }
   surge(dt, up) {
     const p = this.push, s = this.rider.state; if (up || this.rider.input.brake || p.left <= 0) { this.push = null; return; }
     const d = Math.min(p.left, p.rate * dt); p.left -= d;

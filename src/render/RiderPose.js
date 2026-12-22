@@ -115,7 +115,7 @@ export class RiderPose {
 
     // The physics tips the board onto its edge; the body leans further on top of that.
     // Positive tips her toward her heels (board +X), and state.lean is + for toe side.
-    let leanTarget = grounded ? -MAX_LEAN * st.lean * st.stance : 0; // in switch, right is her heel side
+    let leanTarget = grounded ? -MAX_LEAN * (1 + 0.5 * (rider.carve?.dig ?? 0)) * st.lean * st.stance : 0; // in switch, right is her heel side
     // Heel side: riders drop the hips and keep the torso fairly upright rather than hanging back.
     if (leanTarget > 0) leanTarget *= HEEL_LEAN;
     // How far the board has swung out past the direction of travel (+ = to the right).

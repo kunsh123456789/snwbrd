@@ -144,6 +144,23 @@ class Spray {
     }
   }
 
+  /** A carve: a wall of snow thrown off the edge, away from the turn, higher and thicker the deeper it is in. `dig`: 0..1, see sim/Carve.js. */
+  carve(dt, group, s, dig) {
+    if (!s.grounded || dig < 0.04) return;
+    const { powder, ice } = s.snow, side = Math.sign(s.lean || 1), fast = Math.min(1.25, s.speed / 18);
+    this.wall = Math.min((this.wall ?? 0) + dig * fast * (2300 + 700 * powder) * (1 - 0.75 * ice) * dt, 150);
+    for (; this.wall >= 1; this.wall--) {
+      const back = Math.random(), high = Math.random() ** 0.7;
+      _b.set(-side * s.stance * HALF_WID, 0.03, s.stance * HALF_LEN * (0.35 - 1.3 * back)).applyQuaternion(group.quaternion).add(group.position).addScaledVector(s.velocity, -Math.random() * dt);
+      _c.copy(s.velocity).multiplyScalar(rand(0.42, 0.78)).addScaledVector(s.right, side * s.stance * fast * (1 + dig) * rand(1.2, 4.6)).addScaledVector(s.groundNormal, high * fast * (2 + 6.4 * dig));
+      _c.x += rand(-0.5, 0.5); _c.z += rand(-0.5, 0.5);
+      const kind = Math.random();
+      if (kind < 0.05 * (1 - ice)) this.lumps.spawn(_b, _c.multiplyScalar(0.8), 0.014 + 0.045 * Math.random() ** 2);
+      else if (kind < 0.34 && ice < 0.5) this.spawn(_b, _c.addScaledVector(s.groundNormal, 2.2 * high * dig), rand(0.2, 0.5) * (1 + 0.4 * powder), rand(0.7, 1.4)); // air stops it at once, so it needs more to get as high
+      else this.spawn(_b, _c, rand(0.03, 0.088), rand(0.6, 1.3));
+    }
+  }
+
   /** A glove running along the snow at `p`: a low fan off the fingers. */
   skim(dt, p, s) {
     const { powder, ice } = s.snow;
@@ -359,6 +376,7 @@ export class SnowFX {
     this.spray.depth = s.groundNormal.dot(group.position) + top * s.groundNormal.dot(this.field.slope.normal);
     this.spray.emit(dt, group, s);
     this.spray.trail(dt, group, s);
+    this.spray.carve(dt, group, s, this.view.rider.carve?.dig ?? 0);
     const hand = this.view.trickPose?.touch;
     this.field.groove(hand, s);
     if (hand) this.spray.skim(dt, hand, s);

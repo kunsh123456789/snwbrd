@@ -4,6 +4,7 @@ import { BOARD, RIDER, PUSH } from '../config.js';
 import { blend } from './SnowMap.js';
 import { SnowContact } from './SnowContact.js';
 import { RiderControl } from './RiderControl.js';
+import { Carve } from './Carve.js';
 import { Grind } from './Grind.js';
 
 const _v = new THREE.Vector3();
@@ -56,6 +57,7 @@ export class Rider {
     this.snow = new SnowContact(this);
     this.control = new RiderControl(this);
     this.grind = new Grind(this);
+    this.carve = new Carve(this);
     this.attachments = [];
     this.calm = 0;
 
@@ -140,6 +142,7 @@ export class Rider {
     this.state.stance = 1;
     this.control.reset();
     this.grind.reset();
+    this.carve.reset();
   }
 
   // ---------------------------------------------------------------- attachments
@@ -227,6 +230,7 @@ export class Rider {
     this.holdBack();
     if (this.float && !this.state.grounded) this.applyImpulse(_v.set(0, -this.physics.gravity.y * this.float * this.state.mass * dt, 0));
     this.snow.apply(dt);
+    this.carve.update(dt);
     this.control.apply(dt);
     for (const a of this.attachments) a.update(dt, this);
     this.input.jump = false; // edge-triggered

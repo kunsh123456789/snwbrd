@@ -1,4 +1,5 @@
 // The camera behind her: node tests/camera.test.js
+import { aimOf, rushOf } from '../src/render/speed.js';
 import * as THREE from 'three';
 import { CameraRig } from '../src/render/CameraRig.js';
 import { Operator } from '../src/render/Operator.js';
@@ -29,4 +30,9 @@ for (const x of [0.3, -0.3, 1.4]) { // a tree she has just gone past, and it has
   check(`it goes round a tree at ${x}`, near > 0.95, `${near.toFixed(2)} m off`); check('smoothly', jump < 0.3, `${jump.toFixed(2)} m in a frame`); check('and comes back', Math.abs(r.camera.position.x) < 0.1);
 }
 { const r = ride(18); r.go(2); const dir = () => r.camera.getWorldDirection(new V()).y, flat = dir(); r.state.grounded = false; r.view.group.position.y = 5; r.go(1.5); check('in the air it looks down to the landing', dir() < flat - 0.1, `${flat.toFixed(2)} then ${dir().toFixed(2)}`); r.state.grounded = true; r.view.group.position.y = 0; r.go(3); check('and up again after', Math.abs(dir() - flat) < 0.02); }
+{ // how fast it looks: nothing at a stroll, more all the way up to top speed
+  const at = [30, 40, 55, 70, 85, 97].map((k) => rushOf(k / 3.6)); check('slow riding looks calm', at[0] === 0 && at[1] === 0); check('faster always looks faster', at.every((x, i) => i < 2 || x > at[i - 1] + 0.05), at.map((x) => x.toFixed(2)).join(' ')); check('a push shows at once', rushOf(10, 0.8) > 0.3); check('never more than all of it', rushOf(60, 2, 1) === 1);
+  const c = new THREE.PerspectiveCamera(60, 1.6); c.updateMatrixWorld(); const a = new THREE.Vector2(), aim = (x, y, z) => aimOf(c, new V(x, y, z), a);
+  check('the lines come from where she is going', Math.abs(aim(0, 0, -20).x - 0.5) < 1e-6 && aim(3, 0, -20).x > 0.55 && aim(-3, 0, -20).x < 0.45); check('never from off the screen', aim(30, 0, -20).x <= 0.64); check('seen from the front, from the middle', aim(3, 0, 20).x === 0.5);
+}
 console.log(failed ? `${failed} FAILED` : 'all passed'); process.exit(failed ? 1 : 0);
