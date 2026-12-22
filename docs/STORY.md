@@ -69,6 +69,30 @@ Already in the game: jumps, bumps, drops, trees, rocks, and (from another sessio
 
 First to build, when it is time (*suggested*): half-pipe, rail lines, banked corners, rooftops, rolling snowballs.
 
+## Playing as the two of you (decided; planning only)
+
+Lily is the star. He is behind her with the bags.
+
+1. **Orders.** In the middle of a run Lily shouts one: "Left rail. Now." Obey for a boost and a "Good piggy." Disobey and land something better for double: "...I *meant* that."
+2. **Human tow rope.** She throws him a rope and he is dragged behind her on his stomach. He clears snowmen like a bowling ball, and slows her down on ice.
+3. **The Leash meter.** Fills when he obeys, drops when he talks back. High: she is sweeter and gives better parts. Low: more freedom, secret areas, ruder lines. Neither is wrong.
+4. **While she's distracted.** Lily keeps people busy by being Lily. You sneak behind them as him: keys, notes, the drawer she said not to open.
+5. **Don't tell Lily.** Show her what you find, or hide it in the bag. In the basement she goes through the bag, and what she says depends on what is in it.
+6. **The swap.** Once, in Act 2, Lily is hurt and he has to ride the board, badly, with her on his back shouting orders. "If you drop me, I'll haunt you."
+7. **Eyes up, piggy.** She notices what the camera is looking at, and for how long. The camera never zooms in or lingers by itself, and she is dressed as always: the joke is that he gets caught.
+
+| Looking at | First time | Again | Still |
+| --- | --- | --- | --- |
+| her chest | "My *face* is the one that's talking." | "They don't have the answers, piggy. I've asked them." | "Blink. You'll dry out." |
+| her butt | "Enjoying the walk?" | "I can hear you staring. You breathe through your *mouth*." | "Why do you think I put you *behind* me?" |
+| her boots | "Left or right?" | "Kneel if you want a better look." | "They've seen you too. They're not impressed." |
+| her face | "...What? Is there something on it?" | "Oh. You're being *sweet*. Stop it." | *(She looks away first.)* |
+| the ground | "Good piggy." | "You can look up now." | "...Are you *crying*?" |
+| somebody else | "Excuse me?" | "*Excuse* me." | *(She steps in front of the camera.)* |
+| the shut lift, the ninth part | *(She changes the subject.)* | "Look at me instead. You usually do." | "I said *leave it*." |
+
+The last row is what the joke is for: by then the player knows that she likes being looked at, so it stands out when she does not want them to look. Her secrets are found by watching what makes her nervous.
+
 ## From Act 1 to Act 2
 
 *Decided:* the confrontation, the choking, waking tied up by the skier, the escape and the taser, the metal restraints, "please just listen", her backstory, both skier jokes, and that he stays for all of it. *Suggested:* the details, and steps 9 to 11.
