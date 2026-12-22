@@ -156,17 +156,30 @@ function scenery(dt, z) {
 // Lily has things to say while you play, more so when you don't. In the lab she has her own lines (lab/lines.js).
 const chatter = new Chatter(), chatterBox = new ChatterBox();
 for (const n of ['keydown', 'pointerdown', 'mousemove', 'wheel']) window.addEventListener(n, () => chatter.poke());
-let flap = 0;
+let flap = 0, swung = 0;      // swung: pixels the player has turned the camera since she stopped
+const _face = new THREE.Vector3(), _eye = new THREE.Vector3(), _turn = new THREE.Quaternion();
+/** Is the camera in front of her face, within about 40 degrees? 60 once it is, so her own glances about don't break it. */
+function faceToFace(head) {
+  if (!head) return false;
+  _face.set(0, 0, 1).applyQuaternion(head.getWorldQuaternion(_turn)).setY(0).normalize();
+  head.getWorldPosition(_eye).sub(gfx.camera.position).negate();
+  return _eye.length() < 9 && _eye.setY(0).normalize().dot(_face) > (chatter.gaze ? 0.5 : 0.76);
+}
 function chat(dt) {
   if (lab?.active || resort.title) { chatter.poke(); chatter.hush(); }
   else {
     if (input.down.size || (!resort.active && rider.state.speed > 2)) chatter.poke(); // holding a key, or coasting along
-    if (!resort.ui.fading && !resort.ui.choosing) chatter.update(dt);
+    if (!resort.ui.fading && !resort.ui.choosing) {
+      const still = resort.active ? resort.walker.still > 0 : rider.state.grounded && rider.state.speed < 0.5;
+      swung = still ? swung + Math.abs(look.x) + Math.abs(look.y) : 0;
+      chatter.watch(dt, still && swung > 60 && faceToFace(resort.active ? resort.walker.head : riderView.group.getObjectByName('head')), still);
+      chatter.update(dt);
+    }
   }
   chatterBox.show(chatter.line);
   flap += dt;
   const mouth = chatter.talking && Math.sin(flap * 21) + 0.6 * Math.sin(flap * 33.7) > 0.1 ? 'drawl' : null;
-  for (const f of [resort.walker.face, riderView.face]) if (f) f.mouth = mouth;
+  for (const f of [resort.walker.face, riderView.face]) if (f) { f.mouth = mouth; f.pull = chatter.face; }
 }
 window.addEventListener('resize', () => { if (lab?.active) lab.resize(); });
 

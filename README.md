@@ -130,6 +130,7 @@ pick, and the run coasts out into the village. **Q** puts the board on or takes 
   tracks and spray work as on the hill. `main.js` swaps the two (`standOn`) where they meet, at `SEAM`; `hillside()` in
   `runs.js` is the curve that levels the hill out there, shared by the terrain, the scenery and the lift.
 - **Lily's chatter** (`core/Chatter.js`): lines at the top of the screen after 15 s without input, and now and then anyway.
+  Secret ones (`STARE`, `AWAY`) when she is standing still and the player turns the camera to look her in the face.
 - **Getting on at a run** (`Leap` in `Walker.js`): over 3.5 m/s, Q is one leap onto the board and all her speed goes with her.
 - **Mouse** (`core/Look.js`): pointer lock, or dragging where a page does not allow it.
 - **The hill from below** is `FarHill` in `snow.js`, a cheap stand-in for the real snow.

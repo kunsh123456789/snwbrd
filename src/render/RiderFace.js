@@ -52,6 +52,7 @@ export class RiderFace {
     }
     this.name = 'neutral';
     this.mouth = null;        // the face for an open mouth, while she is saying something
+    this.pull = null;         // an expression that goes before whatever else she feels
     this.held = 0;
     this.shut = 0;            // s left of the current blink
     this.nextBlink = 2;
@@ -98,7 +99,7 @@ export class RiderFace {
       if (!SHUT.has(this.name)) this.shut = BLINK;
       this.nextBlink = Math.random() < 0.2 ? 0.25 : 2 + Math.random() * 3.5; // now and then a double blink
     }
-    this.show(this.shut > 0 ? 'blink' : this.mouth ?? this.name);
+    this.show(this.shut > 0 && !SHUT.has(this.pull) ? 'blink' : this.mouth ?? this.pull ?? this.name);
   }
 
   dispose() { for (const t of Object.values(this.maps)) t.dispose(); }

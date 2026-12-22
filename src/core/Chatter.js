@@ -27,6 +27,37 @@ export const ANYTIME = [
   'Chop chop! That\'s my nice voice.',
   'Stick with me, piggy, and you\'ll go far.',
 ];
+/** A secret: when she is standing about and the player swings the camera round to look her in the face. With the face she pulls. */
+export const STARE = [
+  ['I know I\'m pretty. You can stare more.', 'smug'],
+  ['In a trance, piggy?', 'smug'],
+  ['Take a picture, piggy. It\'ll last longer.', 'wink'],
+  ['Yes, I wake up like this. No, it isn\'t fair.', 'smug'],
+  ['Careful. Look too long and you\'ll forget how to snowboard.', 'smug'],
+  ['There\'s a whole mountain behind you, you know. ...I get it, though.', 'smug'],
+  ['Did you spin the whole camera round just for me? Good piggy.', 'happy'],
+  ['Blink, piggy. You have to blink.', 'eyeroll'],
+  ['My good side? Trick question. They\'re both my good side.', 'wink'],
+  ['Is there something on my face? Other than perfection?', 'smug'],
+  ['Shh. Let them look, Lily. Let them look.', 'smug'],
+  ['You\'re drooling on the controls.', 'eyeroll'],
+  ['Staring contest? You\'re on. ...I win. I always win.', 'smug'],
+  ['Go on, say it. "Wow, Lily." I\'ll wait.', 'smug'],
+  ['Five more seconds, then we ride. Okay, ten.', 'happy'],
+  ['The view up here is lovely, isn\'t it? I mean me.', 'wink'],
+  ['Okay, now you\'re making me smile. Stop it. ...Don\'t stop.', 'joy'],
+  ['Hi, piggy.', 'happy'],
+];
+/** And when the player looks away again after a good long stare. */
+export const AWAY = [
+  ['Hey! I didn\'t say you could stop.', 'eyeroll'],
+  ['Oh, so now you\'re shy?', 'smug'],
+  ['Come back any time, piggy. I\'ll still be pretty.', 'wink'],
+  ['Had enough? Nobody\'s ever had enough.', 'smug'],
+  ['That\'s right, eyes on the snow. For now.', 'smug'],
+];
+const NOTICES = 0.9;          // s face to face before she says something
+const OPENERS = new Map([[IDLE, 1], [STARE, 2]]); // how many lines at the head of a list always come first, in order
 const LONELY = 15;            // s without a key or the mouse before she says something
 const between = (a, b) => a + Math.random() * (b - a);
 
@@ -38,6 +69,10 @@ export class Chatter {
     this.nag = LONELY;        // she speaks when `idle` gets here
     this.next = between(40, 80); // s until she speaks up for no reason
     this.line = null;
+    this.gaze = 0;            // s the player has been looking her in the face
+    this.away = 0;            // s since they stopped
+    this.rest = 0;            // s she lets pass before the next line about it
+    this.caught = 0;          // lines she has said about this stare
   }
 
   /** The player did something. */
@@ -49,7 +84,7 @@ export class Chatter {
     if (!bag?.length) {
       const last = bag?.last;
       bag = lines.map((l) => [Math.random(), l]).sort((a, b) => a[0] - b[0]).map((l) => l[1]);
-      if (!last && lines === IDLE) bag.push(bag.splice(bag.indexOf(IDLE[0]), 1)[0]); // the first nag is always this one
+      if (!last && OPENERS.has(lines)) for (const l of lines.slice(0, OPENERS.get(lines)).reverse()) bag.push(bag.splice(bag.indexOf(l), 1)[0]);
       else if (bag.at(-1) === last) bag.reverse();
       this.bags.set(lines, bag);
     }
@@ -58,8 +93,23 @@ export class Chatter {
     return line;
   }
 
-  say(text) { this.line = { text, shown: 0, left: 2.4 + text.length * 0.045 }; this.next = between(45, 95); }
+  say(text, face = null) { this.line = { text, face, shown: 0, left: 2.4 + text.length * 0.045 }; this.next = between(45, 95); }
   hush() { this.line = null; }
+
+  /** `eyes`: the player is looking her in the face. `still`: she is just standing there. */
+  watch(dt, eyes, still) {
+    if (!this.line) this.rest -= dt;
+    if (eyes) {
+      this.gaze += dt; this.away = 0;
+      this.nag = Math.max(this.nag, this.idle + 6); this.next = Math.max(this.next, 6); // no nagging through it
+      if (this.gaze > NOTICES && this.rest <= 0 && !this.line?.face) { this.say(...this.pick(STARE)); this.rest = between(4, 7); this.caught++; }
+    } else if (this.gaze && ((this.away += dt) > 0.6 || !still)) {
+      if (still && this.caught > 1) { this.say(...this.pick(AWAY)); this.rest = between(4, 7); } // whatever she was saying
+      this.gaze = this.caught = 0;
+    }
+  }
+  /** The face she pulls about it, if any. */
+  get face() { return this.line ? this.line.face : this.gaze > NOTICES ? 'smug' : null; }
 
   update(dt) {
     this.idle += dt; this.next -= dt;

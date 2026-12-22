@@ -102,7 +102,7 @@ const R = 0.34, v = new Village(new THREE.Scene()), W = v.walls;
   }
 }
 { // Lily's chatter
-  const { Chatter, IDLE, ANYTIME } = await import('../src/core/Chatter.js');
+  const { Chatter, IDLE, ANYTIME, STARE, AWAY } = await import('../src/core/Chatter.js');
   const listen = (seconds, busy) => {
     const c = new Chatter(), said = []; let was = null;
     for (let t = 0; t < seconds; t += 0.05) { if (busy) c.poke(); c.update(0.05); if (c.line && c.line !== was) said.push([t, c.line.text]); was = c.line; }
@@ -111,6 +111,13 @@ const R = 0.34, v = new Village(new THREE.Scene()), W = v.walls;
   const still = listen(420, false), nags = still.filter(([, l]) => IDLE.includes(l)), playing = listen(1200, true);
   check('left alone, she nags after 15 s and keeps at it', Math.abs(still[0][0] - 15) < 0.2 && still[0][1] === IDLE[0] && nags.length >= 12, `${nags.length} times in 7 minutes`);
   check('no nag comes round again before the rest', new Set(nags.slice(0, IDLE.length).map(([, l]) => l)).size === IDLE.length);
+  { // face to face: watch(eyes, still) for some seconds, and what she says
+    const c = new Chatter(), run = (seconds, eyes, still = true) => { const said = []; for (let t = 0; t < seconds; t += 0.05) { const was = c.line; c.watch(0.05, eyes, still); c.update(0.05); if (c.line && c.line !== was) said.push([t, c.line.text]); } return said; };
+    const lines = STARE.map((l) => l[0]), glance = run(0.6, true), first = run(200, true), off = run(12, false), walk = (run(20, true), run(5, false, false));
+    check('looked in the face, she notices after a second and opens with the two best lines', !glance.length && first[0][0] < 0.6 && first[0][1] === lines[0] && first[1][1] === lines[1], `${first.length} lines in 200 s`);
+    check('she says every one before repeating, and does not nag meanwhile', new Set(first.slice(0, lines.length).map((l) => l[1])).size === lines.length && first.every((l) => lines.includes(l[1])));
+    check('look away after a long stare and she minds, once; walk off and she does not', off.filter((l) => AWAY.some((a) => a[0] === l[1])).length === 1 && !walk.some((l) => AWAY.some((a) => a[0] === l[1])));
+  }
   check('while you play she only chats now and then', playing.every(([, l]) => ANYTIME.includes(l)) && playing.every(([t], i) => !i || t - playing[i - 1][0] > 44), `${playing.length} lines in 20 minutes`);
 }
 console.log(failed ? `\n${failed} failed` : '\nall passed');
