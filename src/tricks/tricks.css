@@ -29,5 +29,5 @@
 @media (max-width: 700px) { #tricks .meter { bottom: 110px; } }
 @media (prefers-reduced-motion: reduce) { #tricks .combo { transition: none; } }
 /* The lessons have the foot of the screen, and Lily's words the top */
-.in-intro #tricks .combo { bottom: auto; top: 128px; }
+.in-intro #tricks .combo { bottom: auto; top: 146px; }
 @media (max-width: 700px) { .in-intro #tricks .combo { top: 170px; } }

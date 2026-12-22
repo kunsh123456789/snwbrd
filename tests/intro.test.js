@@ -65,7 +65,7 @@ const home = (r) => { const x = r.state.position.x + r.state.velocity.x * 0.8; r
   });
   console.log(JSON.stringify(r.at));
   check('a slow learner has done every lesson before the jumps', r.taught !== null && r.taught < FIRST.style.from, `done after ${r.taught?.toFixed(0)} m`);
-  check('she says something nice each time', r.said.length === 5);
+  check('she says something nice each time', r.said.length === 8);
   check('and stays between the rails', r.side < 1 && r.up > 0.6, `${r.side.toFixed(1)} m from the edge, up ${r.up.toFixed(2)}`);
 }
 { // still holding the board when she comes down, and one trick at a time
