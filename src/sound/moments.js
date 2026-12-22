@@ -6,7 +6,7 @@ const SWISH = { near: 3.2, fast: 11 };
 
 /** Her on the board. */
 export class RideMoments {
-  constructor() { this.reset(); }
+  constructor() { this.hits = 0; this.reset(); } // `hits`: how often she has run into something hard
   reset() { this.last = null; this.act = this.whirl = this.press = null; this.half = 0; this.quiet = 0; this.passing = null; }
   /**
    * `r`: { state, ollie: s until she may jump again }, or null when she is not riding. `t`: the Tricks. `near`: { kind: 'tree' | 'rock', d, side } or null.
@@ -20,7 +20,7 @@ export class RideMoments {
     if (was) {
       const x = v.x - was.v.x, y = v.y - was.v.y, z = v.z - was.v.z, up = x * n.x + y * n.y + z * n.z, a = x - up * n.x, b = y - up * n.y, c = z - up * n.z, lost = Math.hypot(a, b, c), along = a * was.v.x + b * was.v.y + c * was.v.z;
       if (lost > BANG && along < 0.3 * lost * was.speed && this.quiet <= 0 && was.speed > 2.5 && lost < 60) {
-        const g = clamp(0.25 + lost / 14), kind = near && near.d < 2.4 ? near.kind : 'fence'; this.quiet = 0.35;
+        const g = clamp(0.25 + lost / 14), kind = near && near.d < 2.4 ? near.kind : 'fence'; this.quiet = 0.35; if (lost > 6) this.hits++;
         if (kind === 'tree') out.push(s('thud', g, 0.75), s('branch', 0.8 * g, 0.9), s('branch', 0.4 * g, 0.7, { delay: 0.18 }));
         else if (kind === 'rock') out.push(s('rock', g, 0.9), s('thud', 0.5 * g, 0.8));
         else out.push(s('fence', 0.8 * g, 0.85));

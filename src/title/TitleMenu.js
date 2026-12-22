@@ -110,7 +110,7 @@ export class TitleMenu {
     chapters.forEach((c, i) => {
       const r = el('div', 'row', s), name = el('span', null, r, c.name); if (!c.ready) { name.style.opacity = 0.65; el('span', null, r, 'not made yet').style.opacity = 0.65; return; }
       const b = button(r, '', () => { onJump(i); this.refresh(); }); this.marks.push(() => { b.textContent = now() === i ? 'You are here' : 'Go'; b.setAttribute('aria-pressed', now() === i); });
-      for (const t of scenes.filter((x) => x.from === i)) { const q = el('div', 'row', s), n = el('span', null, q); button(q, 'Play', acts(() => onPlay(t))); this.marks.push(() => { const v = told(t.id); n.textContent = `Scene: ${t.name}${v === undefined ? '' : `, picked ${v}`}`; }); }
+      for (const t of scenes.filter((x) => x.from === i)) { const q = el('div', 'row', s), n = el('span', null, q); button(q, 'Play', acts(() => onPlay(t))); this.marks.push(() => { const v = told(t.id); n.textContent = `Scene: ${t.name}${v === undefined ? '' : v ? `, picked ${v}` : ', seen'}`; }); }
     });
     button(el('div', 'acts', s), 'Done', () => this.close(), 'main');
   }

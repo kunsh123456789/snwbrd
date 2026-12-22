@@ -10,6 +10,8 @@
 #choice button:active { transform: scale(.97); }
 #choice button:focus-visible { outline: 3px solid #ffb45e; outline-offset: 4px; }
 #choice kbd { flex: none; display: grid; place-items: center; width: 34px; height: 38px; background: #f8f1ea; color: #23151a; font: 800 18px/1 Unbounded, "Arial Black", sans-serif; clip-path: polygon(3px 0, 100% 3px, calc(100% - 3px) 100%, 0 calc(100% - 3px)); }
+#choice button[hidden], #choice.one kbd { display: none; }
+#choice.one button { padding-left: 26px; }
 #choice .act span { font-style: italic; }
 @media (max-width: 760px) { #choice { flex-direction: column; gap: 12px; width: calc(100vw - 64px); } #choice button { font-size: 16px; } }
 @media (prefers-reduced-motion: reduce) { #choice, #choice *, #choice *::before, #choice *::after { transition: none !important; } }
