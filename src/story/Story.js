@@ -4,11 +4,13 @@ import { LIFTS } from './lifts.js';
 /** The story in order. `ready`: there is something to play in it. The rest is still only in docs/STORY.md. */
 export const CHAPTERS = [
   { id: 'gone', name: 'The machine is gone', ready: true },
-  { id: 'snowdrop', name: 'Snowdrop: the crank handle', part: 'crank', ready: true }, { id: 'shadow', name: 'Long Shadow: the pressure gauge' }, { id: 'icebox', name: 'The Icebox: the fan blade' },
+  { id: 'snowdrop', name: 'Snowdrop: the crank handle', part: 'crank', ready: true }, { id: 'shadow', name: 'Long Shadow: the pressure gauge', part: 'gauge', ready: true }, { id: 'icebox', name: 'The Icebox: the fan blade', part: 'blade', ready: true },
   { id: 'harold', name: 'Harold\'s Leap: the big spring' }, { id: 'washboard', name: 'The Washboard: the snow nozzle' }, { id: 'rope', name: 'Past the Rope: the pump' },
   { id: 'throat', name: 'The Throat: the long pipe' }, { id: 'quiet', name: 'The Quiet Side: the engine core' }, { id: 'garage', name: 'The garage' },
   { id: 'backroad', name: 'The Backroad' }, { id: 'basement', name: 'The basement' },
 ];
+/** The chapter that a run is for. */
+export const CLIMB = { green: 1, blue: 2, black: 3 };
 const NEW = { at: 0, told: {}, got: {}, bag: {}, prints: 0, turn: 0 }; // `got`: the parts of the machine that have been found; the chapter, which scenes have been and what was picked in them, and how often it has been jumped about in
 
 /** How far the story is, kept with the rest of the game. */
@@ -24,7 +26,15 @@ export class Story {
   keep(find, how) { this.put({ bag: { ...this.state.bag, [find]: how } }); }
   find(part) { this.put({ got: { ...this.state.got, [part]: true } }); }
   /** What is said on the way up a run, if it has not been yet. */
-  lift(run) { return LIFTS.find((l) => l.run === run && this.told(l.id) === undefined) ?? null; }
+  lift(run) { return LIFTS.find((l) => l.run === run && l.from <= this.state.at && this.told(l.id) === undefined) ?? null; }
+  /** Up a run: its chapter begins, once she has the part from the one before. */
+  climb(run) { const n = CLIMB[run], before = CHAPTERS[n - 1]?.part; if (n && (!before || this.told(before) !== undefined)) this.reach(n); }
+  /** Is the part of the machine that lies on this run there to be found? */
+  lies(run) { return !!run?.part && this.state.at >= CLIMB[run.id] && !this.has(run.part.id); }
+  /** Edges and flex are earned, but who had the workshop before that was so keeps them (`kept`). Asked at the lab's door. */
+  settle() { if (this.state.kept === undefined) this.put({ kept: !!this.save.progress.board }); }
+  /** What can be done to the board so far. */
+  get tools() { const { kept, told } = this.state; return { wax: told.crank !== undefined, edges: !!kept || told.gauge !== undefined, flex: !!kept || told.blade !== undefined }; }
   reach(n) { if (n > this.state.at) this.put({ at: n }); }
   /** To a chapter, back or on. What belongs to it and to later ones has not happened yet. */
   jump(n) { const { told, got, turn } = this.state, parts = CHAPTERS.slice(0, n).map((c) => c.part), before = new Set([...SCENES, ...LIFTS].filter((s) => s.from < n).map((s) => s.id)); this.put({ at: n, turn: turn + 1, prints: 0, bag: n ? this.state.bag : {}, told: Object.fromEntries(Object.entries(told).filter(([id]) => before.has(id))), got: Object.fromEntries(Object.entries(got).filter(([id]) => parts.includes(id))) }); }

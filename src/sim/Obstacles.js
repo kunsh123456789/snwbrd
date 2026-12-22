@@ -35,6 +35,13 @@ export class Obstacles {
         at.addVectors(a, b).multiplyScalar(0.5).addScaledVector(n, 1.2);
         world.createCollider(RAPIER.ColliderDesc.cuboid(0.08, 1.8, long / 2 + 0.05).setTranslation(at.x, at.y, at.z).setRotation(turn).setCollisionGroups(GROUPS.fence).setFriction(0).setFrictionCombineRule(RAPIER.CoefficientCombineRule.Min), body);
       }
+      // Across the gorge the fence goes down with the ground, and she could fly over it: there it is also as high as the edges.
+      const g = this.terrain.gorge; for (let i = 1; g && i < posts.length; i++) {
+        if (posts[i][1] < g.from - 6 || posts[i - 1][1] > g.to + 6) continue;
+        this.slope.surfacePoint(...posts[i - 1], a); this.slope.surfacePoint(...posts[i], b); const long = dir.subVectors(b, a).length(), tall = (g.level + 6) / 2;
+        out.crossVectors(n, dir.normalize()).normalize(); up.crossVectors(dir, out); turn.setFromRotationMatrix(m.makeBasis(out, up, dir)); at.addVectors(a, b).multiplyScalar(0.5).addScaledVector(n, tall);
+        world.createCollider(RAPIER.ColliderDesc.cuboid(0.08, tall, long / 2 + 0.05).setTranslation(at.x, at.y, at.z).setRotation(turn).setCollisionGroups(GROUPS.fence).setFriction(0).setFrictionCombineRule(RAPIER.CoefficientCombineRule.Min), body);
+      }
       this.bodies.push(body);
     }
   }

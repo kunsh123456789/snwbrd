@@ -73,7 +73,7 @@ export class Lab {
     this.ui = new LabUI({
       choices: CHOICES,
       choice: this.board.choice,
-      onChoose: (key, i) => { const o = CHOICES[key].options[i]; if (o.rub && this.board.choice[key] !== i) { this.rubIn(); return false; } this.rub = null; this.showHint(); this.board.choose(key, i); this.shine(this.board.choice.wax); this.sound.clunk(0.6); this.ui.setStats(this.board.stats); this.onChange(this.saved); if (o.say) this.tell(o.say, i % 2 ? 'happy' : 'smug', 'Talk'); return true; },
+      onChoose: (key, i) => { const o = CHOICES[key].options[i]; if (o.rub && this.board.choice[key] !== i) { this.rubIn(); return false; } this.rub = null; this.showHint(); this.board.choose(key, i); this.shine(this.board.choice.wax); this.sound.clunk(0.6); this.ui.setStats(this.board.stats); if (key === 'edges' && i && this.story?.told('gauge') !== undefined) this.story.find('teeth'); if (key === 'flex' && this.story?.told('blade') !== undefined) this.story.find('bend'); if (this.story) this.earned(); this.onChange(this.saved); if (o.say) this.tell(o.say, i % 2 ? 'happy' : 'smug', 'Talk'); return true; },
       onStrip: () => this.strip(),
       onRide,
       onSound: () => { this.setSound(!this.sound.on); onSound(this.sound.on); return this.sound.on; },
@@ -170,7 +170,7 @@ export class Lab {
   }
 
   enter() {
-    this.active = true; this.story?.visit(); this.body.printed = false; this.oil.whole(this.story?.told('punished') === undefined); this.earned();
+    this.active = true; this.story?.settle(); this.story?.visit(); this.body.printed = false; this.oil.whole(this.story?.told('punished') === undefined); this.earned();
     document.body.classList.add('in-lab');
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.15;
@@ -366,7 +366,20 @@ export class Lab {
   }
   // ---------------------------------------------------------------- wax
   /** What the parts of the machine have earned him so far. */
-  earned() { const yes = this.story?.told('crank') !== undefined; this.ui.earn(yes); this.body.keep(yes, this.scene); }
+  earned() {
+    const { story } = this, tools = story?.tools ?? { wax: false, edges: true, flex: true }, has = (id) => story?.told(id) !== undefined, c = this.board.choice; this.body.keep(['crank', 'gauge', 'blade'].filter(has), this.scene);
+    if (has('gauge') && c.edges && !story.has('teeth')) story.find('teeth'); if (has('blade') && c.flex !== 1 && !story.has('bend')) story.find('bend'); // had them already
+    this.sign(!!story?.fresh.has('mword')); this.ui.earn(tools, has('mword') && !story.has('bend') ? 'flex' : has('gauge') && !story.has('teeth') ? 'edges' : null);
+  }
+  /** What she writes down that day, she signs with one letter. */
+  sign(yes) {
+    if (yes) this.memo ??= (() => {
+      const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); g.fillStyle = '#f4dc7a'; g.fillRect(0, 0, 256, 256); g.strokeStyle = '#3b3550'; g.lineWidth = 5; g.lineCap = g.lineJoin = 'round';
+      for (let r = 0; r < 4; r++) { g.beginPath(); for (let x = 24; x < (r === 3 ? 130 : 226); x += 5) g.lineTo(x, 46 + r * 33 + 8 * Math.sin(x * 0.55 + r) * Math.sin(x * 0.17 + 2 * r)); g.stroke(); }
+      g.fillStyle = '#3b3550'; g.font = 'italic 700 78px Georgia, serif'; g.fillText('M.', 146, 226); const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace;
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(0.17, 0.17), new THREE.MeshStandardMaterial({ map, roughness: 0.9 })); m.position.set(0.18, BENCH_TOP - 0.13, 0.549); m.rotation.z = -0.06; m.receiveShadow = true; this.scene.add(m); return m;
+    })(); if (this.memo) this.memo.visible = yes;
+  }
   showHint() { const r = this.rub; this.ui.hint.textContent = r ? `Rub the board with the wax: ${Math.round(r.n * 100)}%` : this.atBench ? 'Drag parts onto the board. Drag the room to look around.' : 'Drag to look around. Press things.'; this.ui.root.classList.toggle('waxing', !!r); if (!r && this.block) this.block.visible = false; }
   /** Wax in his hand: the board has to be rubbed until it shines. Then it is faster on the snow, for as long as it stays on. */
   rubIn() {
@@ -402,15 +415,15 @@ export class Lab {
     const i = AREAS.findIndex((a) => a.id === scene.where), after = this.waiting; this.below = false; this.depth = 0;
     if (this.pan.at !== i || this.pan.moving) { this.pan.jump(i); this.arrive(); this.follow(); }
     this.seen.add(scene.where); this.queue = []; this.hush(); this.guide.stay(scene.her ? { ...scene.her } : true); this.stage = this.bays.find((b) => b.id === scene.where); this.stage?.pause?.(true); this.ui.root.classList.add('telling'); const lab = this;
-    this.body.enter(this.bays.find((b) => b.id === scene.where)?.scene ?? this.scene, AREAS[i].x); if (scene.id === 'punished') this.oil.whole(true);
+    if (['crank', 'gauge', 'blade'].includes(scene.id)) this.body.bringing = scene.id; this.body.enter(this.bays.find((b) => b.id === scene.where)?.scene ?? this.scene, AREAS[i].x); if (scene.id === 'punished') this.oil.whole(true);
     const words = (l) => (scene.fill && this.story ? [scene.fill(l[0], this.story.save.progress), ...l.slice(1)] : l);
     this.tale = new Telling(scene, {
-      get line() { return lab.line; }, say: (line) => this.say([words(line)]), act: (name) => this.body.act(name), pose: (s) => { this.guide.staying.stance = s; }, hum: () => this.sound.hum(), pat: () => { this.patted = 0; for (const d of [0.15, 0.55, 0.95]) this.sound.rec('cloth', 0.45, 1.3, d); },
+      get line() { return lab.line; }, say: (line) => this.say([words(line)]), act: (name) => this.body.act(name), pose: (s) => { this.guide.staying.stance = s; }, music: (on) => { this.silent = !on; if (!on) this.sound.rec('needle', 0.8, 1.6); }, below: (text) => { this.scream.show(text, 0); this.sound.mmf(); }, hum: () => this.sound.hum(), pat: () => { this.patted = 0; for (const d of [0.15, 0.55, 0.95]) this.sound.rec('cloth', 0.45, 1.3, d); },
       yell: (text, loud) => { if (loud) this.hush(); this.scream.show(text, loud); this.sound.yell(loud); if (loud) this.body.pain = 0.55 + 0.25 * loud; }, ask: (o) => { if (o) this.scream.hide(); else this.hush(); this.choices.show(o); },
       eye: (name, fall, fast) => { this.eye = name ? { ...scene.shots[name], x: AREAS[i].x, fall, fast, t: 0 } : null; if (fall) { this.sound.rec('cloth', 0.3, 1.2); this.sound.rec('thud', 0.8, 0.8); } },
-    }, (picked) => { this.story?.tell(scene.id, picked); this.curtain(); this.earned(); if (scene.id === 'crank') { this.onChange(this.saved); this.rubIn(); } else if (after.length) this.say(after); });
+    }, (picked) => { this.story?.tell(scene.id, picked); this.curtain(); this.earned(); if (scene.id === 'crank') { this.onChange(this.saved); this.rubIn(); } else if (scene.id === 'gauge' || scene.id === 'blade') this.onChange(this.saved); else if (after.length) this.say(after); });
   }
-  curtain() { this.body.act(null); this.scream.hide(); this.stage?.pause?.(false); this.stage = null; this.patted = undefined; for (const p of this.parts) if (p.nudge) { p.nudge = null; if (!p.socket) this.glide(p); } if (this.story?.told('punished') === undefined) this.oil.whole(true); this.tale = null; this.eye = null; this.guide.stay(false); this.ui.root.classList.remove('telling'); }
+  curtain() { this.silent = false; this.body.act(null); this.scream.hide(); this.stage?.pause?.(false); this.stage = null; this.patted = undefined; for (const p of this.parts) if (p.nudge) { p.nudge = null; if (!p.socket) this.glide(p); } if (this.story?.told('punished') === undefined) this.oil.whole(true); this.tale = null; this.eye = null; this.guide.stay(false); this.ui.root.classList.remove('telling'); }
   /** His hands come down on the bench: what lies there jumps, and the lamp has had it. */
   slam() {
     this.sound.slap(); this.sound.rec('wood', 0.8, 0.7); this.sound.rec('thud', 0.8, 0.75); this.oil.smash(); this.bang = 0;

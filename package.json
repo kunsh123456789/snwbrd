@@ -23,7 +23,8 @@
     "test:give": "node tests/give.test.js",
     "test:story": "node tests/story.test.js",
     "test:snowdrop": "node tests/snowdrop.test.js",
-    "test:her": "node tests/her.test.js"
+    "test:her": "node tests/her.test.js",
+    "test:slopes": "node tests/slopes.test.js"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.21.0",

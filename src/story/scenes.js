@@ -9,6 +9,7 @@
  *   do    what his hands do, in story/Body.js, or null to put them away
  *   reply what he says to that, when there is only one thing to say: a block to press, and no choice
  *   yell  what comes out of him by itself, `loud` from 0 (a squeak) to 3; on a choice, `loud`: he screams it
+ *   music  false: it stops, just like that; `below`: something comes up through the floor
  *   pose  another stance for her; `hum`: a tune, `pat`: a hand on his head
  *   cut   this step does not wait for the last line to go, only for its last word
  *   ask   what he can do about it: [{ text, act: true if he does it instead of saying it, then: more steps }]
@@ -53,6 +54,43 @@ export const SCENES = [
       { say: ['Smaller than I remember. I\'m used to that.', 'smug', 'Talk'] },
       { eye: 'bench', do: 'give', rest: 1.5 },
       { eye: null, do: null },
+    ],
+  },
+  {
+    id: 'gauge', name: 'The pressure gauge', where: 'bench', from: 2, when: (saved) => !!saved.story?.got?.gauge,
+    shots: { her: { at: [0.5, 1.5, 1.75], to: [1.02, 1.1, 0] }, bench: { at: [0.42, 1.52, 1.5], to: [0.82, 1.12, 0] } },
+    play: [
+      { eye: 'her', do: 'offer', rest: 1.5 },
+      { say: ['It\'s in the red. Same.', 'smug', 'Talk'] },
+      { eye: 'bench', do: 'give', rest: 1.5 },
+      { eye: null, do: null },
+    ],
+  },
+  {
+    id: 'blade', name: 'The fan blade', where: 'bench', from: 3, when: (saved) => !!saved.story?.got?.blade,
+    shots: { her: { at: [0.5, 1.5, 1.75], to: [1.02, 1.1, 0] }, bench: { at: [0.42, 1.52, 1.5], to: [0.82, 1.12, 0] } },
+    play: [
+      { eye: 'her', do: 'offer', rest: 1.7 },
+      { eye: 'bench', do: 'give', rest: 1.5 },
+      { eye: null, do: null },
+    ],
+  },
+  {
+    id: 'mword', name: 'The M Word', where: 'bench', from: 3, when: (saved) => saved.story?.told?.blade !== undefined,
+    shots: { her: { at: [0.5, 1.5, 1.75], to: [1.02, 1.1, 0] }, near: { at: [0.66, 1.5, 1.35], to: [1.04, 1.24, 0] } },
+    play: [
+      { eye: 'her', say: ['Good piggy. See how nice I am when you do as you\'re told?', 'happy', 'Talk'] },
+      { reply: 'Thanks, mommy.' },
+      { music: false, rest: 1.5 },
+      { below: 'Mmf?!', rest: 1.5 },
+      { eye: 'near', rest: 0.5 },
+      { ask: [
+        { text: 'I said TOMMY', then: [{ say: ['Who\'s Tommy? Is he *also* a disappointment?', 'smug', 'Talk'] }] },
+        { text: 'Pretend it didn\'t happen', act: true, then: [{ say: ['Oh no. We\'re having this conversation.', 'smug', 'Talk'] }] },
+        { text: 'Say it again', act: true, then: [{ do: 'wrench', cut: true, rest: 1.5 }, { say: ['...Get back to work. *Slowly*.', 'whoa', 'Talk'] }] },
+      ] },
+      { say: ['No, no. You *started* this.', 'smug', 'Talk'], rest: 0.3 },
+      { music: true, eye: null, do: null },
     ],
   },
   {

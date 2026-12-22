@@ -1,11 +1,15 @@
 import * as THREE from 'three';
 import { RAPIER } from '../physics/PhysicsWorld.js';
+import { blend } from './SnowMap.js';
+import { Bridge } from './Bridge.js';
 import { BOARD, BUMPS, SNOW, DOWNHILL } from '../config.js';
 
 const _n = new THREE.Vector3();
 const _side = new THREE.Vector3();
 const _vp = new THREE.Vector3();
 const _f = new THREE.Vector3();
+const STICKY = 0.27;            // 1/s, how the old snow on the long flats holds a board without wax
+const STIFF = 0.22;             // m/s^2 a stiff board is faster by
 const WAX = 0.6;               // m/s^2, waxed: more than what the base's own friction takes
 const RUSH = 0.14;            // 1/s, about what snow and air take off her speed, given back during a flying start
 const _origin = new THREE.Vector3();
@@ -26,6 +30,15 @@ export class SnowContact {
   constructor(rider) {
     this.rider = rider;
     this.ray = new RAPIER.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: -1, z: 0 });
+  }
+
+  /** The kind of snow under her, and what her board makes of it: teeth hold on ice, and so does a stiff board, a little; a bendy one pops, and folds. */
+  feel(x, d) {
+    const r = this.rider, s = r.state, { snow, bumps } = r.physics, k = s.snow; snow.sample(x, d, k);
+    if ((bumps?.terrain?.bridge?.deck(x, d) ?? null) !== null) blend(0, Bridge.ice, k);
+    const teeth = r.teeth && k.grip < 0.98 ? k.ice : 0, flex = (r.flex ?? 1) - 1;
+    if (teeth) { k.bite += 0.38 * teeth; k.grip += 0.46 * teeth; k.wash -= 0.6 * teeth; k.skid += 0.35 * teeth; }
+    if (flex) { k.grip *= 1 + flex * (0.05 + 0.1 * k.ice); k.pop *= 1 - 0.13 * flex; }
   }
 
   /** Ray-cast from the middle of the board along its own -up to find the snow. */
@@ -53,7 +66,7 @@ export class SnowContact {
     if (bumps?.active) {
       // The snow stands higher than the flat slope under it. Close to it counts as on it; well clear is a jump.
       const x = s.position.x, d = slope.distanceAlong(s.position);
-      if (snow) snow.sample(x, d, s.snow);
+      if (snow) this.feel(x, d);
       const above = bumps.above(s.position, s.snow) - BOARD.halfExtents.y;
       if (solid && hit.collider.handle === slope.collider.handle) { solid = false; s.groundDistance = Infinity; }
       if (above < SNOW.contactRay && above < s.groundDistance) {
@@ -61,7 +74,7 @@ export class SnowContact {
         s.groundDistance = above;
         bumps.normal(x, d, s.snow, s.groundNormal);
       }
-    } else if (solid && snow) snow.sample(s.position.x, slope.distanceAlong(s.position), s.snow);
+    } else if (solid && snow) this.feel(s.position.x, slope.distanceAlong(s.position));
     if (solid) {
       s.grounded = true;
       // Quasi-static estimate of the normal load; good enough for friction caps.
@@ -127,6 +140,11 @@ export class SnowContact {
 
     // Waxed: the snow hardly holds her. Nothing to notice at once, but it adds up.
     if (r.wax && !r.calm && !r.input.brake && v > 1) r.applyForce(_f.copy(_vp).multiplyScalar(WAX * Math.abs(cos) * (1 - THREE.MathUtils.smoothstep(v, 30, 40)) * s.mass), null, 0x88ffee);
+
+    // Old, wet snow on the flats, and nothing on the board against it.
+    const sticky = r.calm ? 0 : r.physics.bumps?.terrain?.sticky?.(r.physics.slope.distanceAlong(s.position)) ?? 0; r.stuck = r.wax ? 0 : sticky;
+    if (r.stuck > 0 && v > 1) r.applyForce(_f.copy(_vp).multiplyScalar(-STICKY * v * r.stuck * s.mass), null, 0xbb88ff);
+    if (r.flex === 2 && !r.calm && !r.input.brake && v > 4) r.applyForce(_f.copy(_vp).multiplyScalar(STIFF * Math.abs(cos) * (1 - THREE.MathUtils.smoothstep(v, 30, 40)) * s.mass), null, 0x88ffee);
 
     // The hill's helping hand. Not for beginners on the first slope, nor while she is trying to stop.
     if (!r.calm && !r.input.brake) {

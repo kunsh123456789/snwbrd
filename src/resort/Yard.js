@@ -28,6 +28,7 @@ class Level extends Terrain {
     try { return super.picture(sun, out); } finally { this.heights = ridden; }
   }
   centre() { return 0; }
+  ride(x, s) { return this.height(x, s); }
 }
 /** Fast, but for the soft snow just past the finish. Boards and boost strips are marked as ice, which keeps the snow off them, but her edges hold on them. */
 class Trodden extends SnowMap {

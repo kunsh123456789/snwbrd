@@ -13,7 +13,7 @@ The story itself is in STORY.md. Each step ends with something to play, and the 
 | 2. His eyes (done) | first-person camera and hands: look round, drop, turn, hold things | The Punishment and The Bucket play (added since: The Pain Test, in the snow study) |
 | 3. **Snowdrop, complete** (done) | lift 1 in first person with all its choices (the ride lasts as long as the talk, and can be skipped); wider slope with three lanes, bumps in a row, snowmen; the crank handle; bring it to the lab; wax | lift, slope, part, lab, upgrade: the whole loop, once |
 | 4. Her and him (done) | The Stamp; Orders; Eyes up, piggy; the bag | they work on Snowdrop and in the village |
-| 5. Slopes 2 and 3 | slalom and fallen trees, banked corners, ice bridge; lifts 2 and 3; edges and flex become things to earn; The M Word | |
+| 5. Slopes 2 and 3 (done) | slalom and fallen trees, banked corners, ice bridge; lifts 2 and 3; edges and flex become things to earn; The M Word | |
 | 6. Slopes 4 and 5 | half-pipe, quarter-pipe, rooftops, lift cable, rail lines, groomer; lifts 4 and 5; stance and weight; the tow rope | |
 | 7. Slopes 6 to 8 | off-road: rock gaps, split boulder, snowballs, giant pipe, icicles, avalanche; night and fog; lifts 6 to 8; board shape and headlamp | all eight parts can be found |
 | 8. Side missions | in batches of five or six, with the lab scenes and While she's distracted; can be done in between steps 5 to 7 | |
@@ -23,4 +23,4 @@ The story itself is in STORY.md. Each step ends with something to play, and the 
 
 **Hardest:** step 2 (there are no first-person hands yet), the half-pipe and the giant pipe (the snow is one height per spot, so it cannot fold over itself: a pipe to ride upside down in needs its own way of riding), and riding in first person without making people sick.
 
-**To settle on the way:** flex and edges are free now. *Suggested:* a new game earns them, and somebody who has them keeps them.
+**To settle on the way:** flex and edges: a new game earns them (toothed edges for the gauge, flex for the fan blade), and somebody who had a saved board keeps them. *(done)*

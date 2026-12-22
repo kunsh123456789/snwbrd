@@ -1,11 +1,16 @@
 import * as THREE from 'three';
 import { Kit, rnd } from '../lab/Kit.js';
 import { Hands, GRIPS, facing } from './Hands.js';
-import { crank } from './crank.js';
+import { crank, gauge, blade, wrench } from './machine.js';
 
 const { smoothstep: ease, lerp } = THREE.MathUtils, V = (x, y, z) => new THREE.Vector3(x, y, z), _e = new THREE.Vector3(), _d = new THREE.Vector3(), _q = new THREE.Quaternion();
 export const TOP = 0.838; const SLAM = 0.24; // s until his hands are down, and how high his wrists are then
-const LAID = { x: 0.8, y: TOP + 0.022, z: 0.3, yaw: 0.45 }; // where the crank handle ends up on the bench
+/** What he brings her: where it is held (from its own middle, `hold`: how it is turned in his hand), and where it ends up on the bench, lying on its back or not. */
+const BROUGHT = {
+  crank: { make: crank, grip: V(0, 0.034, 0.088), laid: { x: 0.8, y: TOP + 0.022, z: 0.3, yaw: 0.45, pitch: 0 } },
+  gauge: { make: gauge, grip: V(0, -0.09, 0.12), pitch: -0.35, laid: { x: 0.6, y: TOP + 0.022, z: 0.36, yaw: -0.25, pitch: -Math.PI / 2 } },
+  blade: { make: blade, grip: V(0, 0.036, 0.1), laid: { x: 0.4, y: TOP + 0.03, z: 0.532, yaw: 1.54, pitch: 0 } },
+};
 const FLOOR = ['kneel', 'step', 'stomp', 'again', 'grind', 'harder', 'off'], HOME = [-0.19, 0.12, 0.05, 0], NONE = [0, 0, 0, 0, 0, 0], POPS = [4, 3, 2, 1, 5, 0]; // her right ankle at rest; the little finger comes back first, the palm last
 /** Where the bucket is, seen from his eyes: right, up, ahead of him (m), and how far it is tipped towards him. */
 export const GRASP = { x: 0.124, y: -0.085, z: 0.094, yaw: 0.36, roll: 1.74 }; // his right wrist on it: from the middle of the rim, and turned round its side
@@ -16,24 +21,27 @@ const BUCKET = { gone: [0, -0.95, 0.5, 0], held: [0, -0.4, 0.5, 0], chin: [0, -0
  *   slap   both hands flat on the bench, and a lamp that did not deserve it
  *   lift, closer, stop, sip, lower   a bucket
  *   kneel, step, stomp, again, grind, harder, off   both hands on the floor, and her boot on one of them
- *   offer, give   what he has brought her, held out, and laid on the bench
+ *   offer, give   what he has brought her (`bringing`: which part), held out, and laid on the bench
+ *   wrench   not him: she lets go of hers
  *   null   hands back in his pockets
  */
 export class Body {
-  constructor(sound) { this.sound = sound; this.hands = new Hands(); this.name = null; this.t = 0; this.at = [...BUCKET.gone]; this.bucket = bucket(); this.bucket.visible = false; this.slosh = { x: 0, v: 0 }; this.pain = 0; this.flat = [0, 0, 0, 0, 0, 0]; this.jar = jar(); this.jar.visible = false; this.crank = crank(new Kit()); this.crank.visible = false; } // `pain`: how loud it was just now. `guide`: Lily, whose boot it is
-  /** The crank handle has its place on the bench from then on. */
-  keep(yes, scene) { this.kept = yes; this.crank.visible = yes; if (yes) { scene.add(this.crank); this.crank.position.set(LAID.x, LAID.y, LAID.z); this.crank.quaternion.copy(facing(LAID.yaw)); } }
+  constructor(sound) { this.sound = sound; this.hands = new Hands(); this.name = null; this.t = 0; this.at = [...BUCKET.gone]; this.bucket = bucket(); this.bucket.visible = false; this.slosh = { x: 0, v: 0 }; this.pain = 0; this.flat = [0, 0, 0, 0, 0, 0]; this.jar = jar(); this.jar.visible = false; this.bringing = 'crank'; this.parts = Object.fromEntries(Object.entries(BROUGHT).map(([id, b]) => { const o = b.make(new Kit()); o.visible = false; return [id, o]; })); this.wrench = wrench(new Kit()); this.wrench.visible = false; this.kept = []; } // `pain`: how loud it was just now. `guide`: Lily, whose boot it is
+  /** What he has brought has its place on the bench from then on: `ids`. */
+  keep(ids, scene) { this.kept = ids; for (const [id, o] of Object.entries(this.parts)) { o.visible = ids.includes(id); if (o.visible) { scene.add(o); this.lay(id); } } }
+  lay(id) { const { laid } = BROUGHT[id], o = this.parts[id]; o.position.set(laid.x, laid.y, laid.z); o.quaternion.copy(facing(laid.yaw, laid.pitch)); }
   /** Into the room the scene plays in, whose middle is at `x`. */
-  enter(scene, x) { this.x = x; scene.add(this.hands.group, this.bucket, this.jar, this.crank); }
-  leave() { this.act(null); if (this.kept) this.crank.visible = true; else this.crank.removeFromParent(); this.hands.group.visible = this.bucket.visible = this.jar.visible = false; this.fall = null; this.set(0); this.at = [...BUCKET.gone]; this.hands.group.removeFromParent(); this.bucket.removeFromParent(); this.jar.removeFromParent(); this.kind = null; }
+  enter(scene, x) { this.x = x; scene.add(this.hands.group, this.bucket, this.jar, this.wrench, this.parts[this.bringing]); }
+  leave() { this.act(null); for (const [id, o] of Object.entries(this.parts)) if (this.kept.includes(id)) o.visible = true; else { o.visible = false; o.removeFromParent(); } this.wrench.visible = false; this.wrench.removeFromParent(); this.drop = null; this.hands.group.visible = this.bucket.visible = this.jar.visible = false; this.fall = null; this.set(0); this.at = [...BUCKET.gone]; this.hands.group.removeFromParent(); this.bucket.removeFromParent(); this.jar.removeFromParent(); this.kind = null; }
   act(name) {
+    if (name === 'wrench') { this.drop = { v: -0.2, n: 0 }; this.wrench.visible = true; this.wrench.position.set(this.x + 0.72, 1.12, 0.33); this.wrench.rotation.set(0.5, 0.9, 0.3); return; }
     if (name === 'slap') { this.kind = 'bench'; this.hit = false; } else if (FLOOR.includes(name)) { this.kind = 'floor'; this.hit = false; this.was = this.boot ?? HOME; if (name === 'kneel') { this.set(0); this.boot = null; } this.popped = 0; } else if (name === 'offer' || name === 'give') this.kind = 'part'; else if (name) this.kind = 'bucket';
     this.name = name; this.t = 0; this.from = [...this.at];
     if (name === 'lift') this.sound.rec('metal', 0.18, 0.7); if (name === 'stop') { this.slosh.v += 7; this.sound.rec('snow', 0.4, 0.6); } if (name === 'lower') this.clanked = false; if (name === 'sip') this.gulps = 0;
   }
   /** `camera`: his eyes. */
   update(dt, camera) {
-    this.t += dt; if (!this.kind) return; const { hands } = this, dir = camera.getWorldDirection(_d), yaw = Math.atan2(-dir.x, -dir.z);
+    this.t += dt; this.dropped(dt); if (!this.kind) return; const { hands } = this, dir = camera.getWorldDirection(_d), yaw = Math.atan2(-dir.x, -dir.z);
     this.pain = Math.max(0, this.pain - 0.75 * dt); this.tumble(dt);
     if (this.kind === 'bench') this.bench(camera); else if (this.kind === 'floor') this.floor(dt, camera); else if (this.kind === 'part') this.bring(camera, yaw); else this.pail(dt, camera, yaw);
   }
@@ -49,16 +57,22 @@ export class Body {
     }
   }
 
-  /** The crank handle in his right hand: up in front of her, then down on the bench, and his hand goes. */
+  /** Her wrench, down on the bench. */
+  dropped(dt) {
+    const f = this.drop, o = this.wrench; if (!f || f.n > 3) return; f.v -= 9.8 * dt; o.position.y += f.v * dt; o.rotation.x += (f.n ? 3 : 7) * f.v * dt * 0.4; o.rotation.y += 2 * dt / (1 + f.n);
+    if (o.position.y < TOP + 0.008) { o.position.y = TOP + 0.008; o.rotation.x = o.rotation.z = 0; this.sound.rec('metal', 0.9 / (1 + f.n), 1.25 + 0.1 * f.n); this.sound.rec('wood', 0.5 / (1 + f.n), 1.1); f.v *= -0.32; f.n++; }
+  }
+
+  /** Something of the machine in his right hand: up in front of her, then down on the bench, and his hand goes. */
   bring(camera, yaw) {
     const { hands, t, name } = this, h = hands.right, held = (y) => V(0.07, y, -0.42).applyAxisAngle(V(0, 1, 0), yaw).add(camera.position); hands.left.group.visible = hands.left.arm.visible = false;
-    let at, q, k = 1, go = 0; const rest = facing(LAID.yaw), grip = V(0, 0.034, 0.088);
-    const down = grip.clone().applyQuaternion(rest).add(_e.set(LAID.x, LAID.y, LAID.z));
+    let at, q, k = 1, go = 0; const { laid, grip, pitch = 0 } = BROUGHT[this.bringing], rest = facing(laid.yaw), lies = facing(laid.yaw, laid.pitch), inHand = facing(0, pitch), arm = grip.clone();
+    const down = arm.clone().applyQuaternion(rest).add(_e.set(laid.x, laid.y, laid.z)), c = this.parts[this.bringing];
     if (name === 'offer') { k = ease(t, 0.1, 0.8); at = held(lerp(-0.75, -0.17, k)); q = facing(yaw + 0.25, 0.35, 0.1); this.put = null; }
     else { if (!this.put) this.put = { at: h.palm.position.clone(), q: h.palm.quaternion.clone() }; const u = ease(t, 0.35, 1.0); go = name === null ? 1 : ease(t, 1.15, 1.6); at = this.put.at.clone().lerp(down, u); q = this.put.q.clone().slerp(rest, u); if (u >= 1 && !this.laid) { this.laid = true; this.sound.rec('metal', 0.45, 0.8); this.sound.rec('wood', 0.4, 1); } at.y += 0.16 * go; at.z += 0.5 * go; }
     if (name === 'offer') this.laid = false;
     hands.group.visible = go < 1; h.put(at, q, _e.set(0.28, -0.5, 0.05).applyAxisAngle(V(0, 1, 0), yaw).add(camera.position), true); h.pose(go > 0 ? GRIPS.loose : GRIPS.hold);
-    const c = this.crank; c.visible = true; if (go > 0 || this.laid) { c.position.set(LAID.x, LAID.y, LAID.z); c.quaternion.copy(rest); } else { c.quaternion.copy(q); c.position.copy(at).sub(grip.applyQuaternion(q)); }
+    c.visible = true; if (go > 0 || this.laid) this.lay(this.bringing); else { const u = name === 'offer' ? 0 : ease(t, 0.35, 1.0); c.position.copy(at).sub(arm.applyQuaternion(q)); c.quaternion.copy(q).multiply(inHand); if (u) c.quaternion.slerp(lies, u); }
     if (name === null) { this.kind = null; this.put = null; hands.left.group.visible = hands.left.arm.visible = true; hands.group.visible = false; }
   }
 

@@ -14,7 +14,7 @@ import { SlopeStub, lines } from './her.stub.js';
 
 let failed = 0;
 const check = (name, ok, info = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}  ${info}`); if (!ok) failed++; };
-const file = readFileSync(new URL('../docs/STORY.md', import.meta.url), 'utf8'), words = [...Object.values(GAZE).flat().filter(Array.isArray), ...Object.values(SAID), ...lines()].map((l) => l[0]);
+const file = readFileSync(new URL('../docs/STORY.md', import.meta.url), 'utf8'), words = [...Object.values(GAZE).flat().filter(Array.isArray), ...Object.values(SAID), ...FINDS.map((f) => f.says), ['Relax. I only hit things on *purpose*.'], ...lines()].map((l) => l[0]);
 const strange = words.filter((w) => !file.includes(w)); check('every word is in the story file', !strange.length, strange.join(' | '));
 
 const look = (g, what, secs, talking = false) => { const out = []; for (let t = 0; t < secs; t += 0.05) { const r = g.update(0.05, what, talking); if (r) out.push(r.boot ? 'boot' : r.n); } return out.join(); };

@@ -19,7 +19,7 @@ export class Park {
     this.lines = []; this.pig = null;
     const clear = (x, s, r) => T.things.every((t) => Math.hypot(t.x - x, t.s - s) > r + 0.6 * t.size), jump = (s, long, after = 22) => T.features.some((f) => f.type !== 'rollers' && s + long > f.s - 10 && s < f.s + f.length + after);
     // --- rails and logs, off the middle of the run, between the jumps
-    for (const r of T.laid?.rails ?? []) { const pts = []; for (let d = 0; d <= r.long; d += EVERY) pts.push([T.lane(r.lane, r.s + d), r.s + d]); this.line(r.kind, pts, (i) => (r.kind === 'log' ? LOG : TOP) * clamp(0.06 + i / 1.5, 0, 1)); }
+    for (const r of T.laid?.rails ?? []) { const pts = []; for (let d = 0; d <= r.long; d += EVERY) pts.push([T.lane(r.lane, r.s + d), r.s + d]); this.line(r.kind, pts, (i) => (r.kind === 'log' ? LOG : TOP) * clamp(0.06 + i / 1.5, 0, 1), r.branches); }
     if (!T.laid) for (let s = from + 20 * rand(); s < end; s += 9) {
       const long = lerp(14, 28, rand()), side = rand() < 0.5 ? -1 : 1, off = side * lerp(2.2, Math.max(3, T.half(s) - 5), rand()), kind = T.style.rails ? (rand() < 0.75 ? 'rail' : 'log') : rand() < 0.35 ? 'rail' : 'log';
       if (jump(s, long, 12)) continue;
@@ -35,11 +35,11 @@ export class Park {
     this.reset();
   }
 
-  /** `h(i)`: how high above the snow its i-th point is. */
-  line(kind, at, h) {
+  /** `h(i)`: how high above the snow its i-th point is. `branches`: m along it that one stands up, to be hopped over. */
+  line(kind, at, h, branches = null) {
     const n = this.slope.normal, pts = at.map(([x, s], i) => this.ground.point(x, s).addScaledVector(n, h(i))), long = [0];
     for (let i = 1; i < pts.length; i++) long.push(long[i - 1] + pts[i].distanceTo(pts[i - 1]));
-    if (pts.length > 2) this.lines.push({ kind, at, pts, long, total: long.at(-1), from: at[0][1], to: at.at(-1)[1], inward: kind === 'fence' ? Math.sign(this.terrain.centre(at[3][1]) - at[3][0]) : 0 });
+    if (pts.length > 2) this.lines.push({ kind, branches, at, pts, long, total: long.at(-1), from: at[0][1], to: at.at(-1)[1], inward: kind === 'fence' ? Math.sign(this.terrain.centre(at[3][1]) - at[3][0]) : 0 });
   }
   /** `h` above the snow at `foot` metres down, the lip of the jump, less what the hill drops from there. */
   hidePig(x, s, h, foot) {
