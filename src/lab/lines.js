@@ -160,8 +160,11 @@ export const VISIT = {
   den: ['Straight to my bedroom? Buy me noodles first, piggy.', 'smug', 'Talk'],
   kitchen: ['Kitchen! Help yourself. Not to the blue jar.', 'happy', 'Talk'],
   basement: ['Oh. You found the... pantry. Ignore him. He\'s decorative.', 'smug', 'Talk'],
+  living: ['The living room. Shoes off, lights low, sit closer. It\'s for *warmth*.', 'wink', 'Talk'],
   study: ['Ooh, the clever end. Look at everything. Touch... some of it.', 'smug', 'Point'],
 };
+/** When a record of the player's own comes on. */
+export const OWN_SONG = [['Your song? Then it\'s *our* song now. No take-backs.', 'wink', 'Flip'], ['Ooh, you brought your own. I like someone who comes prepared.', 'smug', 'Talk'], ['This is what you listen to alone? ...I get it. I get *you*.', 'happy', 'Talk']];
 /** Things in the lab you can press. They take turns. */
 export const THINGS = {
   // what she is a fan of, all over the place
@@ -205,6 +208,18 @@ export const THINGS = {
   marathon: [['The new one\'s very pretty. The old one had a computer with feelings. I miss him.', 'content', 'Think'], ['You print yourself a new body and run back in. Tempting. I\'d keep this one, though.', 'wink', 'Flip']],
   avatar: [['If the last one\'s in ice for a hundred years, I\'m bringing a hairdryer.', 'smug', 'Talk'], ['Love is brightest in the dark. It\'s a cave song, piggy. Don\'t blush.', 'wink', 'Flip']],
   pipe: [['It goes to another castle. I checked. Wet the whole way.', 'wink', 'Talk'], ['He bites. Only when you\'re near. I know the feeling.', 'smug', 'Think']],
+  // by the fire
+  fire: [['Poke it again. It likes that. ...So do I, if you\'re asking.', 'wink', 'Talk'], ['I lit that with a flamethrower. It was *on the way*.', 'smug', 'Flip'], ['Two people, one fire. That\'s just thermodynamics.', 'wink', 'Think']],
+  jukebox: [['Go on, put something on. Something I can move my hips to.', 'wink', 'Flip'], ['Hit it on the side if it sticks. Works on most things.', 'smug', 'Point']],
+  records: [['Sorted by how badly I behaved to each one.', 'smug', 'Talk'], ['Vinyl. You have to flip it over halfway. I respect that.', 'wink', 'Think']],
+  groot: [['He\'s two. He only says one thing and he means *all* of it.', 'content', 'Think'], ['Watch him when the music\'s on. He stops if you stare.', 'smug', 'Point']],
+  mixtape: [['Awesome Mix. A boy made it for his mum\'s spaceship kid, or something. I\'m not crying, it\'s smoke.', 'content', 'Think'], ['Two people, one pair of headphones. You have to get *very* close.', 'wink', 'Talk']],
+  mistletoe: [['Oh no. How did *that* get there. Right above my seat.', 'wink', 'Flip'], ['It\'s up all year. I like to keep my options open.', 'smug', 'Talk']],
+  marshmallows: [['The trick is to get it soft in the middle and pull out before it burns.', 'wink', 'Point'], ['I like mine on fire. Look at my track record.', 'smug', 'Talk']],
+  firewood: [['That\'s a lot of wood, piggy. I\'m flattered.', 'wink', 'Flip'], ['I chopped that. In a vest. You missed it.', 'smug', 'Talk']],
+  bigsofa: [['It pulls out. The *sofa*.', 'smug', 'Talk'], ['Six cushions. We only need two.', 'wink', 'Flip']],
+  pelt: [['The bear\'s fake. What happened on it wasn\'t.', 'wink', 'Talk'], ['His name\'s Gerald. He\'s seen things.', 'smug', 'Think']],
+  discoball: [['Ooh, spin it! Now it\'s a party. Now it\'s a *science* party.', 'joy', 'Flip']],
   // downstairs
   skier: [['He came in here and said skiing\'s *better*. We\'re discussing it.', 'smug', 'Talk'], ['He\'s fine! He gets noodles. He gets a cushion. He gets one phone call, to apologise.', 'happy', 'Flip'], ['The cuffs aren\'t even locked. I think he just likes the arcade.', 'wink', 'Think'], ['Mmf mmf, he says. Finally, a skier with a point.', 'joy', 'Flip']],
   lair: [['The good sofa. Room for two. Three, if we untie him.', 'wink', 'Talk'], ['Every villain needs a big comfy chair. I went wider.', 'smug', 'Flip']],

@@ -18,6 +18,11 @@ check('the glove is heard only while it touches', levels(st({ speed: 12 }), true
 const fall = (v) => { const l = new Landing(); l.update(st()); l.update(st({ grounded: false, velocity: { x: 0, y: -v, z: 9 } })); return [l.update(st()), l.update(st())]; };
 check('a landing sounds once, and harder from higher', fall(7)[0] > fall(3)[0] && fall(3)[0] > 0 && fall(7)[1] === 0);
 check('a bump is no landing', fall(0.6)[0] === 0);
+{ // the jukebox
+  const { SONGS, hear } = await import('../src/sound/songs.js'), { existsSync } = await import('node:fs'), { fileURLToPath } = await import('node:url');
+  check('every record in the jukebox is there, and she has a word about it', SONGS.length >= 9 && SONGS.every((s) => existsSync(fileURLToPath(s.url)) && s.name && s.by && s.hers.length === 3) && new Set(SONGS.map((s) => s.id)).size === SONGS.length);
+  check('it is clear beside it, dull through the walls, and silent outside', hear('living').tone > 5 * hear('lab').tone && hear('living').gain > hear('lab').gain && hear('none').gain === 0 && hear('lab').fire === 0);
+}
 { // round the village
   const spots = { fire: { x: 0, z: 4 }, lift: { x: 30, z: -50 } }, right = { x: 1, z: 0 }, at = (x, z, o) => around({ x, z }, right, spots, o);
   check('the fire is heard beside it and not across the square', at(1, 5).fire.gain > 0.4 && at(20, 20).fire.gain === 0);

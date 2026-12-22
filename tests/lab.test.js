@@ -123,7 +123,7 @@ const board = () => { const b = new LabBoard(); return { b, at: (id) => b.socket
 { // where Lily goes, and how she sits there
   const { readFileSync, readdirSync } = await import('node:fs'), { STANCES } = await import('../src/lab/stances.js'), { POSES, SLOTS, solve, strike } = await import('../src/wardrobe/poses.js'), THREE = await import('three');
   const used = readdirSync(new URL('../src/lab/bays/', import.meta.url)).map((f) => readFileSync(new URL(`../src/lab/bays/${f}`, import.meta.url), 'utf8')).join('');
-  check('every room asks for a stance there is', ['bed', 'carpet', 'chair', 'tub', 'stir', 'round', 'lounge'].every((s) => STANCES[s] && used.includes(`'${s}'`)));
+  check('every room asks for a stance there is', ['bed', 'carpet', 'chair', 'tub', 'stir', 'round', 'lounge', 'fireside', 'dance1', 'dance2', 'dance3', 'dance4'].every((s) => STANCES[s] && used.includes(`'${s}'`)));
   check('the poses tab has room for more', POSES.length >= 1 && SLOTS > POSES.length);
   // a skeleton of a few bones: an aimed limb points where it is told, whatever its parents do
   const bone = (n, p, x, y, z) => { const b = new THREE.Bone(); b.name = n; b.position.set(x, y, z); p?.add(b); return b; }, root = bone('root', null, 0, 0, 0), hips = bone('hips', root, 0, 0.9, 0), thigh = bone('thighL', hips, 0.1, 0, 0), shin = bone('shinL', thigh, 0, -0.4, 0), foot = bone('footL', shin, 0, -0.4, 0);

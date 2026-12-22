@@ -44,7 +44,21 @@ All from Freesound, all Creative Commons 0 (public domain): no credit is require
 | inside (.mp3) | [Cafe/Coffee shop](https://freesound.org/people/Ultra-Edward/sounds/823831/) | Ultra-Edward |
 | flags (.mp3) | [Fabric Flapping](https://freesound.org/people/IENBA/sounds/701647/) | IENBA |
 | gun (.mp3) | [R17-35-Steam or Compressed Air.wav](https://freesound.org/people/craigsmith/sounds/479292/) | craigsmith |
+| needle (.mp3) | [Record Player Needle is dropped & Vinyl crackling](https://freesound.org/people/Breviceps/sounds/556722/) | Breviceps |
+| jukebox (.mp3) | [Jukebox 3.aif](https://freesound.org/people/jukkako/sounds/616081/) | jukkako |
 
-Music (assets/audio/music.mp3): supplied by the game's owner.
+Music (assets/audio/music.mp3, and snwbrd2.mp3 in the jukebox): supplied by the game's owner.
 
-Earlier music (../music, no longer played): written for this game by tools/music.py, with Jingle Bells (James Pierpont, 1857) and Deck the Halls (traditional) in it, both in the public domain. Played with the FluidR3 GM sound font, copyright 2000-2002, 2008 Frank Wen, MIT licence.
+The other records in the jukebox (assets/audio/jukebox) are Creative Commons 0 too, evened out in loudness:
+
+| File | Music | By |
+|---|---|---|
+| campfire.mp3 | [Hillbilly Bliss Campfire Blues.wav](https://freesound.org/people/BaDoink/sounds/563129/) | BaDoink |
+| jazz.mp3 | [Acoustic Jazz Loop.wav](https://freesound.org/people/BaDoink/sounds/548171/) | BaDoink |
+| lofi.mp3 | [Lofi Beat Song Thing](https://freesound.org/people/Seth_Makes_Sounds/sounds/668377/) | Seth_Makes_Sounds |
+| dusty.mp3 | [Dusty Lofi Song Thingy](https://freesound.org/people/Seth_Makes_Sounds/sounds/666721/) | Seth_Makes_Sounds |
+| chill.mp3 | [FiLo-Chillare-AR04-2_46.mp3](https://freesound.org/people/AngeloRizzo/sounds/652558/) | AngeloRizzo |
+| neon.mp3 | [7 soundtrack.wav](https://freesound.org/people/CarnotaurusTeam/sounds/505284/) | CarnotaurusTeam |
+| winter.mp3 | the earlier music below, both layers together | |
+
+Earlier music (../music, now only in the jukebox): written for this game by tools/music.py, with Jingle Bells (James Pierpont, 1857) and Deck the Halls (traditional) in it, both in the public domain. Played with the FluidR3 GM sound font, copyright 2000-2002, 2008 Frank Wen, MIT licence.

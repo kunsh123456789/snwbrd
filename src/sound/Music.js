@@ -5,7 +5,7 @@ const LOUD = 0.6;
 export function mix(place) {
   return {
     village: { gain: 1.3, tone: 16000 }, inside: { gain: 1.5, tone: 5200 }, lift: { gain: 1.4, tone: 16000 }, ride: { gain: 1.5, tone: 18000 },
-    lab: { gain: 1, tone: 1500 }, paused: { gain: 0.85, tone: 800 }, none: { gain: 0, tone: 800 },
+    lab: { gain: 1, tone: 1500 }, jukebox: { gain: 0, tone: 1500 }, paused: { gain: 0.85, tone: 800 }, none: { gain: 0, tone: 800 },
   }[place];
 }
 

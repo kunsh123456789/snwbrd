@@ -21,7 +21,7 @@ export class TrickHUD {
     this.names = el('p', 'names', c); const sum = el('p', 'sum', c); this.points = el('b', null, sum); this.times = el('span', null, sum); this.time = el('div', 'time', c);
     const y = this.tally = el('div', 'tally', root); this.total = el('b', null, y, '0'); el('span', null, y, 'points'); this.plus = el('i', null, y);
     const m = this.meter = el('div', 'meter', root); m.setAttribute('role', 'img');
-    this.key = el('kbd', null, m, 'U'); this.bars = Array.from({ length: PIPS }, () => el('i', null, m));
+    this.key = el('kbd', null, m, 'L'); this.bars = Array.from({ length: PIPS }, () => el('i', null, m));
     const h = this.hint = el('p', 'hint', root); el('kbd', null, h, 'Tab'); h.append(' keys');
     this.best = best; this.left = this.shown = this.last = this.said = this.lit = this.rode = 0; this.count = 1;
   }
@@ -70,7 +70,7 @@ const pulse = (e) => { e.classList.remove('pulse'); void e.offsetWidth; e.classL
 export function trickTable(parent) {
   const ways = ['', 'W', 'S', 'A', 'D', 'WA', 'WD', 'SA', 'SD'], t = el('table', 'trick-list', el('div', 'scroll', parent));
   const head = el('tr', null, el('thead', null, t)); el('th', null, head, 'Hold');
-  for (const [key, what] of [['J', 'Grab'], ['K', 'Flip the board'], ['I', 'Flip yourself'], ['U', 'Wild']]) { const h = el('th', null, head); h.scope = 'col'; el('kbd', null, h, key); h.append(` ${what}`); }
+  for (const [key, what] of [['J', 'Grab'], ['K', 'Flip the board'], ['I', 'Flip yourself'], ['L', 'Wild']]) { const h = el('th', null, head); h.scope = 'col'; el('kbd', null, h, key); h.append(` ${what}`); }
   const body = el('tbody', null, t);
   for (const w of ways) { const r = el('tr', null, body), h = el('th', null, r); h.scope = 'row'; if (w) for (const k of w) el('kbd', null, h, k); else h.append('nothing'); for (const set of [GRABS, FLIPS, WHIRLS, WILD]) el('td', null, r, set[w]?.name ?? ''); }
   const more = el('dl', 'specials', parent); for (const x of SPECIALS) { el('dt', null, more, x.name); el('dd', null, more, x.how); }

@@ -2,7 +2,7 @@ const el = (tag, cls, parent, text) => { const e = document.createElement(tag); 
 
 /** The paper on top of the workshop: Lily's speech bubble, the test sheet and a few buttons. */
 export class LabUI {
-  constructor({ choices, choice, onChoose, onStrip, onRide, onSound, onBubble, areas, onArea, onDress }) {
+  constructor({ choices, choice, onChoose, onStrip, onRide, onSound, onBubble, areas, onArea, onDress, onTune }) {
     const root = (this.root = el('div', null, document.body));
     root.id = 'lab';
 
@@ -44,6 +44,7 @@ export class LabUI {
     const bar = el('div', 'lab-bar', root);
     const strip = this.strip = el('button', null, bar, 'Clear board'); strip.type = 'button'; strip.addEventListener('click', onStrip);
     const dress = this.dress = el('button', null, bar, 'Change clothes'); dress.type = 'button'; dress.style.display = 'none'; dress.addEventListener('click', onDress);
+    const tune = this.tune = el('button', null, bar, 'Jukebox'); tune.type = 'button'; tune.style.display = 'none'; tune.addEventListener('click', onTune);
     const sound = this.sound = el('button', null, bar, 'Sound on'); sound.type = 'button'; sound.addEventListener('click', () => { this.setSound(onSound()); });
     const ride = el('button', null, bar, 'Leave the lab'); ride.type = 'button'; ride.addEventListener('click', () => { ride.blur(); onRide(); });
 
@@ -53,8 +54,8 @@ export class LabUI {
   }
 
   /** Which part of the lab is in front of you. The test sheet belongs to the bench. */
-  setArea(n, bench, clothes = false, hint = null) {
-    this.dress.style.display = clothes ? '' : 'none';
+  setArea(n, bench, extra = null, hint = null) {
+    this.dress.style.display = extra === 'dress' ? '' : 'none'; this.tune.style.display = extra === 'tune' ? '' : 'none';
     this.areas.forEach((b, i) => b.setAttribute('aria-current', i === n));
     this.root.classList.toggle('away', !bench); this.sheet.inert = this.strip.inert = !bench;
     this.hint.textContent = hint ?? (bench ? 'Drag parts onto the board. Drag the room to look around.' : 'Drag to look around. Press things.');
