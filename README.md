@@ -116,6 +116,21 @@ into the ride yet.
 
 `npm run test:lab` checks the board maths against hand calculations.
 
+## The resort
+
+`src/resort/` is where the game starts: a village at the foot of the hill, in the same world as the slope. Lily walks
+(WASD, Shift to run, drag to look, E to use) to the lab door or the chairlift; the lift goes up to the run you pick, and
+the run ends back in the village. **V** goes there from anywhere, and "Free ride" is the random hills (**N** for a new one).
+
+- **Runs** (`runs.js`): green, blue and black. Each is a hill number plus a style that turns parts of `Terrain` up or
+  down, with side rails that hold her in (`Obstacles.js`) and flags (`render/Rails.js`).
+- **Village** (`Village.js`) is built with the lab's `Kit`; everything solid is also a box or circle in `walls`.
+- **Lily on foot** (`Walker.js`): clips from `tools/walk_clips.py`, stepped by the distance walked so her feet don't slide.
+- **The hill from below** is `FarHill` in `snow.js`, a cheap stand-in for the real snow.
+
+`npm run test:resort` checks that every place can be reached on foot, that walls hold, and the lift's path;
+`npm run test:terrain` rides all three runs, also leaning on the rails the whole way.
+
 ## Layout
 
 ```

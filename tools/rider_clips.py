@@ -192,6 +192,7 @@ def build(rig, clips=None, standing=False, defaults=None):
         face('neck', neck0, .5); face('head', head0, 1)
         for s in 'LR': sk.reach(f'upper_arm.{s}', f'forearm.{s}', sk.head(f'upper_arm.{s}') + p[s], p['e' + s])
         for s, (ankle, knee, q) in legs.items():
+            if 'f' + s in p: ankle, q = ankle + p['f' + s], rot(*p['t' + s]) @ q   # on foot (walk_clips.py): this foot steps
             sk.reach(f'thigh.{s}', f'shin.{s}', ankle, knee)
             m = sk.m(f'foot.{s}'); sk.put(f'foot.{s}', Matrix.Translation(m.to_translation()) @ q.to_matrix().to_4x4())
 
@@ -200,7 +201,7 @@ def build(rig, clips=None, standing=False, defaults=None):
         old = bpy.data.actions.get(name)
         if old: bpy.data.actions.remove(old)
         act = bpy.data.actions.new(name); act.use_fake_user = True; ad.action = act; last = {}
-        for f in list(range(0, n, 2 if loop else 1)) + [n]:
+        for f in list(range(0, n, 2 if loop and n > 24 else 1)) + [n]:
             pose({ch: sample(keys, n, loop, ch, f - (LAG[ch] if loop or 0 < f < n else 0), REST) for ch in REST})
             for b in used[1:]:
                 pb = rig.pose.bones[b]; loc, q, _ = sk.basis[b].decompose()

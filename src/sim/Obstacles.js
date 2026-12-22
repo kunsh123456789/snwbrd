@@ -22,5 +22,19 @@ export class Obstacles {
       world.createCollider(tree ? RAPIER.ColliderDesc.capsule(1.6, 0.2 * t.size) : RAPIER.ColliderDesc.ball(t.size * 0.46), body);
       return body;
     });
+    // Side rails: smooth, so she slides along them, and to the physics too tall to be thrown over.
+    const a = new THREE.Vector3(), b = new THREE.Vector3(), m = new THREE.Matrix4(), dir = new THREE.Vector3(), out = new THREE.Vector3(), n = this.slope.normal;
+    for (const posts of this.terrain.rails()) {
+      const body = world.createRigidBody(RAPIER.RigidBodyDesc.fixed());
+      for (let i = 1; i < posts.length; i++) {
+        this.ground.point(...posts[i - 1], a); this.ground.point(...posts[i], b);
+        const long = dir.subVectors(b, a).length();
+        out.crossVectors(n, dir.normalize()).normalize(); up.crossVectors(dir, out);
+        turn.setFromRotationMatrix(m.makeBasis(out, up, dir));
+        at.addVectors(a, b).multiplyScalar(0.5).addScaledVector(n, 1.2);
+        world.createCollider(RAPIER.ColliderDesc.cuboid(0.08, 1.8, long / 2 + 0.05).setTranslation(at.x, at.y, at.z).setRotation(turn).setFriction(0).setFrictionCombineRule(RAPIER.CoefficientCombineRule.Min), body);
+      }
+      this.bodies.push(body);
+    }
   }
 }

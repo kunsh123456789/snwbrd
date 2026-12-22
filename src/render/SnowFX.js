@@ -217,6 +217,7 @@ class Snowfall {
     this.object.frustumCulled = false;
   }
 
+  setPx(camera, height) { this.object.material.uniforms.uPx.value = height / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))); }
   update(dt, camera) {
     this.uniforms.uTime.value += dt;
     this.uniforms.uCam.value.copy(camera.position);

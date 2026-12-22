@@ -47,11 +47,12 @@ const HEIGHT_GLSL = `${LUMP_GLSL}
   vec4 terrain(vec2 p) { return textureLod(uTerrain, (p - uBounds.xy) / (uBounds.zw - uBounds.xy), 0.0); } // height, slope across, slope downhill, sunlight
   vec2 snowKind(vec2 p) { return texture2D(uKind, (p - uBounds.xy) / (uBounds.zw - uBounds.xy)).rg; } // powder, ice
   float snowDepth(vec2 k) { return ${SNOW_DEPTH.toFixed(3)} + ${(POWDER_DEPTH - SNOW_DEPTH).toFixed(3)} * k.x - ${(SNOW_DEPTH - ICE_DEPTH).toFixed(3)} * k.y; }
-  float lumpAmount(vec2 k) { return 1.0 + 0.35 * k.x - 0.9 * k.y; } // drifts in powder, almost none on ice
+  uniform float uGroomed; // how much of the lumps the snow groomer left
+  float lumpAmount(vec2 k) { return (1.0 + 0.35 * k.x - 0.9 * k.y) * uGroomed; } // drifts in powder, almost none on ice
   // How high the snow carries the board (see Bumps.js): the bottom of a track. Never above the snow it was pressed from.
   uniform float uBumps;
   float rideHeight(vec2 p, vec2 k, float fresh) {
-    return uBumps < 0.5 ? 0.0 : clamp(${BUMPS.lift.toFixed(3)} * (1.0 - k.y) + (1.0 - 0.3 * k.x) * (1.0 - 0.9 * k.y) * rideLumps(p) - 0.012, 0.0, max(fresh - 0.012, 0.0));
+    return uBumps < 0.5 ? 0.0 : clamp(${BUMPS.lift.toFixed(3)} * (1.0 - k.y) + (1.0 - 0.3 * k.x) * (1.0 - 0.9 * k.y) * uGroomed * rideLumps(p) - 0.012, 0.0, max(fresh - 0.012, 0.0));
   }
   // The lumps, trenches and piles without the fine grain: cheap enough to sample many times for shadows.
   float snowShape(vec2 p) {
@@ -148,6 +149,7 @@ export class SnowField {
       uTerrain: { value: this.land },
       uLumps: { value: lumpTexture() },
       uBumps: { value: 0 },
+      uGroomed: { value: 1 },
       uSky: { value: new THREE.Color(0.62, 0.60, 0.68) },
       uCenter: { value: new THREE.Vector2() },
       uMesh: { value: new THREE.Vector2() },
@@ -260,7 +262,7 @@ export class SnowField {
       new THREE.MeshStandardMaterial({ color: 0xdfe8f4, roughness: 1 }));
     base.position.copy(this.slope.center).addScaledVector(this.slope.normal, -0.5);
     base.quaternion.copy(this.slope.rotation);
-    scene.add(base);
+    scene.add(this.base = base);
   }
 
   /** Draws board-shaped prints into the texture. Overlapping prints keep the strongest value. */
@@ -308,7 +310,7 @@ export class SnowField {
   /** Top of the untouched snow, above the flat slope. Takes slope coordinates. */
   depthAt(x, s) {
     const k = this.map.sample(x, s, this._k ??= {});
-    return this.terrain.height(x, s) + Math.max(0.012, SNOW_DEPTH + (POWDER_DEPTH - SNOW_DEPTH) * k.powder - (SNOW_DEPTH - ICE_DEPTH) * k.ice + (1 + 0.35 * k.powder - 0.9 * k.ice) * lumpsAt(x, s));
+    return this.terrain.height(x, s) + Math.max(0.012, SNOW_DEPTH + (POWDER_DEPTH - SNOW_DEPTH) * k.powder - (SNOW_DEPTH - ICE_DEPTH) * k.ice + (1 + 0.35 * k.powder - 0.9 * k.ice) * this.terrain.style.groomed * lumpsAt(x, s));
   }
 
   /** The bottom of a track. */
@@ -367,14 +369,20 @@ export class SnowField {
     this.prev = { x: p.x, z: p.z, a };
   }
 
-  /** Follow the rider, wipe the snow that scrolls into the window, then draw the queued prints. */
-  update(group) {
-    if (this.mapVersion !== this.map.version) { this.mapVersion = this.map.version; this.kind.needsUpdate = true; }
+  /** Take over a newly generated hill. */
+  refresh() {
     if (this.terrainVersion !== this.terrain.version) {
       this.terrainVersion = this.terrain.version;
       this.land.image.data = this.terrain.picture(this.uniforms.uSun.value, this.land.image.data ?? undefined);
       this.land.needsUpdate = true;
+      this.uniforms.uGroomed.value = this.terrain.style.groomed;
     }
+  }
+
+  /** Follow the rider, wipe the snow that scrolls into the window, then draw the queued prints. */
+  update(group) {
+    if (this.mapVersion !== this.map.version) { this.mapVersion = this.map.version; this.kind.needsUpdate = true; }
+    this.refresh();
     this.uniforms.uBumps.value = this.bumps.on ? 1 : 0;
     const p = this.local(group.position);
     const cx = Math.round(p.x / SNAP) * SNAP, cs = Math.round(p.z / SNAP) * SNAP;

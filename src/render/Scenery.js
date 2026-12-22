@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
 import { SLOPE } from '../config.js';
+import { TERRACE } from '../resort/runs.js';
 import { lumpTexture, LUMP_GLSL } from '../sim/lumps.js';
 
 /**
@@ -39,10 +40,13 @@ export const HAZE_GLSL = `
   }`;
 // Our own hill: the piste's plane, rounding off into steep shoulders. d is the distance from the piste.
 const HILL = `
-  float hillDist(vec2 p) { vec2 q = abs(p - vec2(0.0, 300.0)) - vec2(${(SLOPE.width / 2).toFixed(1)}, 620.0); return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0); }
+  float boxDist(vec2 q) { return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0); }
+  float hillDist(vec2 p) { // from the piste, or from the terrace the resort stands on
+    return min(boxDist(abs(p - vec2(0.0, 300.0)) - vec2(${(SLOPE.width / 2).toFixed(1)}, 620.0)), boxDist(abs(p - vec2(0.0, ${TERRACE.z.toFixed(1)})) - vec2(${TERRACE.half.map((v) => v.toFixed(1)).join(', ')})));
+  }
   float hillHeight(vec2 p, float d) {
     float out_ = max(d, 0.0);
-    return -0.32492 * p.y - 0.12 - 1.4 * smoothstep(0.0, -4.0, d) - 0.05 * out_ - 0.0026 * out_ * out_
+    return max(-0.32492 * p.y, ${TERRACE.y.toFixed(1)}) - 0.12 - 1.4 * smoothstep(0.0, -4.0, d) - 0.05 * out_ - 0.0026 * out_ * out_
       + smoothstep(4.0, 60.0, d) * (14.0 * (fbm(p / 70.0) - 0.5) + 5.0 * abs(fbm(p / 22.0 + 9.0) - 0.5));
   }`;
 

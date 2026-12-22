@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { Scenery, SUN, SUN_ON_SNOW, SUN_COLOR } from './Scenery.js';
 import { Post } from './Post.js';
 
+const VILLAGE_SUN = new THREE.Vector3(0.58, 0.36, 0.75).setLength(95);
+
 export class SceneRenderer {
   constructor(canvas, slope) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
@@ -23,7 +25,7 @@ export class SceneRenderer {
     sun.shadow.bias = -0.0005;
     sun.shadow.normalBias = 0.015;
     this.sun = sun;
-    this.sunOffset = SUN_ON_SNOW.clone().multiplyScalar(45);
+    this.sunOffset = this.slopeSun = SUN_ON_SNOW.clone().multiplyScalar(45);
     this.scene.add(sun, sun.target);
 
     // Fill on whoever stands on the snow. It shines level from up the hill, so it slides over the snow without touching it.
@@ -36,6 +38,15 @@ export class SceneRenderer {
     this.slow = 0;
     this.resize();
     window.addEventListener('resize', () => this.resize());
+  }
+
+  /** On the slope the shadow is small and sharp and the sun skims the snow; the village needs wide shade and a higher sun. */
+  light(village) {
+    const c = this.sun.shadow.camera, w = village ? 42 : 15;
+    c.left = c.bottom = -w; c.right = c.top = w; c.far = village ? 190 : 90;
+    c.updateProjectionMatrix();
+    this.sun.shadow.normalBias = village ? 0.09 : 0.015;
+    if (village) this.sunOffset = VILLAGE_SUN; else this.sunOffset = this.slopeSun;
   }
 
   /** Keep the shadow-casting light centred on what the camera looks at. */

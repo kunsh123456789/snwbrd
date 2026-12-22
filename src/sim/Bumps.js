@@ -30,7 +30,7 @@ export class Bumps {
   /** How far the lumps alone carry her. `snow` is the kind of snow there: { powder, ice }. */
   lumps(x, s, snow) {
     if (!this.on) return 0;
-    const lift = BUMPS.lift * (1 - snow.ice), size = (1 - 0.3 * snow.powder) * (1 - 0.9 * snow.ice);
+    const lift = BUMPS.lift * (1 - snow.ice), size = (1 - 0.3 * snow.powder) * (1 - 0.9 * snow.ice) * (this.terrain ? this.terrain.style.groomed : 1);
     return Math.max(0, lift + size * rideLumpsAt(x, s));
   }
 

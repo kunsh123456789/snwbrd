@@ -3,7 +3,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { rockGeometry, rockMaterial } from './Scenery.js';
 
 /** A snow-laden fir, about 5 m tall: ragged skirts of branches round a trunk. */
-function treeGeometry(seed) {
+export function treeGeometry(seed) {
   const parts = [], green = [0.034, 0.066, 0.048], snow = [0.80, 0.84, 0.90], wob = (a, k) => Math.sin(a * 3 + seed * 1.7 + k) + 0.6 * Math.sin(a * 7 + seed * 3.1 + k * 2.3);
   const paint = (geo, colorAt) => {
     const pos = geo.attributes.position, color = new Float32Array(pos.count * 3);

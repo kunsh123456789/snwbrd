@@ -27,6 +27,9 @@ const FEATURES = {
     at: (f, u) => (u < f.run ? f.high * step(0, f.run, u) : f.high * (1 - step(f.run, f.run + 1.2, u))) },
 };
 
+/** An untouched hill. The resort's runs (resort/runs.js) turn some of this down and put up `rails`. */
+const WILD = { bends: 1, pitch: 1, width: 14, banks: 1, noise: 1, features: Object.keys(FEATURES), high: 1, gap: [30, 58], groomed: 1, powder: 1, ice: 1, runRocks: true, rails: false };
+
 /**
  * One generated run down the hill, as a height above the flat, tilted physics slope. A path winds down between
  * banks, over steep and mellow stretches, with features along it and trees and rocks beside it.
@@ -45,7 +48,8 @@ export class Terrain {
     this.generate(seed);
   }
 
-  generate(seed) {
+  generate(seed, style = {}) {
+    const S = this.style = { ...WILD, ...style };
     const rand = randomFrom(seed), between = ([a, b]) => lerp(a, b, rand()), turn = () => rand() * Math.PI * 2;
     this.seed = seed;
     this.shape = {
@@ -54,17 +58,20 @@ export class Terrain {
       wide: turn(), banks: [turn(), turn()], grid: Math.floor(rand() * 1e6),
     };
 
+    for (const b of this.shape.bends) b[0] *= S.bends;
+    for (const p of this.shape.pitch) p[0] *= S.pitch;
+
     // Features down the run, with room between them to line up the next one.
     this.features = [];
     let last = null;
     for (let s = between([45, 60]); s < this.length - 70;) {
-      const names = Object.keys(FEATURES).filter((n) => n !== last), type = last = names[Math.floor(rand() * names.length)], F = FEATURES[type];
-      const f = { type, s, run: between(F.run), high: between(F.high), half: between(F.half), count: F.count ? Math.floor(between(F.count)) : 1, off: 0 };
+      const names = S.features.filter((n) => n !== last || S.features.length === 1), type = last = names[Math.floor(rand() * names.length)], F = FEATURES[type];
+      const f = { type, s, run: between(F.run), high: between(F.high) * S.high, half: between(F.half), count: F.count ? Math.floor(between(F.count)) : 1, off: 0 };
       if (type === 'kicker' || type === 'table') f.off = (rand() - 0.5) * 8;
       f.length = F.length(f);
       f.x = this.centre(s + f.run) + f.off;
       this.features.push(f);
-      s += f.length + between([30, 58]);
+      s += f.length + between(S.gap);
     }
 
     for (let j = 0; j < this.rows; j++) for (let i = 0; i < this.cols; i++)
@@ -81,7 +88,13 @@ export class Terrain {
     return x * step(8, 80, s) * (1 - step(this.length - 60, this.length, s));
   }
   /** Half the width of the groomed-looking part between the banks. */
-  half(s) { return 14 + 4 * Math.sin(s / 41 + this.shape.wide); }
+  half(s) { return this.style.width + this.style.width * 0.28 * Math.sin(s / 41 + this.shape.wide); }
+
+  /** Where the side rails stand, as a list of posts down each side; empty on a wild hill. */
+  rails(every = 6) {
+    if (!this.style.rails) return [];
+    return [-1, 1].map((side) => { const posts = []; for (let s = 10; s <= this.length - 22; s += every) posts.push([this.centre(s) + side * (this.half(s) + 2), s]); return posts; });
+  }
 
   noise(x, s, size) {
     const u = x / size, v = s / size, i = Math.floor(u), j = Math.floor(v), f = u - i, g = v - j, a = f * f * (3 - 2 * f), b = g * g * (3 - 2 * g);
@@ -90,16 +103,17 @@ export class Terrain {
   }
 
   shapeAt(x, s) {
-    const { pitch, banks } = this.shape;
+    const { pitch, banks } = this.shape, S = this.style;
     let h = 0;
     for (const [size, long, phase] of pitch) h += size * (1 + Math.sin(s / long + phase)); // steeper and mellower
-    const settled = step(6, 45, s), c = this.centre(s), side = x > c ? 1 : 0, beside = Math.abs(x - c) - this.half(s);
+    h *= 1 - step(this.length - 90, this.length - 8, s); // runs out level with the foot of the hill
+    const settled = step(6, 45, s) * (1 - step(this.length - 50, this.length - 6, s)), c = this.centre(s), side = x > c ? 1 : 0, beside = Math.abs(x - c) - this.half(s);
     // Banks: higher on the outside of a bend, so she can lean against them.
     const bend = (this.centre(s + 8) - 2 * c + this.centre(s - 8)) / 64;           // + curves toward +x
     const bank = 1.9 + 1.1 * Math.sin(s / 29 + banks[side]) + Math.min(2.2, Math.max(0, (side ? -1 : 1) * bend * 140));
     const beyond = step(-3, 13, beside);
-    h += settled * bank * beyond;
-    h += settled * lerp(0.35, 1.7, beyond) * (this.noise(x, s, 13) + 0.5) + settled * beyond * 0.7 * this.noise(x, s, 5);
+    h += settled * S.banks * bank * beyond;
+    h += settled * S.noise * lerp(0.35, 1.7, beyond) * (this.noise(x, s, 13) + 0.5) + settled * beyond * 0.7 * this.noise(x, s, 5);
     for (const f of this.features) {
       const u = s - f.s;
       if (u < 0 || u > f.length) continue;
@@ -116,11 +130,11 @@ export class Terrain {
       && this.features.every((f) => s < f.s - 12 || s > f.s + f.length + 26 || Math.abs(x - f.x) > f.half + 5);
     for (let i = 0; i < 4000 && this.things.length < 260; i++) {
       const s = 20 + rand() * (this.length - 40), x = (rand() - 0.5) * this.width, beside = Math.abs(x - this.centre(s)) - this.half(s);
-      if (beside < 2.5 || this.noise(x, s, 26) + 0.1 < rand() * 0.35 - 0.1) continue; // in stands, not evenly spread
+      if (beside < (this.style.rails ? 5 : 2.5) || this.noise(x, s, 26) + 0.1 < rand() * 0.35 - 0.1) continue; // in stands, not evenly spread
       const rock = rand() < 0.16, size = rock ? 0.7 + 1.5 * rand() ** 2 : 0.75 + 0.6 * rand();
       if (free(x, s, 1.6)) this.things.push({ kind: rock ? 'rock' : 'tree', x, s, size, turn: rand() * 6.28 });
     }
-    for (let s = 90; s < this.length - 60; s += 38 + 40 * rand()) {
+    if (this.style.runRocks) for (let s = 90; s < this.length - 60; s += 38 + 40 * rand()) {
       const x = this.centre(s) + (rand() < 0.5 ? -1 : 1) * (5 + rand() * (this.half(s) - 6));
       if (free(x, s, 2)) this.things.push({ kind: 'rock', x, s, size: 0.6 + 0.6 * rand(), turn: rand() * 6.28 });
     }
@@ -129,11 +143,12 @@ export class Terrain {
   /** Powder collects beside the run and drifts over it in places; wind polishes some of the run to ice. */
   placeSnow(rand, between) {
     this.patches = { powder: [], ice: [] };
-    for (let s = 60; s < this.length - 20; s += between([40, 75])) {
+    const { powder, ice } = this.style;
+    if (powder) for (let s = 60; s < this.length - 20; s += between([40, 75]) / powder) {
       const across = rand() < 0.3, c = this.centre(s), side = rand() < 0.5 ? -1 : 1;
       this.patches.powder.push([across ? c : c + side * (this.half(s) + 5), s, across ? 17 : between([8, 13]), between([18, 34])]);
     }
-    for (let s = between([130, 200]); s < this.length - 60; s += between([120, 190])) this.patches.ice.push([this.centre(s) + (rand() - 0.5) * 10, s, between([7, 12]), between([14, 24])]);
+    if (ice) for (let s = between([130, 200]); s < this.length - 60; s += between([120, 190]) / ice) this.patches.ice.push([this.centre(s) + (rand() - 0.5) * 10, s, between([7, 12]), between([14, 24])]);
   }
 
   height(x, s) {

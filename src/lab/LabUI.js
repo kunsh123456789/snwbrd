@@ -39,7 +39,7 @@ export class LabUI {
     const bar = el('div', 'lab-bar', root);
     const strip = el('button', null, bar, 'Clear board'); strip.type = 'button'; strip.addEventListener('click', onStrip);
     const sound = el('button', null, bar, 'Sound on'); sound.type = 'button'; sound.addEventListener('click', () => { sound.textContent = onSound() ? 'Sound on' : 'Sound off'; });
-    const ride = el('button', null, bar, 'Go to the slope'); ride.type = 'button'; ride.addEventListener('click', () => { ride.blur(); onRide(); });
+    const ride = el('button', null, bar, 'Leave the lab'); ride.type = 'button'; ride.addEventListener('click', () => { ride.blur(); onRide(); });
 
     this.hint = el('p', 'lab-hint', root, 'Drag a part onto the board. Drag empty space to turn it.');
     this.label = el('div', 'lab-tag', root);

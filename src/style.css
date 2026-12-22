@@ -1,8 +1,10 @@
 html, body { margin: 0; height: 100%; overflow: hidden; background: #cfd6dc; font-family: ui-monospace, Menlo, Consolas, monospace; }
 #game { display: block; width: 100vw; height: 100vh; }
-#hud, #help { position: fixed; left: 12px; color: #1d2329; background: rgba(255,255,255,.7); padding: 6px 10px; border-radius: 6px; font-size: 13px; pointer-events: none; }
+#hud, .help { position: fixed; left: 12px; color: #1d2329; background: rgba(255,255,255,.7); padding: 6px 10px; border-radius: 6px; font-size: 13px; pointer-events: none; }
 #hud { top: 12px; white-space: pre; line-height: 1.45; }
-#help { bottom: 12px; }
+.help { bottom: 12px; }
+.help-village, .in-resort .help-ride { display: none; }
+.in-resort .help-village { display: block; }
 #start { position: fixed; left: 0; right: 0; top: 45%; display: flex; justify-content: center; gap: 12px; }
 #start button { width: 190px; height: 56px; font: inherit; font-size: 16px; border: 0; border-radius: 8px; background: #1d2329; color: #fff; cursor: pointer; }
 #start button + button { background: #f2f4f6; color: #1d2329; }

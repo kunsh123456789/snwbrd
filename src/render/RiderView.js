@@ -14,6 +14,15 @@ const MODELS = { sheet: sheetB64, puffer: pufferB64 };
 const POWDER_LIFT = 0.07; // rad it planes up at speed in powder
 const NOSE_LIFT = 0.08; // rad the board's nose comes up at full brake (small: the board is sideways and on its edge)
 
+/** The low sun only skims the snow but hits her full in the face, so she takes less of it and more of the sky. */
+export function softenSun(model) {
+  model.traverse((o) => { if (o.isMesh) o.material.onBeforeCompile = (sh) => {
+    sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+      reflectedLight.directDiffuse *= vec3(0.40, 0.46, 0.58);
+      reflectedLight.indirectDiffuse *= vec3(1.45, 1.25, 1.05);`);
+  }; });
+}
+
 /**
  * Rider visuals, posed from the rider's interpolated rigid-body state.
  *
@@ -121,12 +130,7 @@ export class RiderView {
     back.add(pivot);
     this.tilt.add(back);
 
-    // The low sun only skims the snow but hits her full in the face, so she takes less of it and more of the sky.
-    model.traverse((o) => { if (o.isMesh) o.material.onBeforeCompile = (sh) => {
-      sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
-        reflectedLight.directDiffuse *= vec3(0.40, 0.46, 0.58);
-        reflectedLight.indirectDiffuse *= vec3(1.45, 1.25, 1.05);`);
-    }; });
+    softenSun(model);
 
     this.model = pivot;
     this.group.add(this.tilt);

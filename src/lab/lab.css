@@ -1,6 +1,6 @@
 #lab { display: none; --paper: #f4ecd9; --ink: #232a31; --soft: #6a6a66; --teal: #1b6f70; --orange: #c7522a; font-family: "Trebuchet MS", "Gill Sans", "Segoe UI", sans-serif; color: var(--ink); user-select: none; -webkit-user-select: none; }
 .in-lab #lab { display: block; }
-.in-lab #hud, .in-lab #help { display: none; }
+.in-lab #hud, .in-lab .help { display: none; }
 .in-lab #game { touch-action: none; }
 #lab button { font: inherit; color: inherit; cursor: pointer; }
 #lab button:focus-visible { outline: 3px solid #ffb45e; outline-offset: 2px; }

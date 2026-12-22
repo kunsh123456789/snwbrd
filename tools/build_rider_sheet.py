@@ -6,7 +6,7 @@
 Reads  assets/models/rider_puffer.blend   (skeleton and Ride animation; never modified)
 Writes assets/models/rider_sheet.blend and .glb, assets/textures/sheet_*.png and sheet_faces/*.jpg
 Add `painted` for the earlier smooth face and its head shape; the default is the pixel face from pixel_face.py.
-Body clips live in rider_clips.py (riding) and lab_clips.py (standing in the lab).
+Body clips live in rider_clips.py (riding) and lab_clips.py (standing in the lab), and walking for both in walk_clips.py.
 Axes: she faces -Y, her left is +X, up is +Z. Metres.
 """
 import bpy, bmesh, math, os, random, sys
@@ -20,7 +20,7 @@ OUT = os.path.join(MODELS, 'lily_lab' if LAB else 'rider_sheet')
 TEX = os.path.join(ROOT, 'assets/textures')
 rnd = random.Random(4)
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import rider_clips, lab_clips, pixel_face
+import rider_clips, lab_clips, walk_clips, pixel_face
 PIXEL = 'painted' not in sys.argv
 
 bpy.ops.wm.open_mainfile(filepath=os.path.join(MODELS, 'rider_puffer.blend'))
@@ -616,6 +616,7 @@ for db in (bpy.data.meshes, bpy.data.materials, bpy.data.images):
 rig.data.pose_position = 'POSE'
 if LAB: lab_clips.build(rig)
 else: rider_clips.build(rig)
+walk_clips.build(rig, LAB)
 tris = sum(len(p.vertices) - 2 for o in bpy.data.objects if o.type == 'MESH' for p in o.data.polygons)
 bpy.context.preferences.filepaths.save_version = 0
 bpy.ops.wm.save_as_mainfile(filepath=OUT + '.blend', compress=True)
