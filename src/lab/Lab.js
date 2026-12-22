@@ -380,7 +380,7 @@ export class Lab {
     const r = this.rub; if (!this.onDeck(this.pointer.x, this.pointer.y)) return; const was = r.n; r.n = Math.min(1, r.n + Math.hypot(dx, dy) / Math.max(1500, 2.6 * this.size.w)); r.idle = 0; this.quiet = 0;
     if (Math.floor(r.n * 26) !== Math.floor(was * 26)) { this.sound.rec('scrape', 0.12, 1.5 + 0.5 * r.n); this.sound.rec('cloth', 0.2, 1.2); } this.shine(r.n); this.showHint();
     if (r.n < 1) return;
-    this.rub = null; this.spin = null; this.block.visible = false; this.board.choose('wax', 1); this.story?.find('wax'); this.ui.marks.wax(1); this.sound.snap(0.5); this.showHint(); this.onChange(this.saved); this.hush(); this.guide.mood = 'joy';
+    this.rub = null; this.spin = null; this.block.visible = false; this.board.choose('wax', 1); this.story?.find('wax'); this.ui.marks.wax(1); this.sound.snap(0.5); this.showHint(); this.onChange(this.saved); this.tell('Look at that. I can see my face in it. Lucky board.', 'joy', 'Talk');
   }
   /** He has stopped before it was done. */
   waxing(dt) { const r = this.rub; if (!r || !r.n || this.line) return; r.idle += dt; if (r.idle > 1.6 && !r.asked) { r.asked = true; this.tell('Did I say stop?', 'smug', 'Talk'); } }
