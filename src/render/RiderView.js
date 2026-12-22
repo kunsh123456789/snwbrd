@@ -9,6 +9,7 @@ import { RiderAnimator } from './RiderAnimator.js';
 import { RiderFace } from './RiderFace.js';
 import { TrickPose } from '../tricks/TrickPose.js';
 import { RiderHair } from './RiderHair.js';
+import { flutter } from './air.js';
 import { wardrobe } from '../wardrobe/Wardrobe.js';
 
 const MODELS = { sheet: sheetB64, puffer: pufferB64 };
@@ -195,6 +196,7 @@ export class RiderView {
     if (this.pose) this.pose.update(dt, this.rider);
     if (this.tricks) { this.trickPose?.apply(); this.trickPose?.skim(dt, this.rider); }
     if (this.face) this.face.update(dt, this.rider.state, this.rider.input, this.anim, this.tricks?.face);
+    flutter(dt, this.rider.state.velocity);
     if (this.hair) this.hair.update(dt, this.rider.state.velocity);
   }
 }

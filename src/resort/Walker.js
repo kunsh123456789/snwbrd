@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import lilyB64 from '../../assets/models/rider_sheet.glb?base64';
 import { RiderFace } from '../render/RiderFace.js';
+import { Give } from '../render/Give.js';
+import { flutter } from '../render/air.js';
 import { RiderHair } from '../render/RiderHair.js';
 import { softenSun } from '../render/RiderView.js';
 import { pushOut } from './walls.js';
@@ -86,6 +88,7 @@ export class Walker {
     this.hideBoard(this.bare);
     this.mixer.update(0);
     this.head = model.getObjectByName('head');
+    this.give = new Give(); this.loose = ['spine', 'chest', 'head', 'upper_armL', 'upper_armR'].map((n) => model.getObjectByName(n)); this.clean = null;
     this.hair = new RiderHair(model);
     wardrobe.add(model, this.board);
   }
@@ -242,14 +245,24 @@ export class Walker {
       else if (n === 'Stand' && this.w.Stand < 0.02) a.time = 0;                                                  // she has to stand a while before she sighs
       a.setEffectiveTimeScale(n === 'Stand' || n === 'Rest' || n === 'Sit' || n === 'Title' ? 1 : 0);
     }
-    this.mixer.update(dt);
-    this.group.updateWorldMatrix(true, true);
+    this.clean?.forEach((q, i) => this.loose[i].quaternion.copy(q)); this.mixer.update(dt); // the mixer only writes what changes
+    this.group.updateWorldMatrix(true, true); this.sway(dt);
     if (this.shot) this.poseBoard();
-    this.hair.update(dt, this.velocity);
+    flutter(dt, this.velocity); this.hair.update(dt, this.velocity);
     const f = this.face;
     f.nextBlink -= dt; f.shut -= dt;
     if (f.nextBlink < 0) { f.shut = 0.15; f.nextBlink = 2 + Math.random() * 3; }
     f.show(f.shut > 0 ? 'blink' : f.mouth ?? this.mood ?? this.feeling(speed));
+  }
+
+  /** Her weight carries on when she stops, starts, turns and lands; her head stays level and looks where she is turning. */
+  sway(dt) {
+    const free = this.seated || this.shot || this.titling || this.part ? 0 : 1; this.freed = (this.freed ?? 0) + (free - (this.freed ?? 0)) * (1 - Math.exp(-8 * dt));
+    const g = this.give, [spine, chest, head, armL, armR] = this.loose; this.clean = this.loose.map((b) => b.quaternion.clone());
+    g.update(dt, _v.set(this.velocity.x, this.air?.up ?? 0, this.velocity.z), UP, { air: this.air ? 1 : 0, weight: 0.8 * this.freed }); if (!g.out) return;
+    const turn = (bone, q) => { if (!bone) return; bone.parent.getWorldQuaternion(_r); bone.quaternion.premultiply(_q.copy(_r).invert().multiply(q).multiply(_r)); bone.updateWorldMatrix(false, true); }, w = new THREE.Quaternion();
+    turn(spine, g.turn(0.45, w)); turn(chest, g.turn(0.6, w)); turn(head, g.turn(-0.7, w)); turn(head, w.setFromAxisAngle(UP, clamp(-1.1 * this.lean, -0.38, 0.38) * this.freed));
+    const along = _p.set(Math.sin(this.heading), 0, Math.cos(this.heading)).clone(); turn(armL, w.setFromAxisAngle(along, 0.8 * g.out.arms)); turn(armR, w.setFromAxisAngle(along, -0.8 * g.out.arms));
   }
 
   /** Bored when nothing is happening, and it shows: see the Stand clip in tools/walk_clips.py. */

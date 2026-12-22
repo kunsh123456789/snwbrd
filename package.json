@@ -19,6 +19,7 @@
     "test:save": "node tests/save.test.js",
     "test:weather": "node tests/weather.test.js",
     "test:camera": "node tests/camera.test.js",
+    "test:give": "node tests/give.test.js",
     "test:story": "node tests/story.test.js"
   },
   "dependencies": {
