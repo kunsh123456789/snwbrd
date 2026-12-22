@@ -2,40 +2,14 @@ import * as THREE from 'three';
 import { Kit } from '../lab/Kit.js';
 import { calm } from '../resort/calm.js';
 import { TERRACE } from '../resort/runs.js';
+import { Billows, Sparks, Shards, shell } from './Blast.js';
 
 const STEEL = '#59636d', IRON = '#30363e', TEAL = '#1f6a6d', CREAM = '#e9dfc8', ORANGE = '#d9693a', BRASS = '#c4933f', GLOW = '#7fd6ff';
 /** Where its tower stands, beyond the lodge, and how high the machine sits. World metres. */
 export const MACHINE = { x: -70, z: TERRACE.z - 1, high: 45 };
 const { smoothstep, lerp } = THREE.MathUtils, V = (x, y, z) => new THREE.Vector3(x, y, z), rand = (a, b) => a + Math.random() * (b - a);
 
-/** A billow: a ball with lumps on it. */
-function billow() {
-  const g = new THREE.IcosahedronGeometry(1, 3), p = g.attributes.position, v = V(), bumps = Array.from({ length: 13 }, (_, i) => { const y = 1 - (2 * i + 1) / 13, a = i * 2.4, r = Math.sqrt(1 - y * y); return V(Math.cos(a) * r, y, Math.sin(a) * r); });
-  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).normalize(); const near = Math.max(...bumps.map((b) => b.dot(v))); v.multiplyScalar(0.72 + 0.34 * Math.sqrt(Math.max(0, (near - 0.72) / 0.28))); p.setXYZ(i, v.x, v.y, v.z); }
-  g.computeVertexNormals(); return g;
-}
-/** Balls of fire, smoke and snow. Each swells, cools from one colour to another, and shrinks away. */
-class Puffs {
-  constructor(scene, max, material) {
-    this.mesh = new THREE.InstancedMesh(billow(), material, max); this.mesh.frustumCulled = false; this.mesh.count = 0; scene.add(this.mesh);
-    this.max = max; this.list = []; this.o = new THREE.Object3D(); this.c = new THREE.Color();
-    this.mesh.setColorAt(0, this.c);
-  }
-  add(p, v, life, size, from, to, { fall = 0, drag = 1.2, delay = 0 } = {}) { if (this.list.length < this.max) this.list.push({ p: p.clone(), v: v.clone(), t: -delay, life, size, from, to, fall, drag, spin: rand(0, 6) }); }
-  update(dt) {
-    this.list = this.list.filter((q) => (q.t += dt) < q.life);
-    let n = 0;
-    for (const q of this.list) {
-      if (q.t < 0) continue;
-      const k = q.t / q.life; q.v.multiplyScalar(Math.exp(-q.drag * dt)); q.v.y -= q.fall * dt; q.p.addScaledVector(q.v, dt);
-      this.o.position.copy(q.p); this.o.rotation.set(q.spin, q.spin * 2 + q.t * 0.6, 0); this.o.scale.setScalar(q.size * smoothstep(k, 0, 0.12) * lerp(0.55, 1, Math.sqrt(k)) * (1 - smoothstep(k, 0.55, 1)) + 1e-3); this.o.updateMatrix();
-      this.mesh.setMatrixAt(n, this.o.matrix); this.mesh.setColorAt(n++, this.c.lerpColors(q.from, q.to, smoothstep(k, 0, 0.6)));
-    }
-    this.mesh.count = n; this.mesh.instanceMatrix.needsUpdate = this.mesh.instanceColor.needsUpdate = true;
-  }
-  clear() { this.list = []; this.mesh.count = 0; }
-}
-const C = (r, g, b) => new THREE.Color(r, g, b), HOT = C(9, 5.2, 1.6), EMBER = C(2.2, 0.35, 0.05), SOOT = C(0.018, 0.016, 0.02), ASH = C(0.11, 0.10, 0.12), WHITE = C(0.95, 0.97, 1), MIST = C(0.75, 0.82, 0.92), SPARK = C(12, 8, 3), BLUE = C(1.5, 5, 9);
+const C = (r, g, b) => new THREE.Color(r, g, b), SOOT = C(0.036, 0.038, 0.045), ASH = C(0.10, 0.105, 0.12), WHITE = C(0.86, 0.90, 0.96), SCRAP = [STEEL, IRON, TEAL, ORANGE, '#17191d', '#17191d'].map((c) => new THREE.Color(c));
 
 /** Lily's snow machine, up on its tower: a great drum with a fan in its mouth. `stress` shakes it; `blow()` is the end of it. */
 export class Machine {
@@ -48,8 +22,8 @@ export class Machine {
     this.stub.box([3.2, 0.25, 0.3], IRON, { at: [0.3, 0.3, 0.9], rot: [0, 0.2, 0.35] }).box([2.4, 0.2, 0.25], IRON, { at: [-0.7, 0.6, -0.8], rot: [0.2, 0, -0.6] }).pipe([[0.8, 0, 0.2], [1.1, 1.6, 0.3], [2.1, 2.1, 0.6]], 0.13, STEEL, { mat: 'metal' }).cyl(1.5, 0.9, 1.1, '#23262c', { at: [-0.2, 0.55, 0], open: true, sides: 9 });
     this.stub = this.stub.build(); this.stub.position.y = MACHINE.high; this.group.add(this.stub);
     calm(this.group);
-    this.fire = new Puffs(scene, 420, new THREE.MeshBasicMaterial()); this.smoke = new Puffs(scene, 620, new THREE.MeshStandardMaterial({ roughness: 1 })); this.smoke.mesh.castShadow = false;
-    this.ring = new THREE.Mesh(new THREE.TorusGeometry(1, 0.035, 6, 48), new THREE.MeshBasicMaterial({ color: C(3, 2.4, 2), transparent: true, opacity: 0, depthWrite: false })); this.ring.visible = false; scene.add(this.ring);
+    this.smoke = new Billows(scene, 2800); this.sparks = new Sparks(scene, 700); this.shards = new Shards(scene, 170, TERRACE.y - 6);
+    this.shell = shell(scene);
     this.light = new THREE.PointLight(0xff8a3c, 0, 260, 1.2); this.light.position.copy(this.top); scene.add(this.light); // lights the snow and faces below
     this.time = 0; this.reset(false);
   }
@@ -84,26 +58,40 @@ export class Machine {
     this.head.visible = !gone; this.stub.visible = gone;
     this.head.position.set(0, MACHINE.high, 0); this.head.rotation.set(0, 0, 0);
     for (const p of this.pieces) { if (p.g.parent !== this.head) this.head.add(p.g); p.g.position.copy(p.home); p.g.rotation.set(0, 0, 0); p.g.visible = true; p.v = null; }
-    this.fire.clear(); this.smoke.clear(); this.ring.visible = false; this.light.intensity = 0;
+    this.smoke.clear(); this.sparks.clear(); this.shards.clear(); this.shell.visible = false; this.flash = 0; this.light.intensity = 0;
   }
 
-  /** A burst of fire at a point: `big` 0.3 for a bang, 1 for the lot. */
-  burst(at, big) {
-    const v = V();
-    const way = () => v.set(rand(-1, 1), rand(-0.6, 1), rand(-1, 1)).normalize();
-    for (let i = 0; i < 90 * big; i++) this.fire.add(at, way().multiplyScalar(rand(4, 30) * (0.4 + big)), rand(0.7, 2.1) * (0.6 + 0.6 * big), rand(1, 3.4) * (0.4 + 0.8 * big), HOT, EMBER, { drag: 2.6, delay: rand(0, 0.12) });
-    for (let i = 0; i < 40 * big; i++) this.fire.add(at, way().multiplyScalar(rand(18, 46) * (0.5 + 0.5 * big)), rand(0.8, 2.0), rand(0.08, 0.24), SPARK, EMBER, { fall: 9, drag: 0.5 });
-    for (let i = 0; i < 120 * big; i++) this.smoke.add(at, way().multiplyScalar(rand(3, 21) * (0.4 + big)), rand(2.6, 6.5), rand(1.2, 4.2) * (0.5 + 0.7 * big), i % 3 ? SOOT : ASH, ASH, { drag: 1.7, fall: -0.7, delay: rand(0.08, 0.4) });
-    for (let i = 0; i < 70 * big; i++) this.smoke.add(at, way().multiplyScalar(rand(10, 34) * (0.4 + 0.6 * big)), rand(1.4, 3.6), rand(0.15, 0.7), WHITE, MIST, { drag: 1.1, fall: 5, delay: rand(0, 0.15) }); // all the snow it had in it
-    this.flash = Math.max(this.flash ?? 0, big); this.shake = Math.max(this.shake, big);
+  /** A ball of burning gas at a point, `big` times the size of the main one, bulging more some ways than others. */
+  burst(at, big, delay = 0) {
+    const way = () => V(rand(-1, 1), rand(-0.75, 1), rand(-1, 1)).normalize(), bulges = Array.from({ length: 6 }, () => ({ to: way(), far: rand(0.25, 0.75) }));
+    for (let i = 0; i < 210 * big; i++) {
+      const to = way(), far = 0.6 + bulges.reduce((n, b) => n + b.far * Math.max(0, to.dot(b.to)) ** 6, 0), out = Math.cbrt(Math.random()); // thrown hard and stopped by the air almost at once
+      this.smoke.add(at, to.multiplyScalar(74 * big ** 0.6 * far * out), rand(6, 13), lerp(7.4, 3.2, out * Math.random() ** 0.6) * big ** 0.6, SOOT.clone().lerp(ASH, Math.random() ** 2 * 0.4), { heat: rand(0.85, 1.6) * (1.15 - 0.25 * out), cool: rand(0.6, 1.9), from: 0.28, swell: 4, drag: 6.5, delay: delay + rand(0, 0.03), rolls: rand(0.6, 1) });
+    }
+    for (let i = 0; i < 260 * big; i++) this.sparks.add(at, way().multiplyScalar(rand(12, 75)), rand(0.5, 2.6), rand(0.05, 0.13), rand(0.75, 1.15), { drag: rand(0.7, 2), delay });
+    for (let i = 0; i < 3; i++) this.sparks.add(at, V(0, 0, 0), 0.10 + 0.05 * i, (26 - 7 * i) * big, 0.55 + 0.25 * i, { fall: 0, delay }); // the flash
   }
   blow() {
     if (this.blown) return;
     this.blown = 1e-3; this.head.updateWorldMatrix(true, true);
-    this.burst(this.centre, 1);
-    this.pieces.forEach((p, i) => { this.scene.attach(p.g); const a = i * 2.4 + 0.4, out = rand(13, 27) / Math.sqrt(p.weight); p.v = V(Math.cos(a) * out, rand(9, 24), Math.sin(a) * out); p.r = V(rand(-6, 6), rand(-6, 6), rand(-4, 4)); p.puff = 0; });
-    this.stub.visible = true;
-    this.ring.position.copy(this.centre); this.ring.visible = true; this.ringT = 0;
+    const c = this.centre, spin = this.head.matrixWorld;
+    this.smoke.blast(c, 60);
+    this.burst(c, 1); this.burst(V(1.6, 4.2, -2.2).applyMatrix4(spin), 0.4, 0.14); this.burst(V(-2.2, 1.4, 2.4).applyMatrix4(spin), 0.32, 0.36); // the tanks go after it, with the second and third bangs
+    this.smoke.vortex = { at: c.clone().add(V(0, 1.5, 0)), r: 6.5, rise: 7.5, spread: 3.2, turn: 26, t: 0 };
+    for (let i = 0; i < 60; i++) { const a = rand(0, 6.283), out = rand(35, 95); this.smoke.add(V(Math.cos(a) * 8, rand(-3, 5), Math.sin(a) * 8).add(c), V(Math.cos(a) * out, rand(-14, 30), Math.sin(a) * out), rand(1.2, 3.4), rand(2.5, 6), WHITE, { alpha: rand(0.06, 0.24), from: 0.15, swell: 1.6, drag: 3.6, fall: 1.6 }); } // all the snow it had in it, as powder
+    for (let i = 0; i < 150; i++) this.shards.add(c, V(rand(-1, 1), rand(-0.5, 1), rand(-1, 1)).normalize().multiplyScalar(rand(9, 46)), rand(0.05, 0.26), SCRAP[i % SCRAP.length]);
+    this.flash = 1; this.shake = 1;
+    const trail = { puff: 0, last: null };
+    this.pieces.forEach((p, i) => { this.scene.attach(p.g); const a = i * 2.4 + 0.4, out = rand(13, 27) / Math.sqrt(p.weight); p.v = V(Math.cos(a) * out, rand(9, 24), Math.sin(a) * out); p.r = V(rand(-6, 6), rand(-6, 6), rand(-4, 4)); Object.assign(p, trail, { last: p.g.position.clone() }); });
+    this.embers = Array.from({ length: 10 }, () => { const at = c.clone(); return { g: { position: at }, weight: rand(0.35, 0.6), puff: 0, last: at.clone(), v: V(rand(-1, 1), rand(-0.1, 1), rand(-1, 1)).normalize().multiplyScalar(rand(24, 44)) }; }); // burning scraps, seen only by the smoke they draw
+    this.stub.visible = true; this.shell.position.copy(c); this.shell.visible = true;
+  }
+  /** Smoke all along the way it has come, not a dot at a time: thick and burning at first, then thin, then none. */
+  trail(p, lasts) {
+    const left = 1 - this.blown / lasts, gap = 0.34 + 0.2 * p.weight, way = V(0, 0, 0).subVectors(p.g.position, p.last), far = way.length(); if (left <= 0) return;
+    if (p.g.position.distanceTo(this.top) < 9) { p.last.copy(p.g.position); return; }       // still inside the fire
+    for (p.puff += far; p.puff > gap; p.puff -= gap) this.smoke.add(V(0, 0, 0).copy(p.g.position).addScaledVector(way, -Math.min(1, (p.puff - gap) / (far || 1))), V(rand(-0.7, 0.7), rand(-0.2, 1), rand(-0.7, 0.7)).addScaledVector(p.v, 0.12), rand(1.1, 3.2) * (0.5 + 0.5 * left), (1.1 + 1.1 * p.weight) * (0.45 + 0.55 * left) * rand(0.75, 1.3), ASH, { heat: 1.15 * left * left, cool: 5, alpha: 0.12 + 0.5 * left, from: 0.6, swell: 1.5, drag: 2 });
+    p.last.copy(p.g.position);
   }
   get centre() { return V(0, 2.6, 0.4).applyMatrix4(this.head.matrixWorld); }
 
@@ -115,23 +103,26 @@ export class Machine {
       this.core.children.forEach((m) => { if (m.material.isMeshBasicMaterial) m.material.color.setRGB(1 + 3 * s + s * 3 * Math.sin(t * 30), 1.4 - 0.7 * s, 1.6 - 1.4 * s); });
       if (working && Math.random() < dt * (26 + 60 * s)) { // snow out of its mouth, more and wilder
         const mouth = V(rand(-1, 1), 2.4 + rand(-1, 1), 4).applyMatrix4(this.head.matrixWorld), v = V(rand(-0.25, 0.25) * (1 + 3 * s), 0.18 + rand(-0.1, 0.2) * (1 + 3 * s), 1).transformDirection(this.head.matrixWorld).multiplyScalar(rand(9, 14) * (1 + s));
-        this.smoke.add(mouth, v, rand(1.6, 2.8), rand(0.18, 0.55) * (1 + 0.5 * s), WHITE, MIST, { drag: 0.7, fall: 3 });
+        this.smoke.add(mouth, v, rand(1.6, 2.8), rand(1.2, 2.6) * (1 + 0.3 * s), WHITE, { alpha: rand(0.07, 0.24), from: 0.3, swell: 1.2, drag: 0.7, fall: 3 });
       }
-      if (s > 0.35 && Math.random() < dt * 60 * s) { const at = this.centre.add(V(rand(-1.8, 1.8), rand(-1.5, 2), rand(-1.8, 1.8))); for (let i = 0; i < 5; i++) this.fire.add(at, V(rand(-7, 7), rand(0, 9), rand(-7, 7)), rand(0.3, 0.8), rand(0.05, 0.11) * (1 + s), i % 2 ? BLUE : SPARK, EMBER, { fall: 9 }); if (Math.random() < 0.6) this.smoke.add(at, V(-2, 4, -1), rand(1.2, 2.4), rand(0.6, 1.4), SOOT, ASH, { fall: -1 }); }
+      if (s > 0.35 && Math.random() < dt * 60 * s) { const at = this.centre.add(V(rand(-1.8, 1.8), rand(-1.5, 2), rand(-1.8, 1.8))); for (let i = 0; i < 6; i++) this.sparks.add(at, V(rand(-8, 8), rand(0, 10), rand(-8, 8)), rand(0.25, 0.8), rand(0.010, 0.022) * (1 + s)); if (Math.random() < 0.6) this.smoke.add(at, V(-2, 4, -1), rand(1.2, 2.4), rand(1, 2), SOOT, { heat: Math.max(0, s - 0.8), cool: 3, alpha: 0.75, fall: -1 }); }
     }
     if (this.blown) {
       this.blown += dt;
       for (const p of this.pieces) if (p.v && p.g.visible) {
         p.v.y -= 9.81 * dt * 0.8; p.v.multiplyScalar(Math.exp(-0.06 * dt)); p.g.position.addScaledVector(p.v, dt); p.g.rotation.x += p.r.x * dt; p.g.rotation.y += p.r.y * dt; p.g.rotation.z += p.r.z * dt;
-        if ((p.puff -= dt) < 0) { p.puff = 0.055; this.smoke.add(p.g.position, V(rand(-0.6, 0.6), rand(0, 1), rand(-0.6, 0.6)), rand(1.1, 2.3), rand(0.4, 1.0) * p.weight, ASH, ASH, { drag: 1 }); if (this.blown < 1.6) this.fire.add(p.g.position, V(0, 0, 0), 0.4, 0.55 * p.weight, HOT, EMBER); }
+        this.trail(p, 2.2);
         if (p.g.position.y < TERRACE.y - 6) p.g.visible = false;
       }
-      this.ringT += dt; const k = this.ringT / 1.1; this.ring.visible = k < 1; this.ring.scale.setScalar(2 + 62 * (1 - (1 - Math.min(1, k)) ** 2.2)); this.ring.material.opacity = 0.7 * (1 - k); this.ring.rotation.x = 1.25;
+      for (const p of this.embers) { p.v.multiplyScalar(Math.exp(-0.7 * dt)); p.v.y -= 9.81 * dt; p.g.position.addScaledVector(p.v, dt); this.trail(p, 1.5); }
+      const k = this.blown / 0.55; this.shell.visible = k < 1; this.shell.scale.setScalar(2 + 95 * Math.min(1, k)); this.shell.material.uniforms.uFade.value = 0.34 * Math.max(0, 1 - k) ** 1.5;
       if (this.blown > 0.9) this.head.visible = false;
-      if (Math.random() < dt * 14) this.smoke.add(this.top.clone().add(V(rand(-1, 1), 0.5, rand(-1, 1))), V(-1, rand(3, 5), 0.5), rand(3, 5), rand(1, 2.4), SOOT, ASH, { drag: 0.3, fall: -0.4 });
-    } else if (this.gone && working && Math.random() < dt * 2.2) this.smoke.add(this.top.clone().add(V(rand(-1, 1), 0.6, rand(-1, 1))), V(-1, rand(1.5, 2.6), 0.5), rand(4, 6), rand(0.6, 1.4), SOOT, ASH, { drag: 0.15, fall: -0.2 }); // the wreck goes on smouldering
-    this.flash = Math.max(0, (this.flash ?? 0) - dt * 1.1); this.light.intensity = 5200 * this.flash ** 2 * (0.8 + 0.2 * Math.random());
+      if (Math.random() < dt * 16) this.smoke.add(this.top.clone().add(V(rand(-1, 1), 0.5, rand(-1, 1))), V(-1, rand(4, 6), 0.5), rand(4, 7), rand(2.2, 3.8), SOOT, { from: 0.3, swell: 0.6, drag: 0.35, fall: -0.6, alpha: 0.85 });
+      if (Math.random() < dt * 22) this.smoke.add(this.top.clone().add(V(rand(-1.4, 1.4), 0.4, rand(-1.4, 1.4))), V(-0.5, rand(3, 6), 0.2), rand(0.7, 1.2), rand(0.8, 1.7), SOOT, { heat: 1.05, cool: 1.3, alpha: 0.7, drag: 0.5 }); // what is left goes on burning
+    } else if (this.gone && working && Math.random() < dt * 2.2) this.smoke.add(this.top.clone().add(V(rand(-1, 1), 0.6, rand(-1, 1))), V(-1, rand(1.5, 2.6), 0.5), rand(5, 8), rand(1.6, 2.8), SOOT, { alpha: 0.6, from: 0.25, swell: 0.5, drag: 0.15, fall: -0.2 }); // the wreck goes on smouldering
+    this.flash = Math.max(0, this.flash - dt * 0.7); this.light.intensity = 5200 * this.flash ** 3 * (0.8 + 0.2 * Math.random());
     this.shake = Math.max(0, this.shake - dt * 0.9);
-    this.fire.update(dt); this.smoke.update(dt);
+    this.smoke.flash = 0.9 * this.flash ** 2; this.smoke.centre.copy(this.smoke.vortex?.at ?? this.top);
+    this.smoke.update(dt); this.sparks.update(dt); this.shards.update(dt);
   }
 }
