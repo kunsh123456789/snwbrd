@@ -125,6 +125,7 @@ export function kitchen(x) {
   const { smoothstep: ease, lerp } = THREE.MathUtils, HERE = [-0.36, -1.24], THERE = [1.4, -1.0], IN = 3.05, OUT = 2.55, LOOP = 31;
   const walk = (u, spot) => { spot.x = lerp(HERE[0], THERE[0], u); spot.z = lerp(HERE[1], THERE[1], ease(u, 0.6, 1)); };
   b.spot = { x: HERE[0], y: 0, z: HERE[1], turn: IN, stance: 'stir',
+    idle: (t) => t % LOOP < 12, pause: (t) => (Math.floor(t / LOOP) + (t % LOOP > 13 ? 1 : 0)) * LOOP + 10, // at the counter, and free to talk
     act(t, guide) {
       const u = t % LOOP, open = ease(u, 16.6, 17.6) * (1 - ease(u, 25.4, 26.2)); this.walking = false;
       door.rotation.y = 1.75 * open; cold.intensity = 2.2 * open;

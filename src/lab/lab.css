@@ -100,3 +100,6 @@
 .narrow.away .lab-sheet { translate: 0 130%; }
 @media (prefers-reduced-motion: reduce) { .lab-sheet { transition: none; } }
 @media (max-width: 1560px) { #lab:not(.narrow) .lab-areas { bottom: 70px; } #lab:not(.narrow) .lab-hint { bottom: 124px; } }
+
+/* a scene is playing: only her words, and what he can do about them */
+.telling :is(.lab-sheet, .lab-bar, .lab-hint, .lab-tag, .lab-areas) { visibility: hidden; }

@@ -7,6 +7,7 @@ import { RiderHair } from '../render/RiderHair.js';
 import { Kit } from './bays/Kit.js';
 import { solve, strike } from '../wardrobe/poses.js';
 import { STANCES } from './stances.js';
+import { turnTo } from '../resort/Walker.js';
 import { BENCH_TOP } from './LabRoom.js';
 
 const SEATED = true; // false: on her feet, clipboard on her arm (also change SEATED in tools/lab_clips.py and rebuild her)
@@ -121,10 +122,12 @@ export class LabGuide {
   /** Where she is and what she is doing: a little bounce as she sits down, wherever her chair rolls, or whatever errand (`act`) she is on. */
   put(dt) {
     const s = this.spot; if (!s || this.loose) return;
-    this.landed += dt; s.act?.(this.landed, this);
+    if (!this.staying) this.landed += dt; s.act?.(this.landed, this);
     const hop = s === this.bench || s.act || s.stance === 'tub' ? 0 : 0.16 * Math.exp(-7 * this.landed) * Math.cos(13 * this.landed), at = s.chair?.position ?? s;
     this.group.position.set(at.x, (s.y ?? 0) + Math.max(0, hop), at.z); this.group.rotation.y = s.chair?.rotation.y ?? s.turn;
-    this.stance = s.stance && !s.walking ? STANCES[s.stance] : null;
+    const to = this.staying && this.staying.turn !== undefined ? this.staying : null; // turned round to him, and back again when it is over
+    if (to || this.facing !== undefined) { this.facing ??= s.turn; const d = turnTo(this.facing, to?.turn ?? s.turn); this.facing += d * (1 - Math.exp(-7 * dt)); this.group.rotation.y = this.facing; if (!to && Math.abs(d) < 0.01) this.facing = undefined; }
+    this.stance = s.stance && !s.walking ? STANCES[to?.stance ?? s.stance] : null;
     if (s.walking && this.name !== 'Stomp') { this.play('Stomp'); this.current.setEffectiveTimeScale(0.8); } else if (!s.walking && s.act && this.name === 'Stomp') this.play('Idle');
   }
   /** Her bones into the stance she is in, easing over from the last one and to and from her clips. */
@@ -139,6 +142,9 @@ export class LabGuide {
     strike(this.now, this.grip); const breath = Math.sin(this.time * 1.7), nod = this.spot?.nod;
     for (const [b] of this.now) { if (b.name === 'chest') b.rotateX(0.012 * breath); if (nod?.deep > 0.01 && NOD[b.name]) { b.rotateX(NOD[b.name] * nod.deep * nod.down); b.rotateZ(0.35 * NOD[b.name] * nod.deep * nod.side); } if (s?.warm && b.name.startsWith('forearm')) b.rotateX(0.045 * Math.sin(this.time * 1.3 + (b.name.endsWith('L') ? 0 : 1.4))); if (s?.stir && b.name === s.stir.replace('.', '')) { b.rotateX(0.09 * Math.sin(this.time * 5)); b.rotateZ(0.09 * Math.cos(this.time * 5)); } }
   }
+
+  /** Stop whatever errand she is on, where she is, for as long as somebody wants her. `yes`: { turn, stance } to stand like that meanwhile. `idle` and `pause` belong to the spot. */
+  stay(yes) { this.staying = yes; if (yes && this.spot?.pause) this.landed = this.spot.pause(this.landed); }
 
   /** Off her stool: it stays where it is while she goes somewhere. */
   getUp() { this.loose = true; this.home = { position: this.group.position.clone(), y: this.group.rotation.y }; if (this.seat) this.group.parent.attach(this.seat); }

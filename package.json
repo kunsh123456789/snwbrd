@@ -17,7 +17,8 @@
     "test:park": "node tests/park.test.js",
     "test:sound": "node tests/sound.test.js",
     "test:save": "node tests/save.test.js",
-    "test:weather": "node tests/weather.test.js"
+    "test:weather": "node tests/weather.test.js",
+    "test:story": "node tests/story.test.js"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.21.0",
