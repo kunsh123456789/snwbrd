@@ -19,7 +19,8 @@ const ease = (t) => 1 - (1 - t) ** 3;
 
 /** The workshop: pick parts off the bench, snap them to the board, and hear what Lily makes of it. */
 export class Lab {
-  constructor(renderer, { onRide }) {
+  constructor(renderer, { onRide, onChange = () => {}, onSound = () => {}, saved = null, sound = true }) {
+    this.onChange = onChange;
     this.renderer = renderer;
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(40, 1, 0.1, 30);
@@ -29,7 +30,7 @@ export class Lab {
     this.scene.add(this.board.group);
     this.yaw = this.yawTo = -Math.PI / 2 + 0.16; // nose to the left, a little toward us
     this.tilt = this.tiltTo = 0.12;
-    this.guide = new LabGuide((deck) => { this.board.setDeck(deck); this.greet(); });
+    this.guide = new LabGuide((deck) => { this.board.setDeck(deck); this.ready = true; this.greet(); });
     this.guide.group.position.set(1.4, 0, -0.02);
     this.guide.group.rotation.y = -0.2;
     this.scene.add(this.guide.group);
@@ -38,10 +39,10 @@ export class Lab {
     this.ui = new LabUI({
       choices: CHOICES,
       choice: this.board.choice,
-      onChoose: (key, i) => { this.board.choose(key, i); this.sound.clunk(0.6); this.ui.setStats(this.board.stats); this.tell(CHOICES[key].options[i].say, i % 2 ? 'happy' : 'smug', 'Talk'); },
+      onChoose: (key, i) => { this.board.choose(key, i); this.sound.clunk(0.6); this.ui.setStats(this.board.stats); this.onChange(this.saved); this.tell(CHOICES[key].options[i].say, i % 2 ? 'happy' : 'smug', 'Talk'); },
       onStrip: () => this.strip(),
       onRide,
-      onSound: () => (this.sound.on = !this.sound.on),
+      onSound: () => { this.setSound(!this.sound.on); onSound(this.sound.on); return this.sound.on; },
       onBubble: () => this.next(),
     });
     this.makeParts();
@@ -50,7 +51,8 @@ export class Lab {
     this.line = null;
     this.turnOf = {};                    // which of a list of lines comes next
     this.quiet = 0;
-    this.ui.setStats(this.board.stats);
+    this.restore(saved);
+    this.setSound(sound);
     this.pointer = new THREE.Vector2(-1e4, -1e4);
     this.ray = new THREE.Raycaster();
     this.active = false;
@@ -140,8 +142,32 @@ export class Lab {
     this.ui.setNarrow(narrow, w < 1150 || h < 660);
   }
 
+  setSound(on) { this.sound.on = on; this.ui.setSound(on); }
+
+  /** The board as plain numbers and names: which choices, and which part (by its place on the bench) sits on what. */
+  get saved() {
+    const at = (p) => this.parts.indexOf(p);
+    return { choice: { ...this.board.choice }, parts: this.board.mounted.map((p) => [at(p), p.socket.owner ? at(p.socket.owner) : p.socket.id]) };
+  }
+  /** Put the board back as it was saved, or bare if nothing was. */
+  restore(saved) {
+    for (const s of this.board.sockets) this.sendHome(s.part);
+    for (const [key, c] of Object.entries(CHOICES)) { const i = saved?.choice?.[key]; this.board.choice[key] = c.options[i] ? i : c.start; this.ui.marks[key](this.board.choice[key]); }
+    this.board.shape();
+    for (const [i, on] of saved?.parts ?? []) {
+      const part = this.parts[i], socket = typeof on === 'number' ? this.parts[on]?.top : this.board.sockets.find((s) => s.id === on);
+      if (!part || part.socket || !socket || !this.board.open(part).includes(socket)) continue;
+      socket.part = part; part.socket = socket; part.landed = true; part.t = 1;
+    }
+    this.snapped = this.board.mounted.length > 0;
+    this.verdict = null;
+    this.board.weigh(); this.ui.setStats(this.board.stats);
+  }
+  /** From the very beginning, as if she had never met you. */
+  startOver() { this.restore(null); this.turnOf = {}; if (this.ready) this.greet(); }
+
   // ---------------------------------------------------------------- talking
-  greet() { this.say(SAY.HELLO); }
+  greet() { if (!this.snapped) this.say(SAY.HELLO); } // someone with a board half built has heard it
 
   /** Queue lines, replacing whatever was waiting. */
   say(lines) { this.queue = [...lines]; this.line = null; this.next(true); }
@@ -330,6 +356,7 @@ export class Lab {
     const s = this.board.weigh();
     this.verdict = Math.abs(s.toRight) > LEVEL.across ? 'side' : s.toNose > LEVEL.along ? 'nose' : s.toNose < -LEVEL.along ? 'tail' : 'level';
     this.ui.setStats(s);
+    this.onChange(this.saved);
   }
 
   /** Where a socketed part sits in the room. */

@@ -23,9 +23,12 @@ import { RUNS, TERRACE } from './resort/runs.js';
 import { SEAM } from './resort/Yard.js';
 import { inside } from './resort/walls.js';
 import { START, BUMPS } from './config.js';
+import { Save } from './core/Save.js';
+import { TitleMenu } from './title/TitleMenu.js';
 // Example attachment, not mounted by default:
 // import { Thruster } from './attachments/examples/Thruster.js';
 
+const save = new Save();
 await initPhysics();
 
 const physics = new PhysicsWorld();
@@ -36,7 +39,7 @@ physics.snow = snowMap;
 const terrain = new Terrain(slope.cfg);
 snowMap.patches = terrain.patches;
 snowMap.setMode(snowMap.mode);
-const bumps = physics.bumps = new Bumps(slope, BUMPS.on, terrain);
+const bumps = physics.bumps = new Bumps(slope, BUMPS.on && save.settings.bumps, terrain);
 const obstacles = new Obstacles(physics, slope, terrain, bumps);
 const rider = new Rider(physics);
 // rider.mount(new Thruster()); // hold E to fire
@@ -56,10 +59,28 @@ const forces = new ForceDebug(gfx.scene, rider);
 const input = new Input();
 const look = new Look(gfx.renderer.domElement, () => !lab?.active && !resort.title && !(resort.active && resort.ui.choosing));
 const hud = document.getElementById('hud');
-// Inside an embedded frame keys only arrive after a click; the button gives that click.
-const startBtn = document.getElementById('start');
-document.getElementById('start-ride').addEventListener('click', () => { startBtn.remove(); window.focus(); look.lock(); freeRide(); });
-document.getElementById('start-game').addEventListener('click', () => { startBtn.remove(); window.focus(); look.lock(); toVillage('gate'); });
+// The title screen. Inside an embedded frame keys only arrive after a click; its buttons give that click.
+const play = (b) => { b?.blur(); window.focus(); look.lock(); chatter.hush(); resort.begin(); };
+const setting = {
+  mouse: (v) => { look.speed = v; }, picture: (v) => gfx.setPicture(v), sound: (v) => lab?.setSound(v),
+  bumps: (v) => { yard.bumps.on = bumps.on = v; },
+};
+const menu = new TitleMenu({
+  save, onPlay: play, onSetting: (key, v) => setting[key](v),
+  onRestart: () => { save.restart(); resort.seenLab = false; lab?.startOver(); play(); },
+  onRandomHill: () => { window.focus(); look.lock(); chatter.hush(); freeRide(); },
+});
+/** Back to the title from wherever you are. What you have done is kept; where she stood is not. */
+function toTitle() {
+  look.free();
+  resort.ui.fade(() => { if (lab?.active) lab.leave(); offWanted = false; menu.refresh(); toVillage('title'); });
+}
+let press = null;
+gfx.renderer.domElement.addEventListener('pointerdown', (e) => { press = resort.title && !menu.sheetOpen ? [e.clientX, e.clientY] : null; });
+window.addEventListener('pointerup', (e) => { if (press && resort.title && Math.hypot(e.clientX - press[0], e.clientY - press[1]) < 10 && resort.shot.hit(e.clientX, e.clientY)) resort.shot.poke(); press = null; });
+window.addEventListener('pointermove', (e) => { if (resort.title) gfx.renderer.domElement.style.cursor = e.target === gfx.renderer.domElement && !menu.sheetOpen && resort.shot.hit(e.clientX, e.clientY) ? 'pointer' : ''; });
+let freed = 0; // when the mouse was last let go: the Esc that did it is not also a wish to leave
+document.addEventListener('pointerlockchange', () => { if (!look.locked) freed = performance.now(); });
 window.addEventListener('pointerdown', () => window.focus());
 
 let offWanted = false; // she has been told to take the board off, and is stopping to do it
@@ -97,7 +118,7 @@ function newHill(seed = 1 + Math.floor(Math.random() * 9999), marked = null) {
 // The workshop is its own scene; the slope waits, frozen, while it is open.
 let lab = null;
 function openLab() {
-  lab ??= new Lab(gfx.renderer, { onRide: closeLab });
+  lab ??= new Lab(gfx.renderer, { onRide: closeLab, saved: save.progress.board, sound: save.settings.sound, onChange: (board) => save.note({ board }), onSound: (on) => save.set('sound', on) });
   look.free();
   lab.enter();
   document.body.classList.remove('in-resort');
@@ -110,8 +131,8 @@ function closeLab() {
 
 // The village at the foot of the hill, in the same world as the hill.
 const resort = new Resort({
-  scene: gfx.scene, camera: gfx.camera, physics, look, hill, input,
-  onRun: (r) => newHill(r.seed, r), onRide: () => { riding(true); reset(); }, onLab: openLab,
+  scene: gfx.scene, camera: gfx.camera, physics, look, hill, input, say: (text) => chatter.say(text),
+  onRun: (r) => newHill(r.seed, r), onRide: () => { riding(true); reset(); }, onLab: () => { save.note({ seenLab: true }); openLab(); },
   onBoard: (position, heading, normal, speed, yaw, rush) => {
     standOn(position.z > SEAM ? yard : hill);
     rider.setOff(position.addScaledVector(normal, 0.03), heading, normal, speed, rush);
@@ -138,7 +159,7 @@ function hopOff() {
 }
 function freeRide() { if (!resort.active) return; resort.leave(); riding(true); newHill(); }
 function toVillage(where) {
-  if (!run) newHill(RUNS[0].seed, RUNS[0]); // the resort's own hill, not the random one
+  if (!run || (where === 'title' && run !== RUNS[0])) newHill(RUNS[0].seed, RUNS[0]); // the resort's own hill, not the random one
   riding(false);
   resort.enter(where);
 }
@@ -148,7 +169,8 @@ function scenery(dt, z) {
   const onHill = z < 785, inYard = z > 640, { smoothstep } = THREE.MathUtils, on = resort.active ? null : place;
   hill.fx.show(onHill); resort.far.mesh.visible = !onHill;
   yard.fx.show(inYard); resort.village.hole.value = inYard ? 1 : 0;
-  gfx.light(smoothstep(z, 690, SEAM - 2));
+  const lamp = resort.active ? resort.lamp : 0, village = smoothstep(z, 690, SEAM - 2); // the title has the village's sun, and shade fine enough to see close by
+  gfx.light(Math.max(village, lamp), village * (1 - lamp), lamp);
   const at = resort.active ? resort.walker.position : riderView.group.position;
   if (onHill && on !== hill) hill.fx.settle(dt, at);
   if (inYard && on !== yard) yard.fx.settle(dt, at);
@@ -166,7 +188,8 @@ function faceToFace(head) {
   return _eye.length() < 9 && _eye.setY(0).normalize().dot(_face) > (chatter.gaze ? 0.5 : 0.76);
 }
 function chat(dt) {
-  if (lab?.active || resort.title) { chatter.poke(); chatter.hush(); }
+  if (lab?.active) { chatter.poke(); chatter.hush(); }
+  else if (resort.title) { chatter.poke(); chatter.next = Math.max(chatter.next, 40); if (chatter.line) chatter.update(dt); }
   else {
     if (input.down.size || (!resort.active && rider.state.speed > 2)) chatter.poke(); // holding a key, or coasting along
     if (!resort.ui.fading && !resort.ui.choosing) {
@@ -183,6 +206,8 @@ function chat(dt) {
 }
 window.addEventListener('resize', () => { if (lab?.active) lab.resize(); });
 
+resort.seenLab = save.progress.seenLab;
+for (const key in setting) setting[key](save.settings[key]);
 toVillage('title');
 
 let fps = 60;
@@ -200,12 +225,14 @@ const loop = new Loop({
   render(alpha, frameTime) {
     resort.ui.update(frameTime);
     chat(Math.min(frameTime, 0.1));
-    if (input.consume('KeyL') && !resort.ui.fading) { if (resort.title) resort.enter('lab'); startBtn.remove(); if (lab?.active) closeLab(); else openLab(); }
+    if (input.consume('KeyL') && !resort.ui.fading) { if (resort.title) { menu.close(); resort.enter('lab'); } if (lab?.active) closeLab(); else openLab(); }
+    if (input.pressed.has('Escape') && !resort.title && !resort.ui.fading && !resort.ui.choosing && !look.locked && performance.now() - freed > 400) { input.consume('Escape'); toTitle(); }
     if (lab?.active) { lab.update(frameTime); lab.render(); return; }
     resort.update(frameTime);
     if (resort.active) {
       gfx.followSun(resort.walker.position);
-      scenery(frameTime, resort.title ? TERRACE.z : resort.walker.position.z);
+      if (resort.title) menu.slide(resort.shot.at.x, resort.shot.at.y);
+      scenery(frameTime, resort.walker.position.z);
       snow.snowfall.setPx(gfx.camera, gfx.renderer.domElement.height);
       snow.snowfall.update(frameTime, gfx.camera);
       rails.update(frameTime);
@@ -213,13 +240,13 @@ const loop = new Loop({
       input.pressed.clear();
       return;
     }
-    if (input.consume('KeyV') && !resort.ui.fading) { startBtn.remove(); resort.ui.fade(() => toVillage('finish')); }
+    if (input.consume('KeyV') && !resort.ui.fading) { resort.ui.fade(() => toVillage('finish')); }
     if (input.consume('KeyQ') || (place === yard && input.consume('KeyE'))) offWanted = !offWanted;
     if (input.consume('KeyR')) reset();
     if (input.consume('KeyN')) newHill();
     if (input.consume('KeyF')) forces.toggle();
     if (input.consume('KeyT')) { const mode = SNOW_MODES[(SNOW_MODES.indexOf(snowMap.mode) + 1) % SNOW_MODES.length]; snowMap.setMode(mode); yard.map.setMode(mode); place.fx.clear(); }
-    if (input.consume('KeyB')) yard.bumps.on = bumps.on = !bumps.on;
+    if (input.consume('KeyB')) { setting.bumps(!bumps.on); save.set('bumps', bumps.on); }
     if (input.consume('KeyM')) riderView.nextModel();
 
     riderView.update(alpha);
@@ -251,4 +278,4 @@ const loop = new Loop({
 loop.start();
 
 // Handy for poking at the sim from the browser console.
-window.snwbrd = { gfx, cam, physics, slope, snowMap, bumps, terrain, newHill, resort, toVillage, RUNS, input, look, chatter, get place() { return place === yard ? 'yard' : 'hill'; }, yard, hill, hopOff, rider, riderView, reset, camera: gfx.camera, get lab() { return lab; } };
+window.snwbrd = { save, menu, toTitle, gfx, cam, physics, slope, snowMap, bumps, terrain, newHill, resort, toVillage, RUNS, input, look, chatter, get place() { return place === yard ? 'yard' : 'hill'; }, yard, hill, hopOff, rider, riderView, reset, camera: gfx.camera, get lab() { return lab; } };

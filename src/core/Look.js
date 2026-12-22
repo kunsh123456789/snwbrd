@@ -7,6 +7,7 @@ export class Look {
   constructor(dom, wants) {
     this.dom = dom; this.wants = wants;
     this.x = this.y = 0;                  // pixels moved since last taken
+    this.speed = 1;                       // from the settings
     let from = null;
     dom.addEventListener('pointerdown', (e) => {
       if (!wants() || this.locked) return;
@@ -34,5 +35,5 @@ export class Look {
   free() { if (this.locked) document.exitPointerLock(); }
 
   /** Movement since the last call. */
-  take() { const out = { x: this.x, y: this.y }; this.x = this.y = 0; return out; }
+  take() { const out = { x: this.x * this.speed, y: this.y * this.speed }; this.x = this.y = 0; return out; }
 }

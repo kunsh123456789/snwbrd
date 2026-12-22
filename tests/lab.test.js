@@ -1,7 +1,13 @@
 // The lab's board maths against hand calculations. Run: npm run test:lab
 import { LabBoard } from '../src/lab/LabBoard.js';
 import { PARTS, buildPart } from '../src/lab/parts.js';
+import { Save } from '../src/core/Save.js';
+import { registerHooks } from 'node:module';
 import * as THREE from 'three';
+
+// The lab brings its styles and models along; the board's bookkeeping needs neither.
+registerHooks({ load: (url, ctx, next) => (/\.(css|glb|png|jpg|woff2)(\?.*)?$/.test(url) ? { format: 'module', source: 'export default ""', shortCircuit: true } : next(url, ctx)) });
+const { Lab } = await import('../src/lab/Lab.js');
 
 let failed = 0;
 const check = (name, ok, info = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}  ${info}`); if (!ok) failed++; };
@@ -55,6 +61,28 @@ const board = () => { const b = new LabBoard(); return { b, at: (id) => b.socket
   const { b, at } = board(); put(part('tank'), at('nose')); b.weigh(); b.kick(1, 0.5);
   for (let i = 0; i < 600; i++) b.update(1 / 60);
   check('nose-heavy board settles nose down', b.pitch.x > 0.1 && Math.abs(b.pitch.v) < 1e-3, `${b.pitch.x.toFixed(3)} rad`);
+}
+{
+  const kept = {}, store = { getItem: (k) => kept[k] ?? null, setItem: (k, v) => { kept[k] = v; } };
+  const a = new Save(store); check('a new game has nothing to lose', !a.begun);
+  a.note({ seenLab: true, board: { choice: {}, parts: [[0, 'nose']] } }); a.set('mouse', 1.5);
+  const b = new Save(store); check('progress and settings come back', b.begun && b.progress.board.parts[0][1] === 'nose' && b.settings.mouse === 1.5 && b.settings.bumps);
+  b.restart(); const c = new Save(store); check('starting over clears progress, not settings', !c.begun && c.progress.board === null && c.settings.mouse === 1.5);
+  const broken = new Save({ getItem: () => '{oops', setItem() { throw new Error('full'); } }); broken.note({ seenLab: true });
+  check('a broken or full store does no harm', broken.begun);
+}
+{
+  // Only the building, without the room and the screen around it.
+  const lab = () => Object.assign(Object.create(Lab.prototype), {
+    board: new LabBoard(), parts: ['weight', 'weight', 'fin'].map(part), sendHome(p) { if (p) { p.socket.part = null; p.socket = null; } },
+    ui: { marks: { length() {}, flex() {}, edges() {} }, setStats() {} },
+  });
+  const a = lab(), at = (id) => a.board.sockets.find((s) => s.id === id);
+  put(a.parts[1], at('nose')); put(a.parts[0], a.parts[1].top); put(a.parts[2], at('under the tail')); a.board.choice.length = 2; a.board.shape(); a.board.weigh();
+  const saved = JSON.parse(JSON.stringify(a.saved)), b = lab(); b.restore(saved);
+  check('a saved board comes back the same, stack and all', JSON.stringify(b.saved) === JSON.stringify(saved) && near(b.board.stats.mass, a.board.stats.mass) && near(b.board.stats.toNose, a.board.stats.toNose), `${b.board.stats.mass} kg`);
+  b.restore({ choice: { length: 99 }, parts: [[42, 'nose'], [0, 'no such place'], [0, 1]] }); check('a damaged save gives a bare board', b.board.mounted.length === 0);
+  a.restore(null); check('starting over leaves it bare', a.board.mounted.length === 0);
 }
 console.log(failed ? `\n${failed} failed` : '\nall passed');
 process.exit(failed ? 1 : 0);

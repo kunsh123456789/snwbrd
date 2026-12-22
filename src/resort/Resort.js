@@ -8,21 +8,23 @@ import { FarHill } from './snow.js';
 import { ResortUI } from './ResortUI.js';
 import { RUNS, TERRACE } from './runs.js';
 import { Yard, SEAM } from './Yard.js';
+import { TitleShot } from '../title/TitleShot.js';
 import './resort.css';
 
 const { clamp } = THREE.MathUtils;
 const REACH = 2.6;                                      // m from something to use it
 const STAGES = [[1, 46, 8], [LIFT_LENGTH - 38, LIFT_LENGTH - 3, 7]]; // the lift ride: from and to, metres along the rope, and seconds
 const SEAT = 2.5;                                       // m from the rope down to the seat
-const _v = new THREE.Vector3(), _q = new THREE.Vector3();
+const _v = new THREE.Vector3(), _q = new THREE.Vector3(), _turn = new THREE.Quaternion();
 
 /**
  * On foot, in the village or up on the hill, and the chairlift. She can put her board down and ride off anywhere (Q);
  * main.js then runs the physics, on the hill's ground or the village's (`yard`), until she takes it off again.
  */
 export class Resort {
-  constructor({ scene, camera, physics, look, hill, input, onRun, onRide, onLab, onBoard }) {
+  constructor({ scene, camera, physics, look, hill, input, say, onRun, onRide, onLab, onBoard }) {
     Object.assign(this, { camera, input, look, hill, onRun, onRide, onLab, onBoard });
+    this.lamp = 0;                                      // 1 while the title's light still lies on the snow
     const { slope, terrain, fx: { field } } = hill;
     this.village = new Village(scene);
     this.lift = new Lift(scene);
@@ -32,6 +34,7 @@ export class Resort {
     this.trod = { map: this.village.paths, size: SIZE, offset: [0, TERRACE.z - this.yard.slope.origin.z] };
     this.walker = new Walker(scene, this.walls());
     this.walker.group.visible = false;
+    this.shot = new TitleShot({ camera, walker: this.walker, ground: (x, z) => this.groundAt(x, z), say, snow: () => this.hill.fx });
     this.ui = new ResortUI({ onUse: () => this.use(), onRun: (r) => this.pick(r) });
     this.active = false;
     this.mode = 'foot';
@@ -104,7 +107,10 @@ export class Resort {
     this.mode = 'foot';
     this.walker.sit(false);
     this.walker.group.visible = true;
+    this.walker.titling = false; this.walker.mood = null; this.walker.hideBoard(this.title);
+    this.glide = null; this.lamp = +this.title;
     this.show(true);
+    if (this.title) { this.input.pressed.clear(); this.shot.place(); for (const n in this.walker.w) this.walker.w[n] = +(n === 'Title'); return; }
     const L = this.village.lodgeAt.rot, [x, z, h] = where === 'finish' ? [0, -61, 0] : where === 'lab' ? [this.spots[0].at.x + Math.sin(L) * 2.4, this.spots[0].at.z - TERRACE.z + Math.cos(L) * 2.4, L] : [0, 61.5, Math.PI];
     this.walker.place(x, TERRACE.y, z + TERRACE.z, h);
     if (where !== 'finish') this.yaw = where === 'lab' ? h : Math.PI; else this.yaw = 0;
@@ -113,7 +119,21 @@ export class Resort {
     this.follow(1, true);
   }
 
-  leave() { this.active = this.title = false; document.body.classList.remove('at-title'); this.walker.group.visible = false; this.show(false); }
+  /** Play: she turns to the village, kicks her board up out of the snow and onto her back, and the camera falls in behind her. */
+  begin() {
+    if (!this.title) return;
+    const w = this.walker, cam = this.camera, way = this.shot.onward, board = this.boardAt(w.position, way, 0);
+    this.title = false; document.body.classList.remove('at-title');
+    w.position.y = this.shot.y; w.titling = false; w.mood = null; w.hideBoard(false);
+    board.position.y -= 0.16;                           // it was lying under the snow
+    w.begin('Stow', way, board);
+    this.glide = { t: 0, position: cam.position.clone(), quaternion: cam.quaternion.clone(), fov: cam.fov };
+    this.yaw = way + 0.12; this.pitch = 0.14; this.distance = 3.6; this.dragged = 1.5;
+    this.input.pressed.clear(); this.look.take();
+    this.follow(0, true);
+  }
+
+  leave() { this.active = this.title = false; this.glide = null; this.lamp = 0; this.walker.titling = false; this.walker.mood = null; this.walker.hideBoard(false); document.body.classList.remove('at-title'); this.walker.group.visible = false; this.show(false); }
 
   /** Off the board, wherever she has stopped. `heading` is where its leading end points. */
   hopOff(position, heading, yaw) {
@@ -188,10 +208,9 @@ export class Resort {
     this.village.update(dt, this.active);
     const w = this.walker, riding = this.mode === 'lift';
     if (!this.active) { this.lift.update(dt); return; }
-    if (this.title) { // behind the start buttons: a slow look over the village
+    if (this.title) {
       this.lift.update(dt);
-      const a = 0.1 * Math.sin(this.village.time * 0.12), cam = this.camera;
-      cam.position.set(9 + 26 * a, TERRACE.y + 5.2, TERRACE.z + 33); cam.up.set(0, 1, 0); cam.lookAt(-3, TERRACE.y + 6.5, TERRACE.z - 30);
+      this.shot.update(dt); w.update(dt); this.shot.react(dt);
       return;
     }
     const { input, ui } = this, turn = this.look.take();
@@ -269,5 +288,14 @@ export class Resort {
     cam.lookAt(this.eye);
     const fov = 55 + (riding ? 0 : 9 * THREE.MathUtils.smoothstep(Math.hypot(this.walker.velocity.x, this.walker.velocity.z), 4, 9)); // the world rushes a little in a sprint
     if (Math.abs(cam.fov - fov) > 0.01) { cam.fov = snap ? fov : cam.fov + (fov - cam.fov) * (1 - Math.exp(-5 * dt)); cam.updateProjectionMatrix(); }
+    const g = this.glide;
+    if (!g) return;
+    g.t += dt / 1.7;
+    const k = THREE.MathUtils.smootherstep(g.t, 0, 1);
+    this.lamp = 1 - k;
+    if (k >= 1) { this.glide = null; return; }
+    cam.position.lerpVectors(g.position, cam.position, k);
+    cam.quaternion.slerpQuaternions(g.quaternion, _turn.copy(cam.quaternion), k);
+    cam.fov = g.fov + (fov - g.fov) * k; cam.updateProjectionMatrix();
   }
 }

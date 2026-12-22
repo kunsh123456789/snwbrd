@@ -26,6 +26,7 @@ export class LabUI {
       const buttons = c.options.map((o, i) => { const b = el('button', null, set, o.label); b.type = 'button'; b.addEventListener('click', () => { onChoose(key, i); mark(i); }); return b; });
       const mark = (n) => buttons.forEach((b, i) => b.setAttribute('aria-pressed', i === n));
       mark(choice[key]);
+      (this.marks ??= {})[key] = mark;
     }
     const stats = el('dl', 'lab-stats', sheet);
     this.stats = {};
@@ -38,7 +39,7 @@ export class LabUI {
 
     const bar = el('div', 'lab-bar', root);
     const strip = el('button', null, bar, 'Clear board'); strip.type = 'button'; strip.addEventListener('click', onStrip);
-    const sound = el('button', null, bar, 'Sound on'); sound.type = 'button'; sound.addEventListener('click', () => { sound.textContent = onSound() ? 'Sound on' : 'Sound off'; });
+    const sound = this.sound = el('button', null, bar, 'Sound on'); sound.type = 'button'; sound.addEventListener('click', () => { this.setSound(onSound()); });
     const ride = el('button', null, bar, 'Leave the lab'); ride.type = 'button'; ride.addEventListener('click', () => { ride.blur(); onRide(); });
 
     this.hint = el('p', 'lab-hint', root, 'Drag a part onto the board. Drag empty space to turn it.');
@@ -46,6 +47,7 @@ export class LabUI {
     this.labelName = el('b', null, this.label); this.labelText = el('span', null, this.label);
   }
 
+  setSound(on) { this.sound.textContent = on ? 'Sound on' : 'Sound off'; }
   setNarrow(on, small) { this.narrow = on; this.root.classList.toggle('narrow', on); this.root.classList.toggle('small', small && !on); }
 
   bubble(text, shown = 0) {

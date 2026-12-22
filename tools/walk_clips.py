@@ -133,11 +133,18 @@ RIDER = {
 }
 
 # On the title screen, seen from behind her right shoulder: hands clasped behind her back and pushed away from it, her weight on her right leg,
-# the left foot crossed behind on its toes, looking back over the raised shoulder. Hardly moves: a breath and a slow sway.
+# the left foot crossed behind on its toes, looking back over the raised shoulder. A breath and a slow sway;
+# then she looks down and rubs her toe back and forth in the snow (frames 112 to 190: TitleShot.js stirs the snow with it).
 TITLE = B(P(STAND, hip=(-.035, -.015, -.010), hips=(-5, 0, 7), spine=(-6, -4, -4), chest=(-7, -8, -6)), look=(3, -66, 7), shrug=(.55, 0, 0),
           L=(-.172, .235, -.440), R=(.168, .225, -.462), eL=(.7, .6, .1), eR=(-.7, .6, .1), curlL=(40, 50, 20), curlR=(26, 36, 14),
           fR=(.055, -.02, 0), tR=(0, 0, 0), kR=(.05, -1, 0), fL=(-.150, .150, .075), tL=(48, 0, 0), kL=(-.35, -1, 0))
-RIDER['Title'] = (120, True, [(0, TITLE), (30, P(TITLE, chest=(-3, 0, 0), look=(-2, 2, 0), shrug=(.15, 0, 0))), (60, P(TITLE, hip=(-.006, 0, 0), look=(1, 5, -3))), (90, P(TITLE, chest=(-2, 0, 1), look=(0, 3, -1), shrug=(.10, 0, 0)))])
+_glance = dict(look=(27, -10, -4), chest=(6, -2, 0))                       # down at her own foot
+def _rub(y, x=0, turn=0, z=0, **k): return P(TITLE, fL=(x, y, z), tL=(3, turn, 0), hip=(-.004, y * .06, 0), **k)
+RIDER['Title'] = (288, True, [
+    (0, TITLE), (30, P(TITLE, chest=(-3, 0, 0), look=(-2, 2, 0), shrug=(.15, 0, 0))), (60, P(TITLE, hip=(-.006, 0, 0), look=(1, 5, -3))), (90, P(TITLE, chest=(-2, 0, 1), look=(0, 3, -1), shrug=(.10, 0, 0))),
+    (112, TITLE), (124, _rub(.11, .01, 8, .004, **_glance)), (136, _rub(-.035, -.01, -10, -.006, **_glance)), (146, _rub(.12, .015, 10, .002, **_glance)), (156, _rub(-.040, -.01, -12, -.006, **_glance)),
+    (166, _rub(.105, .02, 12, .002, **_glance)), (178, _rub(-.02, 0, -14, -.004, **_glance)), (190, _rub(.01, .01, 12, -.002, look=(6, 2, 0))), (204, P(TITLE, chest=(-3, 0, 0), look=(-3, 4, 2), shrug=(.12, 0, 0))),
+    (232, P(TITLE, look=(1, 5, -3))), (260, P(TITLE, chest=(-2, 0, 1), look=(0, 2, -1), shrug=(.08, 0, 0)))])
 
 # Lily carries her clipboard on her left arm; only the right one swings, loosely. Chin up, hips doing the work.
 def lily_arm(which):

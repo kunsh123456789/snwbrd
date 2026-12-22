@@ -31,7 +31,7 @@ export class Walker {
     this.seatHeight = 0.8; this.seatForward = -0.1;
     this.still = 0;                                     // s since she stopped
     this.effort = 0;                                    // 0..1, driving hard to get up to a sprint
-    this.w = { Stand: 0, Rest: 1, Walk: 0, Run: 0, Sprint: 0, Dash: 0, Sit: 0, Mount: 0, Leap: 0, Stow: 0 };
+    this.w = { Stand: 0, Rest: 1, Walk: 0, Run: 0, Sprint: 0, Dash: 0, Sit: 0, Mount: 0, Leap: 0, Stow: 0, Title: 0 };
     this.lean = this.pitch = 0;                         // rad, into a turn and into speeding up
     this.shot = null;                                   // getting on or off the board: { name, t, heading }
     scene.add(this.group);
@@ -74,6 +74,7 @@ export class Walker {
       const a = this.actions[name] = this.mixer.clipAction(clip);
       a.play(); a.setEffectiveWeight(this.w[name]);
     }
+    this.hideBoard(this.bare);
     this.mixer.update(0);
     this.head = model.getObjectByName('head');
     this.hair = new RiderHair(model);
@@ -144,6 +145,9 @@ export class Walker {
   }
   finish() { this.shot = null; this.carry(); }
 
+  /** On the title screen her back is empty. */
+  hideBoard(on) { this.bare = on; if (this.pack) this.pack.visible = !on; }
+
   sit(on) {
     this.seated = on;
     for (const n in this.w) this.w[n] = +(n === (on ? 'Sit' : 'Rest')); this.still = 0;
@@ -187,9 +191,10 @@ export class Walker {
     if (this.seated || this.shot) this.lean = this.pitch = 0;
     this.model.rotation.set(this.pitch, 0, this.lean);
     const speed = Math.hypot(this.velocity.x, this.velocity.z), go = smoothstep(speed, 0.1, 0.9), run = smoothstep(speed, 2.2, 4.8), sprint = smoothstep(speed, 5, 8);
-    this.still = speed > 0.3 || this.shot || this.seated ? 0 : this.still + dt;
-    const want = { Stand: 0, Rest: 0, Walk: 0, Run: 0, Sprint: 0, Dash: 0, Sit: 0, Mount: 0, Leap: 0, Stow: 0 };
-    if (this.shot) want[this.shot.name] = 1;
+    this.still = speed > 0.3 || this.shot || this.seated || this.titling ? 0 : this.still + dt;
+    const want = { Stand: 0, Rest: 0, Walk: 0, Run: 0, Sprint: 0, Dash: 0, Sit: 0, Mount: 0, Leap: 0, Stow: 0, Title: 0 };
+    if (this.titling) want.Title = 1;
+    else if (this.shot) want[this.shot.name] = 1;
     else if (this.seated) want.Sit = 1;
     else {
       const dash = run * this.effort, on = go * (1 - dash);
@@ -203,7 +208,7 @@ export class Walker {
       if (METRES[n]) a.time = this.phase * a.getClip().duration; // the gaits share one step, so the feet agree while they blend
       else if (n === this.shot?.name) a.time = Math.min(this.shot.t, a.getClip().duration - 1e-3);
       else if (n === 'Stand' && this.w.Stand < 0.02) a.time = 0;                                                  // she has to stand a while before she sighs
-      a.setEffectiveTimeScale(n === 'Stand' || n === 'Rest' || n === 'Sit' ? 1 : 0);
+      a.setEffectiveTimeScale(n === 'Stand' || n === 'Rest' || n === 'Sit' || n === 'Title' ? 1 : 0);
     }
     this.mixer.update(dt);
     this.group.updateWorldMatrix(true, true);

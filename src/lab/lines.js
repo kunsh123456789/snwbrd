@@ -124,6 +124,18 @@ export const SLAPPED = [
   ['The handprint suits you, piggy. Now build my board.', 'wink', 'Point'],
 ];
 
+/** Poked on the title screen, out on the snow. In this order. */
+export const POKED_TITLE = [
+  ['What? What do you want?', 'eyeroll'],
+  ['The button says Play, piggy. I am not the button.', 'smug'],
+  ['Excuse me. Did you just poke me?', 'whoa'],
+  ['Ugh, what now? ...Go on, I\'m listening.', 'eyeroll'],
+  ['I was having a nice quiet moment with that mountain.', 'bored'],
+  ['Okay. Stop that.', 'grimace'],
+  ['Piggy. I am warning you.', 'angry'],
+  ['Fine! Fine. You\'re funny. There, I said it. Now press Play.', 'joy'],
+];
+
 export const QUIET = [
   ['Drag the empty space to turn the board. Or keep looking at me. I get it.', 'wink', 'Flip'],
   ['Weights stack, by the way. Try it. I\'m curious what you\'ll do.', 'happy', 'Talk'],
