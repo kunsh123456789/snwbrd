@@ -4,11 +4,10 @@ import { Bay, BACK, HAND } from './Bay.js';
 import * as F from '../../resort/rooms/furniture.js';
 
 const { WOOD, DARK, PLANK, PALE, IRON, CREAM, RED, TEAL, GOLD, STEEL } = F, COPPER = '#b8673a', M = { mat: 'metal' }, G = { mat: 'glow', vary: 0 };
-const { smoothstep: ease, lerp } = THREE.MathUtils;
 
 /** Where the day ends: a round fire in the middle with a copper hood over it, a sofa to share, and a jukebox. */
 export function living(x) {
-  const b = new Bay(x, 3.1, { floor: 'wood', wall: '#8a5f4c', low: '#4e3427' }), { k } = b, wall = BACK + 0.06, music = b.music = { on: false, loud: 0 };
+  const b = new Bay(x, 3.1, { floor: 'wood', wall: '#8a5f4c', low: '#4e3427' }), { k } = b, wall = BACK + 0.06, music = b.music = { on: false, loud: 0, beat: 0 };
   const FIRE = [-0.1, -0.34], UP = 0.165;
 
   // --- the fire: a ring of stones, coals, logs leaning together, and flames
@@ -109,15 +108,8 @@ export function living(x) {
   b.item('pelt', 'Bear', [-1.75, 0.1, 0.18], [1.2, 0.2, 1.3]);
   b.item('discoball', 'Glitter ball', [1.2, 2.55, -0.35], [0.34, 0.34, 0.34], () => { extra = 6; });
 
-  // what Lily does in here: sits by the fire, and gets up to dance when something is on
-  const SEAT = [sx - 0.12, sz + 0.1, 0.53], FLOOR = [0.98, -0.98], AISLE = -1.12; let far = 0, last = 0;
-  b.spot = { x: SEAT[0], y: SEAT[2], z: SEAT[1], turn: 0.1, stance: 'fireside',
-    act(t) {
-      const dt = t > last ? Math.min(0.1, t - last) : 0; if (t === 0) far = music.on ? 1 : 0; last = t;
-      far = THREE.MathUtils.clamp(far + (music.on ? 1 : -1) * dt / 2.6, 0, 1); this.walking = far > 0.14 && far < 0.97;
-      const down = ease(far, 0, 0.18), along = ease(far, 0.18, 0.96), way = music.on ? Math.PI / 2 : -Math.PI / 2;
-      this.x = lerp(SEAT[0], FLOOR[0], along); this.z = lerp(lerp(SEAT[1], AISLE, down), FLOOR[1], along); this.y = SEAT[2] * (1 - down);
-      if (far >= 0.97) { const beat = t * 2, n = Math.floor(beat), bar = Math.floor(n / 8) % 3; this.stance = bar === 1 ? (n % 2 ? 'dance4' : 'dance3') : n % 2 ? 'dance2' : 'dance1'; this.y = 0.025 * Math.abs(Math.sin(beat * Math.PI)); this.turn = bar === 2 ? 0.1 + ease(beat % 8, 0, 3.5) * Math.PI * 2 : 0.1 + 0.25 * Math.sin(t * 0.8); } else { this.stance = 'fireside'; this.turn = this.walking ? way * ease(far, 0.14, 0.24) * (1 - ease(far, 0.88, 0.97)) + 0.1 : 0.1; }
-    } };
+  // what Lily does in here: warms her hands, and nods along when something is on
+  const nod = { deep: 0, down: 0, side: 0 }; b.spot = { x: sx - 0.12, y: 0.53, z: sz + 0.2, turn: 0.42, stance: 'warming', nod };
+  b.ticks.push((t, dt) => { nod.deep += ((music.on ? 1 : 0) - nod.deep) * (1 - Math.exp(-3 * dt)); nod.down = (0.5 + 0.5 * Math.cos(music.beat * Math.PI * 2)) ** 1.4 - 0.25; nod.side = Math.sin(music.beat * Math.PI / 2); b.spot.stance = music.on ? 'bopping' : 'warming'; });
   return b.done();
 }

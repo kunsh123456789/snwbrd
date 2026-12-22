@@ -129,14 +129,14 @@ into the ride yet.
   happened to her earlier assistants. The story: her snow machine blew up and scattered its pieces over the mountain.
 - **Room** is `LabRoom.js`, built from small coloured shapes merged by `Kit.js`.
 - **Areas:** drag the room (or swipe, press A / D or the arrows, or use the tabs) to move between the bathroom, the closet, Lily's corner,
-  the kitchen, the workbench, the snow study and the living room (`bays/living.js`: a fire, and a jukebox, `src/sound/Jukebox.js`, whose records are listed in `songs.js`; you can add your own from a file, for that visit). `Pan.js` is where you are looking and how it glides to a stop; drag the board itself to turn it.
+  the kitchen, the workbench, the snow study and the living room (`bays/living.js`: a fire, and a jukebox, `src/sound/Jukebox.js`, whose records are listed in `songs.js`, and go along to the mountain in her headphones, **H** for the next one; you can add your own from a file, for that visit). `Pan.js` is where you are looking and how it glides to a stop; drag the board itself to turn it.
   Each area beside the bench is a file in `bays/`, a `Bay`: a scene of its own with its own lamps, drawn only while it is in view.
 - **The closet** (`bays/closet.js`) is where Lily's look is changed: `src/wardrobe/Closet.js` is the list of clothes, and the Lily behind the curtain is
   the same `Walker` as in the village.
 - **What she is a fan of** (`bays/fandom.js`, posters in `bays/posters.js`) is scattered through all the areas, drawn in code as homage. Asking the four Marvel things
   (spider, moon, clock, heart) fills in the empty page in the closet and unlocks a costume (`src/wardrobe/costumes.js`).
 - **Lily comes along**: each area has a `spot` for her, and `src/lab/stances.js` says how she sits or stands there (in the tub, on the closet rug, on her bed, in the
-  rolling chair, stirring and sorting the fridge in the kitchen, by the fire or dancing in the living room). `LabGuide.settle` puts her there.
+  rolling chair, stirring and sorting the fridge in the kitchen, warming her hands in the living room and nodding to whatever is on, `src/sound/Beat.js`). `LabGuide.settle` puts her there.
 - **The basement** (`bays/basement.js`) is under the lab: scroll down, press the down arrow, or pull the view up. Nothing on screen mentions it. Its empty floor is `arena`, kept for a quest or minigame.
 - **Poses** for the changing room go in `src/wardrobe/poses.js`; so far there is only her own.
 - **Things to press:** `b.item(id, name, place, size, action)` in a bay, and lines for it under `THINGS` in `lines.js`.

@@ -20,23 +20,10 @@ export const STANCES = {
   lounge: { mood: 'smug', hips: [0, 0.11, 0.02], turn: { hips: [-0.42, 0, 0], spine: [-0.36, 0, 0], chest: [-0.24, 0, 0.04], neck: [-0.1, 0, 0.04], head: [0.04, 0.05, 0.08] },
     aim: { 'thigh.L': [0.12, 0.02, 1], 'thigh.R': [0.3, 0.26, 0.95], 'shin.L': [0.02, -0.98, 0.16], 'shin.R': [0.62, -0.6, 0.45], 'foot.L': [0.1, -0.35, 1], 'foot.R': [0.3, -0.3, 1],
       'upper_arm.L': [0.95, -0.05, -0.35], 'upper_arm.R': [-0.95, -0.05, -0.35], 'forearm.L': [0.95, 0.02, 0.15], 'forearm.R': [-0.55, 0.75, 0.3], 'hand.L': [0.8, -0.35, 0.35], 'hand.R': [0.25, 0.9, 0.2] } },
-  // by the fire: legs crossed under her, elbows on them, chin in her hands
-  fireside: { hips: [0, 0.12, 0], turn: { hips: [0.12, 0, 0], spine: [0.34, 0, 0], chest: [0.46, 0, 0.02], neck: [0.2, 0, 0], head: [0.02, 0, 0.1] },
-    aim: { 'thigh.L': [0.82, 0.04, 0.6], 'thigh.R': [-0.82, 0.04, 0.6], 'shin.L': [-0.9, -0.2, 0.32], 'shin.R': [0.9, -0.2, 0.18], 'foot.L': [-0.7, -0.15, 0.6], 'foot.R': [0.7, -0.15, 0.5],
-      'upper_arm.L': [0.22, -0.82, 0.55], 'upper_arm.R': [-0.22, -0.82, 0.55], 'forearm.L': [-0.45, 0.86, 0.22], 'forearm.R': [0.45, 0.86, 0.22], 'hand.L': [-0.5, 0.8, 0.1], 'hand.R': [0.5, 0.8, 0.1] } },
-  // dancing: the same four over and over, a beat each
-  dance1: { still: true, mood: 'joy', hips: [0.07, 0.89, 0], turn: { hips: [0.02, 0.12, -0.13], spine: [0, 0.05, 0.04], chest: [0.02, -0.12, 0.12], neck: [0.05, -0.05, 0.05], head: [0.02, -0.05, 0.16] },
-    aim: { 'thigh.L': [0.1, -1, 0.05], 'thigh.R': [-0.22, -0.92, 0.3], 'shin.L': [0.02, -1, -0.02], 'shin.R': [0, -0.92, -0.36], 'foot.L': [0.2, -0.35, 1], 'foot.R': [-0.3, -0.6, 0.8],
-      'upper_arm.L': [0.75, 0.55, 0.2], 'forearm.L': [-0.25, 0.95, 0.1], 'hand.L': [-0.4, 0.9, 0.1], 'upper_arm.R': [-0.7, -0.65, 0.25], 'forearm.R': [0.75, -0.35, 0.5], 'hand.R': [0.6, -0.6, 0.4] } },
-  dance2: { still: true, mood: 'joy', hips: [-0.07, 0.89, 0], turn: { hips: [0.02, -0.12, 0.13], spine: [0, -0.05, -0.04], chest: [0.02, 0.12, -0.12], neck: [0.05, 0.05, -0.05], head: [0.02, 0.05, -0.16] },
-    aim: { 'thigh.L': [0.22, -0.92, 0.3], 'thigh.R': [-0.1, -1, 0.05], 'shin.L': [0, -0.92, -0.36], 'shin.R': [-0.02, -1, -0.02], 'foot.L': [0.3, -0.6, 0.8], 'foot.R': [-0.2, -0.35, 1],
-      'upper_arm.L': [0.7, -0.65, 0.25], 'forearm.L': [-0.75, -0.35, 0.5], 'hand.L': [-0.6, -0.6, 0.4], 'upper_arm.R': [-0.75, 0.55, 0.2], 'forearm.R': [0.25, 0.95, 0.1], 'hand.R': [0.4, 0.9, 0.1] } },
-  dance3: { still: true, mood: 'wink', hips: [0.06, 0.86, -0.02], turn: { hips: [0.1, 0.2, -0.12], spine: [0.05, 0.05, 0.05], chest: [0, -0.05, 0.1], neck: [-0.05, 0, 0.04], head: [-0.06, 0.1, 0.14] },
-    aim: { 'thigh.L': [0.16, -0.94, 0.3], 'thigh.R': [-0.2, -0.9, 0.38], 'shin.L': [0.06, -0.94, -0.34], 'shin.R': [-0.06, -0.9, -0.42], 'foot.L': [0.3, -0.4, 0.9], 'foot.R': [-0.3, -0.45, 0.9],
-      'upper_arm.L': [0.6, 0.75, 0.1], 'forearm.L': [-0.72, 0.6, -0.1], 'hand.L': [-0.8, 0.3, -0.2], 'upper_arm.R': [-0.6, 0.75, 0.1], 'forearm.R': [0.72, 0.6, -0.1], 'hand.R': [0.8, 0.3, -0.2] } },
-  dance4: { still: true, mood: 'joy', hips: [-0.06, 0.86, -0.02], turn: { hips: [0.1, -0.2, 0.12], spine: [0.05, -0.05, -0.05], chest: [0, 0.05, -0.1], neck: [-0.05, 0, -0.04], head: [-0.06, -0.1, -0.14] },
-    aim: { 'thigh.L': [0.2, -0.9, 0.38], 'thigh.R': [-0.16, -0.94, 0.3], 'shin.L': [0.06, -0.9, -0.42], 'shin.R': [-0.06, -0.94, -0.34], 'foot.L': [0.3, -0.45, 0.9], 'foot.R': [-0.3, -0.4, 0.9],
-      'upper_arm.L': [0.6, 0.75, 0.1], 'forearm.L': [-0.72, 0.6, -0.1], 'hand.L': [-0.8, 0.3, -0.2], 'upper_arm.R': [-0.6, 0.75, 0.1], 'forearm.R': [0.72, 0.6, -0.1], 'hand.R': [0.8, 0.3, -0.2] } },
+  // by the fire: on the edge of the sofa, leaning in, both palms out to it
+  warming: { warm: true, hips: [0, 0.13, 0], turn: { hips: [0.12, 0, 0], spine: [0.3, 0, 0], chest: [0.36, 0, 0], neck: [0.16, 0, 0], head: [0.04, 0, 0.05] },
+    aim: { 'thigh.L': [0.13, -0.2, 0.96], 'thigh.R': [-0.13, -0.2, 0.96], 'shin.L': [-0.06, -0.98, 0.04], 'shin.R': [0.06, -0.98, -0.1], 'foot.L': [-0.12, -0.45, 0.9], 'foot.R': [0.12, -0.45, 0.9],
+      'upper_arm.L': [0.24, -0.72, 0.62], 'upper_arm.R': [-0.24, -0.72, 0.62], 'forearm.L': [-0.12, 0.3, 0.95], 'forearm.R': [0.12, 0.3, 0.95], 'hand.L': [0.05, 0.85, 0.5], 'hand.R': [-0.05, 0.85, 0.5], 'fingers.L': [0.1, 0.95, 0.3], 'fingers.R': [-0.1, 0.95, 0.3], 'tips.L': [0.1, 0.98, 0.16], 'tips.R': [-0.1, 0.98, 0.16] } },
   // at the counter, stirring
   stir: { still: true, stir: 'upper_arm.R', hips: [0, 0.92, 0], turn: { hips: [0.03, 0, 0.02], spine: [0.06, 0, 0], chest: [0.1, 0, 0], neck: [0.2, 0, 0], head: [0.42, -0.1, 0.05] },
     aim: { 'thigh.L': [0.06, -1, 0.02], 'thigh.R': [-0.05, -1, 0.1], 'shin.L': [0.04, -1, -0.02], 'shin.R': [-0.04, -1, -0.14], 'foot.L': [0.15, -0.35, 1], 'foot.R': [-0.15, -0.35, 1],
@@ -52,3 +39,5 @@ STANCES.handle = reach([0.1, -0.5, 0.9], [0.25, -0.1, 1]);
 STANCES.high = reach([0.1, 0.02, 1], [0.15, 0.08, 1], { head: [-0.02, 0, 0.05] });
 STANCES.mid = reach([0.05, -0.55, 0.9], [0.15, -0.35, 1], { chest: [0.16, 0, 0], head: [0.3, 0, 0.05] });
 STANCES.low = reach([0.05, -0.62, 0.8], [0.1, -0.5, 0.9], { spine: [0.3, 0, 0], chest: [0.5, 0, 0], neck: [0.45, 0, 0], head: [0.5, 0, 0.05] }, { hips: [0, 0.83, -0.06], aim: { 'thigh.L': [0.1, -0.9, 0.42], 'thigh.R': [-0.1, -0.9, 0.42], 'shin.L': [0.02, -0.92, -0.36], 'shin.R': [-0.02, -0.92, -0.36] } });
+// the same with a record on: eyes shut, in it
+STANCES.bopping = { ...STANCES.warming, still: true, mood: 'joy' };

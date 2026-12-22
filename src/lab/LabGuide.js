@@ -14,6 +14,7 @@ const SEAT = { x: 0.28, z: 0.19, top: 0.58 };
 const FADE = 0.35;
 const STILL = new THREE.Vector3();
 const _v = new THREE.Vector3(), _q = new THREE.Quaternion(), _p = new THREE.Quaternion(), _e = new THREE.Euler();
+const NOD = { head: 0.26, neck: 0.16, chest: 0.05 }; // how far each goes with the music
 
 /** Lily at the side of the bench: body clips, expressions, a talking mouth, and eyes for whatever you are holding. */
 export class LabGuide {
@@ -135,8 +136,8 @@ export class LabGuide {
       else { for (const [b, q] of want) this.now.get(b)?.slerp(q, k); this.now.hips.at.lerp(want.hips.at, k); }
     }
     if (!this.now) return;
-    strike(this.now, this.grip); const breath = Math.sin(this.time * 1.7);
-    for (const [b] of this.now) { if (b.name === 'chest') b.rotateX(0.012 * breath); if (s?.stir && b.name === s.stir.replace('.', '')) { b.rotateX(0.09 * Math.sin(this.time * 5)); b.rotateZ(0.09 * Math.cos(this.time * 5)); } }
+    strike(this.now, this.grip); const breath = Math.sin(this.time * 1.7), nod = this.spot?.nod;
+    for (const [b] of this.now) { if (b.name === 'chest') b.rotateX(0.012 * breath); if (nod?.deep > 0.01 && NOD[b.name]) { b.rotateX(NOD[b.name] * nod.deep * nod.down); b.rotateZ(0.35 * NOD[b.name] * nod.deep * nod.side); } if (s?.warm && b.name.startsWith('forearm')) b.rotateX(0.045 * Math.sin(this.time * 1.3 + (b.name.endsWith('L') ? 0 : 1.4))); if (s?.stir && b.name === s.stir.replace('.', '')) { b.rotateX(0.09 * Math.sin(this.time * 5)); b.rotateZ(0.09 * Math.cos(this.time * 5)); } }
   }
 
   /** Off her stool: it stays where it is while she goes somewhere. */

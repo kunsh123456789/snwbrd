@@ -210,7 +210,7 @@ export const THINGS = {
   pipe: [['It goes to another castle. I checked. Wet the whole way.', 'wink', 'Talk'], ['He bites. Only when you\'re near. I know the feeling.', 'smug', 'Think']],
   // by the fire
   fire: [['Poke it again. It likes that. ...So do I, if you\'re asking.', 'wink', 'Talk'], ['I lit that with a flamethrower. It was *on the way*.', 'smug', 'Flip'], ['Two people, one fire. That\'s just thermodynamics.', 'wink', 'Think']],
-  jukebox: [['Go on, put something on. Something I can move my hips to.', 'wink', 'Flip'], ['Hit it on the side if it sticks. Works on most things.', 'smug', 'Point']],
+  jukebox: [['Go on, put something on. Something I can bang my head to. ...*Bop*. Bop my head to.', 'wink', 'Flip'], ['Hit it on the side if it sticks. Works on most things.', 'smug', 'Point']],
   records: [['Sorted by how badly I behaved to each one.', 'smug', 'Talk'], ['Vinyl. You have to flip it over halfway. I respect that.', 'wink', 'Think']],
   groot: [['He\'s two. He only says one thing and he means *all* of it.', 'content', 'Think'], ['Watch him when the music\'s on. He stops if you stare.', 'smug', 'Point']],
   mixtape: [['Awesome Mix. A boy made it for his mum\'s spaceship kid, or something. I\'m not crying, it\'s smoke.', 'content', 'Think'], ['Two people, one pair of headphones. You have to get *very* close.', 'wink', 'Talk']],

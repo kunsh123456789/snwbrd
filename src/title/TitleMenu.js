@@ -9,7 +9,7 @@ const button = (parent, text, click, cls) => { const b = el('button', cls, paren
 
 /** The words of the title screen: the game's name, the buttons, and the sheets behind Settings and Restart. */
 export class TitleMenu {
-  constructor({ save, onPlay, onFirst, onRestart, onSetting, onRandomHill, onResume, onAgain, onLeave, onSkip, onTitle }) {
+  constructor({ save, onPlay, onFirst, onRestart, onSetting, onRandomHill, onResume, onAgain, onLeave, onSkip, onUnwear, onTitle }) {
     this.save = save;
     const root = this.root = el('div', null, document.body); root.id = 'title';
     el('h1', 'float', root, 'snwbrd');
@@ -29,6 +29,7 @@ export class TitleMenu {
     this.resumeButton = button(pause, 'Resume', () => this.resume(true));
     const leaving = (text, go) => button(pause, text, () => { this.resume(false); go(); });
     this.againButton = leaving('Restart this run', onAgain); this.leaveButton = leaving('Village', onLeave); this.skipButton = leaving('Skip tutorial slope', onSkip);
+    this.earButton = leaving('Take off headphones', onUnwear);
     button(pause, 'Tricks', () => this.open(this.tricks));
     button(pause, 'Settings', () => this.open(this.settings));
     leaving('Title screen', onTitle);
@@ -90,9 +91,9 @@ export class TitleMenu {
 
   get on() { return !!this.paused || document.body.classList.contains('at-title'); }
   /** `run`: she is on a run that can be started again. `away`: she is somewhere the village can be gone back to from. */
-  pause({ run, away, intro }) {
+  pause({ run, away, intro, worn }) {
     if (this.paused) return;
-    this.paused = performance.now(); this.againButton.hidden = !run; this.leaveButton.hidden = !away; this.skipButton.hidden = !intro;
+    this.paused = performance.now(); this.againButton.hidden = !run; this.leaveButton.hidden = !away; this.skipButton.hidden = !intro; this.earButton.hidden = !worn;
     this.refresh(); document.body.classList.add('paused'); this.resumeButton.focus({ preventScroll: true });
   }
   /** `click`: the mouse did it, so the game may have it back. */

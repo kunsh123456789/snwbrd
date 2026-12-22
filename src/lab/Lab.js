@@ -75,7 +75,7 @@ export class Lab {
     });
     if (jukebox) {
       this.tuner = new JukeboxUI(jukebox, { onRest: (yes) => { if (this.tuned) this.tuned.rest = yes; }, onClose: () => { this.tuned = null; }, onPress: () => this.sound.clunk(0.5) });
-      jukebox.onSong = (song) => { this.sound.rec('needle', 0.5); this.sound.rec('jukebox', 0.35); if (this.active && !this.slap.on && !this.tuned?.rest && !(this.heardOf ??= new Set()).has(song.id)) { this.heardOf.add(song.id); this.aside(song.hers ?? this.turn('own', SAY.OWN_SONG)); } };
+      jukebox.onSong = (song) => { if (this.active) { this.sound.rec('needle', 0.5); this.sound.rec('jukebox', 0.35); } if (this.active && !this.slap.on && !this.tuned?.rest && !(this.heardOf ??= new Set()).has(song.id)) { this.heardOf.add(song.id); this.aside(song.hers ?? this.turn('own', SAY.OWN_SONG)); } };
     }
     this.ui.setArea(BENCH, true);
     this.seen = new Set();               // areas she has said something about
@@ -223,8 +223,9 @@ export class Lab {
   get inLiving() { return !this.below && this.pan.area.id === 'living'; }
   listen(dt) {
     const d = this.tuned, tall = this.camera.aspect < 1, X = this.lounge.x, k = 1 - Math.exp(-(this.calm ? 30 : d.rest ? 1.1 : 4) * dt); this.zoom += (1 - this.zoom) * (1 - Math.exp(-(this.calm ? 30 : 5) * dt)); this.quiet = 0; d.t += dt;
-    if (d.rest) { const a = this.calm ? 0 : 0.42 * Math.sin(d.t * 0.07); _v.set(X + 0.2 + 2.6 * Math.sin(a), 1.25 + (this.calm ? 0 : 0.12 * Math.sin(d.t * 0.11)), (tall ? 6.1 : 2.8) * Math.cos(a)); _w.set(X + (tall ? 0.42 : 0.25), tall ? 1.15 : 1.02, -0.8); }
-    else if (tall) { _v.set(X + 1.2, 1.6, 3.6); _w.set(X + 1.5, 0.4, -1.5); } else { const off = Math.min(1.25, 0.75 * this.camera.aspect * 454 / this.size.w * 1.6); _v.set(X + 1.35 - off, 1.42, 1.75); _w.set(X + 1.62 - off, 1.12, -1.7); }
+    if (d.rest) { const a = this.calm ? 0 : 0.42 * Math.sin(d.t * 0.07); _v.set(X + 0.2 + 2.6 * Math.sin(a), 1.25 + (this.calm ? 0 : 0.12 * Math.sin(d.t * 0.11)), (tall ? 6.1 : 2.8) * Math.cos(a)); _w.set(X + (tall ? -0.38 : 0.1), tall ? 1.1 : 1.02, -0.8); }
+    else if (tall) { const on = this.jukebox.playing; _v.set(X + (on ? -0.5 : 1.2), 1.6, 3.6); _w.set(X + (on ? -0.55 : 1.5), on ? 0.15 : 0.4, -1.5); } // the machine, then her
+    else { const z = 3.3, off = 240 * (z + 1.5) * this.camera.getFilmHeight() / this.camera.getFocalLength() / this.size.h; _v.set(X + 0.75 - off, 1.5, z); _w.set(X + 0.75 - off, 1.05, -1.5); } // both of them, beside the list
     if (!this.close) this.close = { from: _v.clone(), at: _w.clone() }; else { this.close.from.lerp(_v, k); this.close.at.lerp(_w, k); }
   }
   /** Turn her to what is being changed, and work out where to see it from: the list is on the left, or along the bottom of a tall window. */
@@ -315,7 +316,7 @@ export class Lab {
     this.aim(); this.follow();
     const id = this.below ? 'basement' : this.pan.area.id;
     if (!this.pan.moving && this.depth === (this.below ? 1 : 0) && SAY.VISIT[id] && !this.seen.has(id) && !this.line && !this.queue.length) { this.seen.add(id); this.say([SAY.VISIT[id]]); }
-    const { music } = this.lounge, box = this.jukebox; music.on = !!box?.playing; music.loud = box?.loud ?? 0; this.tuner?.update(dt);
+    const { music } = this.lounge, box = this.jukebox; music.on = !!box?.playing; music.loud = box?.loud ?? 0; music.beat = box?.beat.count ?? 0; this.tuner?.update(dt);
     this.sight.setFromProjectionMatrix(_m.multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse));
     for (const b of this.bays) { b.seen = this.sight.intersectsBox(b.box) && (b !== this.cellar || this.depth > 0); if (b.seen) b.update(dt); }
     if (!this.slap.on && !this.held) { if (!this.atBench) { this.guide.watch = this.camera.position; this.followed = true; } else if (this.followed) { this.followed = false; this.guide.watch = null; } }

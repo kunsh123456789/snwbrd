@@ -47,7 +47,7 @@ All from Freesound, all Creative Commons 0 (public domain): no credit is require
 | needle (.mp3) | [Record Player Needle is dropped & Vinyl crackling](https://freesound.org/people/Breviceps/sounds/556722/) | Breviceps |
 | jukebox (.mp3) | [Jukebox 3.aif](https://freesound.org/people/jukkako/sounds/616081/) | jukkako |
 
-Music (assets/audio/music.mp3, and snwbrd2.mp3 in the jukebox): supplied by the game's owner.
+Music (assets/audio/music.mp3, and in the jukebox can-ye, release-my-friend, below-a-tree, bring-me-home, coldman, merry-christmas, wonderful-times, santa-speak, santa-hear, nanaiendo and c417): supplied by the game's owner.
 
 The other records in the jukebox (assets/audio/jukebox) are Creative Commons 0 too, evened out in loudness:
 

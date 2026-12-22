@@ -1,52 +1,63 @@
 import fire from './files/fire.mp3?base64';
 import { SONGS, hear } from './songs.js';
+import { Beat } from './Beat.js';
 
 const LOUD = 0.95;
 
 /** The jukebox: one record at a time, one after the other for as long as you like. Plays through the board's output (`base`, a SnowSound). */
 export class Jukebox {
   constructor(base) {
-    this.base = base; this.songs = [...SONGS]; this.i = -1; this.wanted = false; this.volume = 0.7; this.place = null; this.loud = 0; this.onSong = () => {};
+    this.base = base; this.songs = SONGS.map((s) => ({ ...s, parts: s.parts ?? [{ url: s.url }] })); this.part = 0; this.beat = new Beat(); this.i = -1; this.wanted = false; this.worn = false; this.volume = 0.7; this.place = null; this.loud = 0; this.onSong = () => {};
     base.guests.push((ctx, out) => this.build(ctx, out));
   }
   async build(ctx, out) {
     const audio = this.audio = new Audio(), g = this.g = ctx.createGain(), all = this.all = ctx.createGain(), f = this.f = ctx.createBiquadFilter(), ear = this.ear = ctx.createAnalyser(); this.ctx = ctx;
-    audio.preload = 'auto'; g.gain.value = 0; all.gain.value = LOUD * this.volume ** 1.6; f.type = 'lowpass'; f.Q.value = 0.4; ear.fftSize = 512; ear.smoothingTimeConstant = 0.55; this.bins = new Uint8Array(ear.frequencyBinCount);
+    audio.preload = 'auto'; g.gain.value = 0; all.gain.value = this.strength; f.type = 'lowpass'; f.Q.value = 0.4; ear.fftSize = 512; ear.smoothingTimeConstant = 0.55; this.bins = new Uint8Array(ear.frequencyBinCount);
     const src = ctx.createMediaElementSource(audio); src.connect(ear); src.connect(g).connect(all).connect(f).connect(out);
-    audio.addEventListener('ended', () => this.step(1));
-    audio.addEventListener('error', () => this.fetched(this.song).catch(() => { if (this.wanted) { this.broken = this.song?.id; this.pause(); } }));
+    audio.addEventListener('ended', () => { if (this.song.parts[this.part + 1]) { this.load(this.part + 1); this.start(); } else this.step(1); });
+    audio.addEventListener('loadedmetadata', () => { if (this.goTo) audio.currentTime = this.goTo; this.goTo = 0; });
+    audio.addEventListener('error', () => this.fetched(this.song?.parts[this.part]).catch(() => { if (this.wanted) { this.broken = this.song?.id; this.pause(); } }));
     const follow = () => { if (ctx.state !== 'running') audio.pause(); else if (this.wanted && audio.paused && this.place !== 'none') this.start(); };
     ctx.addEventListener('statechange', follow); for (const e of ['pointerup', 'keydown']) window.addEventListener(e, follow, true);
-    this.place = null; if (this.song) { audio.src = this.song.url; follow(); }
+    this.place = null; if (this.song) { this.load(this.part); follow(); }
     const loop = this.base.voice(ctx, await this.base.decode(ctx, fire), 10, 'lowpass', out); loop.f.frequency.value = 6500; this.fire = loop.g;
   }
   start() { this.audio.play().catch(() => {}); }
   /** Some pages will not let a sound be played straight from its file: then it is fetched whole first. */
-  async fetched(song) {
-    if (!song || song.url.startsWith('blob:') || song.tried) throw new Error('unplayable'); song.tried = true;
-    const got = await fetch(song.url); if (!got.ok) throw new Error(`HTTP ${got.status}`);
-    song.url = URL.createObjectURL(new Blob([await got.arrayBuffer()], { type: 'audio/mpeg' })); if (this.song === song) { this.audio.src = song.url; if (this.wanted) this.start(); }
+  async fetched(part) {
+    if (!part || part.url.startsWith('blob:') || part.tried) throw new Error('unplayable'); part.tried = true;
+    const got = await fetch(part.url); if (!got.ok) throw new Error(`HTTP ${got.status}`);
+    part.url = URL.createObjectURL(new Blob([await got.arrayBuffer()], { type: 'audio/mpeg' })); if (this.song?.parts[this.part] === part) { this.audio.src = part.url; if (this.wanted) this.start(); }
   }
+  /** Part `n` of the song on now, from `at` seconds into it. */
+  load(n, at = 0) { this.part = n; this.goTo = at; this.next = null; this.audio.src = this.song.parts[n].url; }
+  get strength() { return LOUD * this.volume ** 1.6 * (this.song?.level ?? 1); }
   get song() { return this.songs[this.i] ?? null; }
   get playing() { return this.wanted && !!this.song; }
-  get time() { return this.audio?.currentTime ?? 0; }
-  get long() { const d = this.audio?.duration; return Number.isFinite(d) ? d : 0; }
+  get before() { return this.song?.parts.slice(0, this.part).reduce((s, p) => s + p.long, 0) ?? 0; }
+  get time() { return this.before + (this.goTo || (this.audio?.currentTime ?? 0)); }
+  get long() { const d = this.audio?.duration, p = this.song?.parts ?? []; return p.length > 1 ? p.reduce((s, q) => s + q.long, 0) : Number.isFinite(d) ? d : 0; }
 
   play(i = Math.max(0, this.i)) {
     const same = i === this.i; this.i = i; this.wanted = true; this.broken = null;
-    if (this.audio) { if (!same) this.audio.src = this.song.url; this.start(); }
+    if (!same) this.part = 0; if (this.audio) { if (!same) { this.load(0); this.beat.clear(); this.set(this.volume); } this.start(); }
     if (!same) this.onSong(this.song);
   }
   pause() { this.wanted = false; this.audio?.pause(); }
   toggle() { if (this.wanted) this.pause(); else this.play(); }
+  /** Into the headphones: then it goes on wherever she goes. */
+  wear(yes = !this.worn) { this.worn = yes; if (yes && !this.playing) this.play(); }
   /** The next one, or the one before; going back early in a song, or late: from its start. */
   step(way) { if (way < 0 && this.time > 4) return this.seek(0); this.play((this.i + way + this.songs.length) % this.songs.length); }
-  seek(u) { if (this.audio && this.long) this.audio.currentTime = u * this.long; }
+  seek(u) {
+    if (!this.audio || !this.long) return; let at = u * this.long, n = 0; const { parts } = this.song; while (parts[n + 1] && at >= parts[n].long) at -= parts[n++].long;
+    if (n === this.part && !this.goTo) this.audio.currentTime = at; else { this.load(n, at); if (this.wanted) this.start(); }
+  }
   /** Records of your own, off this computer: they are played from where they are, and forgotten when the page closes. */
-  add(files) { const from = this.songs.length; for (const f of files) if (/^(audio|video)\//.test(f.type) || /\.(mp3|m4a|ogg|wav|flac|opus)$/i.test(f.name)) this.songs.push({ id: `own${this.songs.length}`, name: f.name.replace(/\.\w+$/, '').slice(0, 60), by: 'yours', own: true, url: URL.createObjectURL(f) }); if (this.songs.length > from) this.play(from); return this.songs.length - from; }
+  add(files) { const from = this.songs.length; for (const f of files) if (/^(audio|video)\//.test(f.type) || /\.(mp3|m4a|ogg|wav|flac|opus)$/i.test(f.name)) this.songs.push({ id: `own${this.songs.length}`, name: f.name.replace(/\.\w+$/, '').slice(0, 60), by: 'yours', own: true, parts: [{ url: URL.createObjectURL(f) }] }); if (this.songs.length > from) this.play(from); return this.songs.length - from; }
 
-  set(volume) { this.volume = volume; this.all?.gain.setTargetAtTime(LOUD * volume ** 1.6, this.ctx.currentTime, 0.1); }
-  /** `place`: living, lab (any other part of it), paused or none. Out of the lab it stops where it is, and goes on when you come back. */
+  set(volume) { this.volume = volume; this.all?.gain.setTargetAtTime(this.strength, this.ctx.currentTime, 0.1); }
+  /** `place`: living, lab (any other part of it), paused headphones, or none: there it stops where it is, and goes on when you come back. */
   update(place, dt) {
     if (!this.ctx) return;
     if (place !== this.place) {
@@ -55,6 +66,7 @@ export class Jukebox {
       if (place === 'none') { clearTimeout(this.off); this.off = setTimeout(() => { if (this.place === 'none') this.audio.pause(); }, 1600); } else if (back && this.wanted) this.start();
     } else if (this.fire && !this.lit) { this.lit = true; this.fire.gain.setTargetAtTime(this.fireAt ?? 0, this.ctx.currentTime, 0.4); }
     let want = 0; if (this.playing && !this.audio.paused) { this.ear.getByteFrequencyData(this.bins); for (let i = 1; i < 12; i++) want += this.bins[i] / 11 / 255; }
+    if (want) { this.beat.hear(dt, (this.bins[0] + this.bins[1] + this.bins[2]) / 765); const { parts } = this.song, n = parts[this.part + 1]; if (n && !this.next && this.audio.duration - this.audio.currentTime < 25) { this.next = new Audio(); this.next.preload = 'auto'; this.next.src = n.url; } } // the rest of a long one, ready before it is needed
     this.loud += (want - this.loud) * (1 - Math.exp(-14 * dt));
   }
 }

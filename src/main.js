@@ -45,6 +45,8 @@ import { RunScore } from './run/RunScore.js';
 import { RunSheet } from './run/RunSheet.js';
 import { Music } from './sound/Music.js';
 import { Jukebox } from './sound/Jukebox.js';
+import { where } from './sound/songs.js';
+import { Headphones } from './lab/Headphones.js';
 import { VillageSound } from './sound/VillageSound.js';
 import { Tricks } from './tricks/Tricks.js';
 import * as MOVES from './tricks/moves.js';
@@ -79,7 +81,7 @@ const parkView = new ParkView(gfx.scene, park), sparks = new Sparks(gfx.scene);
 const riderView = new RiderView(rider);
 gfx.scene.add(riderView.group);
 const tricks = riderView.tricks = new Tricks(rider, { on: (what, v) => trickNews(what, v) }), trickHud = new TrickHUD(save.progress.best);
-const snowSound = new SnowSound(), villageSound = new VillageSound(snowSound), fx = new Effects(snowSound), music = new Music(snowSound), jukebox = new Jukebox(snowSound);
+const snowSound = new SnowSound(), villageSound = new VillageSound(snowSound), fx = new Effects(snowSound), music = new Music(snowSound), jukebox = new Jukebox(snowSound), headphones = new Headphones(jukebox);
 buttons(fx, (b) => b.closest('.dyes, .styles')); // the closet's own have the sound of what they put on
 const score = new RunScore(); // of the ride down she is on
 let crossed = false;          // over the finish line, not yet down
@@ -150,7 +152,7 @@ const menu = new TitleMenu({
   save, onPlay: play, onFirst: () => first(), onSetting: (key, v) => { setting[key](v); still = 3; },
   onRestart: () => { save.restart(); resort.seenLab = false; lab?.startOver(); first(); },
   onResume: (click) => { input.down.clear(); input.pressed.clear(); look.take(); finale.sound.ctx?.resume(); window.focus(); if (click && hadMouse) look.lock(); },
-  onAgain: () => reset(), onLeave: () => resort.ui.fade(() => toVillage('finish')), onSkip: () => skipSlope(), onTitle: () => toTitle(),
+  onAgain: () => reset(), onLeave: () => resort.ui.fade(() => toVillage('finish')), onSkip: () => skipSlope(), onUnwear: () => jukebox.wear(false), onTitle: () => toTitle(),
   onRandomHill: () => { window.focus(); look.lock(); chatter.hush(); freeRide(); },
 });
 /** Back to the title from wherever you are. What you have done is kept; where she stood is not. */
@@ -174,7 +176,7 @@ function pause() {
   if (menu.paused || resort.title || closet.on || results.on || (resort.active && resort.ui.choosing)) return;
   const riding = !resort.active && !lab?.active && !finale.on && !intro.on;
   look.free(); input.down.clear(); finale.sound.ctx?.suspend(); still = 1;
-  menu.pause({ run: riding && place === hill, away: riding, intro: intro.on });
+  menu.pause({ worn: jukebox.worn && jukebox.playing, run: riding && place === hill, away: riding, intro: intro.on });
 }
 window.addEventListener('pointerdown', () => window.focus());
 
@@ -360,8 +362,8 @@ function flourish(dt) {
   if (tricks.combo && s.grounded && on && tricks.left < 0.4 && (tock -= dt) <= 0) { tock = 0.13; fx.all(ring.hurry(tricks.left / 0.4)); }
 }
 function hearMoments(dt) {
-  const record = lab?.active && jukebox.playing;
-  jukebox.update(!lab?.active ? 'none' : menu.paused ? 'paused' : lab.inLiving ? 'living' : 'lab', dt);
+  const from = where({ lab: lab?.active ? (lab.inLiving ? 'living' : 'lab') : null, worn: jukebox.worn, paused: menu.paused, film: finale.on }), record = from !== 'none' && jukebox.playing;
+  jukebox.update(from, dt); headphones.update(dt, !lab?.active && !finale.on);
   music.update(record ? 'jukebox' : menu.paused ? 'paused' : lab?.active ? 'lab' : finale.on ? (finale.i < 4 ? 'village' : 'none') : resort.active ? (resort.mode === 'lift' ? 'lift' : resort.room ? 'inside' : 'village') : 'ride');
   const open = !!(menu.sheetOpen || menu.paused || closet.on || resort.ui.choosing || results.on);
   if (open !== heard.open) { heard.open = open; if (closet.on) fx.play({ name: 'cloth', gain: 0.5 }); else if (!results.on) fx.play({ name: 'paper', gain: 0.35, rate: open ? 1 : 1.2 }); }
@@ -495,6 +497,7 @@ const loop = new Loop({
     if (trickHud.update(frameTime, tricks, !resort.active && !lab?.active && !finale.on && !intro.filming, rider.state.speed) && (ticking -= frameTime) <= 0) { ticking = 0.055; fx.play({ name: 'tick', gain: 0.1, rate: 1.5 }); }
     boast -= frameTime; slow = Math.max(0, slow - frameTime); loop.rate += ((slow > 0 ? slowTo : 1) - loop.rate) * (1 - Math.exp(-(slow > 0 ? 40 : 9) * frameTime)); if (loop.rate > 0.995) loop.rate = 1;
     if (!resort.active && !lab?.active && (tricks.busy || !rider.state.grounded)) for (const k of ['KeyP', 'KeyQ', 'KeyE']) input.consume(k); // a finger beside the trick keys must not end the run
+    if (jukebox.worn && jukebox.playing && !finale.on && input.consume('KeyH')) jukebox.play((jukebox.i + 1) % jukebox.songs.length);
     if (input.consume('KeyP') && !results.on && !resort.opening && !resort.ui.fading && !finale.on) { if (resort.title) { menu.close(); resort.enter('lab'); } if (lab?.active) closeLab(); else openLab(); }
     if (lab?.active) { bubbles.update(gfx.camera, false); lab.update(frameTime); lab.render(); return; }
     if (finale.on) { if (input.consume('Enter')) finale.skip(); look.take(); finale.update(frameTime); } else resort.update(frameTime);

@@ -16,6 +16,7 @@ export class JukeboxUI {
     const line = el('div', 'line', root); this.at = el('span', null, line, '0:00'); this.seek = el('input', null, line); this.seek.type = 'range'; this.seek.min = 0; this.seek.max = 1000; this.seek.value = 0; this.seek.setAttribute('aria-label', 'Place in the song'); this.end = el('span', null, line, '0:00');
     this.seek.addEventListener('input', () => { this.pulled = 0.4; box.seek(this.seek.value / 1000); });
     const keys = el('div', 'keys', root); button(keys, 'Back', () => this.do(() => box.step(-1))); this.go = button(keys, 'Play', () => this.do(() => box.toggle())); button(keys, 'Next', () => this.do(() => box.step(1)));
+    this.ear = button(keys, 'Add to headphones', () => this.do(() => box.wear()), 'ear');
     this.list = el('ol', null, root);
     const acts = el('div', 'acts', root); this.rest = button(acts, 'Just listen', () => this.listen(true), 'main'); const file = el('input', null, acts); file.type = 'file'; file.accept = 'audio/*,.mp3,.m4a,.ogg,.wav,.flac'; file.multiple = true; file.hidden = true; button(acts, 'Add your own', () => file.click()); button(acts, 'Close', () => this.close());
     file.addEventListener('change', () => { if (box.add(file.files)) { this.fill(); this.list.lastElementChild.scrollIntoView({ block: 'nearest' }); } file.value = ''; });
@@ -37,6 +38,7 @@ export class JukeboxUI {
   update(dt) {
     if (!this.on) return; const b = this.box, s = b.song, put = (e, t) => { if (e.textContent !== t) e.textContent = t; };
     put(this.name, s ? s.name : 'Pick a record'); put(this.by, b.broken ? 'This one won\'t play here' : s ? s.by : 'It\'s free. For you.'); put(this.go, b.playing ? 'Pause' : 'Play');
+    put(this.ear, b.worn ? 'In your headphones' : 'Add to headphones'); if (this.ear.getAttribute('aria-pressed') !== String(b.worn)) this.ear.setAttribute('aria-pressed', b.worn);
     put(this.at, clock(b.time)); put(this.end, clock(b.long)); if ((this.pulled = Math.max(0, (this.pulled ?? 0) - dt)) === 0) this.seek.value = b.long ? 1000 * b.time / b.long : 0; this.seek.style.setProperty('--u', `${this.seek.value / 10}%`);
     this.rows.forEach((r, i) => { const on = String(i === b.i); if (r.getAttribute('aria-pressed') !== on) r.setAttribute('aria-pressed', on); });
     if (b.playing && !this.resting && (this.idle += dt) > REST) this.listen(true);

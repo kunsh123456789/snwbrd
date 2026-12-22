@@ -19,8 +19,16 @@ const fall = (v) => { const l = new Landing(); l.update(st()); l.update(st({ gro
 check('a landing sounds once, and harder from higher', fall(7)[0] > fall(3)[0] && fall(3)[0] > 0 && fall(7)[1] === 0);
 check('a bump is no landing', fall(0.6)[0] === 0);
 { // the jukebox
-  const { SONGS, hear } = await import('../src/sound/songs.js'), { existsSync } = await import('node:fs'), { fileURLToPath } = await import('node:url');
-  check('every record in the jukebox is there, and she has a word about it', SONGS.length >= 9 && SONGS.every((s) => existsSync(fileURLToPath(s.url)) && s.name && s.by && s.hers.length === 3) && new Set(SONGS.map((s) => s.id)).size === SONGS.length);
+  const { SONGS, hear, where } = await import('../src/sound/songs.js'), { existsSync } = await import('node:fs'), { fileURLToPath } = await import('node:url');
+  check('every record in the jukebox is there, and she has a word about it', SONGS.length >= 9 && SONGS.every((s) => (s.parts ?? [s]).every((p) => existsSync(fileURLToPath(p.url)) && (!s.parts || p.long > 0)) && s.name && s.by && s.hers.length === 3) && new Set(SONGS.map((s) => s.id)).size === SONGS.length);
+  const { Beat } = await import('../src/sound/Beat.js'); let worst = 0, most = 0;
+  for (const bpm of [72, 88, 96, 120, 128]) { // a drum with something quieter in between, at the uneven frames of a real screen
+    const b = new Beat(), gap = 60 / bpm; let t = 0.13, i = 0; const near = []; while (t < 14) { const dt = i++ % 3 ? 0.0167 : 0.021; t += dt; const u = (t % gap) / gap, v = ((t + gap / 2) % gap) / gap; b.hear(dt, 0.3 + 0.5 * Math.exp(-u * 9) + 0.15 * Math.exp(-v * 9)); if (t > 8) near.push(Math.abs(((b.count - t / gap) % 1 + 1.5) % 1 - 0.5)); }
+    worst = Math.max(worst, Math.abs(b.period - gap) / gap); most = Math.max(most, ...near);
+  }
+  check('she hears the beat of a record, and is on it', worst < 0.03 && most < 0.2, `${worst.toFixed(3)} ${most.toFixed(2)}`);
+  const w = (lab, worn, more) => where({ lab, worn, ...more });
+  check('it stays in the lab, unless it is in the headphones', w('living') === 'living' && w('lab') === 'lab' && w(null) === 'none' && w(null, true) === 'headphones' && w('lab', true) === 'headphones' && w(null, true, { paused: true }) === 'paused' && w(null, false, { paused: true }) === 'none' && w(null, true, { film: true }) === 'none' && hear('headphones').gain > 0.5);
   check('it is clear beside it, dull through the walls, and silent outside', hear('living').tone > 5 * hear('lab').tone && hear('living').gain > hear('lab').gain && hear('none').gain === 0 && hear('lab').fire === 0);
 }
 { // round the village

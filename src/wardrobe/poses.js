@@ -27,7 +27,7 @@ export function solve(model, pose) {
       by.premultiply(_a.setFromUnitVectors(along.normalize().applyQuaternion(up), _v.set(...aim[b.name]).normalize()));
     }
     moved.set(b, by); const now = by.clone().multiply(rest.q); world.set(b, now);
-    const over = world.get(b.parent); if (over && /^(hips|spine|chest|neck|head|shoulder|upper_arm|forearm|hand|thigh|shin|foot)/.test(b.name)) out.set(b, over.clone().invert().multiply(now));
+    const over = world.get(b.parent); if (over && (aim[b.name] || /^(hips|spine|chest|neck|head|shoulder|upper_arm|forearm|hand|thigh|shin|foot)/.test(b.name))) out.set(b, over.clone().invert().multiply(now));
     if (b.name === 'hips' && pose.hips) { const p = bind.get(b.parent); out.hips = { bone: b, at: new THREE.Vector3(...pose.hips).sub(p?.at ?? new THREE.Vector3()).applyQuaternion((p?.q ?? new THREE.Quaternion()).clone().invert()) }; }
   }
   return out;
