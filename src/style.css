@@ -9,3 +9,9 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #cfd6dc; fon
 #start button { width: 190px; height: 56px; font: inherit; font-size: 16px; border: 0; border-radius: 8px; background: #1d2329; color: #fff; cursor: pointer; }
 #start button + button { background: #f2f4f6; color: #1d2329; }
 #start button:focus-visible { outline: 3px solid #ffb45e; outline-offset: 2px; }
+/* Lily, talking while you play: under the line that says what to do next */
+#chatter { position: fixed; top: 62px; left: 50%; transform: translate(-50%, -6px); box-sizing: border-box; max-width: min(560px, calc(100vw - 32px)); margin: 0; padding: 10px 18px; border-radius: 8px; background: #f4ecd9; color: #23262c; font: 18px/1.35 "Trebuchet MS", "Gill Sans", sans-serif; opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none; }
+#chatter.on { opacity: 1; transform: translate(-50%, 0); }
+#chatter b { margin-right: 10px; color: #b3441e; }
+#chatter .unsaid { visibility: hidden; }
+@media (prefers-reduced-motion: reduce) { #chatter { transition: none; } }

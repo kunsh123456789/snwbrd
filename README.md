@@ -129,6 +129,7 @@ pick, and the run coasts out into the village. **Q** puts the board on or takes 
 - **Riding in the village** (`Yard.js`): a second, level ground with its own `Terrain`, snow map and `Bumps`, so the board,
   tracks and spray work as on the hill. `main.js` swaps the two (`standOn`) where they meet, at `SEAM`; `hillside()` in
   `runs.js` is the curve that levels the hill out there, shared by the terrain, the scenery and the lift.
+- **Lily's chatter** (`core/Chatter.js`): lines at the top of the screen after 15 s without input, and now and then anyway.
 - **Mouse** (`core/Look.js`): pointer lock, or dragging where a page does not allow it.
 - **The hill from below** is `FarHill` in `snow.js`, a cheap stand-in for the real snow.
 

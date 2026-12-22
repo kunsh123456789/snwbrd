@@ -77,21 +77,23 @@ def arms(which, wide):
         return (s * (wide + x), y, z - dip)
     return lambda c, u: dict(L=one(-c, 1), R=one(c, -1), eL=out, eR=(-out[0], out[1], out[2]))
 
-STAND = dict(rider_clips.REST, **FEET, hip=(0, .005, -.012), hips=(0, 0, 0), spine=(1, 0, 0), chest=(0, 0, 0), look=(0, 0, 0),
+STAND = dict(rider_clips.REST, **FEET, kL=(0, -1, 0), kR=(0, -1, 0), hip=(0, .005, -.012), hips=(0, 0, 0), spine=(1, 0, 0), chest=(0, 0, 0), look=(0, 0, 0),
              L=(.115, -.03, -.475), R=(-.115, -.03, -.475), eL=(.5, 1, -.2), eR=(-.5, 1, -.2))
 def P(base, **k): return {**base, **{n: tuple(a + b for a, b in zip(base[n], v)) for n, v in k.items()}}
 B = rider_clips.but
-BORED = B(P(STAND, hip=(.056, .004, -.026), hips=(-2, -4, -8), spine=(5, 0, 2), chest=(6, -2, 8), look=(4, 2, 8)), R=(-.108, -.035, -.335), eR=(-1, .55, .1), L=(.105, -.05, -.470))
-OTHER = P(BORED, hip=(.006, 0, -.004), chest=(0, -3, 1), look=(0, -7, 2))      # settled further into it
+# Weight on her left leg with that hip pushed out and that shoulder dropped, knees together, head tipped the other way.
+BORED = B(P(STAND, hip=(.050, .004, -.020), hips=(-3, -4, -9), spine=(4, 0, 5), chest=(4, -2, 9), look=(5, -3, -9)), **rider_clips.POISE,
+          fL=(-.072, .010, 0), fR=(.088, -.030, 0), tL=(0, 8, 0), tR=(0, -10, 0), kL=(.10, -1, 0), kR=(.55, -1, 0))
+OTHER = P(BORED, hip=(.008, 0, -.004), chest=(0, -2, 1), look=(0, -4, -2))      # settled further into it
 SIT = B(STAND, hip=(0, .02, 0), hips=(-6, 0, 0), spine=(4, 0, 0), chest=(4, 0, 0), fL=(.01, -.40, .40), fR=(-.01, -.40, .40), tL=(12, 0, 0), tR=(12, 0, 0),
         L=(.05, -.27, -.33), R=(-.05, -.27, -.33), eL=(.8, .6, -.3), eR=(-.8, .6, -.3))
 RIDER = {
-    # Bored: slouched on one hip, a long sigh, a look about for anything better, then a tapping foot and rolled eyes. The hand never leaves her hip.
-    'Stand': (264, True, [(0, BORED), (22, P(BORED, chest=(-8, 0, 0), spine=(-3, 0, 0), look=(-13, 4, -2), shrug=(.8, 0, 0), hip=(0, 0, .008))), (34, P(BORED, chest=(-8, 0, 0), spine=(-3, 0, 0), look=(-15, 5, -2), shrug=(.85, 0, 0), hip=(0, 0, .008))),
+    # Bored: out on one hip, holding her waist, chin on the other hand. A long sigh, a look about for anything better, then a tapping foot and rolled eyes.
+    'Stand': (264, True, [(0, BORED), (22, P(BORED, chest=(-8, 0, 0), spine=(-3, 0, 0), look=(-7, 3, -1), shrug=(.8, 0, 0), hip=(0, 0, .008))), (34, P(BORED, chest=(-8, 0, 0), spine=(-3, 0, 0), look=(-8, 3, -1), shrug=(.85, 0, 0), hip=(0, 0, .008))),
                           (50, P(BORED, chest=(5, 0, 0), spine=(3, 0, 0), look=(9, 0, 3), shrug=(-.2, 0, 0), hip=(0, 0, -.014))), (70, P(BORED, look=(2, 0, 0))),
-                          (86, P(BORED, chest=(0, 6, 0), look=(-5, 36, 3))), (112, P(BORED, chest=(0, 7, 0), look=(-3, 41, 7))), (130, P(BORED, chest=(0, -5, 0), look=(-6, -34, -10))), (148, P(BORED, chest=(0, -6, 0), look=(-4, -38, -12))),
+                          (86, P(BORED, chest=(0, 6, 0), look=(-3, 15, 2))), (112, P(BORED, chest=(0, 7, 0), look=(-2, 18, 3))), (130, P(BORED, chest=(0, -5, 0), look=(-3, -13, -3))), (148, P(BORED, chest=(0, -6, 0), look=(-2, -15, -4))),
                           (164, OTHER)] + [(f, P(OTHER, tR=(t, 0, 0), look=(k, 0, 0))) for f, t, k in ((172, 0, 1), (175, -17, 0), (179, 0, 1), (184, 0, 1), (187, -17, 0), (191, 0, 1), (196, 0, 1), (199, -17, 0), (203, 0, 1))] +
-                         [(218, P(OTHER, look=(-17, 14, 8), chest=(-3, 0, 0), shrug=(.3, 0, 0))), (232, P(OTHER, look=(-15, -12, -4), chest=(-3, 0, 0), shrug=(.3, 0, 0))), (246, P(OTHER, look=(4, -4, 0), chest=(2, 0, 0)))]),
+                         [(218, P(OTHER, look=(-9, 8, 3), chest=(-3, 0, 0), shrug=(.3, 0, 0))), (232, P(OTHER, look=(-8, -7, -2), chest=(-3, 0, 0), shrug=(.3, 0, 0))), (246, P(OTHER, look=(4, -4, 0), chest=(2, 0, 0)))]),
     'Walk': gait('walk', STAND, arms('walk', .125)),
     'Run': gait('run', STAND, arms('run', .115)),
     'Sprint': gait('sprint', STAND, arms('sprint', .115)),

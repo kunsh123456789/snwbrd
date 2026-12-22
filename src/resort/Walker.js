@@ -190,7 +190,7 @@ export class Walker {
     const f = this.face;
     f.nextBlink -= dt; f.shut -= dt;
     if (f.nextBlink < 0) { f.shut = 0.15; f.nextBlink = 2 + Math.random() * 3; }
-    f.show(f.shut > 0 ? 'blink' : this.mood ?? this.feeling(speed));
+    f.show(f.shut > 0 ? 'blink' : f.mouth ?? this.mood ?? this.feeling(speed));
   }
 
   /** Bored when nothing is happening, and it shows: see the Stand clip in tools/walk_clips.py. */

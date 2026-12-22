@@ -8,6 +8,7 @@ import { Obstacles } from './sim/Obstacles.js';
 import { Input } from './core/Input.js';
 import { Loop } from './core/Loop.js';
 import { Look } from './core/Look.js';
+import { Chatter, ChatterBox } from './core/Chatter.js';
 import { SceneRenderer, VILLAGE_SUN } from './render/Scene.js';
 import { RiderView } from './render/RiderView.js';
 import { Things } from './render/Things.js';
@@ -151,6 +152,21 @@ function scenery(dt, z) {
   if (onHill && on !== hill) hill.fx.settle(dt, at);
   if (inYard && on !== yard) yard.fx.settle(dt, at);
 }
+// Lily has things to say while you play, more so when you don't. In the lab she has her own lines (lab/lines.js).
+const chatter = new Chatter(), chatterBox = new ChatterBox();
+for (const n of ['keydown', 'pointerdown', 'mousemove', 'wheel']) window.addEventListener(n, () => chatter.poke());
+let flap = 0;
+function chat(dt) {
+  if (lab?.active || resort.title) { chatter.poke(); chatter.hush(); }
+  else {
+    if (input.down.size || (!resort.active && rider.state.speed > 2)) chatter.poke(); // holding a key, or coasting along
+    if (!resort.ui.fading && !resort.ui.choosing) chatter.update(dt);
+  }
+  chatterBox.show(chatter.line);
+  flap += dt;
+  const mouth = chatter.talking && Math.sin(flap * 21) + 0.6 * Math.sin(flap * 33.7) > 0.1 ? 'drawl' : null;
+  for (const f of [resort.walker.face, riderView.face]) if (f) f.mouth = mouth;
+}
 window.addEventListener('resize', () => { if (lab?.active) lab.resize(); });
 
 toVillage('title');
@@ -169,6 +185,7 @@ const loop = new Loop({
   },
   render(alpha, frameTime) {
     resort.ui.update(frameTime);
+    chat(Math.min(frameTime, 0.1));
     if (input.consume('KeyL') && !resort.ui.fading) { if (resort.title) resort.enter('lab'); startBtn.remove(); if (lab?.active) closeLab(); else openLab(); }
     if (lab?.active) { lab.update(frameTime); lab.render(); return; }
     resort.update(frameTime);
@@ -220,4 +237,4 @@ const loop = new Loop({
 loop.start();
 
 // Handy for poking at the sim from the browser console.
-window.snwbrd = { gfx, cam, physics, slope, snowMap, bumps, terrain, newHill, resort, toVillage, RUNS, input, look, get place() { return place === yard ? 'yard' : 'hill'; }, yard, hill, hopOff, rider, riderView, reset, camera: gfx.camera, get lab() { return lab; } };
+window.snwbrd = { gfx, cam, physics, slope, snowMap, bumps, terrain, newHill, resort, toVillage, RUNS, input, look, chatter, get place() { return place === yard ? 'yard' : 'hill'; }, yard, hill, hopOff, rider, riderView, reset, camera: gfx.camera, get lab() { return lab; } };

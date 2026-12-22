@@ -70,5 +70,6 @@ export const QUIET = [
   ['If it goes wrong out there, save yourself, not the board. I can build another board.', 'content', 'Talk'],
   ['Powder, ice, all of it: my machine did that. Even my accidents are impressive.', 'smug', 'Flip'],
   ['Someone went out for a piece and never came back. So wear a hat. And come back.', 'content', 'Worry'],
+  ['Chop chop, piggy! That board won\'t build itself.', 'smug', 'Flip'],
   ['Take your time. I\'m not bored. This is just my face.', 'smug', 'Talk'],
 ];

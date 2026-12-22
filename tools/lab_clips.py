@@ -8,19 +8,24 @@ import rider_clips
 from rider_clips import but
 
 REST = dict(hip=(0, .005, -.012), hips=(0, 0, 0), spine=(-2, 0, 0), chest=(-1, 0, 0), look=(0, 0, 0), shrug=(0, 0, 0),
-            L=(.02, -.235, -.225), R=(-.11, -.05, -.485), eL=(.7, .5, -.9), eR=(-.5, .8, -.2))
+            L=(.02, -.235, -.225), R=(-.11, -.05, -.485), eL=(.7, .5, -.9), eR=(-.5, .8, -.2),
+            gripL=(0, 0, 0), gripR=(0, 0, 0), curlL=(0, 0, 0), curlR=(0, 0, 0),
+            fL=(0, 0, 0), fR=(0, 0, 0), tL=(0, 0, 0), tR=(0, 0, 0), kL=(0, -1, 0), kR=(0, -1, 0))
 def P(base=None, **k):
     """Offsets from a pose, falling back to the lab stance."""
     out = {**REST, **(base or {})}
     for n, v in k.items(): out[n] = tuple(a + b for a, b in zip(out[n], v))
     return out
 
-HIP = dict(R=(-.072, -.035, -.325), eR=(-1, .45, .1))                                                                 # knuckles on her hip
-STAND = but(REST, hip=(.045, .005, -.024), hips=(0, -4, -6), spine=(-3, 0, 1), chest=(-3, -2, 7), look=(-5, 2, 5), **HIP)     # all her weight on one leg, chin up
-TALK = but(STAND, R=(-.17, -.24, -.19), eR=(-.8, .4, -.8), look=(-5, 2, 4))
-POINT = but(STAND, hips=(0, -8, -4), chest=(-1, -9, 3), look=(-1, -40, 5), R=(-.40, -.20, -.13), eR=(-.3, .6, -1))
-THINK = but(STAND, chest=(1, -8, 5), look=(4, -34, 9), R=(.105, -.190, .052), eR=(-.6, -.1, -1))
-PALM = but(STAND, spine=(3, 0, 1), chest=(6, 0, 5), look=(17, -4, 4), shrug=(.25, 0, 0), R=(.115, -.225, .120), eR=(-.9, -.2, -.8))
+HIP = dict(gripR=rider_clips.WAIST, curlR=rider_clips.WRAP, eR=(-1, .30, .05))       # holding her waist
+FREE = dict(gripR=(0, 0, 0), curlR=(12, 14, 0))                                      # that hand let go again
+# Weight on her right leg, that hip out and that shoulder dropped, knees together, chin up.
+STAND = but(REST, hip=(-.045, .005, -.020), hips=(-2, 2, 8), spine=(-1, 0, -4), chest=(-2, 0, -8), look=(-3, 2, 7), **HIP,
+            fR=(.072, .010, 0), fL=(-.088, -.030, 0), tR=(0, -8, 0), tL=(0, 10, 0), kR=(-.10, -1, 0), kL=(-.55, -1, 0))
+TALK = but(STAND, **FREE, R=(-.17, -.24, -.19), eR=(-.8, .4, -.8), look=(-5, 2, 4))
+POINT = but(STAND, **FREE, hips=(0, -8, -4), chest=(-1, -9, 3), look=(-1, -40, 5), R=(-.40, -.20, -.13), eR=(-.3, .6, -1))
+THINK = but(STAND, chest=(1, -8, -5), look=(4, -34, 7), gripR=rider_clips.CHIN, curlR=rider_clips.FIST, eR=(-.55, -.25, -1))
+PALM = but(STAND, **FREE, spine=(3, 0, 1), chest=(6, 0, 5), look=(17, -4, 4), shrug=(.25, 0, 0), R=(.115, -.225, .120), eR=(-.9, -.2, -.8))
 
 CLIPS = {
     # Bored: a long sigh, a droop of the head, a glance at whatever you are doing.
@@ -36,9 +41,9 @@ CLIPS = {
     # Hand to her forehead, slowly shaking her head.
     'LabWorry': (84, True, [(0, PALM), (16, P(PALM, look=(1, 5, 0), R=(.004, 0, 0))), (32, P(PALM, look=(0, -5, 0), R=(-.004, 0, 0))), (48, P(PALM, look=(2, 4, 0))), (66, P(PALM, chest=(-2, 0, 0), look=(-2, 0, 1), shrug=(.3, 0, 0)))]),
     # Sweeps her hair back over her shoulder, chin up, hand back to her hip.
-    'LabFlip': (46, False, [(0, STAND), (9, but(P(STAND, look=(9, -8, 5), chest=(3, -4, 0)), R=(.035, -.150, .150), eR=(-1, -.1, -.4))),
-                            (15, but(P(STAND, look=(-2, 6, -4), chest=(-3, 3, -1)), R=(-.10, -.08, .235), eR=(-1, .3, -.3))),
-                            (21, but(P(STAND, look=(-9, 16, -9), chest=(-5, 6, -2)), R=(-.34, -.02, .150), eR=(-.5, .7, -.7))), (32, but(P(STAND, look=(-6, 10, -4), chest=(-2, 3, 0)), R=(-.24, -.05, -.20), eR=(-.9, .6, -.3))), (46, STAND)]),
+    'LabFlip': (46, False, [(0, STAND), (9, but(P(STAND, look=(9, -8, 5), chest=(3, -4, 0)), **FREE, R=(.035, -.150, .150), eR=(-1, -.1, -.4))),
+                            (15, but(P(STAND, look=(-2, 6, -4), chest=(-3, 3, -1)), **FREE, R=(-.10, -.08, .235), eR=(-1, .3, -.3))),
+                            (21, but(P(STAND, look=(-9, 16, -9), chest=(-5, 6, -2)), **FREE, R=(-.34, -.02, .150), eR=(-.5, .7, -.7))), (32, but(P(STAND, look=(-6, 10, -4), chest=(-2, 3, 0)), **FREE, R=(-.24, -.05, -.20), eR=(-.9, .6, -.3))), (46, STAND)]),
 }
 
 def build(rig): rider_clips.build(rig, CLIPS, True, REST)

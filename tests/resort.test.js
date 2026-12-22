@@ -97,5 +97,17 @@ const R = 0.34, v = new Village(new THREE.Scene()), W = v.walls;
     check('the hill runs out into the village without a step', slowest > 3 && gap < 0.12 && jolt < 1.2, `ground differs ${(gap * 100).toFixed(0)} cm at the join, biggest jolt ${jolt.toFixed(2)} m/s, ${air.toFixed(2)} s in the air, slowest over the join ${slowest.toFixed(1)} m/s, furthest ${far.toFixed(0)} m`);
   }
 }
+{ // Lily's chatter
+  const { Chatter, IDLE, ANYTIME } = await import('../src/core/Chatter.js');
+  const listen = (seconds, busy) => {
+    const c = new Chatter(), said = []; let was = null;
+    for (let t = 0; t < seconds; t += 0.05) { if (busy) c.poke(); c.update(0.05); if (c.line && c.line !== was) said.push([t, c.line.text]); was = c.line; }
+    return said;
+  };
+  const still = listen(420, false), nags = still.filter(([, l]) => IDLE.includes(l)), playing = listen(1200, true);
+  check('left alone, she nags after 15 s and keeps at it', Math.abs(still[0][0] - 15) < 0.2 && still[0][1] === IDLE[0] && nags.length >= 12, `${nags.length} times in 7 minutes`);
+  check('no nag comes round again before the rest', new Set(nags.slice(0, IDLE.length).map(([, l]) => l)).size === IDLE.length);
+  check('while you play she only chats now and then', playing.every(([, l]) => ANYTIME.includes(l)) && playing.every(([t], i) => !i || t - playing[i - 1][0] > 44), `${playing.length} lines in 20 minutes`);
+}
 console.log(failed ? `\n${failed} failed` : '\nall passed');
 process.exit(failed ? 1 : 0);

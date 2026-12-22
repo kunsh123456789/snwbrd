@@ -7,6 +7,9 @@ Every clip is a list of keys (time in frames, pose). A pose only names what diff
     L, R   (x, y, z)            where the wrist sits, measured from that shoulder
     eL, eR (x, y, z)            which way that elbow points
     shrug                       metres-ish, both shoulders up
+    gripL, gripR (waist, chin)  0..1, that hand takes hold of her waist, or rests at her chin (see HOLDS), instead of hanging at L or R
+    curlL, curlR (a, b, thumb)  degrees the fingers bend at the knuckles and half way, and the thumb
+    kL, kR (x, y, z)            on foot: which way that knee points
 Axes: she faces -Y, +X is the nose of the board (her left), +Z up. pitch + folds forward, yaw + turns to the nose,
 roll + tips toward the nose. Channels in LAG trail the hips a little, so the motion runs up through the body.
 """
@@ -16,9 +19,17 @@ from mathutils import Matrix, Quaternion, Vector
 FPS = 24
 REST = dict(hip=(0, 0, 0), hips=(0, 0, 0), spine=(0, 0, 0), chest=(0, 0, 0), look=(0, 0, 0), shrug=(0, 0, 0),
             L=(.397, -.200, -.214), R=(-.137, -.349, -.321), eL=(.2, .35, -1), eR=(-.5, .35, -1))
-LAG = dict(hip=0, hips=0, spine=.5, chest=1, shrug=1, look=1.5, L=2, R=2, eL=2, eR=2)
+REST.update(gripL=(0, 0, 0), gripR=(0, 0, 0), curlL=(0, 0, 0), curlR=(0, 0, 0))
+LAG = dict(gripL=0, gripR=0, curlL=0, curlR=0, kL=0, kR=0, hip=0, hips=0, spine=.5, chest=1, shrug=1, look=1.5, L=2, R=2, eL=2, eR=2)
 
-HIP_HAND = dict(L=(.085, -.05, -.33), eL=(1, .45, .1))       # wrist on the hip bone, elbow out
+# What a hand can hold on to, for her left one: a body part it stays fixed to, where the wrist goes, the way the fingers point
+# and the way the back of the hand faces (all as she stands in the bind pose).
+HOLDS = [('spine', Vector((.172, .000, 1.122)), Vector((-.50, -.84, -.20)), Vector((.85, -.52, .05))),
+         ('head', Vector((.098, -.172, 1.522)), Vector((-.62, .10, .78)), Vector((.45, -.80, .40)))]
+HEAD_Z = 1.585
+WAIST, CHIN = (1, 0, 0), (0, 1, 0)
+WRAP, FIST = (34, 40, 18), (48, 62, 10)
+POISE = dict(gripL=WAIST, curlL=WRAP, eL=(1, .30, .05), gripR=CHIN, curlR=FIST, eR=(-.55, -.25, -1))       # one hand holding her waist, the other at her chin
 CRUISE = dict(hip=(0, .01, -.02), spine=(3, 0, 0))
 IDLE = dict(hip=(0, -.015, .11), hips=(-4, 0, 0), spine=(-5, 0, 0), chest=(-3, -6, 0), L=(.13, -.10, -.46), R=(-.12, -.08, -.47), eL=(.6, .8, -.3), eR=(-.6, .8, -.3))
 TOE = dict(hip=(.02, -.085, -.075), hips=(-7, 4, 0), spine=(-5, 4, 0), chest=(4, 10, -4), look=(4, 4, 0),
@@ -68,16 +79,16 @@ CLIPS = {  # name: (frames, loops, keys)
                         (5, but(plus(CRUISE, hip=(.055, -.05, -.115), hips=(12, 14, 0), spine=(8, 6, 0), chest=(6, 4, 2), look=(0, 6, 0)), L=(.20, -.02, -.42), R=(-.12, -.22, -.38), eL=(.6, .7, -.5), eR=(-.7, .6, -.6))),
                         (10, but(plus(CRUISE, hip=(.085, -.03, -.045), hips=(13, 6, 2), spine=(7, -2, 0), chest=(3, -10, 0), look=(-3, 6, 0)), L=(.26, -.36, -.14), R=(-.16, .20, -.36), eL=(.5, .3, -.9), eR=(-.6, .9, -.3))),
                         (15, but(plus(CRUISE, hip=(.045, -.02, -.030), hips=(6, 8, 0), spine=(4, 3, 0), chest=(3, 0, 0), look=(-1, 6, 0)), L=(.24, -.14, -.36), R=(-.14, -.04, -.40), eL=(.6, .6, -.6), eR=(-.7, .7, -.5)))]),
-    # Standing still, bored: hand on hip all the while, a slow look both ways, then a long sigh that leaves her slumped.
-    'Idle': (168, True, [(0, but(IDLE, **HIP_HAND)), (16, but(plus(IDLE, hip=(.02, 0, -.004), chest=(1.5, 0, 0)), **HIP_HAND)),
-                         (34, but(plus(IDLE, hip=(.045, 0, -.008), hips=(0, 0, -5), chest=(0, 6, 7), look=(0, 14, 5)), **HIP_HAND)),
-                         (58, but(plus(IDLE, hip=(.047, 0, -.012), hips=(0, 0, -5), chest=(1, 9, 7), look=(-3, 24, 4)), **HIP_HAND)),
-                         (76, but(plus(IDLE, hip=(.045, 0, -.008), hips=(0, 0, -5), chest=(0, -4, 7), look=(3, -48, -4)), **HIP_HAND)),
-                         (98, but(plus(IDLE, hip=(.043, 0, -.012), hips=(0, 0, -5), chest=(1, -6, 6), look=(1, -52, -2)), **HIP_HAND)),
-                         (116, but(plus(IDLE, hip=(.01, 0, .004), chest=(-8, 0, 0), look=(-13, -4, 5), shrug=(.9, 0, 0)), **HIP_HAND)),
-                         (126, but(plus(IDLE, hip=(.01, 0, .004), chest=(-8, 0, 0), look=(-15, -2, 7), shrug=(.95, 0, 0)), **HIP_HAND)),
-                         (142, but(plus(IDLE, hip=(-.02, 0, -.030), hips=(3, 0, 2), spine=(4, 0, 0), chest=(7, 0, -3), look=(12, 0, -7), shrug=(-.2, 0, 0)), **HIP_HAND)),
-                         (156, but(plus(IDLE, hip=(-.02, 0, -.022), hips=(2, 0, 2), spine=(3, 0, 0), chest=(5, 0, -3), look=(7, 0, -8)), **HIP_HAND))]),
+    # Standing still, bored: a hand on her waist and one at her chin all the while, a slow look both ways, then a long sigh that leaves her slumped.
+    'Idle': (168, True, [(0, but(plus(IDLE, look=(3, 0, -5)), **POISE)), (16, but(plus(IDLE, hip=(.02, 0, -.004), chest=(1.5, 0, 0), look=(3, 0, -5)), **POISE)),
+                         (34, but(plus(IDLE, hip=(.045, 0, -.008), hips=(0, 0, -5), chest=(0, 6, 7), look=(0, 7, -5)), **POISE)),
+                         (58, but(plus(IDLE, hip=(.047, 0, -.012), hips=(0, 0, -5), chest=(1, 9, 7), look=(-2, 14, -4)), **POISE)),
+                         (76, but(plus(IDLE, hip=(.045, 0, -.008), hips=(0, 0, -5), chest=(0, -4, 7), look=(1, -16, -5)), **POISE)),
+                         (98, but(plus(IDLE, hip=(.043, 0, -.012), hips=(0, 0, -5), chest=(1, -6, 6), look=(-1, -19, -7)), **POISE)),
+                         (116, but(plus(IDLE, hip=(.01, 0, .004), chest=(-8, 0, 0), look=(-8, -4, -6), shrug=(.9, 0, 0)), **POISE)),
+                         (126, but(plus(IDLE, hip=(.01, 0, .004), chest=(-8, 0, 0), look=(-9, -2, -7), shrug=(.95, 0, 0)), **POISE)),
+                         (142, but(plus(IDLE, hip=(-.02, 0, -.030), hips=(3, 0, 2), spine=(4, 0, 0), chest=(7, 0, -3), look=(12, 0, -7), shrug=(-.2, 0, 0)), **POISE)),
+                         (156, but(plus(IDLE, hip=(-.02, 0, -.022), hips=(2, 0, 2), spine=(3, 0, 0), chest=(5, 0, -3), look=(7, 0, -8)), **POISE))]),
     # Toe side: hips driven over the toes, front hand reaching for the snow, back arm flung up behind.
     'CarveToe': (40, True, [(0, TOE), (13, plus(TOE, hip=(0, -.008, -.024), L=(.01, -.01, -.045), R=(0, .02, .04), chest=(2, 0, -2))),
                             (27, plus(TOE, hip=(.006, 0, .006), L=(0, .01, .02), R=(-.01, 0, -.03), look=(-2, 2, 0)))]),
@@ -173,13 +184,23 @@ def sample(keys, n, loop, ch, f, REST=REST):
             h = t2 - t1; t = (f - t1) / h; m1, m2 = (p2 - p0) * (h / (t2 - t0)), (p3 - p1) * (h / (t3 - t1))
             return p1 * (2 * t ** 3 - 3 * t * t + 1) + m1 * (t ** 3 - 2 * t * t + t) + p2 * (3 * t * t - 2 * t ** 3) + m2 * (t ** 3 - t * t)
 
+def hold(sk, s, k):
+    """The wrist and the turn of the hand for hold k, wherever the body now is."""
+    bone, at, along, back = HOLDS[k]; at = at + Vector((0, 0, sk.rest['head'].to_translation().z - HEAD_Z)) if bone == 'head' else at    # her head sits lower in the lab
+    g = 1 if s == 'L' else -1; f = lambda v: Vector((g * v.x, v.y, v.z))
+    d = along.normalized(); n = (back - d * back.dot(d)).normalized()
+    frame = lambda d, n: Matrix((f(d), f(d.cross(n)), f(n))).transposed()
+    a, b = Vector((.93, 0, -.42)).normalized(), Vector((.42, 0, .93)).normalized()
+    turn = frame(d, n) @ frame(a, b).inverted(); body = sk.m(bone) @ sk.rest[bone].inverted()
+    return body @ f(at), body.to_quaternion() @ turn.to_quaternion() @ sk.rest[f'hand.{s}'].to_quaternion()
+
 def build(rig, clips=None, standing=False, defaults=None):
     """Bake every clip as an action on the rig, each on its own muted NLA track so all of them export.
     `standing` starts from the upright bind pose instead of the riding stance; `defaults` is its resting pose."""
     clips, REST = clips or CLIPS, defaults or globals()['REST']
     ride = rig.animation_data.action
     bpy.context.scene.frame_set(1)
-    used = ['root', 'hips', 'spine', 'chest', 'neck', 'head'] + [f'{b}.{s}' for s in 'LR' for b in ('shoulder', 'upper_arm', 'forearm', 'hand', 'thigh', 'shin', 'foot')]
+    used = ['root', 'hips', 'spine', 'chest', 'neck', 'head'] + [f'{b}.{s}' for s in 'LR' for b in ('shoulder', 'upper_arm', 'forearm', 'hand', 'fingers', 'tips', 'thumb', 'thigh', 'shin', 'foot')]
     sk = Skeleton(rig, used)
     if standing: sk.base = {n: Matrix() for n in sk.base}
     sk.reset()
@@ -195,9 +216,18 @@ def build(rig, clips=None, standing=False, defaults=None):
         def face(b, q0, share):  # turn toward the wanted absolute direction, sharing the bend between neck and head
             m = sk.m(b); cur = m.to_quaternion(); sk.turn(b, Quaternion().slerp((want @ q0) @ cur.inverted(), share))
         face('neck', neck0, .5); face('head', head0, 1)
-        for s in 'LR': sk.reach(f'upper_arm.{s}', f'forearm.{s}', sk.head(f'upper_arm.{s}') + p[s], p['e' + s])
+        for s in 'LR':
+            at, held = sk.head(f'upper_arm.{s}') + p[s], [(max(0, min(1, w)), *hold(sk, s, k)) for k, w in enumerate(p['grip' + s][:2]) if w > .001]
+            for w, wrist, _ in held: at = at.lerp(wrist, w)
+            sk.reach(f'upper_arm.{s}', f'forearm.{s}', at, p['e' + s])
+            for w, _, q in held:
+                m = sk.m(f'hand.{s}'); sk.put(f'hand.{s}', Matrix.LocRotScale(m.to_translation(), m.to_quaternion().slerp(q, w), None))
+            g = 1 if s == 'L' else -1
+            for b, a in zip(('fingers', 'tips', 'thumb'), p['curl' + s]):     # they close toward the palm
+                axis = (sk.m(f'hand.{s}') @ sk.rest[f'hand.{s}'].inverted()).to_quaternion() @ Vector((0, 1, 0))
+                sk.turn(f'{b}.{s}', Quaternion(axis, math.radians(a * g)))
         for s, (ankle, knee, q) in legs.items():
-            if 'f' + s in p: ankle, q = ankle + p['f' + s], rot(*p['t' + s]) @ q   # on foot (walk_clips.py): this foot steps
+            if 'f' + s in p: ankle, q, knee = ankle + p['f' + s], rot(*p['t' + s]) @ q, p.get('k' + s, knee)   # on foot (walk_clips.py): this foot steps
             sk.reach(f'thigh.{s}', f'shin.{s}', ankle, knee)
             m = sk.m(f'foot.{s}'); sk.put(f'foot.{s}', Matrix.Translation(m.to_translation()) @ q.to_matrix().to_4x4())
 

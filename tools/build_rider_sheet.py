@@ -52,6 +52,16 @@ if LAB:  # Lily's own frame: shoulders up and out, head a little lower. lab_outf
     for b in eb:
         if b.name == 'head' or b.name == 'bun' or b.name.startswith('hair'):
             b.use_connect = False; b.head += down; b.tail += down
+# Finger bones, so a hand can close round something: all four fingers bend together at the knuckles and again half way, and the thumb by itself.
+PALM, BACK = Vector((.93, 0, -.42)).normalized(), Vector((.42, 0, .93)).normalized()    # her left hand at rest: along the fingers, and out of the back of it
+KNUCKLE, FINGER = .098, .055
+for s, g in (('L', 1), ('R', -1)):
+    wrist = Vector((.690, 0, 1.316)) + (Vector((lab_outfit.WIDER, 0, lab_outfit.HIGHER)) if LAB else Vector())
+    at = lambda v: (g * v.x, v.y, v.z)
+    k, m = wrist + PALM * KNUCKLE, wrist + PALM * (KNUCKLE + .45 * FINGER) - BACK * .006
+    hair_bone(f'fingers.{s}', f'hand.{s}', at(k), at(m)); hair_bone(f'tips.{s}', f'fingers.{s}', at(m), at(wrist + PALM * (KNUCKLE + FINGER) - BACK * .03), True)
+    t = wrist + PALM * .035 + Vector((0, -.032, 0)) - BACK * .006
+    hair_bone(f'thumb.{s}', f'hand.{s}', at(t), at(t + (PALM * .72 + Vector((0, -.62, 0)) - BACK * .25).normalized() * .058))
 bpy.ops.object.mode_set(mode='OBJECT')
 
 # ------------------------------------------------------------------ colour
@@ -244,13 +254,16 @@ for g in (1, -1):
     base = Vector((.690, 0, 1.316))
     def sect(o, w, t): return [flip(o + Vector((0, w * a, 0)) + nrm * (t * b)) for a, b in ((-1, -.5), (-.8, .8), (0, 1), (.8, .8), (1, -.5), (.4, -1), (-.4, -1))]
     G.loft([sect(base, .036, .032), sect(base + hand * .03, .037, .027), sect(base + hand * .07, .046, .025), sect(base + hand * .105, .044, .020)], GLOVE, caps=(True, True))
-    def finger(p, d, L, r, bend):
-        rows = []
+    def finger(p, d, L, r, bend, thumb=False):
+        rows = []; s = 'L' if g > 0 else 'R'; bends = (0, .55, 1, 1, 1)
         for t, k in ((0, 1), (.36, 1.02), (.7, .9), (.95, .72), (1.03, .3)):
             c = p + d * (L * t) - nrm * (bend * t * t * L); u = Vector((0, 1, 0)); rows.append([flip(c + u * (r * k * math.cos(q)) + nrm * (r * k * math.sin(q))) for q in [math.pi * 2 * i / 6 for i in range(6)]])
-        G.loft(rows, GLOVE, caps=(True, True))
+        first = len(G.v); G.loft(rows, GLOVE, caps=(True, True))
+        for i in range(first, len(G.v)):    # which bone each ring of it follows; the caps at the ends come last
+            j = (i - first) // 6 if i - first < 30 else (0, 4)[i - first - 30]
+            G.own[i] = {f'thumb.{s}': 1} if thumb else {f'hand.{s}': .5, f'fingers.{s}': .5} if j == 0 else {f'fingers.{s}': .55, f'tips.{s}': .45} if j == 1 else {f'tips.{s}': 1}
     for y, L in ((-.033, .048), (-.011, .057), (.011, .054), (.032, .043)): finger(base + hand * .098 + Vector((0, y, 0)), hand, L, .0135, .6)
-    finger(base + hand * .035 + Vector((0, -.032, 0)) - nrm * .006, (hand * .72 + Vector((0, -.62, 0)) - nrm * .25).normalized(), .058, .0145, .25)
+    finger(base + hand * .035 + Vector((0, -.032, 0)) - nrm * .006, (hand * .72 + Vector((0, -.62, 0)) - nrm * .25).normalized(), .058, .0145, .25, True)
 
 # ------------------------------------------------------------------ pants
 H = Part('PANTS_hips', w_hips)
