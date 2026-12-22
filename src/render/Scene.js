@@ -40,6 +40,7 @@ export class SceneRenderer {
     this.scenery = new Scenery(this.scene, this.renderer, slope);
     this.post = new Post(this.renderer, SUN);
     this.slow = 0;
+    this.forests = [];                                  // see Trees.js
     this.picture = 'auto';
     this.air = 0;
     this.room = null;                                   // the scene to draw instead, when she is in a building
@@ -98,7 +99,7 @@ export class SceneRenderer {
   render(dt = 0) {
     this.watchSpeed();
     if (this.room) { this.post.render(this.room, this.camera); return; } // indoors: a world of its own, and no sun
-    this.scenery.update(dt);
+    this.scenery.update(dt); for (const f of this.forests) f.update(this.camera.position);
     this.post.render(this.scene, this.camera, this.sun, this.air);
   }
 }

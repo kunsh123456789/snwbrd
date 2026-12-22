@@ -3,7 +3,7 @@ import * as THREE from 'three';
 const MAX = 700, rand = (a, b) => a + Math.random() * (b - a);
 export const GOLD = [3.4, 1.7, 0.35], STEEL = [4, 2.6, 1.2], SNOWY = [1.8, 2.0, 2.4], EMBER = [4, 1.1, 0.22];
 
-/** Bright little things that fly off: from a rail, a coin, a perfect landing, and from her board when she is on fire. */
+/** Bright little things that fly off: from a rail, the golden pig, a perfect landing, and from her board when she is on fire. */
 export class Sparks {
   constructor(scene) {
     this.p = new Float32Array(MAX * 3); this.c = new Float32Array(MAX * 3); this.a = new Float32Array(MAX * 2); this.v = new Float32Array(MAX * 3); this.life = new Float32Array(MAX); this.span = new Float32Array(MAX).fill(1); this.fall = new Float32Array(MAX); this.i = 0;

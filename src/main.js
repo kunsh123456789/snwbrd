@@ -21,6 +21,8 @@ import { Lab } from './lab/Lab.js';
 import { Bumps } from './sim/Bumps.js';
 import { Rails } from './render/Rails.js';
 import { ParkView } from './render/ParkView.js';
+import { dressFirs } from './render/Trees.js';
+import firPicture from '../assets/textures/fir.webp?base64';
 import { Sparks, GOLD, STEEL, SNOWY, EMBER } from './render/Sparks.js';
 import { Resort } from './resort/Resort.js';
 import { RUNS, FIRST, TERRACE } from './resort/runs.js';
@@ -109,7 +111,7 @@ function trickNews(what, v) {
     case 'offRail': fx.all(ring.offRail(rider.grind.left?.line.kind === 'rail')); break;
     case 'charged': fx.all(ring.charged()); sparks.burst(feet(), s.velocity, 16, 4, EMBER, { size: 0.12, span: 0.45 }); break;
     case 'near': trickHud.shout('Close shave', 'small', 1, 0.8); linger(0.1, 0.5); brag(SHAVED, 0.4); break;
-    case 'coin': if (!intro.on) score.coin(v); fx.all(v.big ? ring.pig() : ring.coin(tricks.run)); if (v.big) { trickHud.shout('Golden pig', 'fire', 4, 1.8); linger(0.5, 0.35); brag(PIGGED); } break;
+    case 'pig': if (!intro.on) score.gotPig(v); fx.all(ring.pig()); trickHud.shout('Golden pig', 'fire', 4, 1.8); linger(0.5, 0.35); brag(PIGGED); break;
     case 'hot': fx.all(ring.hot()); trickHud.shout('On fire', 'fire', 3, 1.3); sparks.ring(feet(), s.velocity, 60, 9, EMBER); if (!calmly.matches) cam.kick = 1; brag(ON_FIRE, 0.7); break;
     case 'wild': linger(0.35, 0.55); break;
     case 'burst': fx.all(shove(v)); if (!calmly.matches) cam.kick = Math.max(cam.kick, Math.min(1, 0.3 + v / 6)); place.fx.spray.burst(riderView.group, s, 1.5 + v); break;
@@ -243,6 +245,7 @@ function closeLab() {
 }
 
 // The village at the foot of the hill, in the same world as the hill.
+gfx.forests.push(things.forest); dressFirs(`data:image/webp;base64,${firPicture}`);
 const resort = new Resort({
   gfx,
   scene: gfx.scene, camera: gfx.camera, physics, look, hill, input, say: (text) => chatter.say(text),
@@ -259,6 +262,7 @@ const resort = new Resort({
     input.pressed.clear();
   },
 });
+gfx.forests.push(resort.village.forest);
 yard = resort.yard;
 yard.fx = new SnowFX(gfx.scene, riderView, yard.slope, gfx.renderer, VILLAGE_SUN, yard.map, yard.bumps, resort.trod);
 yard.fx.snowfall.object.visible = false; // the hill's follows the camera everywhere
@@ -312,7 +316,7 @@ function overTheLine() {
   crossed = true;
   if (!rider.state.grounded) return;
   tricks.bank(); crossed = false;
-  const done = score.finish(score.id && save.progress.runs[score.id]); done.of = park.total - 1;
+  const done = score.finish(score.id && save.progress.runs[score.id]);
   if (done.id) save.note({ runs: { ...save.progress.runs, [done.id]: done.keep } });
   offWanted = true;
 }
@@ -478,7 +482,7 @@ const loop = new Loop({
     if (place === yard && !finale.on) villageRide(physics.dt);
     physics.step();
     const p = rider.state.position;
-    if (place === hill && !crossed && !finale.on) for (const c of park.collect(_chest.copy(p).addScaledVector(rider.state.up, 0.75), slope.distanceAlong(p))) { sparks.burst(c.p, rider.state.velocity, c.big ? 90 : 12, c.big ? 8 : 3.2, GOLD, { size: c.big ? 0.2 : 0.12 }); tricks.coin(c.big); }
+    if (place === hill && !crossed && !finale.on) { const g = park.catchPig(_chest.copy(p).addScaledVector(rider.state.up, 0.75)); if (g) { sparks.burst(g.p, rider.state.velocity, 90, 8, GOLD, { size: 0.2 }); tricks.pig(); } }
     if (place === hill && p.z > SEAM) standOn(yard); else if (place === yard && p.z < SEAM - 1) standOn(hill);
     if (!crossed) score.step(physics.dt, rider.state.speed);
     if (score.on && place === yard && !finale.on) { if (intro.on) score.cancel(); else overTheLine(); }
@@ -554,11 +558,11 @@ const loop = new Loop({
       `bumps    ${bumps.on ? 'on' : 'off'} (B)\n` +
       `mass     ${s.mass.toFixed(1)} kg` +
       (rider.attachments.length ? `\nattach   ${rider.attachments.map((a) => a.name).join(', ')}` : '') +
-      `\npoints   ${tricks.score} (${tricks.coins} coins)` +
+      `\npoints   ${tricks.score}` +
       `\nfps      ${fps.toFixed(0)}`;
   },
 });
 loop.start();
 
 // Handy for poking at the sim from the browser console.
-window.snwbrd = { park, parkView, sparks, loop, music, jukebox, fx, heard, score, results, snowSound, villageSound, save, closet, wardrobe, finale, intro, firstSlope, menu, toTitle, gfx, cam, physics, slope, snowMap, bumps, terrain, newHill, resort, toVillage, RUNS, input, look, chatter, get place() { return place === yard ? 'yard' : 'hill'; }, yard, hill, hopOff, rider, riderView, reset, tricks, trickHud, MOVES, camera: gfx.camera, get lab() { return lab; } };
+window.snwbrd = { park, things, terrain, parkView, sparks, loop, music, jukebox, fx, heard, score, results, snowSound, villageSound, save, closet, wardrobe, finale, intro, firstSlope, menu, toTitle, gfx, cam, physics, slope, snowMap, bumps, terrain, newHill, resort, toVillage, RUNS, input, look, chatter, get place() { return place === yard ? 'yard' : 'hill'; }, yard, hill, hopOff, rider, riderView, reset, tricks, trickHud, MOVES, camera: gfx.camera, get lab() { return lab; } };

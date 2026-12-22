@@ -18,6 +18,9 @@ import { HAZE_GLSL } from './Scenery.js';
  * Untouched snow is lumpy (see lumps.js). For every pixel nearby a ray is traced through all of this toward
  * the sun, so each mound, ridge and trench wall throws its own shadow.
  *
+ * The groomer leaves fine lines down the marked runs, the wind ripples across the rest. Both, and the crystals, only
+ * bend the light: the board does not feel them.
+ *
  * What kind of snow lies where comes from the same SnowMap the physics uses: powder lies deep and
  * billowy, ice is a hard blue glaze the board only scratches.
  */
@@ -28,6 +31,7 @@ const WINDOW = 40;                // m covered by the print texture, centred on 
 const TEXELS = 2048;              // ~2 cm each
 const SNAP = 0.64;                // m, the print window moves in whole steps
 const STEP = 1.28;                // m, and so does the mesh, so its vertices don't swim
+const GROOM_ROWS = 512;           // steps down the hill of the picture of where the groomer went
 const MAX_STAMPS = 160;
 const STAMP_STEP = 0.05;          // m between board prints
 
@@ -132,6 +136,7 @@ export class SnowField {
     const ax = axis(side(16, width, 5), side(16, width, 5)), az = axis(this.trod ? side(40, length, 8) : side(10, 40, 4), side(56, length, 12));
     this.land = new THREE.DataTexture(null, this.terrain.cols, this.terrain.rows, THREE.RGBAFormat, THREE.HalfFloatType);
     this.land.magFilter = this.land.minFilter = THREE.LinearFilter;
+    this.groom = new THREE.DataTexture(new Float32Array(GROOM_ROWS * 2), 1, GROOM_ROWS, THREE.RGFormat, THREE.FloatType); // middle and half width of the run
     const pos = new Float32Array(ax.length * az.length * 3), nor = new Float32Array(pos.length);
     const index = [];
     az.forEach((z, j) => ax.forEach((x, i) => {
@@ -151,6 +156,7 @@ export class SnowField {
       uLumps: { value: lumpTexture() },
       uBumps: { value: 0 },
       uGroomed: { value: 1 },
+      uGroom: { value: this.groom },
       uSky: { value: new THREE.Color(0.62, 0.60, 0.68) },
       uCenter: { value: new THREE.Vector2() },
       uMesh: { value: new THREE.Vector2() },
@@ -169,7 +175,13 @@ export class SnowField {
           vec3 transformed = vec3(vSnow.x, terrain(vSnow).r + snowHeight(vSnow, 0.05 + 0.1 * max(0.0, max(away.x, away.y) - 3.6)), vSnow.y);`);
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <common>', `#include <common>
-          varying vec2 vSnow; ${this.trod ? 'uniform sampler2D uTrod; uniform vec4 uTrodAt;' : ''} uniform vec3 uSun; uniform vec3 uSky; uniform mat3 uToWorld;\n${HAZE_GLSL}${HEIGHT_GLSL}
+          varying vec2 vSnow; ${this.trod ? 'uniform sampler2D uTrod; uniform vec4 uTrodAt;' : ''} uniform vec3 uSun; uniform vec3 uSky; uniform sampler2D uGroom; uniform mat3 uToWorld;\n${HAZE_GLSL}${HEIGHT_GLSL}
+          // Middle and half width of the marked run here.
+          vec2 groomAt(float s) {
+            float v = clamp((s - uBounds.y) / (uBounds.w - uBounds.y), 0.0, 1.0) * float(${GROOM_ROWS - 1}); int i = int(v);
+            return mix(texelFetch(uGroom, ivec2(0, i), 0).rg, texelFetch(uGroom, ivec2(0, min(i + 1, ${GROOM_ROWS - 1})), 0).rg, v - float(i));
+          }
+          vec2 slopeOf(vec2 p, float f) { return vec2(sNoise(p * f + vec2(0.35, 0.0)) - sNoise(p * f - vec2(0.35, 0.0)), sNoise(p * f + vec2(0.0, 0.35)) - sNoise(p * f - vec2(0.0, 0.35))); }
           // Cracks frozen into the ice: the borders between irregular plates. w is the line width in cells.
           float sCrack(vec2 p, float w) {
             vec2 c = floor(p), f = p - c; float a = 9.0, b = 9.0;
@@ -187,6 +199,15 @@ export class SnowField {
           float drift = sNoise(vSnow * vec2(0.16, 0.11) + 50.0);
           diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.86, 0.90, 0.96), vec3(0.96, 0.965, 0.975), smoothstep(0.2, 0.6, drift)), kind.x);
           ${this.trod ? 'diffuseColor.rgb *= mix(vec3(1.0), vec3(0.80, 0.82, 0.87) * (0.92 + 0.16 * sNoise(vSnow * 5.0)), texture2D(uTrod, (vSnow - uTrodAt.zw) / uTrodAt.xy + 0.5).r);' : ''}
+          // The groomer's lines, lane beside lane, worn away in places.
+          float lines = 0.0, lane = 0.0; vec2 run = groomAt(vSnow.y);
+          if (run.y > 0.0) {
+            lane = (vSnow.x - run.x) / 4.4 + 0.5;
+            lines = (1.0 - smoothstep(run.y - 0.9, run.y + 0.3, abs(vSnow.x - run.x))) * (1.0 - kind.x) * (1.0 - kind.y) * (1.0 - scuff.r) * (1.0 - min(scuff.g * 3.0, 1.0)) * (0.35 + 0.65 * smoothstep(0.25, 0.6, sNoise(vSnow * vec2(0.22, 0.09) + 8.0)));
+            diffuseColor.rgb *= 1.0 - lines * (0.035 + 0.05 * step(0.5, fract(lane * 0.5))); // every other lane was combed the other way
+          }
+          float specks = pxc < 0.03 ? (sHash(floor(vSnow * 160.0)) - 0.5) * (1.0 - smoothstep(0.008, 0.03, pxc)) : 0.0;
+          diffuseColor.rgb *= 1.0 + 0.07 * specks * (1.0 - kind.y);
           if (kind.y > 0.01) {
             vec2 warp = vSnow + 0.09 * vec2(sNoise(vSnow * 5.0), sNoise(vSnow * 5.0 + 40.0));
             float depth = sNoise(vSnow * vec2(0.5, 0.28) + 3.0) * 0.65 + mix(sNoise(vSnow * 1.9), 0.5, smoothstep(0.1, 0.4, pxc)) * 0.35;
@@ -202,6 +223,7 @@ export class SnowField {
           roughnessFactor = mix(roughnessFactor, 0.24 + 0.4 * scuff.r, kind.y);`)
         .replace('#include <normal_fragment_maps>', `
           // A far slope that happens to face the camera must not show more detail than the snow around it.
+          vec3 pr0 = snowPrint(vSnow);
           float px = max(max(length(dFdx(vSnow)), length(dFdy(vSnow))), dot(vViewPosition, vViewPosition) * mix(0.0002, 0.0009, smoothstep(18.0, 50.0, length(vViewPosition))));
           float e = clamp(px, 0.012, 1.0);
           float h0 = snowHeight(vSnow, px);
@@ -209,10 +231,24 @@ export class SnowField {
           vec3 nLocal = normalize(vec3(
             snowHeight(vSnow - vec2(e, 0), px) - snowHeight(vSnow + vec2(e, 0), px) - 2.0 * e * land.g, 2.0 * e,
             snowHeight(vSnow - vec2(0, e), px) - snowHeight(vSnow + vec2(0, e), px) - 2.0 * e * land.b));
+          // Too fine for the height: groomed lines, wind ripples and crystals.
+          vec2 tilt = vec2(0.0);
+          if (lines > 0.01) {
+            float a = (vSnow.x - run.x) / 0.115, w = fwidth(a), seam = abs(fract(lane) - 0.5) * 4.4; seam = 2.2 - seam;
+            tilt.x += lines * 0.34 * cos(a * 6.2832) * (1.0 - smoothstep(0.25, 0.7, w)) * smoothstep(0.04, 0.12, seam);
+            tilt.x += lines * 0.5 * (fract(lane) < 0.5 ? 1.0 : -1.0) * (1.0 - smoothstep(0.03, 0.11, seam)) * (1.0 - smoothstep(0.03, 0.12, pxc)); // the ridge left between two lanes
+          }
+          float blown = (1.0 - lines) * (1.0 - kind.y) * (1.0 - pr0.r) * smoothstep(0.48, 0.8, sNoise(vSnow * vec2(0.13, 0.19) + 31.0)) * (0.4 + 0.6 * sNoise(vSnow * vec2(1.1, 0.7) + 5.0)) * (1.0 - smoothstep(0.04, 0.13, px));
+          if (blown > 0.01) {
+            float bow = 1.5 * sNoise(vSnow * vec2(0.8, 0.5)) + 0.5 * sNoise(vSnow * 2.7), a = vSnow.y / 0.34 + 0.35 * vSnow.x + 0.9 * bow, c = fract(a);
+            tilt += vec2(0.25, 1.0) * blown * (0.05 + 0.05 * kind.x) * (c < 0.7 ? -0.75 * sin(c / 0.7 * 3.1416) : 1.75 * sin((c - 0.7) / 0.3 * 3.1416)); // long on the windward side, steep in the lee
+          }
+          float close = (1.0 - smoothstep(0.006, 0.022, px)) * (1.0 - kind.y);
+          if (close > 0.0) tilt += close * (0.16 + 0.12 * pr0.b) * slopeOf(vSnow, 70.0) + close * 0.10 * slopeOf(vSnow + 9.0, 27.0);
+          nLocal = normalize(nLocal - vec3(tilt.x, 0.0, tilt.y));
           normal = normalize((viewMatrix * vec4(uToWorld * nLocal, 0.0)).xyz);
           // March toward the sun: trench walls and piles shade the snow next to them.
           float sunlit = 1.0, sky = 1.0;
-          vec3 pr0 = snowPrint(vSnow);
           float reach = 1.0 - smoothstep(16.0, 34.0, length(vViewPosition));
           if (reach > 0.0 && land.a > 0.01) {
             float s0 = snowShape(vSnow) + clamp(0.35 * (h0 - snowShape(vSnow)), -0.006, 0.02) + 0.005 + 0.0006 * length(vViewPosition); // never start inside the snow
@@ -237,10 +273,11 @@ export class SnowField {
           reflectedLight.indirectDiffuse *= mix(vec3(1.0), vec3(0.86, 0.94, 1.0), pr0.r);`)
         .replace('#include <opaque_fragment>', `
           float dist = length(vViewPosition);
-          vec2 cell = floor(vSnow * 130.0);
-          float facet = sHash(cell + 3.0);
-          float glint = step(0.994, sHash(cell)) * smoothstep(0.9, 1.0, sin(facet * 60.0 + dot(vViewPosition, vec3(3.0, 5.0, 2.0))));
-          outgoingLight += glint * (0.8 + 0.7 * kind.x) * (1.0 - kind.y) * sunlit * (1.0 - smoothstep(4.0, 12.0, dist));
+          // Crystals that happen to face the sun, a pixel or two each however far off they are. They wink as you pass.
+          float fineness = floor(log2(clamp(pxc, 0.002, 0.2) * 512.0)); vec2 cell = floor(vSnow * 256.0 / exp2(max(fineness, 0.0)));
+          float facet = sHash(cell + 3.0), wink = smoothstep(0.93, 1.0, sin(facet * 60.0 + dot(vViewPosition, vec3(3.0, 5.0, 2.0)) * 2.0 / (1.0 + 0.12 * dist)));
+          float glint = step(0.9955 - 0.004 * kind.x + 0.002 * lines, sHash(cell)) * wink * (0.5 + 1.8 * facet * facet);
+          outgoingLight += glint * vec3(1.0, 0.95, 0.86) * 1.5 * (1.0 - kind.y) * sunlit * (1.0 - smoothstep(14.0, 38.0, dist));
           // Ice mirrors the sky, more the flatter you look at it.
           float graze = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 3.0);
           outgoingLight = mix(outgoingLight, uSky, kind.y * (0.06 + 0.5 * graze) * (1.0 - 0.6 * scuff.r));
@@ -389,6 +426,9 @@ export class SnowField {
       this.land.image.data = this.terrain.picture(this.uniforms.uSun.value, this.land.image.data ?? undefined);
       this.land.needsUpdate = true;
       this.uniforms.uGroomed.value = this.terrain.style.groomed;
+      const g = this.groom.image.data, marked = this.terrain.style.rails;
+      for (let i = 0; i < GROOM_ROWS; i++) { const s = i / (GROOM_ROWS - 1) * this.slope.cfg.length; g[i * 2] = marked ? this.terrain.centre(s) : 0; g[i * 2 + 1] = marked ? this.terrain.half(s) : 0; }
+      this.groom.needsUpdate = true;
     }
   }
 

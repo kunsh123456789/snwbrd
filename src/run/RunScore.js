@@ -4,11 +4,11 @@ const PAR = 60, PER_SECOND = 40; // s: every second under it is worth this much
 export class RunScore {
   constructor() { this.on = false; this.done = null; }
   /** At the top. `id`: what the best is kept under, or null for a hill nobody comes back to. */
-  start({ id = null, name = '' } = {}) { this.on = true; this.done = null; Object.assign(this, { id, name, time: 0, top: 0, points: 0, tricks: 0, best: 0, bestName: '', coins: 0, pig: false, times: 1 }); }
+  start({ id = null, name = '' } = {}) { this.on = true; this.done = null; Object.assign(this, { id, name, time: 0, top: 0, points: 0, tricks: 0, best: 0, bestName: '', pig: false, times: 1 }); }
   cancel() { this.on = false; this.done = null; }
   step(dt, speed) { if (!this.on) return; this.time += dt; this.top = Math.max(this.top, speed); }
-  /** A coin, or the golden pig: what it was worth. */
-  coin({ big, score }) { if (!this.on) return; this.points += score; if (big) this.pig = true; else this.coins++; }
+  /** The golden pig: what it was worth. */
+  gotPig({ score }) { if (!this.on) return; this.points += score; this.pig = true; }
   /** A combo has been counted: { items: [{ label, bonus }], score, sketchy, mult }. */
   banked(c) {
     if (!this.on) return;
@@ -22,7 +22,7 @@ export class RunScore {
     this.on = false;
     const bonus = Math.max(0, Math.round((PAR - this.time) * PER_SECOND)), total = this.points + bonus;
     return this.done = {
-      id: this.id, name: this.name, time: this.time, top: this.top, tricks: this.tricks, best: this.best, bestName: this.bestName, points: this.points, bonus, total, coins: this.coins, pig: this.pig, times: this.times, ...rank(total),
+      id: this.id, name: this.name, time: this.time, top: this.top, tricks: this.tricks, best: this.best, bestName: this.bestName, points: this.points, bonus, total, pig: this.pig, times: this.times, ...rank(total),
       newBest: total > (before?.points ?? 0), newTime: !!before && this.time < before.time, before: before ?? null,
       keep: { points: Math.max(total, before?.points ?? 0), time: Math.min(this.time, before?.time ?? Infinity) },
     };

@@ -95,9 +95,9 @@ for (const [kind, set] of Object.entries({ flip: FLIPS, whirl: WHIRLS, wild: WIL
   check('bests are remembered, and restarting clears them', new Save(store).progress.runs.green.points === 1360 && (save.restart(), !Object.keys(new Save(store).progress.runs).length));
 }
 { // the results sheet
-  const r = new RunScore(); r.start?.({ id: 'x', name: 'X' }); r.on = true; r.coin({ big: false, score: 100 }); r.coin({ big: true, score: 2500 });
+  const r = new RunScore(); r.start?.({ id: 'x', name: 'X' }); r.on = true; r.gotPig({ score: 2500 });
   r.banked({ items: [...'abcdef'].map((l) => ({ label: l })).concat({ label: 'Perfect landing', bonus: true }), score: 9000, mult: 7 });
-  check('coins, the pig, real tricks and the longest multiplier are counted', r.points === 11600 && r.coins === 1 && r.pig && r.tricks === 6 && r.times === 7 && r.bestName.length < 40, `${r.points} ${r.bestName}`);
+  check('the pig, real tricks and the longest multiplier are counted', r.points === 11500 && r.pig && r.tricks === 6 && r.times === 7 && r.bestName.length < 40, `${r.points} ${r.bestName}`);
   check('a rank for every total, and how far the next one is', rank(0).rank === 'D' && rank(34999).rank === 'B' && rank(34999).next.short === 1 && rank(1e6).rank === 'SS' && !rank(1e6).next);
 }
 

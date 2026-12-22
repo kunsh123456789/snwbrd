@@ -1,4 +1,4 @@
-// Rails, fences, coins, drifts and long flips. Run: npm run test:park
+// Rails, fences, the golden pig, drifts and long flips. Run: npm run test:park
 import { initPhysics, PhysicsWorld } from '../src/physics/PhysicsWorld.js';
 import { Slope } from '../src/sim/Slope.js';
 import { SnowMap } from '../src/sim/SnowMap.js';
@@ -23,7 +23,7 @@ function world(seed, style) {
   const W = { physics, slope, terrain, park, rider, tricks, log, banked, s: rider.state,
     /** Put her at x, s going straight down (or `aim` radians off it) at v m/s. */
     at(x, s, v, aim = 0, up = 0.05) { rider.resetOnSlope(slope, x, s, up); rider.updateState(); const d = slope.downhill, f = { x: Math.sin(aim) * v, y: d.y * v * Math.cos(aim), z: d.z * v * Math.cos(aim) }; rider.body.setLinvel(f, true); rider.updateState(); tricks.reset(); log.length = banked.length = 0; },
-    step(k = {}) { Object.assign(rider.input, { steer: k.steer ?? 0, tuck: !!k.tuck, brake: !!k.brake }); if (k.press) rider.input.jump = true; tricks.update(physics.dt, { ...OFF, ...k }); physics.step(); rider.updateState(); for (const c of park.collect(rider.state.position.clone().addScaledVector(rider.state.up, 0.7), slope.distanceAlong(rider.state.position))) tricks.coin(c.big); },
+    step(k = {}) { Object.assign(rider.input, { steer: k.steer ?? 0, tuck: !!k.tuck, brake: !!k.brake }); if (k.press) rider.input.jump = true; tricks.update(physics.dt, { ...OFF, ...k }); physics.step(); rider.updateState(); if (park.catchPig(rider.state.position.clone().addScaledVector(rider.state.up, 0.7))) tricks.pig(); },
     run(secs, play = () => ({})) { let up = 1; for (let i = 0; i < secs * 120; i++) { W.step(play(i / 120, W) ?? {}); up = Math.min(up, rider.state.up.y); } return up; } };
   return W;
 }
@@ -32,13 +32,13 @@ const names = (W) => W.banked.map((c) => c.items.map((i) => i.label).join(' + ')
 { // what is laid out
   const rows = []; let clash = 0;
   for (const r of [...RUNS, FIRST, ...[1, 7, 99, 1234].map((seed) => ({ name: `#${seed}`, seed }))]) {
-    const W = world(r.seed, r.style), P = W.park, rails = P.lines.filter((l) => l.kind !== 'fence'); rows.push(`${r.name} ${rails.length} rails ${P.total} coins`);
+    const W = world(r.seed, r.style), P = W.park, rails = P.lines.filter((l) => l.kind !== 'fence'); rows.push(`${r.name} ${rails.length} rails`);
     for (const l of rails) for (const [x, s] of l.at) if (W.terrain.things.some((t) => Math.hypot(t.x - x, t.s - s) < 1.6)) clash++;
-    if (!P.total || !P.coins.some((c) => c.big) || (r !== FIRST && !rails.length)) clash++;
-    if (r === FIRST && P.coins.some((c) => c.s < FIRST.style.from)) clash++; // the lessons come first
+    if (!P.pig || P.coins || (r !== FIRST && !rails.length)) clash++;
+    if (r === FIRST && P.pig.s < FIRST.style.from) clash++; // the lessons come first
   }
-  check('every hill has rails, coins and one golden pig, clear of the trees', !clash, rows.join(', '));
-  const a = world(24, RUNS[0].style).park.coins, b = world(24, RUNS[0].style).park.coins; check('and the same ones every time', a.length === b.length && a.every((c, i) => c.p.distanceTo(b[i].p) < 1e-6));
+  check('every hill has rails and one golden pig, no coins, clear of the trees', !clash, rows.join(', '));
+  const a = world(24, RUNS[0].style).park, b = world(24, RUNS[0].style).park, at = (P) => P.lines.flatMap((l) => l.pts).concat(P.pig.p); check('and the same ones every time', at(a).length === at(b).length && at(a).every((p, i) => p.distanceTo(at(b)[i]) < 1e-6));
 }
 const green = world(RUNS[0].seed, RUNS[0].style), rail = green.park.lines.find((l) => l.kind === 'rail'), aim = Math.atan2(rail.at[2][0] - rail.at[0][0], 4);
 const lead = (l, back) => [l.at[0][0] - Math.tan(aim) * back, l.at[0][1] - back];
@@ -60,10 +60,10 @@ const lead = (l, back) => [l.at[0][0] - Math.tan(aim) * back, l.at[0][1] - back]
   green.at(...lead(rail, -4), 13, aim, 2.2); const up = green.run(4, (t) => ({ whirl: t < 0.02 })); const bad = green.log.includes('sketchy') || !green.log.includes('rail');
   check('coming down on a rail badly is a bad landing', bad && up > 0.5, green.log.join(' '));
 }
-{ // coins
-  const c = green.park.coins, first = c.findIndex((x, i) => c.slice(i, i + 5).every((y, k) => !k || (y.s - c[i + k - 1].s < 3.6 && Math.abs(y.x - c[i + k - 1].x) < 1))); green.park.reset();
-  green.at(c[first].x, c[first].s - 3, 9); green.run(2); check('riding through coins collects them once', green.park.found >= 3 && green.tricks.coins === green.park.found && green.tricks.score === 50 * green.park.found, `${green.park.found}, ${green.tricks.score} points`);
-  green.tricks.item('x', 1); green.tricks.item('y', 1); const was = green.tricks.score; green.tricks.coin(); check('and they are worth more in a combo', green.tricks.score - was === 100); green.tricks.reset();
+{ // the golden pig
+  const P = green.park, T = green.tricks, g = P.pig; P.reset(); T.reset(); const far = P.catchPig(g.p.clone().addScaledVector(green.slope.normal, 3)), got = P.catchPig(g.p), again = P.catchPig(g.p); P.reset(); const back = P.catchPig(g.p);
+  check('the golden pig is caught once a ride, and only up close', !far && got === g && !again && back === g);
+  const one = T.pig(); T.item('x', 1); T.item('y', 1); check('and is worth more in a combo', one === 2500 && T.pig() === 5000); T.reset(); P.reset();
 }
 { // drift
   green.at(0, 60, 15); let low = 99, after = 0; green.run(3.4, (t) => { if (t > 1.1 && t < 1.15) low = green.s.speed; if (t > 1.5 && t < 1.55) after = green.s.speed; return { brake: t < 1.1, steer: t < 1.1 ? 1 : 0 }; });
@@ -86,7 +86,7 @@ const lead = (l, back) => [l.at[0][0] - Math.tan(aim) * back, l.at[0][1] - back]
       W.step({ steer, tuck: Math.floor(t) % 2 === 0, [key]: press, dir: dirs[k % 6], press: press && k % 2 === 0, jump: t < nextJump - 2.2, holding: key === 'grab' && t < nextJump - 1.9 });
       longest = Math.max(longest, W.tricks.times);
     }
-    W.tricks.bank(); const best = Math.max(...W.banked.map((c) => c.score)); rows.push(`${r.name}: ${Math.round(W.tricks.score)} pts, best ${best} × ${longest}, ${W.park.found}/${W.park.total} coins, ${W.log.filter((x) => x === 'rail').length} rails, ${W.log.filter((x) => x === 'perfect').length} perfect of ${W.log.filter((x) => x === 'landed').length}, ${W.log.filter((x) => x === 'sketchy').length} sketchy, ${t.toFixed(0)} s`);
+    W.tricks.bank(); const best = Math.max(...W.banked.map((c) => c.score)); rows.push(`${r.name}: ${Math.round(W.tricks.score)} pts, best ${best} × ${longest}, ${W.log.filter((x) => x === 'rail').length} rails, ${W.log.filter((x) => x === 'perfect').length} perfect of ${W.log.filter((x) => x === 'landed').length}, ${W.log.filter((x) => x === 'sketchy').length} sketchy, ${t.toFixed(0)} s`);
     if (t > 109 || !(W.tricks.score > 1000) || Number.isNaN(W.tricks.score)) bad++;
   }
   check('played plainly, every run gets to the bottom with points on the board', !bad, `\n      ${rows.join('\n      ')}`);

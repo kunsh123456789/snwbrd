@@ -68,7 +68,7 @@ export class TitleMenu {
     button(el('div', 'acts', s), 'Done', () => this.close(), 'main');
 
     const list = this.tricks = this.sheet('Tricks'); list.classList.add('wide', 'tall');
-    el('p', null, list, 'In the air, push a direction and press a key. Hold Space to jump higher, and A or D to spin at the same time. Keep I held to go round again. On the snow, hold J to ride on one end of the board, or S and a direction to powerslide: both keep a combo going. Ride or drop onto a rail, a log or the side fence to grind it, and push a direction to turn on it. Every trick makes the combo multiply; when its bar runs out the points are yours. Landed tricks and coins fill the bars that wild ones use up.');
+    el('p', null, list, 'In the air, push a direction and press a key. Hold Space to jump higher, and A or D to spin at the same time. Keep I held to go round again. On the snow, hold J to ride on one end of the board, or S and a direction to powerslide: both keep a combo going. Ride or drop onto a rail, a log or the side fence to grind it, and push a direction to turn on it. Every trick makes the combo multiply; when its bar runs out the points are yours. Landed tricks fill the bars that wild ones use up.');
     trickTable(list);
     button(el('div', 'acts', list), 'Done', () => this.close(), 'main');
 

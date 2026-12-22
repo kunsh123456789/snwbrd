@@ -81,7 +81,6 @@ export const ring = {
   spun: (half) => [s('bell', 0.07, step(half - 1))],
   perfect: () => [s('sub', 0.5, 1.2), s('crack', 0.16, 1.7), ...[5, 7, 9, 10].map((i, k) => s('bell', 0.09, step(i), { delay: 0.04 + 0.045 * k }))],
   special: () => [s('wild', 0.55, 1.1), ...[0, 2, 4, 5, 7, 10].map((i, k) => s('bell', 0.1, step(i), { delay: 0.05 * k }))],
-  coin: (run) => [s('bell', 0.07, step(4 + Math.min(run, 10))), s('bell', 0.05, step(7 + Math.min(run, 7)), { delay: 0.055 })],
   pig: () => [s('wild', 0.5, 0.9), ...[5, 7, 9, 10, 12, 14].map((i, k) => s('bell', 0.12, step(i), { delay: 0.07 * k })), s('sub', 0.4, 1.4)],
   rail: (steel) => (steel ? [s('metal', 0.4, 1.7), s('clip', 0.4, 1.2), s('sub', 0.3, 1.3)] : [s('wood', 0.7, 0.8), s('thud', 0.5, 0.9), s('sub', 0.3, 1)]),
   offRail: (steel) => [steel ? s('clip', 0.3, 1.4) : s('wood', 0.35, 1.1), s('whoosh', 0.2, 0.9)],

@@ -15,7 +15,7 @@ const STEPS = [1, 0.5, 0.25]; // what a trick adds to the multiplier the first t
 export const HOT = 8, MOST_TIMES = 25; // the multiplier from which she is on fire, and the highest there is
 const PERFECT = { slip: 0.16, idle: 0.42, air: 0.5 }; // rad off line, s between the last trick and the snow, s in the air
 const BIG_AIR = 1.5;          // s
-const COIN = 50, PIG = 2500;
+const PIG = 2500;
 const DONE = 0.84;            // of a flip that has to be behind her when she lands
 const SIDEWAYS = 0.95;        // rad off line on landing that spoils it
 const STALE = [1, 0.75, 0.55, 0.4, 0.3]; // what a trick is worth the second time, third time ... on a run
@@ -40,7 +40,7 @@ export class Tricks {
     this.flew = this.paid = 0; this.push = null;
     this.air = this.hop = this.since = this.spun = this.pressed = this.score = 0;
     this.combo = null; this.seen = {}; this.pressMix = 0; this.wasUp = false;
-    this.slide = this.lastEnd = 0; this.jumped = []; this.coins = this.run = this.topTimes = 0; this.hot = false; this.lane = null;
+    this.slide = this.lastEnd = 0; this.jumped = []; this.topTimes = 0; this.hot = false; this.lane = null;
     if (this.rider) { this.rider.input.press = 0; this.rider.input.hold = false; this.rider.float = 0; }
   }
 
@@ -258,11 +258,8 @@ export class Tricks {
   }
   /** Something she went close by at speed: keeps a combo alive, or starts one. */
   near(kind) { const it = this.item('Close shave', 200, { step: 0.5, bonus: true }); this.on('near', kind); return it; }
-  /** A coin, worth more the longer the combo is; `big` is the golden pig. */
-  coin(big = false) {
-    const n = (big ? PIG : COIN) * this.times; this.coins += big ? 0 : 1; this.score += n; this.run = this.since < 1.5 ? this.run + 1 : 1; if (this.combo) this.since = Math.max(0, this.since - (big ? 9 : 0.5));
-    this.feed(big ? 1 : 0.03); this.on('coin', { big, score: n }); return n;
-  }
+  /** The golden pig, worth more the longer the combo is. */
+  pig() { const n = PIG * this.times; this.score += n; if (this.combo) this.since = Math.max(0, this.since - 9); this.feed(1); this.on('pig', { score: n }); return n; }
   /** Fill the meter by so many bars. */
   feed(n) { this.fill += n; while (this.fill >= 1 && this.pips < PIPS) { this.fill--; this.pips++; } if (this.pips === PIPS) this.fill = 0; }
 

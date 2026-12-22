@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Kit, picture, rnd } from '../lab/Kit.js';
-import { treeGeometry } from '../render/Things.js';
+import { Forest } from '../render/Trees.js';
 import { snowMaterial } from './snow.js';
 import { TERRACE, RUNS } from './runs.js';
 import { STATION } from './Lift.js';
@@ -471,12 +471,8 @@ export class Village {
       if (this.walls.boxes.some((b) => Math.hypot(b.x - x, b.z - z) < Math.max(b.hw, b.hd) + 2.5) || this.walls.circles.some((c) => Math.hypot(c.x - x, c.z - z) < c.r + 1.8) || this.props.all.some((c) => Math.hypot(c.x - x, c.z - z) < 2.2) || spots.some((s) => Math.hypot(s[0] - x, s[1] - z) < 3)) continue;
       spots.push([x, z, 0.8 + 0.75 * rand()]);
     }
-    const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: THREE.DoubleSide }), o = new THREE.Object3D();
-    [1, 2, 3].forEach((n) => {
-      const mine = spots.filter((_, i) => i % 3 === n - 1), mesh = new THREE.InstancedMesh(treeGeometry(n), mat, mine.length);
-      mine.forEach(([x, z, s], i) => { o.position.set(x, sheet(x, z) - 0.05, z); o.rotation.y = i * 2.4; o.scale.setScalar(s); o.updateMatrix(); mesh.setMatrixAt(i, o.matrix); if (!beyond(x, z)) this.round(x, z, 0.4 * s); });
-      mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; this.group.add(mesh);
-    });
+    const o = new THREE.Object3D(); this.forest = new Forest(this.group, spots.length + 4);
+    this.forest.set(spots.map(([x, z, s], i) => { o.position.set(x, sheet(x, z) - 0.05, z); o.rotation.y = i * 2.4; o.scale.setScalar(s); o.updateMatrix(); if (!beyond(x, z)) this.round(x, z, 0.4 * s); return o.matrix.clone(); }));
   }
 
   smoke() {
