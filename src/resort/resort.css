@@ -20,3 +20,5 @@
 #resort .resort-runs .resort-back { min-height: 44px; justify-content: center; background: none; color: #f4ecd9; font-size: 15px; }
 #resort button:focus-visible { outline: 3px solid #ffb45e; outline-offset: 2px; }
 .resort-fade { position: fixed; inset: 0; background: #14171c; opacity: 0; pointer-events: none; z-index: 20; }
+.resort-fade.snow { background: #f3f4f7; }
+.opening #hud, .opening .help, .opening #resort { display: none; }

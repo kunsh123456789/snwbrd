@@ -136,5 +136,50 @@ const R = 0.34, v = new Village(new THREE.Scene()), W = v.walls;
   }
   check('while you play she only chats now and then', playing.every(([, l]) => ANYTIME.includes(l)) && playing.every(([t], i) => !i || t - playing[i - 1][0] > 44), `${playing.length} lines in 20 minutes`);
 }
+// The people about the village
+{
+  const { Stroll } = await import('../src/resort/people/Stroll.js');
+  const { placesIn } = await import('../src/resort/people/People.js');
+  const { CAST } = await import('../src/resort/people/cast.js');
+  const v = new Village(new THREE.Scene()), places = placesIn(v), kinds = CAST.reduce((n, p) => ({ ...n, [p.kind]: (n[p.kind] ?? 0) + 1 }), {});
+  check('staff, guests and others in equal numbers', kinds.staff === 8 && kinds.guest === 8 && kinds.other === 8, JSON.stringify(kinds));
+  check('every haunt is somewhere', CAST.every((p) => p.haunts.every((h) => places[h])), CAST.flatMap((p) => p.haunts.filter((h) => !places[h])).join());
+  check('no more than three of them in trousers like hers, and ten kinds or more between them', CAST.filter((p) => (p.wear.legs ?? 'cargo') === 'cargo').length <= 3 && new Set(CAST.map((p) => p.wear.legs)).size >= 10, new Set(CAST.map((p) => p.wear.legs)).size);
+  let seed = 5; const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647, s = new Stroll(CAST, v.walls, places, [0, 55], random);
+  const seen = s.people.map(() => ({ far: 0, been: new Set(), still: 0, worst: 0, chats: 0 })), start = s.people.map((p) => [p.x, p.z]); let deep = 0, close = 9, fast = 0;
+  const lily = { x: 0, z: 50, vx: 0, vz: 0 }, secs = 360; let busy = 0;
+  for (let i = 0; i < secs * 30; i++) {
+    const a = i / 30 / 9; lily.vx = Math.cos(a) * 3; lily.vz = Math.sin(a * 0.7) * 3; lily.x = 12 * Math.sin(a); lily.z = 20 - 25 * Math.cos(a * 0.7);
+    const t1 = performance.now(); s.update(1 / 30, i > 5400 ? lily : null); busy += performance.now() - t1;
+    s.people.forEach((p, n) => {
+      const q = { x: p.x, z: p.z }, o = seen[n]; pushOut(q, v.walls, 0.3); deep = Math.max(deep, Math.hypot(q.x - p.x, q.z - p.z)); fast = Math.max(fast, p.speed);
+      o.far = Math.max(o.far, Math.hypot(p.x - start[n][0], p.z - start[n][1])); o.been.add(p.at); if (p.chat) o.chats++;
+      o.still = p.way.length && p.wait <= 0 && p.speed < 0.2 ? o.still + 1 / 30 : 0; o.worst = Math.max(o.worst, o.still);
+    });
+    if (i % 15 === 0) s.people.forEach((p, n) => s.people.slice(n + 1).forEach((q) => { close = Math.min(close, Math.hypot(p.x - q.x, p.z - q.z)); }));
+  }
+  check('six minutes on, nobody has walked into a wall', deep < 0.05, `${deep.toFixed(3)} m`);
+  check('or through anybody else', close > 0.45, `${close.toFixed(2)} m between the nearest two`);
+  check('everyone has been somewhere else', seen.every((o) => o.far > 12 && o.been.size >= 3), `least far ${Math.min(...seen.map((o) => o.far)).toFixed(0)} m`);
+  check('nobody is stuck for long, and nobody runs riot', seen.every((o) => o.worst < 6) && fast < 4.5, `${Math.max(...seen.map((o) => o.worst)).toFixed(1)} s, ${fast.toFixed(1)} m/s`);
+  check('most have stopped for a chat', seen.filter((o) => o.chats > 60).length >= 14, `${seen.filter((o) => o.chats > 60).length} of 24`);
+  check('and it costs little', busy / secs / 30 < 1, `${(busy / secs / 30).toFixed(2)} ms a frame`);
+  const p = { x: s.people[0].x + 0.1, z: s.people[0].z }; s.bump(p); check('Lily cannot walk through them', Math.hypot(p.x - s.people[0].x, p.z - s.people[0].z) > 0.4);
+}
+
+// Jumping on foot
+{
+  const { registerHooks } = await import('node:module'); // models, pictures and styles are the bundler's business
+  registerHooks({ resolve: (name, at, next) => (/\?|\.(png|css|glb)$/.test(name) ? { url: 'data:text/javascript,export default ""', shortCircuit: true } : next(name, at)) });
+  const { Walker } = await import('../src/resort/Walker.js');
+  {
+    const hop = (v, ground = () => 0, fps = 60) => { const w = Object.create(Walker.prototype); Object.assign(w, { position: new THREE.Vector3(), velocity: new THREE.Vector3(0, 0, v), heading: 0, phase: 0.3, top: 9, lean: 0, pitch: 0, asked: 0, landed: 9, air: null, walls: { boxes: [], circles: [] } }); w.jump(); let t = 0, top = 0, hard = 0, name; do { w.move(1 / fps, { x: 0, z: v ? 1 : 0 }, v > 3); hard = w.stand(1 / fps, ground(w.position.z)); name ??= w.air?.name; top = Math.max(top, w.position.y); t += 1 / fps; } while (w.air && t < 5); return { t, top, hard, name, z: w.position.z, y: w.position.y, v: w.velocity.z }; };
+    const a = hop(0), b = hop(9), c = hop(9, (z) => -0.3 * z), d = hop(0, () => 0, 20);
+    check('Space: up off both feet and down again', a.name === 'Jump' && a.top > 0.7 && a.top < 1 && a.t > 0.6 && a.t < 0.85 && a.y === 0, `${a.top.toFixed(2)} m, ${a.t.toFixed(2)} s`);
+    check('at a run it is a bound, and she keeps her pace', b.name === 'Bound' && b.z > 5.5 && b.v > 8.5, `${b.z.toFixed(1)} m long, lands at ${b.v.toFixed(1)} m/s`);
+    check('downhill she comes down on the slope, later', c.t > b.t && Math.abs(c.y + 0.3 * c.z) < 0.01, `${c.t.toFixed(2)} s`);
+    check('as high on a slow computer', Math.abs(d.top - a.top) < 0.06, `${d.top.toFixed(2)} m`);
+  }
+}
 console.log(failed ? `\n${failed} failed` : '\nall passed');
 process.exit(failed ? 1 : 0);

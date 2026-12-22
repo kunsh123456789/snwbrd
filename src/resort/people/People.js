@@ -1,0 +1,120 @@
+import * as THREE from 'three';
+import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
+import { TERRACE } from '../runs.js';
+import { Tailor, paintFace, LOOKS } from './bodies.js';
+import { CAST } from './cast.js';
+import { Stroll } from './Stroll.js';
+
+const PARTS = ['JACKET', 'HOOD', 'SLEEVES', 'PANTS_hips', 'PANTS_legs', 'BOOTS', 'GLOVES', 'SKIN', 'EARS'];
+const STEP = 1.62, SEEN = 170, NEAR = 45;              // m: one loop of their walk; from how far off they are drawn; and moved on every frame
+const CALMER = { hips: 0.45, spine: 0.4, chest: 0.4, neck: 0.5, head: 0.5, 'hips.position': 0.55 }; // Lily walks as if on a catwalk. Nobody else does
+const { smoothstep, lerp } = THREE.MathUtils;
+const _q = new THREE.Quaternion(), _p = new THREE.Quaternion(), _v = new THREE.Vector3(), _w = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
+
+/** The places they go to, in the village's axes; `look` ones are stood round, facing the middle. */
+export function placesIn(v) {
+  const out = { fire: { x: 0, z: 4, r: 2.7, look: true }, tree: { x: 8.5, z: -11, r: 4.6, look: true }, snowman: { x: 10, z: 17, r: 1.9, look: true }, square: { x: 0, z: 0, r: 17 }, racks: { x: 14.5, z: 13, r: 1.8 }, patio: { x: -23, z: -12, r: 5 }, pool: { x: -38, z: 22, r: 4 }, entrance: { x: 0, z: 53, r: 5 }, finish: { x: 0, z: -44, r: 8 }, base: { x: 30, z: -28, r: 6 }, map: { x: 19.8, z: -18.5, r: 1.8 } };
+  for (const d of v.doors) { const p = { x: d.x + Math.sin(d.rot) * 1.6, z: d.z + Math.cos(d.rot) * 1.6, r: 2.4 }; if (d.id) out[d.id] = p; else out.house ??= p; }
+  for (const [n, [x, z]] of Object.entries({ gate: v.gate, lift: v.liftSpot, gondola: v.gondolaSpot })) out[n] = { x, z, r: 3 };
+  { const [x, z] = [v.lodgeAt.x, v.lodgeAt.z], r = v.lodgeAt.rot; out.stall = { x: x + 13.5 * Math.cos(r) + 28 * Math.sin(r), z: z - 13.5 * Math.sin(r) + 28 * Math.cos(r), r: 2.2 }; }
+  return out;
+}
+
+/** Two dozen people about the village, on Lily's skeleton. */
+export class People {
+  constructor(scene, village) {
+    this.stroll = new Stroll(CAST, village.walls, placesIn(village), [0, 55]);
+    this.group = new THREE.Group(); this.group.position.set(0, TERRACE.y, TERRACE.z); this.group.visible = false; scene.add(this.group);
+    this.views = null; this.frame = 0;
+  }
+
+  /** Her model has loaded, and nobody has touched it yet. */
+  dress(gltf) {
+    const rig = clone(gltf.scene), parts = {}, spare = []; let head = null, joints = null;
+    rig.traverse((o) => {
+      if (!o.isMesh) return;
+      if (o.name === 'HEAD') head = o; else if (PARTS.includes(o.name)) parts[o.name] = o.geometry;
+      if (o.isSkinnedMesh) joints = o.skeleton;
+      spare.push(o);
+    });
+    const root = head.parent, bones = joints.bones.map((b) => b.name.replace(/(?<=[a-z\d])([LR])$/, '.$1')), tailor = new Tailor(parts, bones), inverses = joints.boneInverses;
+    for (const o of spare) o.removeFromParent();
+    rig.traverse((o) => { if (o.isLight) spare.push(o); }); for (const o of spare) o.removeFromParent();
+    rig.getObjectByName('BOARD_snowboard')?.removeFromParent();
+    const evening = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n reflectedLight.directDiffuse *= vec3(0.42, 0.46, 0.56); reflectedLight.indirectDiffuse *= vec3(1.35, 1.2, 1.05);'); };
+    const cloth = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, side: THREE.DoubleSide }); cloth.onBeforeCompile = evening;
+    const clips = Object.fromEntries(['Walk', 'Rest'].map((n) => { const c = THREE.AnimationClip.findByName(gltf.animations, n).clone(); c.tracks = c.tracks.filter((t) => !/^(hair|bun|root|BOARD)/.test(t.name) && (t.name.endsWith('.quaternion') || t.name === 'hips.position')).map((t) => calmer(t.clone())); return [n, c]; }));
+    const face = head.geometry.clone(); for (const a of Object.keys(face.attributes)) if (/^color/.test(a)) face.deleteAttribute(a);
+    const round = new THREE.Sphere(new THREE.Vector3(0, 0.95, 0), 1.35);
+    this.views = this.stroll.people.map((p) => {
+      const who = p.who, model = clone(rig), at = {}; model.traverse((o) => { if (o.isBone) at[o.name] = o; });
+      const skeleton = new THREE.Skeleton(joints.bones.map((b) => at[b.name]), inverses), g = new THREE.Group(), skin = new THREE.MeshStandardMaterial({ map: paintFace(who), roughness: 0.9 }); skin.onBeforeCompile = evening;
+      const looks = []; let place = null; root === rig ? place = model : place = model.getObjectByName(root.name);
+      for (const [geo, mat] of [[tailor.make(who), cloth], [face, skin]]) { const m = new THREE.SkinnedMesh(geo, mat); m.position.copy(head.position); m.quaternion.copy(head.quaternion); m.scale.copy(head.scale); m.castShadow = m.receiveShadow = true; m.boundingSphere = round; place.add(m); looks.push(m); m.bind(skeleton, head.bindMatrix); }
+      g.add(model); g.scale.setScalar(who.size); if (who.big) at.head.scale.setScalar(who.big);
+      const stick = tailor.stick; tailor.stick = null;
+      if (stick) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.011, 0.9, 6).translate(0, -0.42, 0), new THREE.MeshStandardMaterial({ color: stick, roughness: 0.8 })); c.castShadow = true; g.add(c); at.cane = c; }
+      const meshes = looks, mixer = new THREE.AnimationMixer(model), walk = mixer.clipAction(clips.Walk), rest = mixer.clipAction(clips.Rest); walk.play(); rest.play(); walk.setEffectiveTimeScale(0); rest.time = Math.random() * 3;
+      this.group.add(g);
+      const moved = ['spine', 'neck', 'head', 'upper_armL', 'forearmL', 'upper_armR', 'forearmR'].map((n) => { at[n].userData.clean = at[n].quaternion.clone(); return at[n]; });
+      return { p, g, at, moved, meshes, mixer, walk, rest, map: skin.map, phase: Math.random(), go: 0, blink: Math.random() * 4, talk: 0, late: 0, seed: Math.random() * 9 };
+    });
+  }
+
+  /** `her`: Lily's place and speed in the world, { position, velocity }, or null. */
+  update(dt, camera, her) {
+    if (!this.views || !this.group.visible) return;
+    const l = her && { x: her.position.x, z: her.position.z - TERRACE.z, vx: her.velocity.x, vz: her.velocity.z };
+    this.stroll.update(Math.min(dt, 0.1), l); this.frame++;
+    this.views.forEach((v, i) => {
+      const far = Math.hypot(camera.position.x - v.p.x, camera.position.z - TERRACE.z - v.p.z); v.g.visible = far < SEEN; v.late += dt;
+      for (const m of v.meshes) m.castShadow = far < 55;
+      if (!v.g.visible || (far > NEAR && (this.frame + i) % 3)) return;
+      this.pose(v, Math.min(v.late, 0.2)); v.late = 0;
+    });
+  }
+
+  pose(v, dt) {
+    const { p, g, at, walk, rest } = v, { who } = p, t = this.stroll.time;
+    g.position.set(p.x, 0, p.z); g.rotation.y = p.heading;
+    v.go += (smoothstep(p.speed, 0.08, 0.6) - v.go) * (1 - Math.exp(-9 * dt)); v.phase = (v.phase + (p.speed * dt) / (STEP * who.size)) % 1;
+    walk.setEffectiveWeight(v.go); rest.setEffectiveWeight(1 - v.go); walk.time = v.phase * walk.getClip().duration;
+    for (const b of v.moved) b.quaternion.copy(b.userData.clean); // the mixer only writes what has changed: take our own additions off first
+    v.mixer.update(dt);
+    for (const b of v.moved) b.userData.clean.copy(b.quaternion);
+    if (who.stoop) { at.spine.quaternion.multiply(_q.setFromAxisAngle(_v.set(1, 0, 0), who.stoop)); at.neck.quaternion.multiply(_q.setFromAxisAngle(_v, -who.stoop * 0.6)); }
+    at.neck.quaternion.multiply(_q.setFromAxisAngle(UP, p.turnBy * 0.35)); at.head.quaternion.multiply(_q.setFromAxisAngle(UP, p.turnBy * 0.65));
+    v.talk += ((p.talking ? 1 : 0) - v.talk) * (1 - Math.exp(-5 * dt));
+    if (v.talk > 0.02 || at.cane) g.updateWorldMatrix(true, true);
+    if (v.talk > 0.02) { // hands go along with what they say
+      const a = Math.sin(t * 2.9 + v.seed), b = Math.sin(t * 2.1 + v.seed * 2);
+      if (!at.cane) { this.aim(at, 'R', [-0.34, -0.95, 0.24], [-0.05 + 0.16 * a, 0.1 + 0.3 * b, 1], v.talk, g); }
+      if (v.seed > 4.5) this.aim(at, 'L', [0.34, -0.95, 0.22], [0.08 + 0.14 * b, 0.05 + 0.25 * a, 1], v.talk, g);
+      at.head.quaternion.multiply(_q.setFromAxisAngle(_v.set(1, 0, 0), 0.07 * a * v.talk));
+    }
+    if (at.cane) {
+      const step = Math.sin(v.phase * 6.283) * v.go; this.aim(at, 'R', [-0.3, -1, 0.12 + 0.22 * step], [-0.12, -0.75, 0.75 + 0.2 * step], 1, g);
+      at.handR.getWorldPosition(_v); g.worldToLocal(_v); at.fingersR.getWorldPosition(_w); g.worldToLocal(_w); _v.lerp(_w, 0.8); at.cane.position.copy(_v); at.cane.scale.y = _v.y / 0.86; at.cane.rotation.x = -0.12 - 0.12 * step;
+    }
+    v.blink -= dt; if (v.blink < 0) v.blink = 2 + Math.random() * 4;
+    const look = v.blink < 0.13 ? 'blink' : p.mood === 'talk' ? (Math.sin(t * 17 + v.seed) + 0.6 * Math.sin(t * 29) > 0 ? 'talk' : 'calm') : p.mood;
+    v.map.offset.x = LOOKS.indexOf(look) / 4;
+  }
+  /** Point an upper arm and a forearm somewhere, in the person's own axes: +z ahead, +x their left. `k` is how much. */
+  aim(at, side, upper, fore, k, g) {
+    for (const [name, next, dir] of [[`upper_arm${side}`, `forearm${side}`, upper], [`forearm${side}`, `hand${side}`, fore]]) {
+      const b = at[name]; b.updateWorldMatrix(true, true); b.getWorldPosition(_v); at[next].getWorldPosition(_w).sub(_v).normalize();
+      _v.set(...dir).normalize().transformDirection(g.matrixWorld); _q.setFromUnitVectors(_w, _v); _p.identity().slerp(_q, k);
+      b.getWorldQuaternion(_q); _p.multiply(_q); b.parent.getWorldQuaternion(_q).invert(); b.quaternion.copy(_q.multiply(_p));
+    }
+    at[`hand${side}`].updateWorldMatrix(true, true);
+  }
+}
+/** Less sway: every key of the track drawn toward its middle. */
+function calmer(track) {
+  const bone = track.name.split('.')[0], k = CALMER[track.name] ?? (track.name.endsWith('.quaternion') ? CALMER[bone] : undefined); if (k === undefined) return track;
+  const v = track.values, size = track.getValueSize(), mid = new Array(size).fill(0); for (let i = 0; i < v.length; i++) mid[i % size] += v[i];
+  const n = v.length / size; if (size === 4) { const l = Math.hypot(...mid); for (let i = 0; i < 4; i++) mid[i] /= l; } else for (let i = 0; i < 3; i++) mid[i] /= n;
+  for (let i = 0; i < v.length; i += size) { for (let j = 0; j < size; j++) v[i + j] = lerp(mid[j], v[i + j], 1 - k); if (size === 4) { const l = Math.hypot(v[i], v[i + 1], v[i + 2], v[i + 3]); for (let j = 0; j < 4; j++) v[i + j] /= l; } }
+  return track;
+}

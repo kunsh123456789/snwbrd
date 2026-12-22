@@ -10,6 +10,7 @@ export const WALK = 2.1, SPRINT = 9;                    // m/s
 const METRES = { Walk: 1.76, Run: 3.40, Sprint: 5.20, Dash: 4.20, Carry: 1.76 };               // one loop of each clip carries her this far (tools/walk_clips.py)
 const RUNNING = 3.5;                                    // m/s from which she leaps onto the board
 const AIR = 11, HOP = 0.42;                             // that leap: frames in the air, metres up
+const JUMP = 4.7, WEIGHT = 13, STEER = 0.22;            // m/s up, m/s^2 down (0.85 m and 0.72 s of it), and how much say she has over where she goes meanwhile
 const PATIENCE = 1;                                     // s she just stands there before she gets bored
 export const RADIUS = 0.34;
 const { smoothstep, lerp, clamp } = THREE.MathUtils;
@@ -19,7 +20,8 @@ export const turnTo = (from, to) => Math.atan2(Math.sin(to - from), Math.cos(to 
 
 /** Lily on foot, board on her back: moves over the ground, slides along whatever is solid, and picks her own stride. She also gets on and off the board. */
 export class Walker {
-  constructor(scene, walls) {
+  constructor(scene, walls, onModel = () => {}) {
+    this.onModel = onModel;                             // told when her model is there, before anything is done to it
     this.walls = walls;                                 // { boxes: [{ x, z, hw, hd, rot }], circles: [{ x, z, r }], limits }
     this.group = new THREE.Group();
     this.position = this.group.position;
@@ -32,9 +34,12 @@ export class Walker {
     this.seatHeight = 0.8; this.seatForward = -0.1;
     this.still = 0;                                     // s since she stopped
     this.effort = 0;                                    // 0..1, driving hard to get up to a sprint
-    this.w = { Stand: 0, Rest: 1, Walk: 0, Run: 0, Sprint: 0, Dash: 0, Sit: 0, Mount: 0, Leap: 0, Stow: 0, Title: 0, Arrive: 0, Cheer: 0, Carry: 0, Shove: 0, LookUp: 0, Despair: 0 };
+    this.w = { Stand: 0, Rest: 1, Walk: 0, Run: 0, Sprint: 0, Dash: 0, Sit: 0, Mount: 0, Leap: 0, Stow: 0, Jump: 0, Bound: 0, Title: 0, Arrive: 0, Cheer: 0, Carry: 0, Shove: 0, LookUp: 0, Despair: 0 };
     this.part = null;                                   // a clip of the film she is in: { name, t } (src/movie)
     this.lean = this.pitch = 0;                         // rad, into a turn and into speeding up
+    this.air = null;                                    // off the ground: { name, up } with `up` in m/s
+    this.landed = 9;                                    // s since she came down
+    this.asked = 0;                                     // s for which a press of jump is still good
     this.shot = null;                                   // getting on or off the board: { name, t, heading }
     scene.add(this.group);
     const bytes = Uint8Array.from(atob(lilyB64), (c) => c.charCodeAt(0));
@@ -42,6 +47,7 @@ export class Walker {
   }
 
   ready(gltf) {
+    this.onModel(gltf);
     const model = gltf.scene, lights = [];
     model.traverse((o) => {
       if (o.isLight) lights.push(o);
@@ -96,6 +102,7 @@ export class Walker {
   /** Off the board, which points along `heading`, and sling it on her back. */
   stow(board, heading) { this.begin('Stow', heading, board); this.shot.turned = true; this.w.Stow = 1; this.w.Stand = this.w.Rest = 0; }
   begin(name, heading, board) {
+    this.air = null;
     this.shot = { name, t: 0, heading, board, speed: Math.hypot(this.velocity.x, this.velocity.z) };
     if (this.pack) this.group.parent.add(this.pack);
     this.poseBoard();
@@ -153,23 +160,38 @@ export class Walker {
   sit(on) {
     this.seated = on;
     for (const n in this.w) this.w[n] = +(n === (on ? 'Sit' : 'Rest')); this.still = 0;
-    this.velocity.set(0, 0, 0);
+    this.velocity.set(0, 0, 0); this.air = null;
     this.carry(on);
   }
 
   place(x, y, z, heading = this.heading) {
     if (this.shot) this.finish();
-    this.lean = this.pitch = 0;
+    this.lean = this.pitch = 0; this.air = null; this.landed = 9;
     this.position.set(x, y, z); this.heading = heading; this.velocity.set(0, 0, 0);
     this.group.rotation.set(0, heading, 0);
     if (this.hair) this.hair.fresh = true;
   }
 
+  /** Asked for a moment too early, it still counts. */
+  jump() { this.asked = 0.14; }
+  /** Up, along and down, or simply on the `ground`: its height under her. Returns how hard she lands, m/s, if she does. */
+  stand(dt, ground) {
+    this.asked -= dt; this.landed += dt;
+    const p = this.position;
+    if (!this.air && this.asked > 0 && !this.shot && !this.seated) { this.air = { name: Math.hypot(this.velocity.x, this.velocity.z) > 3 ? 'Bound' : 'Jump', up: JUMP }; this.asked = 0; this.fresh = true; }
+    if (!this.air) { p.y += (ground - p.y) * (1 - Math.exp(-(Math.abs(ground - p.y) > 1 ? 60 : 16) * dt)); return 0; }
+    const a = this.air; p.y += a.up * dt - 0.5 * WEIGHT * dt * dt; a.up -= WEIGHT * dt;
+    if (p.y > ground || a.up > 0) return 0;
+    p.y = ground; this.air = null; this.landed = 0; this.last = a.name;
+    if (a.name === 'Bound') this.phase = 0.04;          // down on her left foot, and on she runs
+    return -a.up;
+  }
+
   /** `want` is the direction to go in, x and z, up to length 1. */
   move(dt, want, run) {
     const amount = Math.min(1, Math.hypot(want.x, want.z)), top = run ? this.top : WALK, v0 = Math.hypot(this.velocity.x, this.velocity.z), h0 = this.heading;
-    const k = 1 - Math.exp(-(amount ? (run ? 3.6 : 7) : 9) * dt);              // it takes her a moment to get up to a sprint
-    if (amount > 0.05) this.heading += turnTo(this.heading, Math.atan2(want.x, want.z)) * (1 - Math.exp(-(v0 > 5 ? 7 : 10) * dt));
+    const say = this.air ? STEER : 1, k = 1 - Math.exp(-(amount ? (run ? 3.6 : 7) : this.air ? 1 : 9) * say * dt);              // it takes her a moment to get up to a sprint
+    if (amount > 0.05) this.heading += turnTo(this.heading, Math.atan2(want.x, want.z)) * (1 - Math.exp(-(v0 > 5 ? 7 : 10) * (this.air ? 0.4 : 1) * dt));
     // she goes the way she faces, so turning round is an arc and not a slide
     const facing = amount > 0.05 ? Math.max(0, Math.cos(turnTo(this.heading, Math.atan2(want.x, want.z)))) : 0;
     this.velocity.x += (Math.sin(this.heading) * top * amount * facing - this.velocity.x) * k;
@@ -193,23 +215,26 @@ export class Walker {
     if (this.seated || this.shot) this.lean = this.pitch = 0;
     this.model.rotation.set(this.pitch, 0, this.lean);
     const speed = Math.hypot(this.velocity.x, this.velocity.z), go = smoothstep(speed, 0.1, 0.9), run = smoothstep(speed, 2.2, 4.8), sprint = smoothstep(speed, 5, 8);
-    this.still = speed > 0.3 || this.shot || this.seated || this.titling || this.part ? 0 : this.still + dt;
+    this.still = speed > 0.3 || this.shot || this.seated || this.titling || this.part || this.air ? 0 : this.still + dt;
     const want = {}; for (const n in this.w) want[n] = 0;
+    const hop = this.air?.name ?? (this.last === 'Jump' && this.landed < 0.24 && speed < 3 ? 'Jump' : this.last === 'Bound' && this.landed < 0.07 ? 'Bound' : null); // still coming down through her knees
     if (this.part) { want[this.part.name] = 1; this.part.t += dt; }
     else if (this.titling) want.Title = 1;
     else if (this.shot) want[this.shot.name] = 1;
     else if (this.seated) want.Sit = 1;
+    else if (hop) want[hop] = 1;
     else {
       const dash = run * this.effort, on = go * (1 - dash);
       Object.assign(want, { [this.still > PATIENCE ? 'Stand' : 'Rest']: 1 - go, Walk: on * (1 - run), Run: on * run * (1 - sprint), Sprint: on * run * sprint, Dash: go * dash });
     }
-    this.phase = (this.phase + (speed * dt) / lerp(lerp(lerp(METRES.Walk, METRES.Run, run), METRES.Sprint, sprint), METRES.Dash, run * this.effort)) % 1;
+    if (!this.air) this.phase = (this.phase + (speed * dt) / lerp(lerp(lerp(METRES.Walk, METRES.Run, run), METRES.Sprint, sprint), METRES.Dash, run * this.effort)) % 1;
     for (const n in this.w) {
-      this.w[n] += (want[n] - this.w[n]) * (1 - Math.exp(-(this.shot ? 22 : want.Stand ? 4.5 : 12) * dt)); // she sinks into being bored
+      this.w[n] += (want[n] - this.w[n]) * (1 - Math.exp(-(this.shot ? 22 : hop ? 26 : want.Stand ? 4.5 : 12) * dt)); // she sinks into being bored
       const a = this.actions[n];
       a.setEffectiveWeight(this.w[n]);
       if (METRES[n]) a.time = this.phase * a.getClip().duration; // the gaits share one step, so the feet agree while they blend
       else if (n === this.shot?.name) a.time = Math.min(this.shot.t, a.getClip().duration - 1e-3);
+      else if (n === hop) a.time = (this.air ? clamp(5 - 5 * this.air.up / JUMP, 0, 10) : hop === 'Jump' ? Math.min(17.9, 11 + this.landed * FPS * 1.2) : Math.min(13.9, 11 + this.landed * FPS * 1.6)) / FPS;
       else if (n === this.part?.name) a.time = Math.min(this.part.t, a.getClip().duration - 1e-3);
       else if (n === 'Stand' && this.w.Stand < 0.02) a.time = 0;                                                  // she has to stand a while before she sighs
       a.setEffectiveTimeScale(n === 'Stand' || n === 'Rest' || n === 'Sit' || n === 'Title' ? 1 : 0);
@@ -227,6 +252,7 @@ export class Walker {
   /** Bored when nothing is happening, and it shows: see the Stand clip in tools/walk_clips.py. */
   feeling(speed) {
     if (this.shot) return 'focus';
+    if (this.air) return 'happy';
     if (this.w.Stand < 0.8) return speed > 5 || this.w.Dash > 0.4 ? 'focus' : 'content';
     const f = this.actions.Stand.time * FPS;
     return f > 22 && f < 48 ? 'blink' : f > 208 && f < 242 ? 'eyeroll' : 'bored';

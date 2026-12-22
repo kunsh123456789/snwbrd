@@ -22,12 +22,13 @@ export class Intro {
     this.caps = el('span', 'caps', card); this.text = el('span', 'what', card); this.skipping = el('small', null, card, 'Enter skips the lessons');
   }
 
-  /** She is standing at the top; the world waits for her until `OFF`. */
-  start() {
-    this.on = true; this.t = 0; this.told = false;
+  /** She is standing at the top; the world waits for her until `OFF`. Unless she comes `flying`: then she is off at once, and there is no shot. */
+  start(flying = false) {
+    this.on = true; this.t = flying ? SHOT : 0; this.told = false;
     this.lessons.start();
     this.rider.calm = CALM;
     document.body.classList.add('in-intro');
+    if (flying) this.dropIn(true);
   }
   /** Somewhere else now: another hill, the title, off the board in the village. */
   stop() {
@@ -61,10 +62,10 @@ export class Intro {
     this.show({ ...this.lessons.lesson, done: this.lessons.done, learnt: this.lessons.learnt, skip: true });
   }
 
-  dropIn() {
+  dropIn(flying = false) {
     const r = this.rider, s = r.state;
-    r.body.setLinvel(_t.copy(s.forward).multiplyScalar(START_SPEED), true);
-    r.input.jump = true;
+    r.body.setLinvel(_t.copy(s.forward).multiplyScalar(flying ? 7.5 : START_SPEED).addScaledVector(UP, flying ? 2.6 : 0), true);
+    r.input.jump = !flying;
     this.say('Top of the slope, piggy. Here we go!', 'joy');
   }
 

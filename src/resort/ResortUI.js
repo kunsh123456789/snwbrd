@@ -35,14 +35,14 @@ export class ResortUI {
   offer(text, key = 'E') { this.prompt.classList.toggle('on', !!text); if (text) { this.what.textContent = text; this.key.textContent = key; } }
   choose(on) { this.choosing = on; this.sheet.classList.toggle('on', on); }
 
-  /** Go dark, change something, and come back. */
-  fade(change) { if (!this.fading) this.fading = { t: 0, change }; }
+  /** Go dark, change something, and come back. `snow`: a faceful of it instead, and quicker. */
+  fade(change, snow = false) { if (!this.fading) { this.fading = { t: 0, change, by: snow ? 0.15 : 0.3 }; this.shade.classList.toggle('snow', snow); } }
   update(dt) {
     const f = this.fading;
     if (!f) return;
     f.t += Math.min(dt, 0.05); // a slow frame while things load must not skip the fade
-    if (!f.done && f.t >= 0.3) { this.shade.style.opacity = 1; if (f.dark) { f.done = true; f.t = 0.3; f.change(); } f.dark = true; return; } // one fully dark frame first
-    this.shade.style.opacity = f.done ? Math.max(0, 1 - (f.t - 0.4) / 0.4) : f.t / 0.3;
-    if (f.t > 0.8) { this.shade.style.opacity = 0; this.fading = null; }
+    if (!f.done && f.t >= f.by) { this.shade.style.opacity = 1; if (f.dark) { f.done = true; f.t = f.by; f.change(); } f.dark = true; return; } // one fully dark frame first
+    this.shade.style.opacity = f.done ? Math.max(0, 1 - (f.t - f.by - 0.1) / 0.4) : f.t / f.by;
+    if (f.t > f.by + 0.5) { this.shade.style.opacity = 0; this.fading = null; }
   }
 }

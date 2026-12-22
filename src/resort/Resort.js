@@ -9,6 +9,7 @@ import { FarHill } from './snow.js';
 import { ResortUI } from './ResortUI.js';
 import { RUNS, TERRACE } from './runs.js';
 import { Yard, SEAM } from './Yard.js';
+import { People } from './people/People.js';
 import { Rooms } from './rooms/Rooms.js';
 import { PLANS } from './rooms/plans.js';
 import { TitleShot } from '../title/TitleShot.js';
@@ -37,7 +38,8 @@ export class Resort {
     this.yard = new Yard(physics, this.walls());
     this.trod = { map: this.village.paths, size: SIZE, offset: [0, TERRACE.z - this.yard.slope.origin.z] };
     this.open = this.walls();
-    this.walker = new Walker(scene, this.open);
+    this.people = new People(scene, this.village);
+    this.walker = new Walker(scene, this.open, (gltf) => this.people.dress(gltf));
     this.rooms = new Rooms();
     this.room = null;                                   // the one she is in
     this.walker.group.visible = false;
@@ -109,9 +111,18 @@ export class Resort {
     (_v.z > SEAM ? this.yard : this.hill).fx.field.step(_v, w.heading + 0.1 * side);
   }
 
+  /** Both feet down again after a jump, `hard` m/s: their marks, and the snow they throw up. */
+  touch(hard) {
+    if (!hard || this.room) return;
+    const w = this.walker, { fx } = w.position.z > SEAM ? this.yard : this.hill, sin = Math.sin(w.heading), cos = Math.cos(w.heading), two = Math.hypot(w.velocity.x, w.velocity.z) < 3;
+    for (const s of two ? [-1, 1] : [1]) fx.field.step(_v.set(w.position.x + cos * 0.11 * s + sin * 0.05, w.position.y, w.position.z - sin * 0.11 * s + cos * 0.05), w.heading + 0.1 * s);
+    for (let i = 0; i < 26; i++) { const a = Math.random() * 6.283, out = 0.5 + Math.random() * 1.1; fx.spray.spawn(_v.set(w.position.x + Math.sin(a) * 0.16, w.position.y + 0.04, w.position.z + Math.cos(a) * 0.16), _q.set(Math.sin(a) * out + w.velocity.x * 0.3, 0.5 + Math.random() * 1.1, Math.cos(a) * out + w.velocity.z * 0.3), 0.05 + Math.random() * 0.08, 0.35 + Math.random() * 0.3); }
+    this.lastPhase = Math.floor(w.phase * 2);
+  }
+
   /** `where`: 'gate' to begin at the entrance, 'finish' after a run, 'lab' out of the basement door, 'scene' where the film leaves her. */
   enter(where = 'gate') {
-    this.goOut();
+    this.goOut(); this.opening = null; document.body.classList.remove('opening');
     this.title = where === 'title';
     document.body.classList.toggle('at-title', this.title);
     this.active = true;
@@ -130,8 +141,11 @@ export class Resort {
     this.follow(1, true);
   }
 
-  /** Play: she turns to the village, kicks her board up out of the snow and onto her back, and the camera falls in behind her. */
-  begin() {
+  /**
+   * She turns to the village, kicks her board up out of the snow and onto her back, and the camera falls in behind her.
+   * With `out` it does not end there: she walks off, breaks into a run, leaps onto the board, and `out` takes over in a burst of snow.
+   */
+  begin(out = null) {
     if (!this.title) return;
     const w = this.walker, cam = this.camera, way = this.shot.onward, board = this.boardAt(w.position, way, 0);
     this.title = false; document.body.classList.remove('at-title');
@@ -141,10 +155,11 @@ export class Resort {
     this.glide = { t: 0, position: cam.position.clone(), quaternion: cam.quaternion.clone(), fov: cam.fov };
     this.yaw = way + 0.12; this.pitch = 0.14; this.distance = 3.6; this.dragged = 1.5;
     this.input.pressed.clear(); this.look.take();
+    if (out) { this.opening = { t: 0, out }; this.dragged = 9; document.body.classList.add('opening'); }
     this.follow(0, true);
   }
 
-  leave() { this.goOut(); this.active = this.title = false; this.glide = null; this.lamp = 0; this.walker.titling = false; this.walker.mood = null; this.walker.hideBoard(false); document.body.classList.remove('at-title'); this.walker.group.visible = false; this.show(false); }
+  leave() { this.goOut(); this.opening = null; document.body.classList.remove('opening'); this.active = this.title = false; this.glide = null; this.lamp = 0; this.walker.titling = false; this.walker.mood = null; this.walker.hideBoard(false); document.body.classList.remove('at-title'); this.walker.group.visible = false; this.show(false); }
 
   /** Off the board, wherever she has stopped. `heading` is where its leading end points. */
   hopOff(position, heading, yaw) {
@@ -161,7 +176,7 @@ export class Resort {
   }
   hopOn() {
     const w = this.walker;
-    if (w.busy || this.room || this.mode !== 'foot' || this.ui.choosing || this.ui.fading) return;
+    if (w.busy || (w.air && Math.hypot(w.velocity.x, w.velocity.z) < 4) || this.room || this.mode !== 'foot' || this.ui.choosing || this.ui.fading) return;
     w.mount(this.boardAt(w.position, w.heading));
   }
 
@@ -254,7 +269,12 @@ export class Resort {
       this.shot.update(dt); w.update(dt); this.shot.react(dt);
       return;
     }
-    const { input, ui } = this, turn = this.look.take();
+    const { input, ui, opening } = this, turn = this.look.take();
+    if (opening) { // nobody steers her now
+      opening.t += dt; input.pressed.clear(); turn.x = turn.y = 0;
+      if (opening.t > 2.3 && !w.busy) w.mount(this.boardAt(w.position, w.heading));
+      if (w.shot?.name === 'Leap' && w.shot.t * 24 > 5) ui.fade(opening.out, true);
+    }
     if (turn.x || turn.y) { this.yaw -= turn.x * 0.0055; this.pitch = clamp(this.pitch + turn.y * 0.004, -0.3, 1.1); this.dragged = 2.5; }
 
     if (ui.choosing) {
@@ -283,24 +303,30 @@ export class Resort {
         const pad = navigator.getGamepads?.().find((g) => g && g.connected);
         if (pad && Math.hypot(pad.axes[0], pad.axes[1]) > 0.2) { x = pad.axes[0]; z = -pad.axes[1]; }
       }
+      if (opening) { x = 0; z = +(opening.t > 0.6); }
       if (w.busy) {
         const { name, heading, speed } = w.shot, over = w.act(dt);
         if (name === 'Mount' && !w.shot.down && w.shot.t * 24 > 10.5) { // the board drops into the snow and leaves its shape there
           const p = (w.shot.down = w.shot.board.position), { field } = (p.z > SEAM ? this.yard : this.hill).fx, q = field.local(p, new THREE.Vector3());
           field.queue(q.x, q.z, Math.sin(heading), Math.cos(heading), [0, 0, 0, 0.2]);
         }
-        if (over && name !== 'Stow') {
+        if (over && opening && name !== 'Stow') w.velocity.multiplyScalar(0.9); // the snow is about to cover her
+        else if (over && name !== 'Stow') {
           const { position, normal } = w.shot.board, fall = (normal.x * Math.sin(heading) + normal.z * Math.cos(heading)) / normal.y;
           const v = name === 'Leap' ? w.shot.speed * LEAP.boost * Math.hypot(1, fall) : 2 + 0.6 * speed; // on a slope the same pace over the map is a bit more along the snow
           w.finish(); w.update(0); this.leave(); this.onBoard(position, heading, normal, v, this.yaw, name === 'Leap' ? LEAP.glide : 0);
           return;
         }
-        if (over) w.finish();
+        if (over && name === 'Stow') w.finish();
       }
       const n = Math.max(1, Math.hypot(x, z)), s = Math.sin(this.yaw), c = Math.cos(this.yaw); // yaw is the way the camera looks
-      if (!w.busy) w.move(dt, { x: (s * z - c * x) / n, z: (c * z + s * x) / n }, input.has('ShiftLeft', 'ShiftRight'));
-      if (!(w.busy && (w.shot.name === 'Leap' || (w.shot.name === 'Mount' && w.shot.t > 0.45)))) { const y = this.groundAt(w.position.x, w.position.z).y; w.position.y += (y - w.position.y) * (1 - Math.exp(-(Math.abs(y - w.position.y) > 1 ? 60 : 16) * dt)); }
-      if (w.shot?.name !== 'Leap' && !this.room) this.print();
+      const pad0 = !!navigator.getGamepads?.().find((g) => g && g.connected)?.buttons[0]?.pressed;
+      if ((input.consume('Space') || (pad0 && !this.padJump)) && can && !w.busy) w.jump();
+      this.padJump = pad0;
+      if (!w.busy) w.move(dt, { x: (s * z - c * x) / n, z: (c * z + s * x) / n }, opening ? opening.t > 1.25 : input.has('ShiftLeft', 'ShiftRight'));
+      if (!this.room && w.position.z > SEAM) { const p = _q.set(w.position.x, 0, w.position.z - TERRACE.z); this.people.stroll.bump(p); w.position.x = p.x; w.position.z = p.z + TERRACE.z; }
+      if (!(w.busy && (w.shot.name === 'Leap' || (w.shot.name === 'Mount' && w.shot.t > 0.45)))) this.touch(w.stand(dt, this.groundAt(w.position.x, w.position.z).y));
+      if (w.shot?.name !== 'Leap' && !this.room && !w.air) this.print();
       // the camera drifts round behind her, unless you have just turned it yourself
       this.dragged -= dt;
       if (this.dragged < 0 && z >= 0 && Math.hypot(w.velocity.x, w.velocity.z) > 0.5) this.yaw += turnTo(this.yaw, w.heading) * (1 - Math.exp(-(x ? 0.9 : 1.6) * dt));
@@ -309,7 +335,7 @@ export class Resort {
       ui.offer(can && !w.busy && this.near?.text);
       ui.say(this.room ? this.room.name : this.near?.note ?? (w.position.z < SEAM - 30 ? 'Q: put the board on and ride down' : this.goal === 'lab' ? 'Go to the lab: the basement door beside the lodge' : 'Take the chairlift, on the right of the village'));
       const g = this.spots.find((p) => p.id === this.goal).at;
-      this.marker.visible = !this.room;
+      this.marker.visible = !this.room && !opening;
       this.marker.position.set(g.x, g.y + 3.1 + 0.12 * Math.sin(this.village.time * 2.5), g.z); this.marker.rotation.y = this.village.time * 1.5;
     }
     this.marker.visible &&= !riding;

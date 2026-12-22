@@ -63,19 +63,16 @@ const input = new Input();
 const look = new Look(gfx.renderer.domElement, () => !lab?.active && !resort.title && !(resort.active && resort.ui.choosing) && !finale.on);
 const hud = document.getElementById('hud');
 // The title screen. Inside an embedded frame keys only arrive after a click; its buttons give that click.
-const play = (b) => {
-  if (save.settings.name === null) return menu.askName(play);
-  b?.blur(); window.focus(); look.lock(); chatter.hush(); if (save.progress.introDone) resort.begin(); else firstSlope();
-};
+const off = (b, go) => { b?.blur(); window.focus(); look.lock(); chatter.hush(); go(); };
+const play = (b) => off(b, () => (resort.title ? resort.begin(() => dropIn(true)) : firstSlope())); // always to the first slope, in one go from the title
 const setting = {
   mouse: (v) => { look.speed = v; }, picture: (v) => gfx.setPicture(v), sound: (v) => { lab?.setSound(v); finale.sound.on = v; },
   name: (v) => naming.set(v),
   bumps: (v) => { yard.bumps.on = bumps.on = v; },
 };
 const menu = new TitleMenu({
-  save, onPlay: play, onSetting: (key, v) => setting[key](v),
+  save, onPlay: play, onVillage: (b) => off(b, () => resort.begin()), onSetting: (key, v) => setting[key](v),
   onRestart: () => { save.restart(); resort.seenLab = false; lab?.startOver(); play(); },
-  onLessons: () => { window.focus(); look.lock(); chatter.hush(); firstSlope(); },
   onRandomHill: () => { window.focus(); look.lock(); chatter.hush(); freeRide(); },
 });
 /** Back to the title from wherever you are. What you have done is kept; where she stood is not. */
@@ -110,7 +107,9 @@ function reset() {
 }
 const intro = new Intro({ rider, camera: gfx.camera, say: (text, face) => chatter.say(text, face), onOver: () => save.note({ introDone: true }), onHome: () => { riding(false); finale.start(); } });
 /** How the game begins: straight to the top of an easy slope, and over the edge. */
-function firstSlope() { resort.ui.fade(() => { resort.leave(); riding(true); newHill(FIRST.seed, FIRST); finale.settle(false); intro.start(); look.take(); input.pressed.clear(); }); }
+function firstSlope() { resort.ui.fade(() => dropIn(false)); }
+/** `flying`: she is in mid-leap already, so there is no stopping to look round. */
+function dropIn(flying) { resort.leave(); riding(true); newHill(FIRST.seed, FIRST); finale.settle(false); intro.start(flying); look.take(); input.pressed.clear(); }
 let run = null; // the marked run she is on, or null on a random hill
 
 /** Make another hill and start at the top of it. The same number always gives the same hill. */
@@ -191,6 +190,8 @@ function scenery(dt, z) {
   const lamp = resort.active ? resort.lamp : 0, village = smoothstep(z, 690, SEAM - 2); // the title has the village's sun, and shade fine enough to see close by
   gfx.light(Math.max(village, lamp), village * (1 - lamp), Math.max(lamp, intro.close, finale.on ? 0.7 : 0));
   const at = resort.active ? resort.walker.position : riderView.group.position;
+  resort.people.group.visible = z > 560 && !finale.on;                  // the film has a crowd of its own
+  resort.people.update(dt, gfx.camera, resort.title || resort.room ? null : { position: at, velocity: resort.active ? resort.walker.velocity : rider.state.velocity });
   if (onHill && on !== hill) hill.fx.settle(dt, at);
   if (inYard && on !== yard) yard.fx.settle(dt, at);
 }
@@ -208,7 +209,7 @@ function faceToFace(head) {
 }
 function chat(dt) {
   if (lab?.active) { chatter.poke(); chatter.hush(); }
-  else if (resort.title || finale.on) { chatter.poke(); chatter.next = Math.max(chatter.next, 40); if (chatter.line) chatter.update(dt); }
+  else if (resort.title || resort.opening || finale.on) { chatter.poke(); chatter.next = Math.max(chatter.next, 40); if (chatter.line) chatter.update(dt); }
   else {
     if (input.down.size || (!resort.active && rider.state.speed > 2)) chatter.poke(); // holding a key, or coasting along
     if (!resort.ui.fading && !resort.ui.choosing) {
@@ -245,7 +246,7 @@ const loop = new Loop({
   render(alpha, frameTime) {
     resort.ui.update(frameTime);
     chat(Math.min(frameTime, 0.1));
-    if (input.consume('KeyL') && !resort.ui.fading && !finale.on) { if (resort.title) { menu.close(); resort.enter('lab'); } if (lab?.active) closeLab(); else openLab(); }
+    if (input.consume('KeyL') && !resort.opening && !resort.ui.fading && !finale.on) { if (resort.title) { menu.close(); resort.enter('lab'); } if (lab?.active) closeLab(); else openLab(); }
     if (input.pressed.has('Escape') && !resort.title && !resort.ui.fading && !resort.ui.choosing && !look.locked && performance.now() - freed > 400) { input.consume('Escape'); toTitle(); }
     if (lab?.active) { lab.update(frameTime); lab.render(); return; }
     if (finale.on) { if (input.consume('Enter')) finale.skip(); look.take(); finale.update(frameTime); } else resort.update(frameTime);
