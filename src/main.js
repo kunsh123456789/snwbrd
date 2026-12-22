@@ -140,7 +140,7 @@ function reset() {
   cam.snap();
   snow.clear();
 }
-const intro = new Intro({ rider, camera: gfx.camera, say: (text, face) => chatter.say(text, face), onOver: () => save.note({ introDone: true }), onHome: () => { riding(false); finale.start(); } });
+const intro = new Intro({ rider, tricks, camera: gfx.camera, say: (text, face) => chatter.say(text, face), onOver: () => save.note({ introDone: true }), onHome: () => { riding(false); finale.start(); } });
 /** How the game begins: straight to the top of an easy slope, and over the edge. */
 function firstSlope() { resort.ui.fade(() => dropIn(false)); }
 /** `flying`: she is in mid-leap already, so there is no stopping to look round. */

@@ -13,8 +13,8 @@ const _o = new THREE.Vector3(), _t = new THREE.Vector3(), _q = new THREE.Quatern
 
 /** The start of the game: Lily at the top of an easy slope, over the edge, and the controls one by one on the way down. */
 export class Intro {
-  constructor({ rider, camera, say, onOver, onHome }) {
-    Object.assign(this, { rider, camera, say, onOver, onHome });
+  constructor({ rider, tricks, camera, say, onOver, onHome }) {
+    Object.assign(this, { rider, tricks, camera, say, onOver, onHome });
     this.on = false;
     this.t = 0;
     this.lessons = new Lessons(say);
@@ -57,7 +57,7 @@ export class Intro {
     if (this.filming) return this.show(null);
     if (home) { this.over(); this.stop(); return this.onHome(); }
     if (!riding) return this.show(null);
-    this.lessons.update(dt, this.rider);
+    this.lessons.update(dt, this.rider, this.tricks);
     if (this.lessons.over) { this.over(); return this.show(null); }
     this.show({ ...this.lessons.lesson, done: this.lessons.done, learnt: this.lessons.learnt, skip: true });
   }
