@@ -105,7 +105,7 @@ The `sheet` rider has her own animations:
 - **Flips** go round again while I is held. Landing straight is a Perfect landing. `SPECIALS` are combinations with a name and a big bonus.
 - **Powerslide:** S and a direction. Held long enough it charges, and letting go shoves her forward.
 - **Rails, logs and coins** are laid out by `sim/Park.js` from the hill's own number, so a run always has the same ones, and drawn by `render/ParkView.js`. `sim/Grind.js` holds her on them, and on the side fences of the runs for a few seconds.
-- **Piggy coins** have a snout, after what Lily calls the player. Each hill has one golden pig with wings, over the biggest jump.
+- **Piggy coins** have a snout, after what Lily calls the player. Each hill has one golden pig with wings, high over one of the later jumps.
 - **Feel:** chimes are `ring` in `sound/moments.js` (bells made on the spot, a step higher for each trick), particles `render/Sparks.js`, streaks at speed `rush` in `Post.js`, slow motion `linger` in `main.js`. With reduced motion there is no slow motion, shake or streaking.
 - **Ranks** D to SS on the results sheet: `RANKS` in `run/RunScore.js`.
 - **Tab** shows the numbers (speed, snow, fps) and the keys.
