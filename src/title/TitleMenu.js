@@ -1,6 +1,7 @@
 import { halftone } from './halftone.js';
 import { tidy, LONGEST } from '../core/naming.js';
 import './title.css';
+import './panel.css';
 
 const el = (tag, cls, parent, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; parent?.append(e); return e; };
 const button = (parent, text, click, cls) => { const b = el('button', cls, parent, text); b.type = 'button'; b.addEventListener('click', () => click(b)); return b; };
@@ -11,8 +12,10 @@ export class TitleMenu {
     this.save = save;
     const root = this.root = el('div', null, document.body); root.id = 'title';
     el('h1', 'float', root, 'snwbrd');
-    root.style.setProperty('--dots', halftone(900, 700, 24, '#23151a', (x, y) => 1.12 - Math.hypot(x, (1 - y) * 1.05) * 1.15)); // thick in the bottom left corner
-    root.style.setProperty('--grain', halftone(120, 60, 9, '#fff', (x) => (x - 0.6) * 2.4));                                // on the buttons, thick at the right
+    const page = document.documentElement; // Lily's locker prints with them too
+    page.style.setProperty('--dots', halftone(900, 700, 24, '#23151a', (x, y) => 1.12 - Math.hypot(x, (1 - y) * 1.05) * 1.15)); // thick in the bottom left corner
+    page.style.setProperty('--grain', halftone(120, 60, 9, '#fff', (x) => (x - 0.6) * 2.4));                                // on the buttons, thick at the right
+    page.style.setProperty('--corner', halftone(320, 300, 14, '#e9dccf', (x, y) => 1.1 - Math.hypot(1 - x, 1 - y) * 1.2));           // on paper, thick in the bottom right corner
     const nav = this.nav = el('nav', 'float', root); nav.setAttribute('aria-label', 'Menu');
     button(nav, 'Play', onPlay, 'play');
     const village = button(nav, 'Village', onVillage);      // for those who have been there
@@ -33,7 +36,7 @@ export class TitleMenu {
     leaving('Title screen', onTitle);
     this.onResume = onResume; this.paused = 0;
 
-    const s = this.settings = this.sheet('Settings');
+    const s = this.settings = this.sheet('Settings'); s.classList.add('tall');
     const row = (name) => { const r = el('div', 'row', s); el('span', null, r, name); return r; };
     const choice = (name, key, options) => {
       const set = el('div', null, row(name)); set.setAttribute('role', 'group'); set.setAttribute('aria-label', name);
