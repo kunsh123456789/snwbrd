@@ -1,6 +1,6 @@
 // What is heard when: npm run test:sound
 import { levels, Landing } from '../src/sound/levels.js';
-import { RideMoments, FootMoments, CountMoments, Mumble, OtherFeet, banked, pitch } from '../src/sound/moments.js';
+import { RideMoments, FootMoments, CountMoments, Mumble, OtherFeet, banked, pitch, stomp, shove } from '../src/sound/moments.js';
 import { around, Feet } from '../src/sound/village.js';
 let failed = 0;
 const check = (name, ok, info = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}  ${info}`); if (!ok) failed++; };
@@ -44,6 +44,8 @@ check('a bump is no landing', fall(0.6)[0] === 0);
   const u = new Mumble(), line = { text: 'Chop chop, piggy!', shown: 0 }; let k = 0; for (let i = 0; i < 60; i++) { line.shown = Math.min(17, line.shown + 0.7); k += u.update(line); } check('words are heard only while they appear', k >= 4 && k <= 6 && !u.update(line) && !u.update(null), `${k}`);
   const o = new OtherFeet(), p = { x: 3, z: 0, speed: 1.4 }; let e = 0; for (let i = 0; i < 300; i++) e += o.update(1 / 60, [p, { x: 40, z: 0, speed: 1.4 }], { x: 0, z: 0 }, { x: 1, z: 0 }).length; check('only people close by are heard walking', e >= 9 && e <= 10, `${e}`);
   check('every combo has its notes, a bad one two low ones', banked({ items: [1, 2, 3] }).length === 4 && banked({ items: [1], sketchy: true }).every((x) => x.rate <= 0.5));
+  const loud = (l) => l.reduce((x, y) => x + y.gain, 0), it = (...p) => ({ items: p.map((points) => ({ points })) });
+  check('a bigger landing sounds bigger', loud(stomp(it(300, 300, 300))) > loud(stomp(it(300))) && loud(shove(6)) > loud(shove(1.2)) && [...stomp(it(2800, 1, 1, 1, 1)), ...shove(9)].every((x) => x.gain <= 0.8));
   check('a voice keeps its pitch', pitch('anna') === pitch('anna') && pitch('anna') !== pitch('bo') && pitch('x') > 100 && pitch('x') < 330);
 }
 console.log(failed ? `\n${failed} failed` : '\nall passed'); process.exit(failed ? 1 : 0);

@@ -69,6 +69,15 @@ for (const [kind, set] of Object.entries({ flip: FLIPS, whirl: WHIRLS, wild: WIL
   const all = [...Object.values(GRABS).map((m) => m.pose), ...Object.values(FLIPS).map((m) => m.pose()), ...Object.values(WHIRLS).map((m) => m.pose), ...Object.values(WILD).flatMap((m) => [0, 0.3, 0.6, 1].map((u) => m.pose(u, u)))];
   const numbers = (o) => JSON.stringify(o, (k, v) => (typeof v === 'number' ? +v.toFixed(6) || 0 : v && !Array.isArray(v) && typeof v === 'object' ? Object.fromEntries(Object.entries(v).sort()) : v));
   const bad = all.filter((p) => { const q = structuredClone(p); if (q.body) q.body.yaw ??= 0; return numbers(mirrored(mirrored(q))) !== numbers(q); }); check('every pose has a mirror image', !bad.length && !/null|NaN/.test(JSON.stringify(all)), `${all.length} poses`); }
+{ // the shove after a clean landing: speed 0.6 s after touching down, less what it was then
+  const gain = (play, pips) => { let was = false, at = 0, v0 = 0, got = null; const r = go(5, (t, rider, tr) => { const s = rider.state, up = !s.grounded; if (was && !up && tr.flew > 0.25 && !at) { at = t; v0 = s.speed; } was = up; if (at && got === null && t > at + 0.6) got = s.speed - v0; return play(t); }, pips); return { got: got ?? NaN, r }; };
+  const plain = gain(() => ({})), hop = gain((t) => ({ press: true, jump: t < 0.5 })), trick = gain((t) => ({ flip: true, jump: t < 0.5 })), wild = gain(() => ({ wild: true })), bad = gain((t) => ({ press: true, jump: t < 0.4, grab: t > 0.25, holding: t > 0.25 && t < 3 }));
+  const n = (r) => r.r.log.filter((x) => x === 'burst').length;
+  check('a clean jump ends in a shove', hop.got > 0.9 && n(hop) === 1, `${hop.got.toFixed(1)} m/s`);
+  check('a trick gives more, a wild one more still', trick.got > hop.got + 0.2 && wild.got > trick.got, `${trick.got.toFixed(1)}, ${wild.got.toFixed(1)} m/s`);
+  check('a bad landing gives none, nor does just riding', bad.got < 0.3 && bad.r.log.join().startsWith('trick,sketchy,banked') && bad.r.log[3] !== 'burst' && !n(plain), `${bad.got.toFixed(1)} m/s`);
+  const many = go(20, (t) => ({ press: `j${Math.floor(t / 1.6)}`, jump: t % 1.6 < 0.4 })); check('jumping all the way down stays rideable', many.up > 0.6 && many.rider.state.speed < 32, `${(many.rider.state.speed * 3.6).toFixed(0)} km/h`);
+}
 { // what a whole run comes to
   const r = new RunScore(), ride = (time, combos) => { r.start({ id: 'green', name: 'Snowdrop' }); for (let i = 0; i < time * 10; i++) r.step(0.1, 10 + i % 7); combos.forEach((c) => r.banked(c)); };
   const c = (score, sketchy, ...names) => ({ score, sketchy, items: names.map((label) => ({ label })) });

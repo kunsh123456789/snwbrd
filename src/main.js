@@ -34,9 +34,10 @@ import { Locker } from './wardrobe/Locker.js';
 import { tidyLook } from './wardrobe/styles.js';
 import { SnowSound } from './sound/SnowSound.js';
 import { Effects, buttons } from './sound/Effects.js';
-import { RideMoments, FootMoments, CountMoments, Mumble, OtherFeet, banked, chime, pitch } from './sound/moments.js';
+import { RideMoments, FootMoments, CountMoments, Mumble, OtherFeet, banked, chime, pitch, shove, stomp } from './sound/moments.js';
 import { RunScore } from './run/RunScore.js';
 import { RunSheet } from './run/RunSheet.js';
+import { Music } from './sound/Music.js';
 import { VillageSound } from './sound/VillageSound.js';
 import { Tricks } from './tricks/Tricks.js';
 import * as MOVES from './tricks/moves.js';
@@ -69,13 +70,15 @@ const rails = new Rails(gfx.scene, slope, terrain, bumps);
 const riderView = new RiderView(rider);
 gfx.scene.add(riderView.group);
 const tricks = riderView.tricks = new Tricks(rider, { on: (what, v) => trickNews(what, v) }), trickHud = new TrickHUD(save.progress.best);
-const snowSound = new SnowSound(), villageSound = new VillageSound(snowSound), fx = new Effects(snowSound);
+const snowSound = new SnowSound(), villageSound = new VillageSound(snowSound), fx = new Effects(snowSound), music = new Music(snowSound);
 buttons(fx, (b) => b.closest('.dyes, .styles')); // the locker's own have the sound of what they put on
 const score = new RunScore(); // of the ride down she is on
 let crossed = false;          // over the finish line, not yet down
 let boast = 0;                // s before she has something to say about her riding again
 function trickNews(what, v) {
   if (what === 'sketchy') { sketchy = true; riderView.anim?.play('Wobble'); }
+  if (what === 'landed') fx.all(stomp(v));
+  if (what === 'burst') { fx.all(shove(v)); if (!calmly.matches) cam.kick = Math.min(1, 0.3 + v / 6); place.fx.spray.burst(riderView.group, rider.state, 1.5 + v); }
   if (what === 'empty') fx.all(chime.empty());
   if (what !== 'banked') return;
   score.banked(v);
@@ -100,7 +103,7 @@ const off = (b, go) => { b?.blur(); window.focus(); look.lock(); chatter.hush();
 const play = (b) => off(b, () => (resort.title ? resort.begin(() => dropIn(true)) : firstSlope())); // always to the first slope, in one go from the title
 const setting = {
   mouse: (v) => { look.speed = v; }, picture: (v) => gfx.setPicture(v), sound: (v) => { lab?.setSound(v); finale.sound.on = v; snowSound.set(v); },
-  name: (v) => naming.set(v), painted: (v) => painted.set(v),
+  music: (v) => music.set(v), name: (v) => naming.set(v), painted: (v) => painted.set(v),
   bumps: (v) => { yard.bumps.on = bumps.on = v; },
 };
 const menu = new TitleMenu({
@@ -262,6 +265,7 @@ function toVillage(where) {
 /** Whatever happens once: she lands a trick, clips in, hits a tree; somebody speaks; a sheet of paper comes out. */
 const heard = { ride: new RideMoments(), foot: new FootMoments(), count: new CountMoments(), lily: new Mumble(), others: new Mumble(), feet: new OtherFeet(), open: false, pips: 1, lesson: '' };
 const FLAGS = { x: 18, z: -16 }, GUNS = [{ x: -17, z: -62 }, { x: 17, z: -62 }, { x: -26, z: -57 }]; // resort/Village.js
+const calmly = matchMedia('(prefers-reduced-motion: reduce)');
 let sketchy = false;          // she has just come down badly
 /** The tree or rock beside her, if one is near. */
 function beside() {
@@ -270,6 +274,7 @@ function beside() {
   return best && { id: best, kind: best.kind, d, side: gfx.camera.matrixWorld.elements[0] * (best.x - p.x) > 0 ? 1 : -1 };
 }
 function hearMoments(dt) {
+  music.update(menu.paused ? 'paused' : lab?.active ? 'lab' : finale.on ? (finale.i < 4 ? 'village' : 'none') : resort.active ? (resort.mode === 'lift' ? 'lift' : resort.room ? 'inside' : 'village') : 'ride');
   const open = !!(menu.sheetOpen || menu.paused || locker.on || resort.ui.choosing || results.on);
   if (open !== heard.open) { heard.open = open; if (locker.on) fx.play({ name: 'locker', gain: 0.5 }); else if (!results.on) fx.play({ name: 'paper', gain: 0.35, rate: open ? 1 : 1.2 }); }
   fx.all(heard.count.update(results));
@@ -448,4 +453,4 @@ const loop = new Loop({
 loop.start();
 
 // Handy for poking at the sim from the browser console.
-window.snwbrd = { fx, heard, score, results, snowSound, villageSound, save, locker, wardrobe, finale, intro, firstSlope, menu, toTitle, gfx, cam, physics, slope, snowMap, bumps, terrain, newHill, resort, toVillage, RUNS, input, look, chatter, get place() { return place === yard ? 'yard' : 'hill'; }, yard, hill, hopOff, rider, riderView, reset, tricks, trickHud, MOVES, camera: gfx.camera, get lab() { return lab; } };
+window.snwbrd = { music, fx, heard, score, results, snowSound, villageSound, save, locker, wardrobe, finale, intro, firstSlope, menu, toTitle, gfx, cam, physics, slope, snowMap, bumps, terrain, newHill, resort, toVillage, RUNS, input, look, chatter, get place() { return place === yard ? 'yard' : 'hill'; }, yard, hill, hopOff, rider, riderView, reset, tricks, trickHud, MOVES, camera: gfx.camera, get lab() { return lab; } };

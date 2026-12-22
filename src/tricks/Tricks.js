@@ -6,6 +6,9 @@ const { clamp } = THREE.MathUtils;
 const UP = new THREE.Vector3(0, 1, 0);
 const HOP = 0.3;              // s a trick asked for on the snow holds the jump down for her
 const EARLY = 0.55;           // s a key pressed too soon is remembered
+// The shove after a clean landing: s in the air before a hop counts, the most m/s for the tricks in it, s it lasts, and the speed from which there is none
+const HOPPED = 0.3, MOST = 4.5, SHOVE = 0.4, TOP = 29;
+const hopBurst = (air) => 1.2 + 1.3 * Math.min(1, Math.max(0, air - HOPPED) / 1.2);
 const CHAIN = 0.9;            // s after landing in which the next trick still belongs to the same combo
 const DONE = 0.84;            // of a flip that has to be behind her when she lands
 const SIDEWAYS = 0.95;        // rad off line on landing that spoils it
@@ -24,6 +27,7 @@ export class Tricks {
   /** A new run: what was landed stays in the meter. */
   reset() {
     this.act = this.whirl = this.press = this.early = null;
+    this.flew = this.paid = 0; this.push = null;
     this.air = this.hop = this.since = this.spun = this.pressed = this.score = 0;
     this.combo = null; this.seen = {}; this.pressMix = 0; this.wasUp = false;
     if (this.rider) { this.rider.input.press = 0; this.rider.input.hold = false; this.rider.float = 0; }
@@ -56,9 +60,10 @@ export class Tricks {
       if (!this.wasUp) { this.wasUp = true; this.spun = 0; this.endPress(); }
       this.spun += s.angularVelocity.dot(s.up) * dt;
       this.turned(this.spun);
-      this.since = 0;
+      this.since = 0; this.flew = this.air;
     } else if (!up && this.wasUp) this.land();
 
+    if (this.push) this.surge(dt, up);
     if (this.early) this.begin(up);
     if (!up) this.onSnow(dt, keys);
     this.play(dt, keys);
@@ -160,24 +165,33 @@ export class Tricks {
     const s = this.rider.state, a = this.act, w = this.whirl;
     const caught = (a && (a.kind === 'grab' ? a.len === Infinity && a.t > 0.2 : a.u < DONE)) || (w && w.u < DONE), across = Math.abs(s.slipAngle) > SIDEWAYS && s.speed > 4;
     for (const x of [a, w]) if (x) x.rush = 5;                                    // whatever is left of it, quickly
-    if (!this.combo) return;
+    if (!this.combo) { if (!across && this.flew > HOPPED) this.burst(hopBurst(this.flew)); return; }
     if (caught || across) {
       this.combo.sketchy = true;
       this.rider.applyImpulse(_v.copy(s.velocity).multiplyScalar(-0.22 * s.mass));
       this.on('sketchy');
       this.bank();
-    } else { this.since = 0; this.on('landed', this.combo); }
+    } else { this.since = 0; this.on('landed', this.combo); this.burst(hopBurst(this.flew) + this.pay()); }
+  }
+
+  /** Points not yet turned into speed, as m/s. */
+  pay() { const more = this.total - this.paid; this.paid = this.total; return Math.min(MOST, Math.max(0, more) / 550); }
+  /** Down cleanly: a shove forward, `size` m/s of it. */
+  burst(size) { if (this.rider.input.brake || this.rider.state.speed < 2) return; this.push = { left: size, rate: size / SHOVE }; this.on('burst', size); }
+  surge(dt, up) {
+    const p = this.push, s = this.rider.state; if (up || this.rider.input.brake || p.left <= 0) { this.push = null; return; }
+    const d = Math.min(p.left, p.rate * dt); p.left -= d;
+    const room = clamp((TOP - s.speed) / 9, 0, 1); if (s.speed > 1) this.rider.applyImpulse(_v.copy(s.velocity).addScaledVector(s.groundNormal, -s.velocity.dot(s.groundNormal)).multiplyScalar((d * room * s.mass) / s.speed));
   }
 
   bank() {
     const c = this.combo; if (!c) return;
-    c.score = Math.round(this.total * (c.sketchy ? 0.2 : 1)); this.combo = null; this.spin = this.butter = null; this.since = 0;
+    c.score = Math.round(this.total * (c.sketchy ? 0.2 : 1)); const owed = c.sketchy ? 0 : this.pay(); this.paid = 0; this.combo = null; this.spin = this.butter = null; this.since = 0;
     this.score += c.score;
     if (!c.sketchy) {
       this.fill += c.score / PIP; while (this.fill >= 1 && this.pips < PIPS) { this.fill--; this.pips++; }
       if (this.pips === PIPS) this.fill = 0;
-      const s = this.rider.state, more = Math.min(3.5, c.score / 2200);
-      if (s.grounded && s.speed > 2 && s.speed < 24 && !this.rider.input.brake) this.rider.applyImpulse(_v.copy(s.velocity).multiplyScalar((more * s.mass) / s.speed)); // well ridden is fast
+      if (owed > 0.4 && this.rider.state.grounded) this.burst(owed);                 // what was done on the snow since
     }
     this.on('banked', c);
   }

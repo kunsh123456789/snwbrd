@@ -45,14 +45,18 @@ export class TitleMenu {
       const mark = () => all.forEach((b) => b.setAttribute('aria-pressed', b.value_ === save.settings[key]));
       (this.marks ??= []).push(mark); mark();
     };
-    const speed = el('input', null, row('Mouse speed')); Object.assign(speed, { type: 'range', min: 0.3, max: 2.2, step: 0.1, value: save.settings.mouse }); speed.setAttribute('aria-label', 'Mouse speed');
-    speed.addEventListener('input', () => { save.set('mouse', +speed.value); onSetting('mouse', +speed.value); });
+    const slider = (name, key, min, max, step) => {
+      const i = el('input', null, row(name)); Object.assign(i, { type: 'range', min, max, step, value: save.settings[key] }); i.setAttribute('aria-label', name);
+      i.addEventListener('input', () => { save.set(key, +i.value); onSetting(key, +i.value); });
+    };
+    slider('Mouse speed', 'mouse', 0.3, 2.2, 0.1);
     const mine = this.nameBox(row('Your name'));
     mine.addEventListener('input', () => { save.set('name', tidy(mine.value)); onSetting('name', save.settings.name); });
     (this.marks ??= []).push(() => { mine.value = save.settings.name ?? ''; }); mine.value = save.settings.name ?? '';
     choice('Picture', 'picture', [['auto', 'Auto'], ['sharp', 'Sharp'], ['fast', 'Fast']]);
     choice('Painted characters', 'painted', [[true, 'On'], [false, 'Off']]);
     choice('Sound', 'sound', [[true, 'On'], [false, 'Off']]);
+    slider('Music', 'music', 0, 1, 0.05);
     choice('Lumpy snow', 'bumps', [[true, 'On'], [false, 'Off']]);
     if (document.fullscreenEnabled) {
       const full = button(row('Full screen'), 'Off', () => { (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {}); });

@@ -45,3 +45,5 @@ All from Freesound, all Creative Commons 0 (public domain): no credit is require
 | inside (.mp3) | [Cafe/Coffee shop](https://freesound.org/people/Ultra-Edward/sounds/823831/) | Ultra-Edward |
 | flags (.mp3) | [Fabric Flapping](https://freesound.org/people/IENBA/sounds/701647/) | IENBA |
 | gun (.mp3) | [R17-35-Steam or Compressed Air.wav](https://freesound.org/people/craigsmith/sounds/479292/) | craigsmith |
+
+Music (../music): written for this game by tools/music.py, with Jingle Bells (James Pierpont, 1857) and Deck the Halls (traditional) in it, both in the public domain. Played with the FluidR3 GM sound font, copyright 2000-2002, 2008 Frank Wen, MIT licence.

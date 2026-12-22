@@ -44,6 +44,12 @@ export class RideMoments {
   }
 }
 
+/** A trick ridden away from, the moment the board is down: a stomp, heavier and with more ring to it the more there is in the combo. */
+export const stomp = (c) => { const n = Math.min(5, c.items.length), wild = c.items.some((i) => i.points >= 1000); return [s('thud', 0.4 + 0.07 * n, 0.85), s('pop', 0.3 + 0.06 * n, 0.7), s('drop', 0.3, 0.8), s('note', 0.07 + 0.012 * n, SCALE[Math.min(n, 4)] / 2), ...(n > 2 || wild ? [s('crack', 0.16 + 0.03 * n, 1.5)] : [])]; };
+
+/** Down cleanly, and off she shoots: `v` m/s of it. */
+export const shove = (v) => { const k = clamp(v / 6); return [s('whoosh', 0.22 + 0.4 * k, 0.6 + 0.15 * k), s('scrape', 0.12 + 0.2 * k, 1.5), ...(k > 0.45 ? [s('whoosh', 0.3 * k, 0.85, { delay: 0.09 })] : [])]; };
+
 /** A combo has been counted: a thump, and a note for every trick in it, climbing. */
 export function banked(c, top) {
   if (c.sketchy) return [s('note', 0.1, 0.5), s('note', 0.08, 0.42, { delay: 0.1 })];
