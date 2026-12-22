@@ -153,12 +153,44 @@ export const QUIET = [
 
 /** The first time you go to look at another part of the lab. She stays on her stool and talks across the room. */
 export const VISIT = {
+  bath: ['The bathroom. You could have knocked. I\'d have said come in, but still.', 'wink', 'Talk'],
+  closet: ['My closet. Hands where I can see them. ...No, lower. Kidding.', 'wink', 'Flip'],
   den: ['Straight to my bedroom? Buy me noodles first, piggy.', 'smug', 'Talk'],
   kitchen: ['Kitchen! Help yourself. Not to the blue jar.', 'happy', 'Talk'],
   study: ['Ooh, the clever end. Look at everything. Touch... some of it.', 'smug', 'Point'],
 };
 /** Things in the lab you can press. They take turns. */
 export const THINGS = {
+  // the bathroom
+  duck: [['He\'s head of research. Salute.', 'smug', 'Talk'], ['Don\'t squeeze him like that. He\'ll get ideas.', 'wink', 'Talk'], ['He\'s watched every bath I\'ve ever had. Never said a word. A gentleman.', 'smug', 'Think']],
+  tub: [['It fits two. I\'ve done the maths. Twice.', 'wink', 'Think'], ['Yes, I think best with nothing on. Science is about removing distractions.', 'smug', 'Talk'], ['You bring the towel, I\'ll bring the bubbles. ...To *you*. On a tray. What did you think?', 'wink', 'Flip']],
+  ducks: [['Sorted by size. Size *isn\'t* everything, but it does look tidy.', 'smug', 'Point'], ['They float at different heights. That\'s density, piggy. See? Educational bath.', 'happy', 'Talk']],
+  rules: [['Two people, maximum. The ducks voted.', 'smug', 'Talk'], ['Read it out loud. Slower.', 'wink', 'Flip']],
+  steamy: [['I wrote that with my finger. You\'re welcome.', 'wink', 'Flip'], ['Things get steamy in here. It\'s the *ventilation*.', 'smug', 'Talk']],
+  bottles: [['Seven bottles. This hair doesn\'t happen by accident.', 'smug', 'Flip'], ['One of those is glue. Smell first.', 'grimace', 'Worry']],
+  loo: [['Up, down, up, down. Decide, piggy.', 'eyeroll', 'Talk'], ['Best reading room in the building.', 'content', 'Think']],
+  towels: [['One towel. If there\'s two of us, somebody drips.', 'wink', 'Talk']],
+  robe: [['Silk. Mostly. It falls open at the *worst* moments.', 'smug', 'Flip'], ['You keep looking at that hook like it owes you something.', 'smug', 'Point']],
+  scales: [['Those are for board parts. Ask what I weigh and you go in the tub. Head first.', 'angry', 'Point']],
+  candles: [['Mood lighting. The mood is usually physics.', 'wink', 'Think'], ['Blow it out gently. ...Look at you, you\'re a natural.', 'smug', 'Talk']],
+  // the closet
+  curtain: [['Dress me up, piggy. No pressure. ...Some pressure.', 'smug', 'Flip'], ['Close your eyes. Okay, open. Okay, *wider*.', 'wink', 'Flip'], ['You get to pick what goes on. I decide what comes off.', 'wink', 'Talk']],
+  rail: [['Clean hands only. I mean it.', 'smug', 'Point'], ['Everything in here looks good. Because I do.', 'wink', 'Flip']],
+  hats: [['One head, six hats. I know. I need more hats.', 'smug', 'Talk']],
+  shoes: [['There were pairs once. We grew apart.', 'content', 'Think'], ['The boots stay on. Ask anyone.', 'wink', 'Flip']],
+  boards: [['Old boards. I never forget a good ride.', 'wink', 'Think']],
+  reject: [['Tried it on. Took it off. That was my whole Tuesday.', 'bored', 'Talk']],
+  longmirror: [['Full length. For the full effect.', 'smug', 'Flip']],
+  // what her friends left behind, all over the place
+  notmine: [['My friends come to stay, and they leave with fewer clothes than they came with. I don\'t ask.', 'smug', 'Talk'], ['One glove. Who goes home with *one glove*?', 'eyeroll', 'Think'], ['The trousers are from card night. Somebody was very bad at cards.', 'wink', 'Flip']],
+  thanks: [['I do NOT snore. I breathe with confidence.', 'angry', 'Talk']],
+  brushes: [['Mine\'s the black one. The rest are friends. I\'m a popular place to wake up.', 'wink', 'Talk'], ['They keep leaving them. It\'s like being haunted by dentists.', 'eyeroll', 'Think']],
+  trunks: [['Those aren\'t mine. They walked in on somebody, and they didn\'t walk out.', 'smug', 'Think'], ['We don\'t even *have* a pool.', 'eyeroll', 'Talk']],
+  guitar: [['A friend\'s. Knows three chords and thinks it\'s four.', 'eyeroll', 'Talk'], ['It\'s missing a string. Good with their fingers, mind you.', 'wink', 'Flip']],
+  cards: [['Don\'t touch that, I was winning. Everyone else was getting chilly.', 'wink', 'Talk'], ['House rules: lose a hand, lose a sock. I\'ve still got both socks.', 'smug', 'Flip']],
+  photos: [['My idiots. Best people on any mountain. After me.', 'happy', 'Talk'], ['"Never again." We went again an hour later.', 'joy', 'Flip']],
+  sleepingbag: [['Somebody\'s sleeping bag. It says one person on the label. It\'s an optimist\'s one person.', 'wink', 'Think']],
+  cheek: [['Hilarious. Whoever wrote that is not getting cocoa.', 'eyeroll', 'Talk'], ['...I did check. After they left.', 'content', 'Think']],
   // her corner
   pig: [['Put him down. He\'s sleeping.', 'whoa', 'Point'], ['He was here before you. The name is a coincidence.', 'smug', 'Talk'], ['Did you just squeak him? ...Do it again.', 'happy', 'Talk'], ['He\'s seen things. He\'s very discreet.', 'wink', 'Talk']],
   bedlamp: [['I was using that. In a minute. When I went over there.', 'eyeroll', 'Talk'], ['On, off, on, off. Having fun, piggy?', 'bored', 'Think'], ['Lights off? Bold. I like to see what I\'m working with.', 'smug', 'Think']],

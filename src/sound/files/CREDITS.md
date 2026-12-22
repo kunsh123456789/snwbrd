@@ -31,7 +31,6 @@ All from Freesound, all Creative Commons 0 (public domain): no credit is require
 | cloth2 (.mp3) | [Jacket/Cloth Rustle 10](https://freesound.org/people/brandondelehoy/sounds/494796/) | brandondelehoy |
 | cloth3 (.mp3) | [Jacket/Cloth Rustle 5](https://freesound.org/people/brandondelehoy/sounds/494795/) | brandondelehoy |
 | zip (.mp3) | [Jacket Zipper 2](https://freesound.org/people/brandondelehoy/sounds/494800/) | brandondelehoy |
-| locker (.mp3) | [Casillero.wav](https://freesound.org/people/JDax88/sounds/646890/) | JDax88 |
 | click (.mp3) | [Soft UI Button Click](https://freesound.org/people/Jummit/sounds/528561/) | Jummit |
 | tick (.mp3) | [Futuristic HUD Hover Tick - Clean Minimal](https://freesound.org/people/oddwaveaudio/sounds/886114/) | oddwaveaudio |
 | paper (.mp3) | [Sliding Envelope.wav](https://freesound.org/people/MTJohnson/sounds/444431/) | MTJohnson |

@@ -9,7 +9,7 @@ const button = (parent, text, click, cls) => { const b = el('button', cls, paren
 
 /** The words of the title screen: the game's name, the buttons, and the sheets behind Settings and Restart. */
 export class TitleMenu {
-  constructor({ save, onPlay, onFirst, onRestart, onSetting, onRandomHill, onLocker, onResume, onAgain, onLeave, onSkip, onTitle }) {
+  constructor({ save, onPlay, onFirst, onRestart, onSetting, onRandomHill, onResume, onAgain, onLeave, onSkip, onTitle }) {
     this.save = save;
     const root = this.root = el('div', null, document.body); root.id = 'title';
     el('h1', 'float', root, 'snwbrd');
@@ -19,7 +19,6 @@ export class TitleMenu {
     page.style.setProperty('--corner', halftone(320, 300, 14, '#e9dccf', (x, y) => 1.1 - Math.hypot(1 - x, 1 - y) * 1.2));           // on paper, thick in the bottom right corner
     const nav = this.nav = el('nav', 'float', root); nav.setAttribute('aria-label', 'Menu');
     button(nav, 'Play', onPlay, 'play');
-    this.lockerButton = button(nav, 'Locker', onLocker);
     this.settingsButton = button(nav, 'Settings', () => this.open(this.settings));
     this.restartButton = button(nav, 'Restart', () => { if (save.begun) this.open(this.sure); else onRestart(); });
 

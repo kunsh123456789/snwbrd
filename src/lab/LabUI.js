@@ -2,7 +2,7 @@ const el = (tag, cls, parent, text) => { const e = document.createElement(tag); 
 
 /** The paper on top of the workshop: Lily's speech bubble, the test sheet and a few buttons. */
 export class LabUI {
-  constructor({ choices, choice, onChoose, onStrip, onRide, onSound, onBubble, areas, onArea }) {
+  constructor({ choices, choice, onChoose, onStrip, onRide, onSound, onBubble, areas, onArea, onDress }) {
     const root = (this.root = el('div', null, document.body));
     root.id = 'lab';
 
@@ -43,6 +43,7 @@ export class LabUI {
 
     const bar = el('div', 'lab-bar', root);
     const strip = this.strip = el('button', null, bar, 'Clear board'); strip.type = 'button'; strip.addEventListener('click', onStrip);
+    const dress = this.dress = el('button', null, bar, 'Change clothes'); dress.type = 'button'; dress.style.display = 'none'; dress.addEventListener('click', onDress);
     const sound = this.sound = el('button', null, bar, 'Sound on'); sound.type = 'button'; sound.addEventListener('click', () => { this.setSound(onSound()); });
     const ride = el('button', null, bar, 'Leave the lab'); ride.type = 'button'; ride.addEventListener('click', () => { ride.blur(); onRide(); });
 
@@ -52,7 +53,8 @@ export class LabUI {
   }
 
   /** Which part of the lab is in front of you. The test sheet belongs to the bench. */
-  setArea(n, bench) {
+  setArea(n, bench, clothes = false) {
+    this.dress.style.display = clothes ? '' : 'none';
     this.areas.forEach((b, i) => b.setAttribute('aria-current', i === n));
     this.root.classList.toggle('away', !bench); this.sheet.inert = this.strip.inert = !bench;
     this.hint.textContent = bench ? 'Drag parts onto the board. Drag the room to look around.' : 'Drag to look around. Press things.';
@@ -70,13 +72,13 @@ export class LabUI {
   }
   setMore(on) { this.more.textContent = on ? 'next' : 'ok'; }
 
-  /** `side`: she is out of sight to the left (-1) or right (1) and says it from there. */
+  /** `side`: she is out of sight to the left (-1) or right (1) and says it from there, or (2) is being dressed, and the corner is free. */
   moveBubble(head, { w, h: H }, side = 0) {
-    this.speech.classList.toggle('from-left', side < 0);
+    this.speech.classList.toggle('from-left', side < 0); this.speech.classList.toggle('corner', side === 2);
     if (this.narrow) { this.speech.style.left = this.speech.style.top = ''; return; }
     const width = this.speech.offsetWidth, h = this.speech.offsetHeight;
-    this.speech.style.left = `${side < 0 ? 24 : side > 0 ? w - width - 24 : Math.max(12, Math.min(w - width - 12, head.x - width - Math.max(46, w * 0.042)))}px`;
-    this.speech.style.top = `${side ? H * 0.3 : Math.max(12, head.y - h * 0.35)}px`;
+    this.speech.style.left = `${side === 2 ? w - width - 16 : side < 0 ? 24 : side > 0 ? w - width - 24 : Math.max(12, Math.min(w - width - 12, head.x - width - Math.max(46, w * 0.042)))}px`;
+    this.speech.style.top = `${side === 2 ? 16 : side ? H * 0.3 : Math.max(12, head.y - h * 0.35)}px`;
   }
 
   setStats({ mass, toNose, toRight, swingRatio, height }) {

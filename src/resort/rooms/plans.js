@@ -25,7 +25,7 @@ export const PLANS = {
     r.put(F.stairs(1.7, 14, 0.2), -6.9, back + 4.3, 0, null); r.walls.boxes.push({ x: -6.9, z: back + 2.3, hw: 0.95, hd: 2.4, h: 3.5, rot: 0 }); r.put(F.rope(1.5), -6.9, back + 5.0, 0, [0.85, 0.1, 1]);
     k.box([2.2, 0.16, 1.2], PLANK, { at: [-6.9, 2.95, back + 0.3] });
     r.put(F.shelves(2.6, 2.1, 5, F.books), -7.78, 0.9, H, [1.35, 0.2, 2.1]); r.put(F.sofa(1.05, GREEN, CREAM), -6.4, 3.0, H + 0.5, [0.55, 0.46, 0.95]); r.put(F.round(0.3, WOOD, 0.55), -6.9, 4.1, 0, 0.32); F.cup(k, -6.9, 0.55, 4.1);
-    r.put(F.lockers(5, 3), 5.3, back + 0.32, 0, [1.65, 0.34, 2]); r.locker = [5.3, back + 1.35]; r.put(F.rug(2.6, 1.5), 5.3, back + 1.5); r.lights.push([5.3, 2.7, back + 2.6, 9]);
+    r.put(F.rail(2.6, 3), 5.3, back + 0.42, 0, [1.35, 0.36, 1.6]); r.put(F.rug(2.6, 1.5), 5.3, back + 1.5); r.lights.push([5.3, 2.7, back + 2.6, 9]);
     r.put(F.plant(2), 2.9, back + 0.7, 0, 0.35); r.put(F.plant(1.8), -7.3, 6.2, 0, 0.35); r.put(F.plant(1.8), 7.2, 6.2, 0, 0.35);
     for (const s of [-1, 1]) { k.box([0.1, 1.9, 0.03], s > 0 ? RED : TEAL, { at: [s * 0.35, 3.2, back + 0.62], rot: [0, 0, s * 0.62] }); } // old skis over the mantel
     for (const z of [-3, 2.2]) { F.chandelier(k, 0, 4.1, z, 7, 1); r.lights.push([0, 3.9, z, 22]); } r.lights.push([5.2, 2.6, 0.2, 13]);

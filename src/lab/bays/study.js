@@ -50,6 +50,9 @@ export function study(x) {
   });
   plan.rotation.z = -0.015; b.hang(plan, 1.1, 2.06, wall + 0.015); for (const s of [-1, 1]) k.box([0.1, 0.035, 0.004], '#e8dcae', { at: [1.1 + s * 0.38, 2.56, wall + 0.022], rot: [0, 0, s * 0.7] });
 
+  const cheek = picture(200, 130, 0.27, 0.175, (c, W, H) => { c.fillStyle = '#f2b8c4'; c.fillRect(0, 0, W, H); c.fillStyle = '#2c4fa8'; c.textAlign = 'center'; c.font = 'italic 27px Georgia,serif'; c.fillText('have you tried', W / 2, 52); c.fillText('your pockets?', W / 2, 90); }); // in somebody else's writing
+  cheek.rotation.z = 0.08; b.hang(cheek, 0.78, 1.63, wall + 0.03);
+
   // her desk, somewhere under there
   const dx = -0.75, dz = BACK + 0.62, top = 0.78; b.put(F.table(1.9, 0.78, PLANK, top), dx, 0, dz);
   k.box([0.44, 0.58, 0.62], WOOD, { at: [dx + 0.66, 0.4, dz] }); for (const y of [0.56, 0.32]) k.box([0.38, 0.2, 0.03], '#8f6340', { at: [dx + 0.66, y, dz + 0.32] }).ball(0.018, GOLD, { at: [dx + 0.66, y, dz + 0.345], ...M });
@@ -100,6 +103,7 @@ export function study(x) {
 
   b.item('microscope', 'Microscope', [ux, uy + 0.2, uz], [0.24, 0.46, 0.28]);
   b.item('map', 'The mountain', [mx, my, wall], [mw, mh, 0.08]);
+  b.item('cheek', 'Not her writing', [0.78, 1.63, wall + 0.05], [0.28, 0.18, 0.06]);
   b.item('plan', 'Snow machine', [1.1, 2.06, wall], [0.82, 1.05, 0.08]);
   b.item('model', 'Little snow machine', [tx, ty + 0.27, tz], [0.42, 0.56, 0.42], () => { spin = 26; });
   b.item('samples', 'Snow samples', [gx, 0.92, gz], [1.05, 1.8, 0.62], () => { wild = 1.6; });

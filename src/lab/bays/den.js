@@ -122,6 +122,15 @@ export function den(x) {
   b.item('hooks', 'Coats and hats', [hx - 0.05, 1.4, -1.0], [0.3, 1.0, 1.6]);
   b.item('novel', 'Bedtime reading', [1.3, 1.06, BACK + 0.32], [0.2, 0.26, 0.12]);
   b.item('knock', 'House rules', [1.95, 2.22, wall], [0.38, 0.28, 0.08]);
+  // photographs of her and her friends, from behind, mostly in the snow
+  [['day one', 4, '#9fc4dc'], ['never again', 3, '#e2a07a'], ['again', 4, '#5f78a8'], ['whose idea?', 2, '#c9d8df']].forEach(([t, n, sky], i) => {
+    const p = picture(150, 180, 0.2, 0.24, (c, W, H) => { c.fillStyle = '#fbf8f0'; c.fillRect(0, 0, W, H); c.fillStyle = sky; c.fillRect(11, 11, W - 22, 124); c.fillStyle = '#f7fafb'; c.beginPath(); c.moveTo(11, 135); c.lineTo(11, 78); c.lineTo(46, 44); c.lineTo(80, 82); c.lineTo(108, 58); c.lineTo(W - 11, 92); c.lineTo(W - 11, 135); c.fill(); for (let j = 0; j < n; j++) { const u = W / 2 + (j - (n - 1) / 2) * 26, up = i === 1 && j === 1 ? 14 : 0; c.fillStyle = ['#23232a', '#d9693a', '#1f6a6d', '#e6bf4b'][j]; c.fillRect(u - 9, 88 - up, 18, 25); c.beginPath(); c.arc(u, 80 - up, 8, 0, 7); c.fill(); c.fillStyle = '#33333c'; c.fillRect(u - 7, 113 - up, 5, 14); c.fillRect(u + 2, 113 - up, 5, 14); } c.fillStyle = '#2b2226'; c.textAlign = 'center'; c.font = `21px ${HAND}`; c.fillText(t, W / 2, 161); });
+    p.rotation.z = [0.06, -0.05, 0.03, -0.08][i]; b.hang(p, 0.78 + i * 0.25, 2.36 + 0.03 * (i % 2), wall + 0.012 + i * 0.002); k.ball(0.011, [RED, GOLD, TEAL, ORANGE][i], { at: [0.78 + i * 0.25, 2.465 + 0.03 * (i % 2), wall + 0.024] });
+  });
+  // a sleeping bag somebody never took home
+  k.cyl(0.13, 0.13, 0.52, '#5b8f4e', { at: [-0.02, 0.14, BACK + 0.5], rot: [Math.PI / 2, 0, 0], sides: 14 }).cyl(0.09, 0.09, 0.53, '#e6bf4b', { at: [-0.02, 0.14, BACK + 0.5], rot: [Math.PI / 2, 0, 0], sides: 14 }); for (const z of [0.34, 0.66]) k.cyl(0.136, 0.136, 0.035, DARK, { at: [-0.02, 0.14, BACK + z], rot: [Math.PI / 2, 0, 0], sides: 14 });
+  b.item('photos', 'Photographs', [1.15, 2.38, wall], [1.0, 0.3, 0.08]);
+  b.item('sleepingbag', 'Sleeping bag', [-0.02, 0.15, BACK + 0.55], [0.3, 0.3, 0.6]);
   b.item('sketches', 'Ideas', [-1.7, 2.1, wall], [1.2, 0.7, 0.08]);
   return b.done();
 }

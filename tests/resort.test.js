@@ -212,7 +212,7 @@ const R = 0.34, v = new Village(new THREE.Scene()), W = v.walls;
     check('break something and everybody near turns round, furious, for a while', saw.includes(p) && mad && off < 0.5 && saw.every((q) => q.mood !== 'cross'), `${saw.length} saw it`); }
 }
 
-// The locker
+// The closet
 {
   const { TABS, USUAL, SAYS, tidyLook, anyLook, colorOf } = await import('../src/wardrobe/styles.js'), same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   check('a look that cannot be read is her usual one', same(tidyLook(null), tidyLook(USUAL)) && tidyLook({ hat: 'traffic cone', jacket: 'cherry' }).hat === 'none' && tidyLook({ jacket: 'cherry' }).jacket === 'cherry');

@@ -1,5 +1,7 @@
 /** The parts of the lab, left to right: where the camera stands for each, in metres along the back wall. */
 export const AREAS = [
+  { id: 'bath', name: 'Bathroom', x: -23.8 },
+  { id: 'closet', name: 'Closet', x: -18.2 },
   { id: 'den', name: 'Lily\'s corner', x: -12.45 },
   { id: 'kitchen', name: 'Kitchen', x: -6.7 },
   { id: 'bench', name: 'Workbench', x: 0.1 },

@@ -1,17 +1,17 @@
 import { TABS, USUAL, tidyLook, SAYS, anyLook } from './styles.js';
 import { deckIcon } from './deck.js';
-import './locker.css';
+import './closet.css';
 
 const el = (tag, cls, parent, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; parent?.append(e); return e; };
 const button = (parent, text, click, cls) => { const b = el('button', cls, parent, text); b.type = 'button'; b.addEventListener('click', () => click(b)); return b; };
 
-/** The inside of Lily's locker: tabs of things to wear. She puts them on as you pick them. */
-export class Locker {
+/** Lily's closet: tabs of things to wear. She puts them on as you pick them. */
+export class Closet {
   /** `onLook(look)` when something is picked, `say(text, face)` for what she thinks of it, `onView(name)` for what to show. */
   constructor({ look, onLook, say }) {
     Object.assign(this, { look: { ...look }, onLook, say, on: false, last: {}, chatty: 0 });
-    const root = this.root = el('section', null, document.body); root.id = 'locker'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', 'Lily\'s locker');
-    el('h2', null, root, 'Lily\'s locker');
+    const root = this.root = el('section', null, document.body); root.id = 'closet'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', 'Lily\'s closet');
+    el('h2', null, root, 'Lily\'s closet');
     const tabs = el('div', 'tabs', root); tabs.setAttribute('role', 'tablist');
     this.tabs = TABS.map((t, i) => { const b = button(tabs, t.name, () => this.show(i)); b.setAttribute('role', 'tab'); return b; });
     this.rows = el('div', 'rows', root); this.rows.setAttribute('role', 'tabpanel');
@@ -21,8 +21,8 @@ export class Locker {
     window.addEventListener('keydown', (e) => { if (this.on && e.code === 'Escape') { e.stopImmediatePropagation(); e.preventDefault(); this.close(); } }, true);
     this.tab = 0;
   }
-  open({ onView, onClose } = {}) { this.on = true; this.onView = onView; this.onClose = onClose; document.body.classList.add('at-locker'); this.root.classList.add('on'); this.chatty = 0; this.show(0); this.tabs[0].focus({ preventScroll: true }); this.speak('open'); }
-  close() { if (!this.on) return; this.on = false; document.activeElement?.blur(); document.body.classList.remove('at-locker'); this.root.classList.remove('on'); this.speak('done'); this.onClose?.(); }
+  open({ onView, onClose } = {}) { this.on = true; this.onView = onView; this.onClose = onClose; document.body.classList.add('at-closet'); this.root.classList.add('on'); this.chatty = 0; this.show(0); this.tabs[0].focus({ preventScroll: true }); }
+  close() { if (!this.on) return; this.on = false; document.activeElement?.blur(); document.body.classList.remove('at-closet'); this.root.classList.remove('on'); this.speak('done'); this.onClose?.(); }
   show(i) { this.tab = i; this.tabs.forEach((b, n) => b.setAttribute('aria-selected', n === i)); this.fill(); this.onView?.(TABS[i].view); }
   /** A word about it: never the same twice running. */
   speak(about) { const l = SAYS[about]; let i = Math.floor(Math.random() * l.length); if (l.length > 1 && i === this.last[about]) i = (i + 1) % l.length; this.last[about] = i; this.say(...l[i]); }

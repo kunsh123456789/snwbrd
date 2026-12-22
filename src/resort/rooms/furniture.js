@@ -75,22 +75,3 @@ export const stove = (top) => (k) => { k.cyl(0.3, 0.27, 0.72, IRON, { at: [0, 0.
 export const espresso = (k, x, y, z) => { k.box([0.8, 0.42, 0.44], '#b8432f', { at: [x, y + 0.26, z], ...M }).box([0.82, 0.05, 0.46], STEEL, { at: [x, y + 0.49, z], ...M }).box([0.78, 0.06, 0.4], STEEL, { at: [x, y + 0.03, z - 0.04], ...M }); for (const s of [-1, 1]) k.cyl(0.05, 0.05, 0.1, STEEL, { at: [x + s * 0.2, y + 0.2, z - 0.24], ...M }).box([0.03, 0.03, 0.2], '#23262c', { at: [x + s * 0.2, y + 0.16, z - 0.36] }).pipe([[x + s * 0.37, y + 0.36, z - 0.22], [x + s * 0.4, y + 0.12, z - 0.28]], 0.01, STEEL, M); for (let i = 0; i < 8; i++) k.cyl(0.036, 0.03, 0.06, CREAM, { at: [x - 0.3 + (i % 4) * 0.2, y + 0.55, z - 0.1 + Math.floor(i / 4) * 0.2], sides: 10 }); };
 export const suitcase = (c, w = 0.6, h = 0.42) => (k) => { k.box([w, h, 0.2], c, { at: [0, h / 2 + 0.02, 0], vary: 0.03 }).box([0.16, 0.04, 0.04], DARK, { at: [0, h + 0.05, 0] }); for (const s of [-1, 1]) k.box([0.05, h + 0.01, 0.21], DARK, { at: [s * w * 0.3, h / 2 + 0.02, 0] }); };
 export const bunk = (k) => { for (const y of [0.4, 1.45]) k.box([0.95, 0.1, 2], WOOD, { at: [0, y, 0] }).box([0.88, 0.14, 1.92], CREAM, { at: [0, y + 0.12, 0], vary: 0.02 }).box([0.9, 0.1, 1.25], RED, { at: [0, y + 0.19, 0.33], vary: 0.03 }).box([0.6, 0.12, 0.32], '#ffffff', { at: [0, y + 0.23, -0.72], vary: 0.02 }); for (const s of [-1, 1]) for (const q of [-1, 1]) k.box([0.09, 1.95, 0.09], WOOD, { at: [s * 0.47, 0.97, q * 0.98] }); for (let i = 0; i < 4; i++) k.box([0.04, 0.04, 0.4], WOOD, { at: [0.5, 0.5 + i * 0.28, 0.7] }); };
-
-/** A row of `n` steel lockers; number `open` (from the left) stands open, with a jacket, a shelf of hats and boots in it. */
-export const lockers = (n = 5, open = 2) => (k) => {
-  const w = 0.62, h = 1.95, d = 0.5, STEELY = ['#2c5560', '#305c68'];
-  for (let i = 0; i < n; i++) {
-    const x = (i - (n - 1) / 2) * w, c = STEELY[i % 2], mine = i === open - 1;
-    k.box([w - 0.02, h, 0.03], '#1d3a42', { at: [x, h / 2 + 0.08, -d / 2 + 0.02] }); for (const s of [-1, 1]) k.box([0.025, h, d], c, { at: [x + s * (w / 2 - 0.015), h / 2 + 0.08, 0], vary: 0.03 });
-    for (const y of [0.09, h + 0.08]) k.box([w - 0.01, 0.03, d], c, { at: [x, y, 0], vary: 0.03 });
-    if (!mine) {
-      k.box([w - 0.06, h - 0.06, 0.03], c, { at: [x, h / 2 + 0.08, d / 2 - 0.02], vary: 0.03 }); for (let j = 0; j < 4; j++) k.box([w * 0.5, 0.018, 0.012], '#1d3a42', { at: [x, 1.72 + j * 0.05, d / 2] });
-      k.box([0.035, 0.13, 0.03], '#c9ccd0', { at: [x + w * 0.33, 1.05, d / 2 + 0.01] }).box([0.12, 0.07, 0.01], '#f4ecd9', { at: [x, 1.56, d / 2] });
-      continue;
-    }
-    k.box([0.03, h - 0.06, w - 0.06], c, { at: [x + w / 2 + 0.02, h / 2 + 0.08, d / 2 + w / 2 - 0.05], vary: 0.03 }).box([0.012, 0.3, 0.22], '#e2648f', { at: [x + w / 2, 1.5, d / 2 + w / 2 - 0.05] }).box([0.012, 0.16, 0.16], '#f4ecd9', { at: [x + w / 2 - 0.002, 1.2, d / 2 + w / 2 + 0.02], rot: [0.12, 0, 0] });
-    k.box([w - 0.06, 0.025, d - 0.04], '#1d3a42', { at: [x, 1.66, 0] }).ball(0.11, '#b3202c', { at: [x - 0.13, 1.76, 0.02], scale: [1, 0.85, 1] }).ball(0.035, '#f1ece2', { at: [x - 0.13, 1.87, 0.02] }).ball(0.11, '#e6bf4b', { at: [x + 0.13, 1.75, 0.02], scale: [1, 0.75, 1] });
-    k.pipe([[x - w / 2 + 0.03, 1.58, 0], [x + w / 2 - 0.03, 1.58, 0]], 0.012, '#c9ccd0'); [['#17171c', -0.14], ['#a585d6', 0], ['#e8e6e2', 0.14]].forEach(([q, u]) => k.box([0.1, 0.72, 0.34], q, { at: [x + u, 1.18, 0], vary: 0.05 }).box([0.06, 0.6, 0.08], q, { at: [x + u, 1.1, 0.2], vary: 0.05 }));
-    for (const s of [-1, 1]) k.box([0.1, 0.22, 0.26], '#23232a', { at: [x + s * 0.1, 0.22, 0.02] }).box([0.1, 0.07, 0.34], '#33302f', { at: [x + s * 0.1, 0.14, 0.05] });
-  }
-};

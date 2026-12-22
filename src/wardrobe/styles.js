@@ -1,8 +1,8 @@
-/** What is in Lily's locker. The first of every list is what she always wears. Colours are [id, name, colour]; null leaves hers as it is. */
+/** What is in Lily's closet. The first of every list is what she always wears. Colours are [id, name, colour]; null leaves hers as it is. */
 export const DYES = [['black', 'Black', null], ['white', 'White', '#e8e6e2'], ['cherry', 'Cherry', '#b3202c'], ['orange', 'Orange', '#d9651d'], ['butter', 'Butter', '#e6bf4b'], ['forest', 'Forest', '#2c6242'], ['ice', 'Ice', '#7fb9dc'], ['cobalt', 'Cobalt', '#2a4bb0'], ['lilac', 'Lilac', '#a585d6'], ['pink', 'Pink', '#e2648f']];
 const named = (list, first) => [[list[0][0], first, list[0][2]], ...list.slice(1)];
 
-/** Each tab of the locker: the keys it sets, and what can be chosen for them. `view` is what the camera shows meanwhile. */
+/** Each tab of the closet: the keys it sets, and what can be chosen for them. `view` is what the camera shows meanwhile. */
 export const TABS = [
   { name: 'Jacket', view: 'all', rows: [
     { key: 'jacket', name: 'Colour', dyes: DYES },
@@ -32,7 +32,6 @@ export const anyLook = (random = Math.random) => Object.fromEntries(ROWS.map((r)
 
 /** What she says about it, now and then: [words, face]. */
 export const SAYS = {
-  open: [['Dress me up, piggy. No pressure. ...Some pressure.', 'smug'], ['My locker. Clean hands only.', 'smug'], ['Everything in here looks good. Because I do.', 'wink']],
   Jacket: [['Ooh. Okay, piggy has taste.', 'happy'], ['I make that look expensive.', 'smug'], ['Brave. On anybody else I\'d say no.', 'smug']],
   Trousers: [['Do they come with a runway?', 'smug'], ['Comfy AND cute? Rude to everyone else, really.', 'happy'], ['Can I ride in these? I can ride in anything.', 'wink']],
   Hat: [['If this ruins my hair, we\'re having words.', 'eyeroll'], ['Cute. I hate how cute.', 'happy'], ['My ears say thank you. I don\'t.', 'smug']],

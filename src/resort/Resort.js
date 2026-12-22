@@ -68,9 +68,7 @@ export class Resort {
     this.marker = new THREE.Mesh(new THREE.OctahedronGeometry(0.24), new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 1.6, 0.4) }));
     this.marker.scale.y = 1.5; this.marker.visible = false;
     scene.add(this.marker);
-    this.lastPhase = 0; this.dressing = null;
-    let from = null; gfx.renderer.domElement.addEventListener('pointerdown', (e) => { from = this.dressing ? e.clientX : null; }); // turn her round to see the back
-    window.addEventListener('pointermove', (e) => { if (from === null || !this.dressing) return; this.dressing.turn += (e.clientX - from) * 0.012; from = e.clientX; }); window.addEventListener('pointerup', () => { from = null; });
+    this.lastPhase = 0;
     window.addEventListener('wheel', (e) => { if (this.active) this.distance = clamp(this.distance * (1 + e.deltaY * 0.001), 2, 9); }, { passive: true });
   }
 
@@ -202,7 +200,7 @@ export class Resort {
     w.group.visible = true; this.rooms.scene.add(w.group); this.gfx.room = this.rooms.scene;
     this.door = door; this.away = this.distance; this.beside = 0; this.people.talk.stop();
     w.walls = { boxes: r.walls.boxes.map((b) => ({ ...b, z: b.z + TERRACE.z })), circles: r.walls.circles.map((c) => ({ ...c, z: c.z + TERRACE.z })), ceiling: r.walls.ceiling }; w.top = INDOORS;
-    this.out = { id: 'out', at: at(...r.exit), text: 'Go outside' }; this.locker = r.locker && { id: 'locker', at: at(...r.locker), text: 'Open Lily\'s locker' };
+    this.out = { id: 'out', at: at(...r.exit), text: 'Go outside' };
     const p = at(...r.start); w.place(p.x, p.y, p.z, Math.PI);
     this.yaw = Math.PI; this.pitch = 0.24; this.distance = 3.3; this.dragged = 0; this.near = null;
     this.input.pressed.clear(); this.follow(1, true);
@@ -230,26 +228,9 @@ export class Resort {
     if (!s?.text) return this.people.talk.hurry();
     if (s.id === 'person') return this.people.talk.start(s.person);
     if (s.id === 'door') this.ui.fade(() => this.goIn(s.door));
-    else if (s.id === 'locker') this.dressUp(s);
     else if (s.id === 'out') this.ui.fade(() => this.stepOut());
     else if (s.id === 'lab') this.ui.fade(() => { this.seenLab = true; this.onLab(); });
     else { this.look.free(); this.ui.choose(true); }
-  }
-
-  /** She stands in front of her locker, and the camera looks at whatever is being changed. */
-  dressUp(s) {
-    const w = this.walker; this.look.free(); w.velocity.set(0, 0, 0); w.place(s.at.x, s.at.y, s.at.z, w.heading);
-    this.dressing = { view: 'all', turn: 0, at: null };
-    this.onLocker({ onView: (view) => { this.dressing.view = view; this.dressing.turn = 0; }, onClose: () => { this.dressing = null; this.yaw = Math.PI; this.pitch = 0.2; this.dragged = 0; this.input.pressed.clear(); } });
-  }
-  /** Where the camera goes for that: the panel is on the left of the picture, or along the bottom of a tall one. */
-  mirror(dt) {
-    const d = this.dressing, w = this.walker, cam = this.camera, tall = cam.aspect < 1, [y, far, turn] = { all: [1.13, 3.5, 0.25], legs: [0.6, 2.1, 0.45], head: [1.6, 1.45, 0.3], board: [1.12, 2.5, Math.PI - 0.35] }[d.view], k = 1 - Math.exp(-5 * dt), t = Math.tan(THREE.MathUtils.degToRad(20));
-    w.heading += turnTo(w.heading, turn + d.turn) * k; w.mood = 'smug';
-    const reach = far * (tall ? 1.6 : 1), x = w.position.x - (tall ? 0 : Math.min(0.4, 424 / innerWidth) * t * cam.aspect * reach), to = _v.set(x, w.position.y + y + (tall ? 0.25 : 0), w.position.z + reach);
-    d.at ??= cam.position.clone(); d.at.lerp(to, k); cam.position.copy(d.at); cam.up.set(0, 1, 0);
-    _q.copy(d.at).setZ(w.position.z); if (tall) _q.y = w.position.y + y - 0.38 * t * reach; _q.x += (to.x - d.at.x) * 0.5; cam.lookAt(_q);
-    if (Math.abs(cam.fov - 40) > 0.01) { cam.fov += (40 - cam.fov) * k; cam.updateProjectionMatrix(); }
   }
 
   pick(run) {
@@ -295,7 +276,6 @@ export class Resort {
       this.shot.update(dt); w.update(dt); this.shot.react(dt);
       return;
     }
-    if (this.dressing) { this.look.take(); this.input.pressed.clear(); this.lift.update(dt); this.rooms.update(dt); w.velocity.set(0, 0, 0); w.update(dt); this.mirror(dt); this.eye.set(w.position.x, w.position.y + 1.35, w.position.z); return; }
     const { input, ui, opening } = this, turn = this.look.take();
     if (opening) { // nobody steers her now
       opening.t += dt; input.pressed.clear(); turn.x = turn.y = 0;
@@ -367,7 +347,7 @@ export class Resort {
       }
       this.beside += ((other ? 1 : 0) - this.beside) * (1 - Math.exp(-4 * dt)); this.other = other ?? this.other;
       this.rooms.update(dt);
-      this.near = this.room ? [this.out, this.locker].find((s) => s?.at.distanceTo(w.position) < 1.7) : this.spots.filter((p) => p.at.distanceTo(w.position) < REACH).sort((p, q) => p.at.distanceTo(w.position) - q.at.distanceTo(w.position))[0];
+      this.near = this.room ? (this.out.at.distanceTo(w.position) < 1.7 ? this.out : undefined) : this.spots.filter((p) => p.at.distanceTo(w.position) < REACH).sort((p, q) => p.at.distanceTo(w.position) - q.at.distanceTo(w.position))[0];
       const { talk } = this.people, person = !this.room && !this.near?.text && !opening && talk.near(w.position.x, w.position.z - TERRACE.z);
       if (person) this.near = { ...this.near, id: 'person', text: 'Talk', person };
       ui.offer(can && !w.busy && this.near?.text);

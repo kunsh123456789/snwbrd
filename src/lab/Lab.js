@@ -8,9 +8,12 @@ import { LabSound } from './LabSound.js';
 import { PARTS, CHOICES, buildPart } from './parts.js';
 import { Slap } from './Slap.js';
 import { Pan, AREAS, BENCH } from './Pan.js';
+import { bath } from './bays/bath.js';
+import { closet } from './bays/closet.js';
 import { den } from './bays/den.js';
 import { kitchen } from './bays/kitchen.js';
 import { study } from './bays/study.js';
+import { turnTo } from '../resort/Walker.js';
 import * as SAY from './lines.js';
 
 const STAND = new THREE.Vector3(-0.2, BENCH_TOP + 0.32, -0.1);
@@ -19,6 +22,8 @@ const TURN_PX = 30;           // how far off the board a press may land and stil
 const REACH = 1.7;            // how much further the lab moves than the hand that drags it
 const AIR = new THREE.Color(0x15161c);
 const GRAB_PX = 34;           // how far off a part a press may land and still pick it up
+/** How to look at what she is changing: how high, how far off, and which way she turns. */
+const VIEWS = { all: [1.13, 3.5, 0.25], legs: [0.6, 2.1, 0.45], head: [1.6, 1.45, 0.3], board: [1.12, 2.5, Math.PI - 0.35] };
 const LEVEL = { along: 0.035, across: 0.012 }; // m the balance point may sit off centre and still count as level
 
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _q = new THREE.Quaternion(), _m = new THREE.Matrix4(), _s = new THREE.Vector3();
@@ -26,9 +31,11 @@ const ease = (t) => 1 - (1 - t) ** 3;
 
 /** The workshop: pick parts off the bench, snap them to the board, and hear what Lily makes of it. */
 export class Lab {
-  constructor(renderer, { fx = null, onRide, onChange = () => {}, onSound = () => {}, saved = null, sound = true, call = (text) => text }) {
+  constructor(renderer, { fx = null, onRide, onDress = () => {}, onChange = () => {}, onSound = () => {}, saved = null, sound = true, call = (text) => text }) {
     this.call = call;                    // puts the player's name into what she says
     this.onChange = onChange;
+    this.onDress = onDress;              // opens the closet's list of clothes: ({ onView, onClose })
+    this.dressing = null; this.zoom = 0; // what is being looked at in there, and how far the camera has gone to it
     this.renderer = renderer;
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(40, 1, 0.1, 30);
@@ -55,6 +62,7 @@ export class Lab {
       onSound: () => { this.setSound(!this.sound.on); onSound(this.sound.on); return this.sound.on; },
       onBubble: () => this.next(),
       areas: AREAS,
+      onDress: () => { this.dress(); this.aside(this.turn('thing curtain', SAY.THINGS.curtain)); },
       onArea: (i) => this.go(i),
     });
     this.ui.setArea(BENCH, true);
@@ -85,7 +93,8 @@ export class Lab {
   /** The other areas. Each is lit by itself and only drawn while it can be seen, so the bench costs what it always did. */
   makeBays() {
     const x = (id) => AREAS.find((a) => a.id === id).x;
-    this.bays = [den(x('den')), kitchen(x('kitchen')), study(x('study'))];
+    this.closet = closet(x('closet')); this.closet.onDress = () => this.dress();
+    this.bays = [bath(x('bath')), this.closet, den(x('den')), kitchen(x('kitchen')), study(x('study'))];
     this.home = new THREE.Box3(new THREE.Vector3(-3.85, -0.1, -2.5), new THREE.Vector3(3.85, 3.3, 3.4));
     this.sight = new THREE.Frustum();
     const item = (id, name, at, size) => ({ id, name, box: new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(...at), new THREE.Vector3(...size)) });
@@ -147,7 +156,7 @@ export class Lab {
   }
 
   leave() {
-    this.active = false;
+    this.active = false; this.dressing = null; this.zoom = 0; this.closet.dress(false);
     this.slap.stop();
     this.letGo();
     this.drop();
@@ -162,7 +171,7 @@ export class Lab {
     cam.aspect = w / h;
     // frame the bench and Lily whatever the window's shape: 3.8 m across, at least 2 m tall
     const half = Math.max(2.02 / 2, 3.8 / 2 / cam.aspect), fov = Math.min(2 * Math.atan(half / 3.15), 1);
-    cam.fov = THREE.MathUtils.radToDeg(fov);
+    cam.fov = this.fov = THREE.MathUtils.radToDeg(fov);
     this.away = half / Math.tan(fov / 2) - 0.1; // tall windows: step back instead of going fish-eyed
     this.lookY = narrow ? 0.72 : 1.1;
     cam.updateProjectionMatrix();
@@ -179,15 +188,39 @@ export class Lab {
     cam.position.set(x, 1.72, this.away);
     cam.lookAt(x, this.lookY + up, 0);
     cam.updateMatrixWorld();
+    if (this.zoom > 0) this.mirror();
     this.view = { position: cam.position.clone(), quaternion: cam.quaternion.clone(), fov: cam.fov };
+  }
+  /** She goes behind the curtain and comes out in whatever you pick. */
+  dress() {
+    if (this.dressing || this.slap.on) return;
+    this.pan.go(AREAS.findIndex((a) => a.id === 'closet')); this.arrive();
+    const d = this.dressing = { view: 'all', turn: 0 }; this.close = null; this.closet.dress(true); this.sound.rec('whoosh', 0.2, 0.7);
+    this.onDress({ onView: (view) => { d.view = view; d.turn = 0; }, onClose: () => { this.dressing = null; this.closet.dress(false); } });
+  }
+  /** Turn her to what is being changed, and work out where to see it from: the list is on the left, or along the bottom of a tall window. */
+  attend(dt) {
+    const d = this.dressing, k = 1 - Math.exp(-(this.calm ? 30 : 5) * dt); this.zoom += ((d ? 1 : 0) - this.zoom) * k; if (!d && this.zoom < 0.002) this.zoom = 0;
+    if (!d) return;
+    this.quiet = 0;
+    const [y, far, turn] = VIEWS[d.view], her = this.closet.her, tall = this.camera.aspect < 1, t = Math.tan(THREE.MathUtils.degToRad(20)), reach = far * (tall ? 1.6 : 1), x = this.closet.x + her.position.x, z = her.position.z;
+    her.heading += turnTo(her.heading, turn + d.turn) * k; her.mood = 'smug';
+    const cx = x - (tall ? 0 : Math.min(0.4, 424 / this.size.w) * t * this.camera.aspect * reach), to = _v.set(cx, y + (tall ? 0.25 : 0), z + reach), at = _w.set(cx, tall ? y - 0.38 * t * reach : y, z);
+    if (!this.close) this.close = { from: to.clone(), at: at.clone() }; else { this.close.from.lerp(to, k); this.close.at.lerp(at, k); }
+  }
+  /** Part of the way (`zoom`) from where the camera is to that. */
+  mirror() {
+    const cam = this.camera, c = this.close, u = this.zoom * this.zoom * (3 - 2 * this.zoom); if (!c) return;
+    const was = _q.copy(cam.quaternion); cam.position.lerp(c.from, u); _m.lookAt(c.from, c.at, cam.up); cam.quaternion.setFromRotationMatrix(_m); cam.quaternion.slerpQuaternions(was, cam.quaternion.clone(), u);
+    cam.fov = THREE.MathUtils.lerp(this.fov, 40, u); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
   }
   get atBench() { return this.pan.at === BENCH; }
   go(i) {
-    if (this.slap.on || this.held) return;
+    if (this.slap.on || this.held || this.dressing) return;
     const was = this.pan.at; if (this.pan.go(i) !== was) this.sound.rec('whoosh', 0.12, 0.8);
     this.arrive();
   }
-  arrive() { if (this.shownArea !== this.pan.at) { this.shownArea = this.pan.at; this.ui.setArea(this.pan.at, this.atBench); } }
+  arrive() { if (this.shownArea !== this.pan.at) { this.shownArea = this.pan.at; this.ui.setArea(this.pan.at, this.atBench, this.pan.area.id === 'closet'); if (this.pan.area.id === 'closet') this.renderer.compileAsync(this.closet.scene, this.camera).catch(() => {}); } }
   /** Sideways on a trackpad: one swipe, one area. */
   wheel(e) {
     const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.shiftKey ? e.deltaY : 0, now = e.timeStamp;
@@ -218,7 +251,8 @@ export class Lab {
     if (o.x !== x || o.y !== y || o.at !== this.pan.at) { const it = this.thing(x, y); Object.assign(o, { x, y, at: this.pan.at, it: it && !this.onBoard(x, y) && !(this.atBench && this.onLily(x, y)) ? it : null }); }
     return o.it;
   }
-  touch(it) { it.press?.(); this.sound.tick(); this.aside(this.turn(`thing ${it.id}`, SAY.THINGS[it.id])); }
+  touch(it) {
+    it.press?.(); this.sound.tick(); this.aside(this.turn(`thing ${it.id}`, SAY.THINGS[it.id])); }
   /** Say something in between. If she was in the middle of explaining, she goes back to it. */
   aside(line) { this.say([Object.assign([...line], { poke: true }), ...this.waiting]); }
   get waiting() { return this.queue.length ? [...(this.now && !this.now.poke ? [this.now] : []), ...this.queue] : []; }
@@ -226,6 +260,8 @@ export class Lab {
 
   look(dt) {
     this.pan.update(dt, this.calm ? 30 : 6.5);
+    this.attend(dt);
+    if (!this.zoom && this.camera.fov !== this.fov) { this.camera.fov = this.fov; this.camera.updateProjectionMatrix(); }
     this.aim();
     const { id } = this.pan.area;
     if (!this.pan.moving && SAY.VISIT[id] && !this.seen.has(id) && !this.line && !this.queue.length) { this.seen.add(id); this.say([SAY.VISIT[id]]); }
@@ -359,6 +395,7 @@ export class Lab {
     if (e.button || this.slap.on) return;
     this.sound.wake();
     this.pointer.set(e.clientX, e.clientY);
+    if (this.dressing) { this.spin = { x: e.clientX, y: e.clientY }; return; }
     const part = this.pick(e.clientX, e.clientY);
     if (!part) {
       const at = [e.clientX, e.clientY], lily = this.onLily(...at);
@@ -387,6 +424,7 @@ export class Lab {
       return;
     }
     if (!this.spin) return;
+    if (this.dressing) { this.dressing.turn += (e.clientX - this.spin.x) * 0.012; this.spin.x = e.clientX; return; }
     this.yawTo += (e.clientX - this.spin.x) * 0.008;
     this.tiltTo = THREE.MathUtils.clamp(this.tiltTo + (e.clientY - this.spin.y) * 0.006, -0.75, 0.75);
     this.spin = { x: e.clientX, y: e.clientY };
@@ -543,7 +581,7 @@ export class Lab {
     for (const s of this.board.sockets) if (s.part) chain(s.part); // parents before what is stacked on them
     for (const p of this.parts) if (!p.socket && p !== this.held) this.place(p, dt);
 
-    const free = !this.held && !this.spin && !this.roam && !this.slap.on, over = free ? this.pick(this.pointer.x, this.pointer.y) : null;
+    const free = !this.held && !this.spin && !this.roam && !this.slap.on && !this.dressing, over = free ? this.pick(this.pointer.x, this.pointer.y) : null;
     const thing = free && !over && !this.pan.moving ? this.hover() : null;
     this.renderer.domElement.style.cursor = this.held || this.spin || this.roam ? 'grabbing' : thing ? 'pointer' : 'grab';
     if (!this.held) this.ui.tag(over?.def ?? thing);
@@ -577,7 +615,7 @@ export class Lab {
     this.guide.update(dt);
     this.speak(dt);
     const face = this.screen(this.guide.headPoint(_w));
-    this.ui.moveBubble(face, this.size, face.x < 0 ? -1 : face.x > this.size.w ? 1 : 0);
+    this.ui.moveBubble(face, this.size, this.dressing ? 2 : face.x < 0 ? -1 : face.x > this.size.w ? 1 : 0);
   }
 
   /** The surface tries to stay level, overshoots, and settles. */
