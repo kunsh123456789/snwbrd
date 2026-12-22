@@ -141,6 +141,18 @@ None from the ninth part until the basement.
 - The cushion: "Why does he get a cushion?" / "He's not sitting down this week." / "Mmf." / "He lost a bet. *Twice.*" / "Why twice?" / "Ask him why he wanted a rematch." The skier finds the wall very interesting.
 - The safe word: "What did she do to you?" / "Mmf." / "He knows the safe word." / "...What's the safe word?" / "'Snowboarding is better.'" / "MMF." / "See? He's choosing this."
 
-## Side missions
+## Side missions (decided)
 
-Being picked with the owner. The first idea is theirs: polishing Lily's boots, where you can choose to lick them.
+In the lab you do them yourself. In the village you do them as Lily. More between the player and Lily are being picked with the owner.
+
+### Lab
+1. **Boot polish.** Polish her boots to a rhythm, then choose. *Polish:* "Fine. Boring, but fine." *Spit shine:* "Ew. ...Keep going." *Lick them:* your tongue freezes to the metal buckle. "I said *polish*. I'm not even mad. I'm *impressed*." Until the next run everything you say comes out as "Thowwy, Lily."
+2. **Lily Says.** Do only what "Lily says". *Obey:* "Good piggy." *Wrong:* the water bottle. "*Bad* piggy." *Disobey on purpose:* "Oh, you *want* the bottle."
+3. **Furniture.** You are her footrest while she reads: hold still while things go wrong around you. *Quiet:* "Best footrest I've ever had." *Complain:* "Footrests don't talk." *Say thank you:* a long pause. "...We'll unpack that later."
+
+### Village
+4. **Yes, Ma'am.** The flirt begs for lessons and does exactly as he is told: teach him, make him carry everyone's skis, or make him bark. He has never been happier.
+5. **Lost Property.** Find the owners of a fluffy cuff, a riding crop and some tiny leather shorts. Everyone denies it. Grandma: "Oh, lovely, there they are."
+6. **Special Delivery.** Carry Grandma's parcel across the village without crashing. It buzzes, louder over bumps. "It's for my *back*, dear." Peek: "...That is *not* for her back."
+7. **Room 12.** The hotel has complaints about banging at night. Knock, listen or barge in: it is the porter, building a wardrobe. Then something scratches behind the wall, and that is not him. The first clue to the yeti.
+8. **Loser's Bet.** Race the racer; the loser says "ma'am" all day. If Lily loses: "I'd rather *die*. ...Ma'am."
