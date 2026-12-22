@@ -113,3 +113,7 @@ export const START = {
   position: { x: 0, y: 0, z: 6 }, // distance along the slope surface (x across, z down)
   heightAboveSurface: 0.05,
 };
+
+// Leaping onto the board at a run. Pure arcade: she lands at `boost` times her running speed (9 m/s in a sprint)
+// and keeps it for `glide` seconds before snow and air start to slow her.
+export const LEAP = { boost: 2, glide: 3.5 };

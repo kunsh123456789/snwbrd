@@ -111,14 +111,17 @@ export class Rider {
   }
 
   /** Set down at a world position, nose along `heading` (radians, 0 is +z) on ground that faces `normal`, already moving. */
-  setOff(position, heading, normal, speed) {
+  /** `rush`: seconds she then glides for, hardly slowed by snow or air. */
+  setOff(position, heading, normal, speed, rush = 0) {
     const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), normal).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), heading));
     this.teleport(position, q);
     this.body.setLinvel(new THREE.Vector3(0, 0, speed).applyQuaternion(q), true);
     this.updateState();
+    this.rush = rush;
   }
 
   teleport(position, rotation) {
+    this.rush = 0;
     this.body.setTranslation(position, true);
     this.body.setRotation(rotation, true);
     this.body.setLinvel({ x: 0, y: 0, z: 0 }, true);

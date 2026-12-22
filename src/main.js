@@ -112,11 +112,11 @@ function closeLab() {
 const resort = new Resort({
   scene: gfx.scene, camera: gfx.camera, physics, look, hill, input,
   onRun: (r) => newHill(r.seed, r), onRide: () => { riding(true); reset(); }, onLab: openLab,
-  onBoard: (position, heading, normal, speed, yaw, landing) => {
+  onBoard: (position, heading, normal, speed, yaw, rush) => {
     standOn(position.z > SEAM ? yard : hill);
-    rider.setOff(position.addScaledVector(normal, 0.03), heading, normal, speed);
+    rider.setOff(position.addScaledVector(normal, 0.03), heading, normal, speed, rush);
     riderView.update(1);
-    if (landing) riderView.anim?.touchDown();
+    if (rush) riderView.anim?.touchDown();
     cam.take(new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw)));
     riding(true);
     input.pressed.clear();

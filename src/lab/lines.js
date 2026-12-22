@@ -81,6 +81,29 @@ export const LOOKED_AWAY = [
   ['Fine. The board can have a turn.', 'smug', 'Point'],
 ];
 
+/** Clicked on. In order; left alone for a while, she starts again with the next one. */
+export const POKED = [
+  ['What? What do you want?', 'eyeroll', 'Talk'],
+  ['Excuse me. Did you just poke me?', 'whoa', 'Talk'],
+  ['Hands on the board, piggy. Not on me.', 'eyeroll', 'Point'],
+  ['Yes? ...Nothing? You just felt like it?', 'bored', 'Think'],
+  ['I\'m thinking. This is my thinking face. Shoo.', 'bored', 'Think'],
+  ['This coat is clean. Was clean.', 'eyeroll', 'Worry'],
+  ['If it\'s a question, use words, piggy.', 'smug', 'Talk'],
+  ['I\'m not a button.', 'bored', 'Idle'],
+  ['Ugh, what now? ...Go on, I\'m listening.', 'eyeroll', 'Talk'],
+  ['Do I come over there and poke you? No. Because I\'m a professional.', 'smug', 'Flip'],
+];
+/** Clicked on again and again: it gets worse, and then she gives in. */
+export const POKED_LOTS = [
+  ['Okay. Stop that.', 'eyeroll', 'Talk'],
+  ['Piggy. I am warning you.', 'focus', 'Point'],
+  ['STOP. POKING. ME.', 'grimace', 'Worry'],
+  ['I will put you on that stand and measure your swing weight.', 'focus', 'Point'],
+  ['...You\'re not going to stop, are you?', 'bored', 'Worry'],
+  ['Fine! Fine. You\'re funny. There, I said it. Now build my board.', 'joy', 'Flip'],
+];
+
 export const QUIET = [
   ['Drag the empty space to turn the board. Or keep looking at me. I get it.', 'wink', 'Flip'],
   ['Weights stack, by the way. Try it. I\'m curious what you\'ll do.', 'happy', 'Talk'],

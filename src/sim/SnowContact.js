@@ -6,6 +6,7 @@ const _n = new THREE.Vector3();
 const _side = new THREE.Vector3();
 const _vp = new THREE.Vector3();
 const _f = new THREE.Vector3();
+const RUSH = 0.14;            // 1/s, about what snow and air take off her speed, given back during a flying start
 const _origin = new THREE.Vector3();
 const WORLD_UP = new THREE.Vector3(0, 1, 0);
 
@@ -76,6 +77,10 @@ export class SnowContact {
     const cda = r.input.tuck ? SNOW.tuckDragArea : SNOW.dragArea;
     _f.copy(s.velocity).multiplyScalar(-0.5 * SNOW.airDensity * cda * s.speed);
     if (s.speed > 0.01) r.applyForce(_f, null, 0x66aaff);
+    if (r.rush > 0) { // fresh off a flying start: a push that about cancels the drag, fading over the last second
+      r.rush -= dt;
+      if (s.grounded && !r.input.brake && s.speed > 3) r.applyForce(_f.copy(s.velocity).multiplyScalar(s.mass * RUSH * Math.max(0, Math.min(1, r.rush))), null, 0xffaa33);
+    }
 
     // In the air, whichever end is pointing down the line becomes the leading end, so a 180 lands switch.
     if (!s.grounded && s.speed > 1) {

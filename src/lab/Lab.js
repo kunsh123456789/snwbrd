@@ -151,6 +151,7 @@ export class Lab {
     const l = this.queue.shift();
     if (!l) { if (!fresh) this.hush(); return; }
     const [text, mood = 'content', body = 'Talk'] = l;
+    this.now = l;
     this.line = { text: text.replace(/\*/g, ''), shown: 0, wait: 0 };
     this.guide.mood = mood;
     this.guide.play(body);
@@ -178,10 +179,30 @@ export class Lab {
     if (this.line) this.ui.bubble(this.line.text, Math.floor(this.line.shown));
   }
 
+  /** Is Lily herself under this screen point? */
+  onLily(x, y) {
+    this.ray.setFromCamera(_v.set((x / this.size.w) * 2 - 1, 1 - (y / this.size.h) * 2, 0), this.camera);
+    const skin = []; this.guide.group.traverse((o) => { if (o.isSkinnedMesh) { o.computeBoundingSphere(); skin.push(o); } });
+    return this.ray.intersectObjects(skin, false).length > 0;
+  }
+
+  /** Clicked on: she wants to know what you want. If she was in the middle of explaining something, she goes back to it. */
+  poke() {
+    const p = (this.poked ??= { n: 0, at: -99 });
+    if (this.time - p.at > 7) p.n = 0;
+    p.at = this.time;
+    const cross = p.n++ - 3, line = cross >= 0 ? SAY.POKED_LOTS[cross % SAY.POKED_LOTS.length] : this.turn('poked', SAY.POKED);
+    const back = this.queue.length ? [...(this.now && !this.now.poke ? [this.now] : []), ...this.queue] : [];
+    this.say([Object.assign([...line], { poke: true }), ...back]);
+    this.glare = 2.5;
+    if (this.staring) this.staring.rest = Math.max(this.staring.rest, 3);
+  }
+
   /** The pointer resting on her face: she notices, looks back, and has something to say about it. */
   stare(dt) {
     const g = this.guide, st = (this.staring ??= { t: 0, rest: 0, said: 0 });
     if (!g.head) return;
+    if (this.glare > 0) { this.glare -= dt; if (!this.held) g.watch = this.glare > 0 ? this.camera.position : null; }
     const c = this.screen(g.headPoint(_w)), r = this.size.h / this.camera.getFilmHeight() * this.camera.getFocalLength() / this.camera.position.distanceTo(_w) * 0.19; // px
     const on = !this.held && !this.spin && Math.hypot(this.pointer.x - c.x, this.pointer.y - c.y - r * 0.35) < r * (st.t ? 1.25 : 1);
     if (!this.line) st.rest -= dt;
@@ -215,7 +236,7 @@ export class Lab {
     this.sound.wake();
     this.pointer.set(e.clientX, e.clientY);
     const part = this.pick(e.clientX, e.clientY);
-    if (!part) { this.spin = { x: e.clientX, y: e.clientY }; return; }
+    if (!part) { this.spin = { x: e.clientX, y: e.clientY }; this.press = this.onLily(e.clientX, e.clientY) ? [e.clientX, e.clientY] : null; return; }
     this.quiet = 0;
     this.held = part;
     part.was = part.socket;
@@ -234,7 +255,11 @@ export class Lab {
     this.quiet = 0;
   }
 
-  up() { this.spin = null; this.drop(); }
+  up(e) {
+    if (this.press && e.type === 'pointerup' && Math.hypot(e.clientX - this.press[0], e.clientY - this.press[1]) < 8) this.poke(); // a click, not a drag
+    this.press = this.spin = null;
+    this.drop();
+  }
 
   detach(part) {
     if (!part.socket) return;

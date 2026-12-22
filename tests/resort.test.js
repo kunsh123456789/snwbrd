@@ -1,3 +1,4 @@
+import { LEAP } from '../src/config.js';
 // The resort: walls that hold, a way to everything, and a lift that goes where it should. Run: npm run test:resort
 import * as THREE from 'three';
 
@@ -57,7 +58,7 @@ const R = 0.34, v = new Village(new THREE.Scene()), W = v.walls;
     const run = (secs, each) => { for (let i = 0; i < secs / physics.dt; i++) { each?.(i * physics.dt); physics.step(); rider.updateState(); } };
     return { physics, hill, yard, rider, s, inp, on, run };
   };
-  const up = new THREE.Vector3(0, 1, 0), start = (w, x, z, heading, v = 0) => { w.on(w.yard); w.rider.setOff(new THREE.Vector3(x, RIDE_Y + 0.12, z + TERRACE.z), heading, up, v); };
+  const up = new THREE.Vector3(0, 1, 0), start = (w, x, z, heading, v = 0, rush = 0) => { w.on(w.yard); w.rider.setOff(new THREE.Vector3(x, RIDE_Y + 0.12, z + TERRACE.z), heading, up, v, rush); };
   {
     const w = world(); start(w, 0, 58, Math.PI);
     w.run(4, () => { w.inp.tuck = true; });
@@ -69,14 +70,17 @@ const R = 0.34, v = new Village(new THREE.Scene()), W = v.walls;
     check('and stops', w.s.speed < 1, `${w.s.speed.toFixed(2)} m/s`);
     w.run(3); check('and stays put', w.s.speed < 0.5 && w.s.up.y > 0.95, `${w.s.speed.toFixed(2)} m/s, upright ${w.s.up.y.toFixed(2)}`);
   }
-  { // onto the board at a sprint: what she ran is what she rides
-    const w = world(); start(w, 0, 58, Math.PI, 9); w.run(0.1); const first = w.s.speed, up1 = w.s.up.y; w.run(0.9);
-    check('a sprint carries over onto the board', first > 8.6 && w.s.speed > 7.5 && up1 > 0.97, `9 m/s on foot, ${first.toFixed(1)} on touching down, ${w.s.speed.toFixed(1)} a second later`);
+  { // onto the board at a sprint: a flying start that lasts
+    const w = world(); start(w, 0, 58, Math.PI, 9 * LEAP.boost, LEAP.glide); w.run(0.1); const first = w.s.speed, up1 = w.s.up.y; w.run(1.4); const later = w.s.speed;
+    check('leaping on at a sprint sends her flying', first > 17 && later > 16 && later < 19.5 && up1 > 0.97 && w.s.up.y > 0.95, `9 m/s on foot, ${first.toFixed(1)} on touching down, ${later.toFixed(1)} after 1.5 s`);
+    const h = world(); h.on(h.hill); const sl = h.hill.slope, s0 = 640; h.rider.resetOnSlope(sl, h.hill.terrain.centre(s0), s0, 0.05); const from = h.s.position.clone();
+    h.rider.setOff(from, Math.PI, sl.normal, 9 * LEAP.boost, LEAP.glide); let top = 0; h.run(6, () => { top = Math.max(top, from.z - h.s.position.z); });
+    check('and carries her up the hill, but not away with it', top > 25 && h.s.speed < 20, `${top.toFixed(0)} m up`);
   }
   { // ride hard at everything
     const w = world(); let out = 0, low = 9, deep = 0, k = 7; const rnd = () => (k = (k * 16807) % 2147483647) / 2147483647;
     for (let n = 0; n < 24; n++) {
-      start(w, 0, 40 - 60 * rnd(), rnd() * 6.28, 13);
+      start(w, 0, 40 - 60 * rnd(), rnd() * 6.28, n % 2 ? 13 : 9 * LEAP.boost, n % 2 ? 0 : LEAP.glide);
       w.run(5, (t) => { w.inp.tuck = true; w.inp.steer = Math.sin(t * 2 + n) * 0.5; });
       const p = w.s.position, z = p.z - TERRACE.z;
       out = Math.max(out, p.x - W.limits.x[1] - 1, W.limits.x[0] - 1 - p.x, z - W.limits.z[1] - 1, SEAM - 8 - p.z); low = Math.min(low, p.y - RIDE_Y);

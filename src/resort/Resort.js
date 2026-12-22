@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Village, SIZE } from './Village.js';
+import { LEAP } from '../config.js';
 import { Walker, turnTo } from './Walker.js';
 import { inside } from './walls.js';
 import { Lift, LIFT_LENGTH } from './Lift.js';
@@ -230,8 +231,8 @@ export class Resort {
         }
         if (over && name !== 'Stow') {
           const { position, normal } = w.shot.board, fall = (normal.x * Math.sin(heading) + normal.z * Math.cos(heading)) / normal.y;
-          const v = name === 'Leap' ? w.shot.speed * Math.hypot(1, fall) : 2 + 0.6 * speed; // on a slope the same pace over the map is a bit more along the snow
-          w.finish(); w.update(0); this.leave(); this.onBoard(position, heading, normal, v, this.yaw, name === 'Leap');
+          const v = name === 'Leap' ? w.shot.speed * LEAP.boost * Math.hypot(1, fall) : 2 + 0.6 * speed; // on a slope the same pace over the map is a bit more along the snow
+          w.finish(); w.update(0); this.leave(); this.onBoard(position, heading, normal, v, this.yaw, name === 'Leap' ? LEAP.glide : 0);
           return;
         }
         if (over) w.finish();
