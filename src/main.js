@@ -55,11 +55,13 @@ import * as MOVES from './tricks/moves.js';
 import { TrickHUD } from './tricks/TrickHUD.js';
 import { GOOD, WILD_LANDED, SKETCHY, SHAVED, GRINDING, ON_FIRE, PIGGED } from './tricks/lines.js';
 import { Finale } from './movie/Finale.js';
+import { Story, CHAPTERS } from './story/Story.js';
+import { SCENES } from './story/scenes.js';
 import './shards.css'; // last: it goes over what the parts bring themselves
 // Example attachment, not mounted by default:
 // import { Thruster } from './attachments/examples/Thruster.js';
 
-const save = new Save(), naming = new Naming();
+const save = new Save(), naming = new Naming(), story = new Story(save);
 await initPhysics();
 
 const physics = new PhysicsWorld();
@@ -151,6 +153,7 @@ const setting = {
   bumps: (v) => { yard.bumps.on = bumps.on = v; },
 };
 const menu = new TitleMenu({
+  story: { chapters: CHAPTERS, scenes: SCENES, now: () => story.state.at, told: (id) => story.told(id), free: () => !intro.on && !finale.on, onJump: (n) => story.jump(n), onPlay: (scene) => playScene(scene) },
   save, onPlay: play, onFirst: () => first(), onSetting: (key, v) => { setting[key](v); still = 3; },
   onRestart: () => { save.restart(); resort.seenLab = false; lab?.startOver(); first(); },
   onResume: (click) => { input.down.clear(); input.pressed.clear(); look.take(); finale.sound.ctx?.resume(); window.focus(); if (click && hadMouse) look.lock(); },
@@ -232,10 +235,16 @@ function newHill(seed = 1 + Math.floor(Math.random() * 9999), marked = null) {
 // The workshop is its own scene; the slope waits, frozen, while it is open.
 let lab = null;
 function openLab() {
-  lab ??= new Lab(gfx.renderer, { post: gfx.post, fx, jukebox, call: (text) => naming.say(text), onRide: closeLab, onDress: (how) => closet.open(how), saved: save.progress.board, secret: () => !!save.progress.secret, onSecret: () => save.note({ secret: true }), sound: save.settings.sound, onChange: (board) => save.note({ board }), onSound: (on) => { save.set('sound', on); setting.sound(on); } });
+  lab ??= new Lab(gfx.renderer, { post: gfx.post, fx, jukebox, call: (text) => naming.say(text), story, onRide: closeLab, onDress: (how) => closet.open(how), saved: save.progress.board, secret: () => !!save.progress.secret, onSecret: () => save.note({ secret: true }), sound: save.settings.sound, onChange: (board) => save.note({ board }), onSound: (on) => { save.set('sound', on); setting.sound(on); } });
   look.free();
   lab.enter();
   document.body.classList.remove('in-resort');
+}
+/** Straight to a scene, from the title or while paused. */
+function playScene(scene) {
+  if (resort.title) resort.enter('lab'); else menu.resume(false);
+  if (!lab?.active) openLab();
+  lab.wanted = scene;
 }
 function closeLab() {
   closet.close();

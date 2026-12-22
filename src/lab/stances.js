@@ -32,6 +32,10 @@ export const STANCES = {
   round: { still: true, mood: 'smug', hips: [-0.04, 0.915, 0], turn: { hips: [0, -0.2, -0.08], spine: [0.03, -0.32, 0], chest: [0.02, -0.75, 0.06], neck: [0.02, -1.45, 0.02], head: [0.04, -2.4, 0.05] },
     aim: { 'thigh.L': [0.16, -0.95, 0.24], 'thigh.R': [-0.02, -1, 0], 'shin.L': [0.02, -0.95, -0.28], 'shin.R': [-0.02, -1, 0], 'foot.L': [0.3, -0.55, 0.9], 'foot.R': [-0.2, -0.35, 1],
       'upper_arm.L': [0.8, -0.65, -0.3], 'forearm.L': [-0.72, -0.62, -0.1], 'hand.L': [-0.7, -0.5, 0.4], 'upper_arm.R': [-0.55, -0.75, 0.3], 'forearm.R': [-0.7, -0.6, 0.45], 'hand.R': [-0.8, -0.25, 0.5] } },
+  // standing over you, hands on her hips, looking down
+  over: { still: true, hips: [0.03, 0.915, 0], turn: { hips: [0, 0, 0.07], spine: [0.04, 0, 0], chest: [0.08, 0, -0.05], neck: [0.2, 0, 0], head: [0.3, 0, 0.1] },
+    aim: { 'thigh.L': [0.02, -1, 0.02], 'thigh.R': [-0.2, -0.95, 0.16], 'shin.L': [0, -1, -0.03], 'shin.R': [-0.06, -0.97, -0.16], 'foot.L': [0.2, -0.35, 1], 'foot.R': [-0.35, -0.35, 1],
+      'upper_arm.L': [0.74, -0.66, -0.3], 'forearm.L': [-0.66, -0.72, 0.1], 'hand.L': [-0.35, -0.3, 0.85], 'upper_arm.R': [-0.74, -0.66, -0.3], 'forearm.R': [0.66, -0.72, 0.1], 'hand.R': [0.35, -0.3, 0.85] } },
 };
 const UPRIGHT = STANCES.stir, reach = (arm, fore, turn = {}, more = {}) => ({ still: true, hips: more.hips ?? UPRIGHT.hips, turn: { ...UPRIGHT.turn, ...turn }, aim: { ...UPRIGHT.aim, 'upper_arm.L': [0.25, -0.95, 0.1], 'forearm.L': [0.05, -0.9, 0.4], 'hand.L': [0, -0.9, 0.4], ...more.aim, 'upper_arm.R': arm, 'forearm.R': fore, 'hand.R': fore } });
 // at the fridge: a hand on the door, then every shelf in turn

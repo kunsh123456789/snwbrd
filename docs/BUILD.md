@@ -1,6 +1,6 @@
 # Building the story, piece by piece
 
-The story itself is in STORY.md. Nothing here is started. Each step ends with something to play, and the next one waits until it has been played and liked.
+The story itself is in STORY.md. Each step ends with something to play, and the next one waits until it has been played and liked.
 
 **There already** (counting the other branch): the machine blowing up, the village, the lab and its basement with the skier, the chairlift ride (about 15 seconds, seen from outside), Snowdrop, Long Shadow and The Icebox as generated runs, rails and logs, tricks, the score at the end of a run, saving, flex and edges at the bench (free from the start).
 
@@ -8,8 +8,8 @@ The story itself is in STORY.md. Nothing here is started. Each step ends with so
 
 | Step | What is built | Done when |
 | --- | --- | --- |
-| 0. One game | bring the two branches together; all tests | nothing from either is lost |
-| 1. Choices and memory | A/B box (black, white text, shards); story progress in the save; old saves carry on; a hidden way to jump to any chapter for testing | one lab scene (On Your Knees) plays, and is remembered |
+| 0. One game (done) | bring the two branches together; all tests | nothing from either is lost |
+| 1. Choices and memory (done; type the word *story* on the title screen or while paused for the chapters) | A/B box (black, white text, shards); story progress in the save; old saves carry on; a hidden way to jump to any chapter for testing | one lab scene (On Your Knees) plays, and is remembered |
 | 2. His eyes | first-person camera and hands: look round, drop, turn, hold things | The Punishment and The Bucket play |
 | 3. **Snowdrop, complete** | lift 1 in first person with all its choices (the ride lasts as long as the talk, and can be skipped); wider slope with three lanes, bumps in a row, snowmen; the crank handle; bring it to the lab; wax | lift, slope, part, lab, upgrade: the whole loop, once |
 | 4. Her and him | The Stamp; Orders; Eyes up, piggy; the bag | they work on Snowdrop and in the village |

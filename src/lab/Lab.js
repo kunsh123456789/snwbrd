@@ -20,6 +20,8 @@ import { study } from './bays/study.js';
 import { living } from './bays/living.js';
 import { JukeboxUI } from './JukeboxUI.js';
 import { turnTo } from '../resort/Walker.js';
+import { Telling } from '../story/Telling.js';
+import { ChoiceBox } from '../story/ChoiceBox.js';
 import * as SAY from './lines.js';
 
 const STAND = new THREE.Vector3(-0.2, BENCH_TOP + 0.32, -0.1);
@@ -37,7 +39,8 @@ const ease = (t) => 1 - (1 - t) ** 3;
 
 /** The workshop: pick parts off the bench, snap them to the board, and hear what Lily makes of it. */
 export class Lab {
-  constructor(renderer, { post, fx = null, jukebox = null, onRide, onDress = () => {}, secret = () => false, onSecret = () => {}, onChange = () => {}, onSound = () => {}, saved = null, sound = true, call = (text) => text }) {
+  constructor(renderer, { post, fx = null, jukebox = null, onRide, onDress = () => {}, secret = () => false, onSecret = () => {}, onChange = () => {}, onSound = () => {}, saved = null, sound = true, call = (text) => text, story = null }) {
+    this.story = story; this.tale = null; this.eye = null; // the scene that is playing (src/story), and where his eyes are in it
     this.call = call;                    // puts the player's name into what she says
     this.onChange = onChange;
     this.secret = secret; this.onSecret = onSecret; // the costume hidden in the closet: whether it has been found
@@ -62,6 +65,7 @@ export class Lab {
     this.scene.add(this.guide.group);
     this.sound = new LabSound(); this.sound.fx = fx;
     this.slap = new Slap(this);
+    this.choices = new ChoiceBox((i) => { this.sound.clunk(0.5); this.tale?.pick(i); });
     this.ui = new LabUI({
       choices: CHOICES,
       choice: this.board.choice,
@@ -77,7 +81,7 @@ export class Lab {
     });
     if (jukebox) {
       this.tuner = new JukeboxUI(jukebox, { onRest: (yes) => { if (this.tuned) this.tuned.rest = yes; }, onClose: () => { this.tuned = null; }, onPress: () => this.sound.clunk(0.5) });
-      jukebox.onSong = (song) => { if (this.active) { this.sound.rec('needle', 0.5); this.sound.rec('jukebox', 0.35); } if (this.active && !this.slap.on && !this.tuned?.rest && !(this.heardOf ??= new Set()).has(song.id)) { this.heardOf.add(song.id); this.aside(song.hers ?? this.turn('own', SAY.OWN_SONG)); } };
+      jukebox.onSong = (song) => { if (this.active) { this.sound.rec('needle', 0.5); this.sound.rec('jukebox', 0.35); } if (this.active && !this.slap.on && !this.tale && !this.tuned?.rest && !(this.heardOf ??= new Set()).has(song.id)) { this.heardOf.add(song.id); this.aside(song.hers ?? this.turn('own', SAY.OWN_SONG)); } };
     }
     this.ui.setArea(BENCH, true);
     this.seen = new Set();               // areas she has said something about
@@ -172,7 +176,7 @@ export class Lab {
   }
 
   leave() {
-    this.active = false; this.tuner?.close(); this.dressing = null; this.zoom = 0; this.below = false; this.depth = 0; this.closet.dress(false);
+    this.active = false; this.breakOff(); this.tuner?.close(); this.dressing = null; this.zoom = 0; this.below = false; this.depth = 0; this.closet.dress(false);
     this.slap.stop();
     this.letGo();
     this.drop();
@@ -212,14 +216,14 @@ export class Lab {
   }
   /** She goes behind the curtain and comes out in whatever you pick. */
   dress() {
-    if (this.dressing || this.slap.on) return;
+    if (this.dressing || this.slap.on || this.tale) return;
     this.pan.go(AREAS.findIndex((a) => a.id === 'closet')); this.arrive();
     const d = this.dressing = { view: 'all', turn: 0 }; this.close = null; this.closet.dress(true); this.sound.rec('whoosh', 0.2, 0.7);
     this.onDress({ onView: (view) => { d.view = view; d.turn = 0; }, onPose: (pose) => { this.closet.pose = pose; d.turn = 0; }, onClose: () => { this.dressing = null; this.closet.dress(false); } });
   }
   /** At the jukebox: its list on one side, and the camera close to it. Then, only listening, slowly round the fire. */
   tune() {
-    if (this.tuned || this.dressing || this.slap.on || !this.tuner) return;
+    if (this.tuned || this.dressing || this.slap.on || this.tale || !this.tuner) return;
     this.pan.go(AREAS.findIndex((a) => a.id === 'living')); this.arrive(); this.tuned = { rest: false, t: 0 }; this.close = null; this.sound.rec('whoosh', 0.2, 0.7); this.tuner.open();
   }
   get inLiving() { return !this.below && this.pan.area.id === 'living'; }
@@ -233,7 +237,8 @@ export class Lab {
   /** Turn her to what is being changed, and work out where to see it from: the list is on the left, or along the bottom of a tall window. */
   attend(dt) {
     if (this.tuned) return this.listen(dt);
-    const d = this.dressing, k = 1 - Math.exp(-(this.calm ? 30 : 5) * dt); this.zoom += ((d ? 1 : 0) - this.zoom) * k; if (!d && this.zoom < 0.002) this.zoom = 0;
+    if (this.eye) return this.see(dt);
+    const d = this.dressing, k = 1 - Math.exp(-(this.calm ? 30 : 5) * dt); this.zoom += ((d ? 1 : 0) - this.zoom) * k; if (!d && this.zoom < 0.002) { this.zoom = 0; this.close = null; }
     if (!d) return;
     this.quiet = 0;
     const [y, far, turn] = VIEWS[d.view], her = this.closet.her, tall = this.camera.aspect < 1, t = Math.tan(THREE.MathUtils.degToRad(20)), reach = far * (tall ? 1.6 : 1), x = this.closet.x + her.position.x, z = her.position.z;
@@ -245,19 +250,19 @@ export class Lab {
   mirror() {
     const cam = this.camera, c = this.close, u = this.zoom * this.zoom * (3 - 2 * this.zoom); if (!c) return;
     const was = _q.copy(cam.quaternion); cam.position.lerp(c.from, u); _m.lookAt(c.from, c.at, cam.up); cam.quaternion.setFromRotationMatrix(_m); cam.quaternion.slerpQuaternions(was, cam.quaternion.clone(), u);
-    cam.fov = THREE.MathUtils.lerp(this.fov, 40, u); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+    cam.fov = THREE.MathUtils.lerp(this.fov, c.fov ?? 40, u); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
   }
   get atBench() { return this.pan.at === BENCH && !this.below; }
   /** Down to the basement, or back up. Nothing on the screen says that it is there. */
   dive(yes) {
-    if (this.slap.on || this.held || this.dressing || this.tuned || yes === this.below) return;
+    if (this.slap.on || this.tale || this.held || this.dressing || this.tuned || yes === this.below) return;
     this.below = yes; this.sound.rec('whoosh', 0.22, yes ? 0.55 : 0.75); this.queue = []; this.hush(); if (yes) this.side = this.sideTo = 0; this.arrive();
   }
   /** One step sideways: to the next area, or along the basement. */
-  along(way) { if (this.below) this.slide(way * 2.4); else this.go(this.pan.at + way); }
+  along(way) { if (this.tale) return; if (this.below) this.slide(way * 2.4); else this.go(this.pan.at + way); }
   slide(dx) { const far = Math.max(0, HALF - 2.6 - 0.9 * Math.min(2.6, this.camera.aspect)); this.sideTo = THREE.MathUtils.clamp(this.sideTo + dx, -far, far); }
   go(i) {
-    if (this.slap.on || this.held || this.dressing || this.tuned) return;
+    if (this.slap.on || this.tale || this.held || this.dressing || this.tuned) return;
     if (this.below) this.dive(false);
     const was = this.pan.at; if (this.pan.go(i) !== was) this.sound.rec('whoosh', 0.12, 0.8);
     this.arrive();
@@ -317,7 +322,8 @@ export class Lab {
     this.side += (this.sideTo - this.side) * (1 - Math.exp(-(this.calm ? 30 : 8) * dt));
     this.aim(); this.follow();
     const id = this.below ? 'basement' : this.pan.area.id;
-    if (!this.pan.moving && this.depth === (this.below ? 1 : 0) && SAY.VISIT[id] && !this.seen.has(id) && !this.line && !this.queue.length) { this.seen.add(id); this.say([SAY.VISIT[id]]); }
+    if (!this.pan.moving && this.depth === (this.below ? 1 : 0) && SAY.VISIT[id] && !this.seen.has(id) && !this.line && !this.queue.length && !this.tale) { this.seen.add(id); this.say([SAY.VISIT[id]]); }
+    this.cue(id);
     const { music } = this.lounge, box = this.jukebox; music.on = !!box?.playing; music.loud = box?.loud ?? 0; music.beat = box?.beat.count ?? 0; this.tuner?.update(dt);
     this.sight.setFromProjectionMatrix(_m.multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse));
     for (const b of this.bays) { b.seen = this.sight.intersectsBox(b.box) && (b !== this.cellar || this.depth > 0); if (b.seen) b.update(dt); }
@@ -356,6 +362,36 @@ export class Lab {
   /** From the very beginning, as if she had never met you. */
   startOver() { this.restore(null); this.turnOf = {}; this.seen.clear(); if (this.ready) this.greet(); }
 
+  // ---------------------------------------------------------------- the story
+  /** Something is waiting to happen here: it does once she has said her piece and nobody is busy. */
+  cue(id) {
+    const want = this.wanted; if (want) { if (!this.ready || this.slap.on || !this.guide.mixer) return; this.wanted = null; this.perform(want); return; }
+    if (this.tale || !this.story || !this.ready || this.line || this.queue.length || this.quiet < 3 || this.held || this.roam || this.pan.moving || this.slap.on || this.dressing || this.tuned || !this.seen.has(id) || (this.guide.spot?.idle && !this.guide.spot.idle(this.guide.landed))) return;
+    const scene = this.story.waiting(id); if (scene) this.perform(scene);
+  }
+  /** Play a scene, now. What she was in the middle of explaining comes after it. */
+  perform(scene) {
+    this.breakOff(); this.letGo(); this.drop(); this.press = this.spin = null; if (this.dressing || this.tuned) return;
+    const i = AREAS.findIndex((a) => a.id === scene.where), after = this.waiting; this.below = false; this.depth = 0;
+    if (this.pan.at !== i || this.pan.moving) { this.pan.jump(i); this.arrive(); this.follow(); }
+    this.seen.add(scene.where); this.queue = []; this.hush(); this.guide.stay(scene.her ?? true); this.ui.root.classList.add('telling'); const lab = this;
+    this.tale = new Telling(scene, {
+      get line() { return lab.line; }, say: (line) => this.say([line]), ask: (o) => this.choices.show(o),
+      eye: (name, fall) => { this.eye = name ? { ...scene.shots[name], x: AREAS[i].x, fall, t: 0 } : null; if (fall) { this.sound.rec('cloth', 0.3, 1.2); this.sound.rec('thud', 0.8, 0.8); } },
+    }, (picked) => { this.story?.tell(scene.id, picked); this.curtain(); if (after.length) this.say(after); });
+  }
+  curtain() { this.tale = null; this.eye = null; this.guide.stay(false); this.ui.root.classList.remove('telling'); }
+  /** She is left in the middle of it: it will be there again next time. */
+  breakOff() { this.wanted = null; if (!this.tale) return; this.tale.stop(); this.curtain(); this.queue = []; this.hush(); this.zoom = 0; this.close = null; }
+  /** Through his eyes. */
+  see(dt) {
+    const e = this.eye, tall = this.camera.aspect < 1, rate = this.calm ? 30 : e.fall ? 13 : 5, k = 1 - Math.exp(-rate * dt); e.t += dt; this.zoom += (1 - this.zoom) * k;
+    const dip = e.fall && !this.calm ? 0.07 * Math.exp(-7 * e.t) * Math.sin(24 * e.t) : 0; // his knees hit the tiles
+    _v.set(e.x + e.at[0], e.at[1] + dip, e.at[2] + (tall ? 0.7 : 0)); _w.set(e.x + e.to[0], e.to[1] + dip, e.to[2]);
+    if (!this.close) this.close = { from: _v.clone(), at: _w.clone() }; else { this.close.from.lerp(_v, k); this.close.at.lerp(_w, k); }
+    this.close.fov = tall ? 62 : 50;
+  }
+
   // ---------------------------------------------------------------- talking
   greet() { if (!this.snapped) this.say(SAY.HELLO); } // someone with a board half built has heard it
 
@@ -366,6 +402,7 @@ export class Lab {
   turn(key, list) { const i = this.turnOf[key] ?? 0; this.turnOf[key] = (i + 1) % list.length; return list[i]; }
 
   next(fresh = false) {
+    if (this.tale?.asking) return;       // it is his turn
     this.quiet = 0;
     if (!fresh && this.line && this.line.shown < this.line.text.length) { this.line.shown = this.line.text.length; return; } // first press finishes the sentence
     const l = this.queue.shift();
@@ -392,7 +429,7 @@ export class Lab {
     l.shown = Math.min(l.text.length, l.shown + dt * 42);
     g.talking = l.shown < l.text.length;
     if (g.talking && Math.floor(l.shown / 3) !== Math.floor(before / 3)) this.sound.voice();
-    if (!g.talking) {
+    if (!g.talking && !this.tale?.asking) {
       l.wait += dt;
       if (l.wait > 2.2 + l.text.length * 0.035) { if (this.queue.length) this.next(); else this.hush(); }
     }
@@ -408,7 +445,7 @@ export class Lab {
 
   /** Clicked on: she wants to know what you want. If she was in the middle of explaining something, she goes back to it. */
   poke() {
-    if (this.slap.on) return;
+    if (this.slap.on || this.tale) return;
     const p = (this.poked ??= { n: 0, at: -99 });
     if (this.time - p.at > 7) p.n = 0;
     p.at = this.time;
@@ -456,6 +493,7 @@ export class Lab {
   down(e) {
     if (e.button || this.slap.on) return;
     this.sound.wake();
+    if (this.tale) return this.next();
     this.pointer.set(e.clientX, e.clientY);
     if (this.dressing) { this.spin = { x: e.clientX, y: e.clientY }; return; } if (this.tuned) return;
     const part = this.pick(e.clientX, e.clientY);
@@ -644,9 +682,9 @@ export class Lab {
     for (const s of this.board.sockets) if (s.part) chain(s.part); // parents before what is stacked on them
     for (const p of this.parts) if (!p.socket && p !== this.held) this.place(p, dt);
 
-    const free = !this.held && !this.spin && !this.roam && !this.slap.on && !this.dressing && !this.tuned, over = free ? this.pick(this.pointer.x, this.pointer.y) : null;
+    const free = !this.held && !this.spin && !this.roam && !this.slap.on && !this.dressing && !this.tuned && !this.tale, over = free ? this.pick(this.pointer.x, this.pointer.y) : null;
     const thing = free && !over && !this.pan.moving ? this.hover() : null;
-    this.renderer.domElement.style.cursor = this.held || this.spin || this.roam ? 'grabbing' : thing ? 'pointer' : 'grab';
+    this.renderer.domElement.style.cursor = this.tale ? 'default' : this.held || this.spin || this.roam ? 'grabbing' : thing ? 'pointer' : 'grab';
     if (!this.held) this.ui.tag(over?.def ?? thing);
     if (thing) this.ui.moveTag(_s.set(this.pointer.x, this.pointer.y, 0), this.size);
     const tagged = this.held ?? over;
@@ -674,7 +712,7 @@ export class Lab {
       const u = s.userData; u.t -= dt; u.v.y -= 3 * dt; s.position.addScaledVector(u.v, dt); s.scale.setScalar(Math.max(0.01, u.t * 3)); if (u.t < 0) s.visible = false;
     }
 
-    if (this.slap.on) this.slap.update(dt); else this.stare(dt);
+    if (this.slap.on) this.slap.update(dt); else if (this.tale) { this.quiet = 0; this.tale.update(dt); } else this.stare(dt);
     this.guide.update(dt);
     this.speak(dt);
     const face = this.screen(this.guide.headPoint(_w));
