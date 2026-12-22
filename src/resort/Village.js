@@ -7,7 +7,7 @@ import { STATION } from './Lift.js';
 import { calm } from './calm.js';
 
 const WOOD = '#7a5236', DARK = '#4c3527', PLANK = '#8f6340', STONE = '#77757c', SNOW = '#eef2f6', GLOW = '#ffc873', IRON = '#30363e', CREAM = '#e9dfc8', RED = '#a63d2f', TEAL = '#1f6a6d';
-const SIZE = [170, 172], MID = 0;
+export const SIZE = [170, 172], MID = 0;
 const { smoothstep } = THREE.MathUtils;
 
 /**
@@ -47,17 +47,19 @@ export class Village {
     const path = (w, ...p) => { g.lineWidth = (w / SIZE[0]) * 1024; g.beginPath(); p.forEach(([x, z], i) => (i ? g.lineTo(X(x), Z(z)) : g.moveTo(X(x), Z(z)))); g.stroke(); };
     g.beginPath(); g.arc(X(0), Z(4), 78, 0, 7); g.fill();
     path(5, [0, 64], [0, 6]); path(4, [0, 4], [-14, -14], [-24, -22]); path(4.5, [0, 4], [22, -18], [44, -34], [52, -44]); path(3, [6, 6], [30, 6]); path(3, [-6, 10], [-36, 16]); path(2.6, [-6, 16], [-34, 38]); path(2.6, [6, 18], [34, 32]); path(6, [0, -60], [0, -4]);
-    const map = new THREE.CanvasTexture(c); map.flipY = false; map.anisotropy = 4;
+    const map = this.paths = new THREE.CanvasTexture(c); map.flipY = false; map.anisotropy = 4;
     const geo = new THREE.PlaneGeometry(...SIZE, 85, 86).rotateX(-Math.PI / 2), pos = geo.attributes.position;
     for (let i = 0; i < pos.count; i++) pos.setY(i, Village.height(pos.getX(i), pos.getZ(i)));
-    const mesh = new THREE.Mesh(geo, snowMaterial({ trod: { map, size: new THREE.Vector2(...SIZE) } }));
+    this.hole = { value: 0 };
+    const mesh = new THREE.Mesh(geo, snowMaterial({ trod: { map, size: new THREE.Vector2(...SIZE) }, hole: this.hole }));
     mesh.receiveShadow = true;
     this.group.add(mesh);
   }
   /** Flat where she can walk, diving under the hillside at the rim. */
-  static height(x, z) {
-    const d = Math.max(Math.abs(x) - 72, Math.abs(z - MID) - 73);
-    return -2.2 * smoothstep(d, 0, 11) + 0.9 * smoothstep(Math.max(Math.abs(x) - 63, z - 64), 0, 3) * smoothstep(-d, -3, 6);
+  static height(x, z) { const d = Math.max(Math.abs(x) - 72, Math.abs(z - MID) - 73); return Village.rim(x, z, d) - 2.2 * smoothstep(d, 0, 11); }
+  /** The snow banked up round the edge. */
+  static rim(x, z, d = Math.max(Math.abs(x) - 72, Math.abs(z - MID) - 73)) {
+    return 0.9 * smoothstep(Math.max(Math.abs(x) - 63, z - 64), 0, 3) * smoothstep(-d, -3, 6);
   }
 
   // ---------------------------------------------------------------- buildings
@@ -235,7 +237,7 @@ export class Village {
   edge() {
     const k = new Kit(), pts = [];
     const line = (x0, z0, x1, z1) => { const n = Math.round(Math.hypot(x1 - x0, z1 - z0) / 4); for (let i = 0; i <= n; i++) pts.push([x0 + ((x1 - x0) * i) / n, z0 + ((z1 - z0) * i) / n, i > 0]); };
-    line(5, 63, 65, 63); line(65, 63, 65, -36); line(-5, 63, -61.5, 63); line(-61.5, 63, -61.5, -47); line(-61.5, -55, -61.5, -64); line(-61.5, -64, -30, -64);
+    line(5, 63, 65, 63); line(65, 63, 65, -36); line(-5, 63, -61.5, 63); line(-61.5, 63, -61.5, -47); line(-61.5, -55, -61.5, -64); line(-61.5, -64, -54, -64);
     pts.forEach(([x, z, joined], i) => { k.box([0.13, 1.25, 0.13], WOOD, { at: [x, 0.6, z] }).box([0.17, 0.08, 0.17], SNOW, { at: [x, 1.25, z] }); if (joined) for (const y of [0.55, 1.0]) k.pipe([[pts[i - 1][0], y, pts[i - 1][1]], [(pts[i - 1][0] + x) / 2, y - 0.13, (pts[i - 1][1] + z) / 2], [x, y, z]], 0.022, '#d8a24a', { sides: 5 }); });
     // the gate
     for (const z of [-55, -47]) k.box([0.3, 2.6, 0.3], DARK, { at: [-61.5, 1.3, z] });

@@ -59,6 +59,14 @@ export const BUMPS = {
   damping: 0.75,              // 1 stops a bounce at once, 0 never
 };
 
+// On the flat, holding W pushes along with the back foot.
+export const PUSH = {
+  top: 7.5,                   // m/s she can push herself up to
+  period: 0.78,               // s from one push to the next
+  accel: 8,                   // m/s^2 at the strongest moment of a push
+  flat: 0.985,                // how level it must be: cosine of the steepest ground she pushes on
+};
+
 // Rider "muscles": lean onto an edge, push the tail around, stay balanced.
 export const CONTROL = {
   balanceStiffness: 420,      // 1/s^2, how hard the body is held at its lean

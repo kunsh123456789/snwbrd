@@ -8,7 +8,14 @@ globalThis.document = { createElement: () => ({ getContext: () => pen, width: 1,
 const { Village } = await import('../src/resort/Village.js');
 const { Lift, LIFT_LENGTH } = await import('../src/resort/Lift.js');
 const { pushOut } = await import('../src/resort/walls.js');
-const { TERRACE } = await import('../src/resort/runs.js');
+const { TERRACE, RUNS, RIDE_Y, hillside } = await import('../src/resort/runs.js');
+const { Yard, SEAM } = await import('../src/resort/Yard.js');
+const { initPhysics, PhysicsWorld } = await import('../src/physics/PhysicsWorld.js');
+const { Slope } = await import('../src/sim/Slope.js');
+const { SnowMap } = await import('../src/sim/SnowMap.js');
+const { Terrain } = await import('../src/sim/Terrain.js');
+const { Bumps } = await import('../src/sim/Bumps.js');
+const { Rider } = await import('../src/sim/Rider.js');
 
 let failed = 0;
 const check = (name, ok, info = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}  ${info}`); if (!ok) failed++; };
@@ -34,10 +41,61 @@ const R = 0.34, v = new Village(new THREE.Scene()), W = v.walls;
 { // the lift
   const l = new Lift(new THREE.Scene()), o = new THREE.Object3D(), last = new THREE.Vector3();
   let jump = 0, low = 99;
-  for (let d = 0; d <= 2 * LIFT_LENGTH + 30; d += 0.5) { l.at(d, o); if (d) jump = Math.max(jump, o.position.distanceTo(last)); last.copy(o.position); low = Math.min(low, o.position.y - 2.7 - Math.max(-0.32492 * o.position.z, TERRACE.y)); }
+  for (let d = 0; d <= 2 * LIFT_LENGTH + 30; d += 0.5) { l.at(d, o); if (d) jump = Math.max(jump, o.position.distanceTo(last)); last.copy(o.position); low = Math.min(low, o.position.y - 2.7 - hillside(o.position.z)); }
   check('the chairs go round without a jump', jump < 1, `biggest step ${jump.toFixed(2)} m per half metre`);
   check('the seats stay clear of the snow', low > 0.2, `lowest ${low.toFixed(2)} m`);
   const i = l.line(120); check('a chair can be brought to a place on the rope', Math.abs(l.along(i) - 120) < 1e-6, l.along(i).toFixed(2));
+}
+{ // the board, in the village and down into it
+  await initPhysics();
+  const at = { boxes: W.boxes.map((b) => ({ ...b, z: b.z + TERRACE.z })), circles: W.circles.map((c) => ({ ...c, z: c.z + TERRACE.z })), limits: { x: W.limits.x, z: W.limits.z.map((z) => z + TERRACE.z) } };
+  const world = () => {
+    const physics = new PhysicsWorld(), slope = new Slope(physics), terrain = new Terrain(slope.cfg, RUNS[0].seed), map = new SnowMap(slope.cfg);
+    terrain.generate(RUNS[0].seed, RUNS[0].style); map.patches = terrain.patches; map.setMode('mixed');
+    const hill = { slope, terrain, map, bumps: new Bumps(slope, true, terrain) }, yard = new Yard(physics, at), rider = new Rider(physics), s = rider.state, inp = rider.input;
+    const on = (g) => { physics.slope = g.slope; physics.snow = g.map; physics.bumps = g.bumps; };
+    const run = (secs, each) => { for (let i = 0; i < secs / physics.dt; i++) { each?.(i * physics.dt); physics.step(); rider.updateState(); } };
+    return { physics, hill, yard, rider, s, inp, on, run };
+  };
+  const up = new THREE.Vector3(0, 1, 0), start = (w, x, z, heading, v = 0) => { w.on(w.yard); w.rider.setOff(new THREE.Vector3(x, RIDE_Y + 0.12, z + TERRACE.z), heading, up, v); };
+  {
+    const w = world(); start(w, 0, 58, Math.PI);
+    w.run(4, () => { w.inp.tuck = true; });
+    check('W pushes her along on the flat', w.s.speed > 4 && w.s.speed < 8.5 && w.s.grounded, `${w.s.speed.toFixed(1)} m/s after 4 s, ${(58 + TERRACE.z - w.s.position.z).toFixed(1)} m`);
+    const h = Math.atan2(w.s.lead.x, w.s.lead.z); let turned = 0, last = h;
+    w.run(1.2, () => { w.inp.tuck = true; w.inp.steer = 1; const a = Math.atan2(w.s.lead.x, w.s.lead.z); turned += Math.atan2(Math.sin(a - last), Math.cos(a - last)); last = a; });
+    check('she turns right on the flat', turned < -0.4, `${(turned * 57.3).toFixed(0)} degrees in 1.2 s`);
+    w.inp.steer = 0; w.run(3, () => { w.inp.tuck = false; w.inp.brake = true; });
+    check('and stops', w.s.speed < 1, `${w.s.speed.toFixed(2)} m/s`);
+    w.run(3); check('and stays put', w.s.speed < 0.5 && w.s.up.y > 0.95, `${w.s.speed.toFixed(2)} m/s, upright ${w.s.up.y.toFixed(2)}`);
+  }
+  { // ride hard at everything
+    const w = world(); let out = 0, low = 9, deep = 0, k = 7; const rnd = () => (k = (k * 16807) % 2147483647) / 2147483647;
+    for (let n = 0; n < 24; n++) {
+      start(w, 0, 40 - 60 * rnd(), rnd() * 6.28, 13);
+      w.run(5, (t) => { w.inp.tuck = true; w.inp.steer = Math.sin(t * 2 + n) * 0.5; });
+      const p = w.s.position, z = p.z - TERRACE.z;
+      out = Math.max(out, p.x - W.limits.x[1] - 1, W.limits.x[0] - 1 - p.x, z - W.limits.z[1] - 1, SEAM - 8 - p.z); low = Math.min(low, p.y - RIDE_Y);
+      for (const b of W.boxes) { const c = Math.cos(b.rot), s = Math.sin(b.rot), dx = p.x - b.x, dz = z - b.z; deep = Math.max(deep, Math.min(b.hw - Math.abs(dx * c - dz * s), b.hd - Math.abs(dx * s + dz * c))); }
+    }
+    check('on the board she stays in the village and out of its walls', out <= 0 && low > -0.3 && deep < 0.1, `past the edge ${Math.max(0, out).toFixed(2)} m, lowest ${low.toFixed(2)} m, deepest in a wall ${deep.toFixed(2)} m`);
+  }
+  { // down the end of the run and out onto the terrace, at several speeds
+    let jolt = 0, gap = 0, slowest = 99, far = 0, air = 0;
+    for (const v0 of [6, 14, 22]) {
+      const w = world(); w.on(w.hill);
+      const s0 = 690, x0 = w.hill.terrain.centre(s0); w.rider.resetOnSlope(w.hill.slope, x0, s0, 0.05);
+      w.rider.body.setLinvel(new THREE.Vector3().copy(w.hill.slope.downhill).multiplyScalar(v0), true); w.rider.updateState();
+      let crossed = false, vy = null;
+      w.run(14, () => {
+        const p = w.s.position; w.inp.steer = Math.max(-0.5, Math.min(0.5, (p.x) * 0.08)); // toward the arch
+        if (!crossed && p.z > SEAM) { const a = w.hill.bumps.above(p, w.s.snow), b0 = w.s.snow; w.on(w.yard); gap = Math.max(gap, Math.abs(w.yard.bumps.above(p, b0) - a)); crossed = true; w.v = w.s.speed; }
+        if (p.z > SEAM - 25 && p.z < SEAM + 15) { if (vy !== null) jolt = Math.max(jolt, Math.abs(w.s.velocity.y - vy)); vy = w.s.velocity.y; if (!w.s.grounded) air += w.physics.dt; }
+      });
+      slowest = Math.min(slowest, w.v ?? 0); far = Math.max(far, w.s.position.z - TERRACE.z);
+    }
+    check('the hill runs out into the village without a step', slowest > 3 && gap < 0.12 && jolt < 1.2, `ground differs ${(gap * 100).toFixed(0)} cm at the join, biggest jolt ${jolt.toFixed(2)} m/s, ${air.toFixed(2)} s in the air, slowest over the join ${slowest.toFixed(1)} m/s, furthest ${far.toFixed(0)} m`);
+  }
 }
 console.log(failed ? `\n${failed} failed` : '\nall passed');
 process.exit(failed ? 1 : 0);

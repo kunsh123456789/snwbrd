@@ -6,12 +6,13 @@ import { HAZE_GLSL } from '../render/Scenery.js';
  * A cheaper snow than the piste's (SnowField): lumps by shading only, no tracks and no traced rays.
  * `land` takes the terrain texture and bounds, for the hill seen from the village; `trod` a picture of the paths.
  */
-export function snowMaterial({ land = null, trod = null, turn = null } = {}) {
+export function snowMaterial({ land = null, trod = null, turn = null, hole = null } = {}) {
   const mat = new THREE.MeshStandardMaterial({ color: 0xe6e9ee, roughness: 1 });
-  const uniforms = { uLumps: { value: lumpTexture() }, uTurn: { value: turn ?? new THREE.Matrix3() }, ...(land ?? {}), ...(trod ? { uTrod: { value: trod.map }, uTrodSize: { value: trod.size } } : {}) };
+  const uniforms = { uLumps: { value: lumpTexture() }, uTurn: { value: turn ?? new THREE.Matrix3() }, ...(land ?? {}), ...(hole ? { uHole: hole } : {}), ...(trod ? { uTrod: { value: trod.map }, uTrodSize: { value: trod.size } } : {}) };
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, uniforms);
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vAt;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvAt = position;');
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vAt; ${hole ? 'uniform float uHole;' : ''}`).replace('#include <begin_vertex>', `#include <begin_vertex>\nvAt = position; ${hole // out of the way of the better snow (Yard.js) while that is shown
+      ? 'transformed.y -= 0.7 * uHole * smoothstep(0.0, 1.5, min(67.0 - abs(position.x), min(position.z + 79.0, 65.5 - position.z)));' : ''}`);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>\nvarying vec3 vAt; uniform mat3 uTurn; ${HAZE_GLSL}${LUMP_GLSL}
         ${land ? 'uniform sampler2D uTerrain; uniform vec4 uBounds; uniform float uGroomed;' : ''} ${trod ? 'uniform sampler2D uTrod; uniform vec2 uTrodSize;' : ''}

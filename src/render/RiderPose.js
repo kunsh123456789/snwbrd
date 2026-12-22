@@ -165,6 +165,19 @@ export class RiderPose {
       back.knee.add(step);
     }
 
+    // Pushing along: the back foot comes off, reaches forward beside the board, sweeps back through the snow and swings round.
+    if (st.push > 0.01) {
+      const z = (l) => this.group.worldToLocal(_v.copy(l.ankle)).z, back = (z(this.legs[0]) - z(this.legs[1])) * st.stance < 0 ? this.legs[0] : this.legs[1];
+      const u = st.pushPhase, down = u < 0.5, t = down ? u * 2 : (u - 0.5) * 2, ease = t * t * (3 - 2 * t);
+      const along = down ? 0.34 - 0.86 * t : -0.52 + 0.86 * ease, up = down ? -0.085 : -0.085 + 0.24 * Math.sin(Math.PI * t) ** 0.8, toe = down ? 0.75 * t * t : 0.75 * (1 - ease);
+      const w = st.push * st.push * (3 - 2 * st.push);
+      this.group.getWorldQuaternion(_qg);
+      back.ankle.add(_v.set(-0.25, up, along * st.stance).multiplyScalar(w).applyQuaternion(_qg));
+      back.knee.add(_v.set(-0.12, 0.05, 0.5 * along * st.stance).multiplyScalar(w).applyQuaternion(_qg));
+      back.footQ.premultiply(this.toWorld(new THREE.Vector3(0, 1, 0), 0.9 * st.stance * w, new THREE.Quaternion())); // toes turn the way she goes
+      back.footQ.premultiply(this.toWorld(new THREE.Vector3(1, 0, 0), toe * st.stance * w, new THREE.Quaternion()));
+    }
+
     // Whole body tips over the board's long axis: toward the turn's inside, and back onto the heels when braking.
     // A positive angle about +Z tips the head toward -X (her toes).
     const heel = THREE.MathUtils.clamp(-st.lean * st.stance * 2, 0, 1); // only sit back when the heel edge is the one digging in

@@ -9,7 +9,7 @@ npm run dev        # play at http://localhost:5173
 npm run test:sim   # headless physics checks
 ```
 
-**Controls:** A/D or ←/→ lean and turn · W tuck · S skid / stop (with steer: powerslide) · Space ollie (with steer: spin; a 180 lands switch), W in the air grabs the board · hold C to see her face · T cycles the snow (mixed, all packed, all powder, all ice) · B bumps on/off · R reset · N new hill · F show forces · M swap rider model
+**Controls:** A/D or ←/→ lean and turn · W tuck (pushes with one foot on the flat) · Q board off / on · click to look with the mouse, Esc to free it · S skid / stop (with steer: powerslide) · Space ollie (with steer: spin; a 180 lands switch), W in the air grabs the board · hold C to see her face · T cycles the snow (mixed, all packed, all powder, all ice) · B bumps on/off · R reset · N new hill · F show forces · M swap rider model
 
 ## How the physics works
 
@@ -119,16 +119,20 @@ into the ride yet.
 ## The resort
 
 `src/resort/` is where the game starts: a village at the foot of the hill, in the same world as the slope. Lily walks
-(WASD, Shift to run, drag to look, E to use) to the lab door or the chairlift; the lift goes up to the run you pick, and
-the run ends back in the village. **V** goes there from anywhere, and "Free ride" is the random hills (**N** for a new one).
+(WASD, Shift to sprint, click for mouse look, E to use) to the lab door or the chairlift; the lift goes up to the run you
+pick, and the run coasts out into the village. **Q** puts the board on or takes it off anywhere, also up on the hill. **V** goes there from anywhere, and "Free ride" is the random hills (**N** for a new one).
 
 - **Runs** (`runs.js`): green, blue and black. Each is a hill number plus a style that turns parts of `Terrain` up or
   down, with side rails that hold her in (`Obstacles.js`) and flags (`render/Rails.js`).
 - **Village** (`Village.js`) is built with the lab's `Kit`; everything solid is also a box or circle in `walls`.
 - **Lily on foot** (`Walker.js`): clips from `tools/walk_clips.py`, stepped by the distance walked so her feet don't slide.
+- **Riding in the village** (`Yard.js`): a second, level ground with its own `Terrain`, snow map and `Bumps`, so the board,
+  tracks and spray work as on the hill. `main.js` swaps the two (`standOn`) where they meet, at `SEAM`; `hillside()` in
+  `runs.js` is the curve that levels the hill out there, shared by the terrain, the scenery and the lift.
+- **Mouse** (`core/Look.js`): pointer lock, or dragging where a page does not allow it.
 - **The hill from below** is `FarHill` in `snow.js`, a cheap stand-in for the real snow.
 
-`npm run test:resort` checks that every place can be reached on foot, that walls hold, and the lift's path;
+`npm run test:resort` checks that every place can be reached on foot, that walls hold, the lift's path, riding in the village, and the hill's run-out into it;
 `npm run test:terrain` rides all three runs, also leaning on the rails the whole way.
 
 ## Layout

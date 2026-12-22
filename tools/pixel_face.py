@@ -9,8 +9,8 @@ from PIL import Image, ImageDraw
 
 GRID = (64, 80)          # cells across and up the 200 x 250 mm face picture
 SUB, UP = 16, 9          # drawing detail per cell, pixels per cell in the saved file
-C = dict(skin='bd8265', shade='a66d53', light='cd9474', blush='d47a6a', lid='e3b3a4', ink='1b1216', white='fbf6f2', dim='d5cfdb',
-         rim='3a2119', iris='7a4a2c', glow='c98a4a', pupil='170d0c', brow='3a2520', lip='b0584f', mouth='5a1f24', tongue='d9736c', nose='8f553f')
+C = dict(skin='d3a084', shade='bd8a6e', light='e0b397', blush='e08f80', lid='edc6b8', ink='1b1216', white='fbf6f2', dim='d5cfdb',
+         rim='3a2119', iris='7a4a2c', glow='c98a4a', pupil='170d0c', brow='3a2520', lip='b0584f', mouth='5a1f24', tongue='d9736c', nose='a56d55')
 EXPRESSIONS = {   # lid: how open (her left, her right). brow: (raise mm, tilt: + worried, - determined)
     'neutral': dict(),
     'blink': dict(lid=(0, 0)),

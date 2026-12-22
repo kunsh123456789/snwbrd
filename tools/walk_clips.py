@@ -1,14 +1,15 @@
 """On foot: standing, walking, running and sitting, for the rider and for Lily. Same pose language as rider_clips.py, plus
     fL, fR  (x, y, z)   metres that ankle moves from where it stands
     tL, tR  (pitch,0,0) degrees that foot tips, + is toes down
-Clips stay on the spot. WALK and RUN say how far one loop should carry her, so the game can keep her feet from sliding
+Clips stay on the spot. WALK, RUN and SPRINT say how far one loop should carry her, so the game can keep her feet from sliding
 (the same numbers are in src/resort/Walker.js).
 """
 import math
 import rider_clips, lab_clips
 
-WALK = dict(frames=24, metres=1.40, stance=.60)
-RUN = dict(frames=16, metres=2.90, stance=.32)
+WALK = dict(frames=24, metres=1.70, stance=.58)
+RUN = dict(frames=16, metres=3.40, stance=.34)
+SPRINT = dict(frames=16, metres=5.20, stance=.20)
 FEET = dict(fL=(0, 0, 0), fR=(0, 0, 0), tL=(0, 0, 0), tR=(0, 0, 0))
 for k in FEET: rider_clips.LAG[k] = 0
 
@@ -26,66 +27,102 @@ def foot(u, gait, lift, tilt, reach=0):
     u %= 1; s = gait['stance']; far = gait['metres'] * s / 2
     if u < s: y = -far + 2 * far * u / s
     else:
-        t = (u - s) / (1 - s); v = 2 * far / s * (1 - s)       # leaves and lands at ground speed, so it never jerks
+        t = (u - s) / (1 - s); v = min(2 * far / s * (1 - s), 2.6 * far)   # leaves and lands moving back with the ground, without flinging the leg out behind
         y = far * (2 * t ** 3 - 3 * t * t + 1) + v * (t ** 3 - 2 * t * t + t) - far * (3 * t * t - 2 * t ** 3) + v * (t ** 3 - t * t)
     return (0, y + reach, max(0, through(lift, u))), (through(tilt, u), 0, 0)
 
-W_LIFT = [(0, .015), (.08, 0), (.36, 0), (.50, .035), (.60, .095), (.70, .135), (.82, .075), (.93, .035)]
-W_TILT = [(0, -20), (.09, 0), (.36, 2), (.50, 20), (.60, 42), (.72, 28), (.85, -4), (.94, -18)]
-R_LIFT = [(0, .03), (.07, 0), (.20, .01), (.32, .10), (.45, .33), (.58, .40), (.74, .25), (.90, .09)]
-R_TILT = [(0, -6), (.07, 0), (.20, 14), (.32, 48), (.46, 62), (.60, 40), (.76, 4), (.90, -8)]
+GAITS = {
+    # lift and tilt: the foot. lean: hips, spine, chest pitch. drop, bob, beat: how low the hips ride, how far they rise
+    # and fall, and when in the step they are highest. twist: shoulders against hips.
+    'walk': dict(g=WALK, lift=[(0, .012), (.08, 0), (.34, 0), (.48, .035), (.58, .10), (.69, .13), (.82, .065), (.93, .030)],
+                 tilt=[(0, -24), (.09, 0), (.34, 2), (.48, 22), (.58, 46), (.71, 26), (.84, -8), (.94, -22)],
+                 lean=(3, 2, 1), drop=.055, bob=.022, beat=.05, twist=8, reach=0),
+    'run': dict(g=RUN, lift=[(0, .02), (.07, 0), (.20, .008), (.34, .10), (.47, .29), (.60, .34), (.76, .20), (.90, .07)],
+                tilt=[(0, -8), (.07, 0), (.20, 12), (.34, 50), (.48, 64), (.62, 38), (.78, 2), (.90, -10)],
+                lean=(7, 5, 2), drop=.085, bob=.036, beat=.12, twist=11, reach=.03),
+    'sprint': dict(g=SPRINT, lift=[(0, .02), (.05, 0), (.12, .010), (.20, .09), (.34, .36), (.50, .47), (.68, .36), (.84, .16), (.94, .06)],
+                   tilt=[(0, 6), (.05, 8), (.12, 18), (.20, 50), (.34, 74), (.50, 52), (.68, 10), (.84, -8), (.94, 0)],
+                   lean=(13, 8, 3), drop=.10, bob=.046, beat=.10, twist=15, reach=.05),
+}
 
-def gait(which, base, arm, lean, lily=False):
-    g, run = (RUN, True) if which == 'run' else (WALK, False)
-    n = g['frames']; keys = []
-    for i in range(0, n, 2 if n > 20 else 1):
-        u = i / n; c, s2 = math.cos(2 * math.pi * u), math.cos(4 * math.pi * (u - (.10 if run else .04)))
-        fL, tL = foot(u, g, R_LIFT if run else W_LIFT, R_TILT if run else W_TILT, .02 if run else 0)
-        fR, tR = foot(u + .5, g, R_LIFT if run else W_LIFT, R_TILT if run else W_TILT, .02 if run else 0)
-        side = math.sin(2 * math.pi * u + .35)                   # + over her left foot
-        sway = (.030 if lily else .018) * (.6 if run else 1); tw = 9 if run else 6
-        line = 1.0 if not lily else .6                         # she walks as if along a line
+def gait(which, base, arm, lily=False):
+    G = GAITS[which]; g = G['g']; n = g['frames']; keys = []; fast = which != 'walk'
+    for i in range(n):
+        u = i / n; w = 2 * math.pi
+        # + when her left leg is in front; the shoulders answer the hips a moment late, and the head later still
+        c, c1, c2 = (math.cos(w * (u - lag)) for lag in (0, .035, .07))
+        rise = -math.cos(2 * w * (u - G['beat'])); side = math.sin(w * u + .35)      # lowest just after a foot lands
+        fL, tL = foot(u, g, G['lift'], G['tilt'], G['reach']); fR, tR = foot(u + .5, g, G['lift'], G['tilt'], G['reach'])
+        sway = (.030 if lily else .020) * (.5 if fast else 1); tw = G['twist']; line = .045 if lily or fast else .030
+        roll = (6 if lily else 4) * (.7 if fast else 1); a, b, d = G['lean'] if not lily else (G['lean'][0] - 3, G['lean'][1] - 3, G['lean'][2] - 2)
         p = dict(base)
-        p.update(fL=(-(.02 + .03 * (1 - line)), fL[1], fL[2]), fR=(.02 + .03 * (1 - line), fR[1], fR[2]), tL=tL, tR=tR,
-                 hip=(sway * side, -.02 if run else -.005, (-.075 - .034 * s2) if run else (-.036 - .017 * s2)),
-                 hips=(lean[0], -tw * c, (5 if lily else 3) * side), spine=(lean[1], tw * .6 * c, -(3 if lily else 1.6) * side),
-                 chest=(lean[2], tw * 1.5 * c, -(3 if lily else 1.6) * side), look=((-5 if lily else -1) + (1.2 if run else .7) * s2, 0, 1.2 * side), shrug=(.18 if run else 0, 0, 0))
-        p.update(arm(c))
+        p.update(fL=(-line, fL[1], fL[2]), fR=(line, fR[1], fR[2]), tL=tL, tR=tR,        # her steps fall close to one line
+                 hip=(sway * side, -.02 if fast else -.006, -G['drop'] + G['bob'] * rise),
+                 hips=(a + 1.5 * rise, -tw * .75 * c, roll * side), spine=(b - 1.0 * rise, tw * .5 * c1, -roll * .55 * side),
+                 chest=(d - 1.5 * rise, tw * 1.35 * c1, -roll * .75 * side),
+                 look=((-4 if lily else 0) + (3 if which == 'sprint' else 0) - 1.6 * math.cos(2 * w * (u - G['beat'] - .06)), 1.5 * c2, 1.6 * math.sin(w * u)),
+                 shrug=((.22 if fast else .04) + .10 * -rise, 0, 0))
+        p.update(arm(c1, u))
         keys.append((i, p))
     return (n, True, keys)
 
-def arms(run, wide):
-    if run: return lambda c: dict(L=(wide - .035 - .05 * -c * .5, -.10 + .20 * c, -.225 + .07 * -c), R=(-wide + .035 - .05 * c * .5, -.10 - .20 * c, -.225 + .07 * c), eL=(.45, 1, -.35), eR=(-.45, 1, -.35))
-    return lambda c: dict(L=(wide, .02 + .175 * c, -.465 + .02 * abs(c)), R=(-wide, .02 - .175 * c, -.465 + .02 * abs(c)), eL=(.45, 1, -.2), eR=(-.45, 1, -.2))
+def arms(which, wide):
+    """Each arm swings against its leg: straightish and loose behind, bending as it comes through in front."""
+    ahead = dict(walk=(-.045, -.225, -.395), run=(-.065, -.285, -.130), sprint=(-.075, -.315, -.015))[which]
+    behind = dict(walk=(.020, .185, -.445), run=(.045, .120, -.265), sprint=(.060, .165, -.235))[which]
+    out = dict(walk=(.45, 1, -.2), run=(.5, 1, -.3), sprint=(.35, 1, -.15))[which]
+    def one(k, s):
+        t = .5 + .5 * k; t = t * t * (3 - 2 * t) * .35 + t * .65; dip = (.035 if which == 'walk' else .055) * (1 - k * k)     # the hand swings along an arc
+        x, y, z = (behind[i] + (ahead[i] - behind[i]) * t for i in range(3))
+        return (s * (wide + x), y, z - dip)
+    return lambda c, u: dict(L=one(-c, 1), R=one(c, -1), eL=out, eR=(-out[0], out[1], out[2]))
 
 STAND = dict(rider_clips.REST, **FEET, hip=(0, .005, -.012), hips=(0, 0, 0), spine=(1, 0, 0), chest=(0, 0, 0), look=(0, 0, 0),
              L=(.115, -.03, -.475), R=(-.115, -.03, -.475), eL=(.5, 1, -.2), eR=(-.5, 1, -.2))
 def P(base, **k): return {**base, **{n: tuple(a + b for a, b in zip(base[n], v)) for n, v in k.items()}}
 B = rider_clips.but
+BORED = B(P(STAND, hip=(.056, .004, -.026), hips=(-2, -4, -8), spine=(5, 0, 2), chest=(6, -2, 8), look=(4, 2, 8)), R=(-.108, -.035, -.335), eR=(-1, .55, .1), L=(.105, -.05, -.470))
+OTHER = P(BORED, hip=(.006, 0, -.004), chest=(0, -3, 1), look=(0, -7, 2))      # settled further into it
 SIT = B(STAND, hip=(0, .02, 0), hips=(-6, 0, 0), spine=(4, 0, 0), chest=(4, 0, 0), fL=(.01, -.40, .40), fR=(-.01, -.40, .40), tL=(12, 0, 0), tR=(12, 0, 0),
         L=(.05, -.27, -.33), R=(-.05, -.27, -.33), eL=(.8, .6, -.3), eR=(-.8, .6, -.3))
 RIDER = {
-    # Weight from foot to foot, a look around at the mountains.
-    'Stand': (144, True, [(0, STAND), (20, P(STAND, chest=(-2, 0, 0), shrug=(.15, 0, 0))), (40, P(STAND, hip=(.028, 0, -.006), hips=(0, 0, -3), chest=(0, 3, 3), look=(-3, 22, 2))),
-                          (62, P(STAND, hip=(.030, 0, -.009), hips=(0, 0, -3), chest=(-1, 4, 3), look=(-6, 30, 3))), (86, P(STAND, hip=(-.02, 0, -.004), hips=(0, 0, 2), look=(0, -8, -1))),
-                          (108, P(STAND, hip=(-.028, 0, -.008), hips=(0, 0, 3), chest=(0, -4, -3), look=(-3, -28, -2))), (126, P(STAND, hip=(-.01, 0, -.002), chest=(-1, -1, 0), look=(1, -6, 0)))]),
-    'Walk': gait('walk', STAND, arms(False, .125), (2, 1, 1)),
-    'Run': gait('run', STAND, arms(True, .10), (7, 5, 3)),
+    # Bored: slouched on one hip, a long sigh, a look about for anything better, then a tapping foot and rolled eyes. The hand never leaves her hip.
+    'Stand': (264, True, [(0, BORED), (22, P(BORED, chest=(-8, 0, 0), spine=(-3, 0, 0), look=(-13, 4, -2), shrug=(.8, 0, 0), hip=(0, 0, .008))), (34, P(BORED, chest=(-8, 0, 0), spine=(-3, 0, 0), look=(-15, 5, -2), shrug=(.85, 0, 0), hip=(0, 0, .008))),
+                          (50, P(BORED, chest=(5, 0, 0), spine=(3, 0, 0), look=(9, 0, 3), shrug=(-.2, 0, 0), hip=(0, 0, -.014))), (70, P(BORED, look=(2, 0, 0))),
+                          (86, P(BORED, chest=(0, 6, 0), look=(-5, 36, 3))), (112, P(BORED, chest=(0, 7, 0), look=(-3, 41, 7))), (130, P(BORED, chest=(0, -5, 0), look=(-6, -34, -10))), (148, P(BORED, chest=(0, -6, 0), look=(-4, -38, -12))),
+                          (164, OTHER)] + [(f, P(OTHER, tR=(t, 0, 0), look=(k, 0, 0))) for f, t, k in ((172, 0, 1), (175, -17, 0), (179, 0, 1), (184, 0, 1), (187, -17, 0), (191, 0, 1), (196, 0, 1), (199, -17, 0), (203, 0, 1))] +
+                         [(218, P(OTHER, look=(-17, 14, 8), chest=(-3, 0, 0), shrug=(.3, 0, 0))), (232, P(OTHER, look=(-15, -12, -4), chest=(-3, 0, 0), shrug=(.3, 0, 0))), (246, P(OTHER, look=(4, -4, 0), chest=(2, 0, 0)))]),
+    'Walk': gait('walk', STAND, arms('walk', .125)),
+    'Run': gait('run', STAND, arms('run', .115)),
+    'Sprint': gait('sprint', STAND, arms('sprint', .115)),
+    # Board off her back, thrown down, and a hop onto it. She lands sideways on it; the game turns her as she jumps.
+    'Mount': (22, False, [(0, STAND),
+        (5, B(P(STAND, hip=(0, .01, -.03), chest=(-3, -16, -4), spine=(-2, -6, 0), look=(4, -14, 0), shrug=(.5, 0, 0)), R=(-.10, .10, .17), eR=(-1, .3, .6))),
+        (9, B(P(STAND, hip=(0, -.02, -.10), hips=(12, 0, 0), spine=(12, 6, 0), chest=(10, 14, 3), look=(16, 4, 0)), R=(-.06, -.38, -.26), eR=(-.8, .5, -.3), L=(.20, .10, -.40))),
+        (12, B(P(STAND, hip=(0, 0, -.15), hips=(14, 0, 0), spine=(8, 0, 0), chest=(6, 0, 0), look=(12, 0, 0)), L=(.20, .24, -.32), R=(-.20, .24, -.32))),
+        (15, B(P(STAND, hip=(0, 0, .16), hips=(-2, 0, 0), chest=(-3, 0, 0), look=(8, 0, 0)), fL=(.08, 0, .24), fR=(-.08, 0, .24), tL=(14, 0, 0), tR=(14, 0, 0), L=(.36, -.10, .02), R=(-.36, -.10, .02))),
+        (18, B(P(STAND, hip=(0, .05, -.20), hips=(18, 0, 0), spine=(9, 0, 0), chest=(2, 0, 0), look=(4, 0, 0)), fL=(.12, 0, 0), fR=(-.12, 0, 0), L=(.40, -.14, -.10), R=(-.40, -.14, -.10))),
+        (22, B(P(STAND, hip=(0, .02, -.08), hips=(8, 0, 0), spine=(4, 0, 0)), fL=(.12, 0, 0), fR=(-.12, 0, 0), L=(.32, -.14, -.28), R=(-.32, -.14, -.28)))]),
+    # Off again: a kick on the tail and the board jumps into her hand and over her shoulder.
+    'Stow': (16, False, [(0, B(P(STAND, hip=(0, .02, -.10), hips=(8, 0, 0)), L=(.30, -.12, -.30), R=(-.22, -.26, -.34))),
+        (4, B(P(STAND, hip=(0, 0, -.02), chest=(4, 10, 0), look=(10, -6, 0)), R=(-.10, -.38, -.16), eR=(-.9, .4, -.3), L=(.24, .04, -.38))),
+        (9, B(P(STAND, chest=(-3, -16, -4), look=(0, -8, 0), shrug=(.6, 0, 0)), R=(-.10, .10, .17), eR=(-1, .3, .6))),
+        (16, STAND)]),
     # On the chairlift: hands on her knees, looking about, feet swinging.
     'Sit': (120, True, [(0, SIT), (30, P(SIT, look=(-4, 34, 2), chest=(0, 6, 0), fL=(0, -.03, .012), fR=(0, .03, .008))), (60, P(SIT, look=(6, 8, 0), fL=(0, .02, .006), fR=(0, -.02, .006))),
                         (90, P(SIT, look=(-4, -30, -2), chest=(0, -6, 0), fL=(0, -.02, .010), fR=(0, .02, .010)))]),
 }
 
 # Lily carries her clipboard on her left arm; only the right one swings, loosely. Chin up, hips doing the work.
-def lily_arm(run):
-    right = arms(run, .13)
-    def f(c):
-        a = right(c)
+def lily_arm(which):
+    right = arms(which, .13); run = which != 'walk'
+    def f(c, u):
+        a = right(c, u)
         return dict(R=a['R'], eR=a['eR'], L=(.02, -.235 + .008 * c, -.225 + (.012 if run else .006) * abs(c)), eL=(.7, .5, -.9))
     return f
 L_REST = dict(lab_clips.REST, **FEET)
 LILY = {
-    'LabWalk': gait('walk', L_REST, lily_arm(False), (-1, -1, -2), True),
-    'LabRun': gait('run', L_REST, lily_arm(True), (5, 3, 1), True),
+    'LabWalk': gait('walk', L_REST, lily_arm('walk'), True),
+    'LabRun': gait('run', L_REST, lily_arm('run'), True),
 }
 def build(rig, lab): rider_clips.build(rig, LILY if lab else RIDER, True, L_REST if lab else STAND)

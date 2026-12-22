@@ -12,6 +12,7 @@ const _fall = new THREE.Vector3();
 const _t = new THREE.Vector3();
 const _alpha = new THREE.Vector3();
 
+const STEEP = 0.8; // (m/s^2)^2: on flatter ground than this there is no fall line to turn toward, only lumps
 const MAX_EDGE = degToRad(C.maxEdgeDeg);
 
 /**
@@ -93,7 +94,7 @@ export class RiderControl {
     _ref.copy(s.velocity).addScaledVector(n, -s.velocity.dot(n));
     const v = _ref.length();
     const slow = 1 - smoothstep(v, 0.5, 3);
-    if (slow > 0) _ref.addScaledVector(_fall.lengthSq() > 0.01 ? _fall : s.lead, slow);
+    if (slow > 0) _ref.addScaledVector(_fall.lengthSq() > STEEP ? _fall : s.lead, slow);
     _ref.normalize();
     _side.crossVectors(n, _ref); // her left
 
@@ -107,7 +108,7 @@ export class RiderControl {
     if (inp.tuck) rate *= C.tuckTurn;
     // A held turn settles into a traverse instead of climbing back up the hill.
     let room = 1;
-    if (_fall.lengthSq() > 0.01) {
+    if (_fall.lengthSq() > STEEP) {
       const across = Math.atan2(_fall.dot(_side), _fall.dot(_ref)) * -dir; // rad already turned this way
       room = 1 - smoothstep(across, degToRad(C.traverseDeg - 30), degToRad(C.traverseDeg));
     }

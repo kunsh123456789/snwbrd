@@ -102,7 +102,8 @@ function side(even, reach, max) {
 const axis = (behind, ahead) => [...behind.reverse().map((v) => -v), 0, ...ahead];
 
 export class SnowField {
-  constructor(scene, slope, renderer, sunDir, map, bumps) {
+  constructor(scene, slope, renderer, sunDir, map, bumps, trod = null) {
+    this.trod = trod;               // a picture of trodden paths, with `size` and `offset` in slope metres
     this.bumps = bumps;
     this.terrain = bumps.terrain;
     this.terrainVersion = -1;
@@ -159,7 +160,7 @@ export class SnowField {
     };
     const mat = new THREE.MeshStandardMaterial({ color: 0xe6e9ee, roughness: 1 });
     mat.onBeforeCompile = (sh) => {
-      Object.assign(sh.uniforms, this.uniforms);
+      Object.assign(sh.uniforms, this.uniforms, this.trod ? { uTrod: { value: this.trod.map }, uTrodAt: { value: new THREE.Vector4(...this.trod.size, ...this.trod.offset) } } : {});
       sh.vertexShader = sh.vertexShader
         .replace('#include <common>', `#include <common>\nuniform vec2 uMesh; varying vec2 vSnow;\n${HEIGHT_GLSL}`)
         .replace('#include <begin_vertex>', `
@@ -168,7 +169,7 @@ export class SnowField {
           vec3 transformed = vec3(vSnow.x, terrain(vSnow).r + snowHeight(vSnow, 0.05 + 0.1 * max(0.0, max(away.x, away.y) - 3.6)), vSnow.y);`);
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <common>', `#include <common>
-          varying vec2 vSnow; uniform vec3 uSun; uniform vec3 uSky; uniform mat3 uToWorld;\n${HAZE_GLSL}${HEIGHT_GLSL}
+          varying vec2 vSnow; ${this.trod ? 'uniform sampler2D uTrod; uniform vec4 uTrodAt;' : ''} uniform vec3 uSun; uniform vec3 uSky; uniform mat3 uToWorld;\n${HAZE_GLSL}${HEIGHT_GLSL}
           // Cracks frozen into the ice: the borders between irregular plates. w is the line width in cells.
           float sCrack(vec2 p, float w) {
             vec2 c = floor(p), f = p - c; float a = 9.0, b = 9.0;
@@ -185,6 +186,7 @@ export class SnowField {
           float near = 1.0 - smoothstep(0.02, 0.12, pxc);
           float drift = sNoise(vSnow * vec2(0.16, 0.11) + 50.0);
           diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.86, 0.90, 0.96), vec3(0.96, 0.965, 0.975), smoothstep(0.2, 0.6, drift)), kind.x);
+          ${this.trod ? 'diffuseColor.rgb *= mix(vec3(1.0), vec3(0.80, 0.82, 0.87) * (0.92 + 0.16 * sNoise(vSnow * 5.0)), texture2D(uTrod, (vSnow - uTrodAt.zw) / uTrodAt.xy + 0.5).r);' : ''}
           if (kind.y > 0.01) {
             vec2 warp = vSnow + 0.09 * vec2(sNoise(vSnow * 5.0), sNoise(vSnow * 5.0 + 40.0));
             float depth = sNoise(vSnow * vec2(0.5, 0.28) + 3.0) * 0.65 + mix(sNoise(vSnow * 1.9), 0.5, smoothstep(0.1, 0.4, pxc)) * 0.35;
@@ -247,8 +249,10 @@ export class SnowField {
           vec3 look = (vec4(-vViewPosition, 0.0) * viewMatrix).xyz;
           gl_FragColor.rgb = mix(gl_FragColor.rgb, hazeColor(normalize(look)), 1.0 - exp(-pow(dist / 1500.0, 1.4)));`);
     };
+    mat.customProgramCacheKey = () => `field${this.trod ? 'T' : ''}`;
     this.mesh = new THREE.Mesh(geo, mat);
     this.mesh.quaternion.copy(this.slope.rotation);
+    this.mesh.position.copy(this.slope.origin);
     this.mesh.receiveShadow = true;
     this.mesh.renderOrder = 1; // after trees and rider: it is the costliest thing to draw, so what they hide is skipped
     this.mesh.frustumCulled = false;
@@ -277,10 +281,10 @@ export class SnowField {
     const mat = new THREE.ShaderMaterial({
       depthTest: false, depthWrite: false, transparent: true, side: THREE.DoubleSide,
       blending: THREE.CustomBlending, blendEquation: THREE.MaxEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor,
-      vertexShader: `attribute vec4 aPose; attribute vec4 aPush; varying vec2 vP; varying vec4 vPush;
+      vertexShader: `attribute vec4 aPose; attribute vec4 aPush; varying vec2 vP; varying vec4 vPush; // boot prints are the same shape, shrunk
         void main() {
           vP = position.xy * vec2(0.55, 1.2); vPush = aPush;
-          vec2 f = aPose.zw, r = vec2(f.y, -f.x);
+          vec2 f = aPose.zw, r = vec2(f.y, -f.x) * (length(f) < 0.9 ? 2.1 : 1.0);
           vec2 p = aPose.xy + r * vP.x + f * vP.y;
           gl_Position = vec4(p / ${WINDOW.toFixed(1)} * 2.0 - 1.0, 0.0, 1.0);
         }`,
@@ -317,9 +321,9 @@ export class SnowField {
   trackAt(x, s) { return this.terrain.height(x, s) + 0.004 + Math.max(0, this.bumps.lumps(x, s, this.map.sample(x, s, this._k ??= {})) - 0.012); }
 
   /** World position -> (x across, height above the base, s downhill). */
-  local(world, out = new THREE.Vector3()) { return out.copy(world).applyQuaternion(this.toLocal); }
+  local(world, out = new THREE.Vector3()) { return out.copy(world).sub(this.slope.origin).applyQuaternion(this.toLocal); }
 
-  queue(x, s, fx, fs, push) {
+  queue(x, s, fx, fs, push, size = 1) {
     const wrap = (v) => v - Math.floor(v / WINDOW) * WINDOW;
     const wx = wrap(x), ws = wrap(s), m = 1.4;
     // The texture tiles, so a print across its border is drawn on both sides.
@@ -328,10 +332,10 @@ export class SnowField {
     if (ws < m) ss.push(ws + WINDOW); else if (ws > WINDOW - m) ss.push(ws - WINDOW);
     for (const a of xs) for (const b of ss) {
       if (this.queued >= MAX_STAMPS) return;
-      this.stampA.setXYZW(this.queued, a, b, fx, fs);
+      this.stampA.setXYZW(this.queued, a, b, fx * size, fs * size); // the length of the axis is the size of the print
       this.stampB.setXYZW(this.queued++, ...push);
     }
-    this.recent.push([x, s, fx, fs]);
+    if (size === 1) this.recent.push([x, s, fx, fs]);
     if (this.recent.length > 90) this.recent.shift();
   }
 
@@ -377,6 +381,12 @@ export class SnowField {
       this.land.needsUpdate = true;
       this.uniforms.uGroomed.value = this.terrain.style.groomed;
     }
+  }
+
+  /** A boot print at a world position, toes pointing along the heading. */
+  step(p, heading) {
+    const q = this.local(p, this._q ??= new THREE.Vector3());
+    this.queue(q.x, q.z, Math.sin(heading), Math.cos(heading), [0, 0, 0, 0.6], 0.2);
   }
 
   /** Follow the rider, wipe the snow that scrolls into the window, then draw the queued prints. */

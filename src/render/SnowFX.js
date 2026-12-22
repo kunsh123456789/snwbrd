@@ -226,9 +226,9 @@ class Snowfall {
 
 /** All moving snow. Purely visual: it reads rider.state and never touches the physics. */
 export class SnowFX {
-  constructor(scene, riderView, slope, renderer, sunDir, map, bumps) {
+  constructor(scene, riderView, slope, renderer, sunDir, map, bumps, trod) {
     this.view = riderView;
-    this.field = new SnowField(scene, slope, renderer, sunDir, map, bumps);
+    this.field = new SnowField(scene, slope, renderer, sunDir, map, bumps, trod);
     this.lumps = new Lumps(this.field);
     this.spray = new Spray(this.field, this.lumps);
     this.snowfall = new Snowfall();
@@ -263,6 +263,12 @@ export class SnowFX {
     this.lumps.update(dt);
     this.snowfall.update(dt, camera);
   }
+
+  /** Show or hide everything but the falling snow. */
+  show(on) { this.field.mesh.visible = this.field.base.visible = this.spray.object.visible = this.lumps.object.visible = on; }
+
+  /** While she is not riding here: snow in the air still comes down. */
+  settle(dt, at) { this.field.update({ position: at }); this.spray.update(dt); this.lumps.update(dt); }
 
   clear() { this.field.clear(); this.lumps.clear(); this.spray.clear(); this.airTime = 0; }
 }

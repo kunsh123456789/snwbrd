@@ -14,6 +14,9 @@ export function pushOut(p, { boxes, circles, limits }, r) {
     if (a < e) u += a * Math.sign(u || 1); else v += e * Math.sign(v || 1);
     p.x = b.x + u * c + v * s; p.z = b.z - u * s + v * c;
   }
+  if (limits?.hill && p.z < limits.hill.z && Math.abs(p.x) > limits.hill.x) { // the hill is narrower than the terrace
+    if (Math.abs(p.x) - limits.hill.x < limits.hill.z - p.z) p.x = Math.sign(p.x) * limits.hill.x; else p.z = limits.hill.z;
+  }
   if (limits) { p.x = clamp(p.x, limits.x[0], limits.x[1]); p.z = clamp(p.z, limits.z[0], limits.z[1]); }
 }
 

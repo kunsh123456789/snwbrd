@@ -48,14 +48,14 @@ export class Bumps {
   /** m/s^2 the terrain's own curve pushes back with at this velocity: her legs brace for a ramp before it squashes them. */
   brace(x, s, velocity) {
     if (!this.terrain) return 0;
-    const T = this.terrain, D = 1.1, vs = this.slope.distanceAlong(velocity), v2 = velocity.x ** 2 + vs ** 2;
+    const T = this.terrain, D = 1.1, vs = this.slope.along(velocity), v2 = velocity.x ** 2 + vs ** 2;
     if (v2 < 4) return 0;
     const k = D / Math.sqrt(v2), a = velocity.x * k, b = vs * k;
     return Math.max(0, Math.min(40, (v2 * (T.height(x + a, s + b) + T.height(x - a, s - b) - 2 * T.height(x, s))) / (D * D)));
   }
 
   /** Height of a world position above the snow surface she rides on. */
-  above(p, snow) { return this.slope.normal.dot(p) - this.height(p.x, this.slope.distanceAlong(p), snow); }
+  above(p, snow) { return this.slope.heightOf(p) - this.height(p.x, this.slope.distanceAlong(p), snow); }
 
   /** World position on the terrain. */
   point(x, s, out = new THREE.Vector3()) { return this.slope.surfacePoint(x, s, out).addScaledVector(this.slope.normal, this.terrain ? this.terrain.height(x, s) : 0); }
@@ -64,7 +64,7 @@ export class Bumps {
   landing(p, velocity, out) {
     const T = this.terrain;
     if (!T) return out.copy(this.slope.normal);
-    const s = this.slope.distanceAlong(p) + 0.25 * this.slope.distanceAlong(velocity), x = p.x + 0.25 * velocity.x, D = 1.5;
+    const s = this.slope.distanceAlong(p) + 0.25 * this.slope.along(velocity), x = p.x + 0.25 * velocity.x, D = 1.5;
     return out.copy(_n.set(-(T.height(x + D, s) - T.height(x - D, s)) / (2 * D), 1, -(T.height(x, s + D) - T.height(x, s - D)) / (2 * D)).normalize().applyQuaternion(this.slope.rotation));
   }
 }

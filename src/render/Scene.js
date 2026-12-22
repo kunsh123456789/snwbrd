@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { Scenery, SUN, SUN_ON_SNOW, SUN_COLOR } from './Scenery.js';
 import { Post } from './Post.js';
 
-const VILLAGE_SUN = new THREE.Vector3(0.58, 0.36, 0.75).setLength(95);
+export const VILLAGE_SUN = new THREE.Vector3(0.58, 0.36, 0.75).setLength(95);
 
 export class SceneRenderer {
   constructor(canvas, slope) {
@@ -42,11 +42,13 @@ export class SceneRenderer {
 
   /** On the slope the shadow is small and sharp and the sun skims the snow; the village needs wide shade and a higher sun. */
   light(village) {
-    const c = this.sun.shadow.camera, w = village ? 42 : 15;
-    c.left = c.bottom = -w; c.right = c.top = w; c.far = village ? 190 : 90;
+    if (village === this.lit) return;
+    this.lit = village;
+    const c = this.sun.shadow.camera, mix = THREE.MathUtils.lerp, w = mix(15, 42, village);
+    c.left = c.bottom = -w; c.right = c.top = w; c.far = mix(90, 190, village);
     c.updateProjectionMatrix();
-    this.sun.shadow.normalBias = village ? 0.09 : 0.015;
-    if (village) this.sunOffset = VILLAGE_SUN; else this.sunOffset = this.slopeSun;
+    this.sun.shadow.normalBias = mix(0.015, 0.09, village);
+    this.sunOffset = this.slopeSun.clone().lerp(VILLAGE_SUN, village);
   }
 
   /** Keep the shadow-casting light centred on what the camera looks at. */

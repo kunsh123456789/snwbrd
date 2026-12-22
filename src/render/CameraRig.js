@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 
+const { clamp } = THREE.MathUtils;
+
 const UP = new THREE.Vector3(0, 1, 0);
 
 /** Chase camera that follows the direction of travel, smoothed. Set `front` to ride ahead of her, looking back. */
@@ -22,6 +24,11 @@ export class CameraRig {
     this.front = false;
     this.frontMix = 0;             // 0 = behind her, 1 = in front
     this._chest = new THREE.Vector3();
+    this.at = new THREE.Vector3(); // where it is before the mouse swings it round her
+    this.yaw = this.pitch = 0;     // rad, how far the mouse has
+    this.idle = 9;                 // s since it did
+    this.blocked = null;           // (x, y, z) => true inside a building
+    this._q = new THREE.Quaternion(); this._side = new THREE.Vector3();
     this.snap();
   }
 
@@ -30,7 +37,17 @@ export class CameraRig {
     this.update(1, true);
   }
 
+  /** Take over from another camera, looking along `heading`, without a jump. */
+  take(heading) { this.heading.copy(heading).setY(0).normalize(); this.at.copy(this.camera.position); this.yaw = this.pitch = 0; this.idle = 9; this.roll = 0; this.up.set(0, 1, 0); }
+
+  /** Pixels the mouse has moved. */
+  look({ x, y }) {
+    if (!x && !y) return;
+    this.yaw -= x * 0.0055; this.pitch = clamp(this.pitch + y * 0.004, -0.35, 0.9); this.idle = 0;
+  }
+
   update(dt, snap = false) {
+    if (snap) { this.yaw = this.pitch = 0; this.idle = 9; }
     const rider = this.view.rider;
     const pos = this.view.group.position;
 
@@ -48,7 +65,7 @@ export class CameraRig {
 
     this._desired.copy(pos).addScaledVector(this.heading, -this.distance).addScaledVector(UP, this.height);
     const k = snap ? 1 : 1 - Math.exp(-6 * dt);
-    this.camera.position.lerp(this._desired, k);
+    this.camera.position.copy(this.at.lerp(this._desired, k));
     this.target.copy(pos).addScaledVector(this.heading, this.lookAhead).addScaledVector(UP, 0.8);
     // In front: off the leading end of the board, round on the side her chest faces, and close.
     this.frontMix += ((this.front ? 1 : 0) - this.frontMix) * (snap ? 1 : 1 - Math.exp(-7 * dt));
@@ -61,10 +78,26 @@ export class CameraRig {
       this.camera.position.copy(pos).add(this._dir);
       this.target.lerp(this._desired.copy(pos).addScaledVector(UP, 0.72), this.frontMix);
     } else this.frontPos = null;
+    // The mouse swings it round her; once she is under way and it is left alone, it drifts back behind.
+    this.idle += dt;
+    this.yaw = Math.atan2(Math.sin(this.yaw), Math.cos(this.yaw));
+    if (this.idle > 1.6 && rider.state.speed > 2) { const back = Math.exp(-1.6 * dt); this.yaw *= back; this.pitch *= back; }
+    if (this.yaw || this.pitch) {
+      for (const p of [this.camera.position, this.target]) {
+        p.sub(pos).applyQuaternion(this._q.setFromAxisAngle(UP, this.yaw));
+        if (p === this.camera.position) p.applyQuaternion(this._q.setFromAxisAngle(this._side.crossVectors(p, UP).normalize(), this.pitch));
+        p.add(pos);
+      }
+    }
     const clear = 1.1 - this.ground(this.camera.position); // over a crest, not through it
     if (clear > 0) this.camera.position.y += clear;
+    if (this.blocked) { // in front of a wall, not behind it
+      const eye = this._desired.copy(pos).addScaledVector(UP, 1.2), way = this._dir.subVectors(this.camera.position, eye), far = way.length();
+      way.divideScalar(far);
+      for (let d = 0.8; d < far; d += 0.25) if (this.blocked(eye.x + way.x * d, eye.y + way.y * d, eye.z + way.z * d)) { this.camera.position.copy(eye).addScaledVector(way, Math.max(0.7, d - 0.35)); break; }
+    }
     this.camera.lookAt(this.target);
-    this.camera.rotateX(this.tilt * (1 - this.frontMix));
+    this.camera.rotateX(this.tilt * (1 - this.frontMix) * (1 - clamp(Math.abs(this.pitch) * 2, 0, 1)));
 
     // Bank slightly into the lean and widen with speed.
     const s = rider.state;

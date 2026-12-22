@@ -15,19 +15,18 @@ def P(base=None, **k):
     for n, v in k.items(): out[n] = tuple(a + b for a, b in zip(out[n], v))
     return out
 
-HIP = dict(R=(-.095, -.035, -.325), eR=(-1, .45, .1))                                                                 # knuckles on her hip
+HIP = dict(R=(-.072, -.035, -.325), eR=(-1, .45, .1))                                                                 # knuckles on her hip
 STAND = but(REST, hip=(.045, .005, -.024), hips=(0, -4, -6), spine=(-3, 0, 1), chest=(-3, -2, 7), look=(-5, 2, 5), **HIP)     # all her weight on one leg, chin up
 TALK = but(STAND, R=(-.17, -.24, -.19), eR=(-.8, .4, -.8), look=(-5, 2, 4))
 POINT = but(STAND, hips=(0, -8, -4), chest=(-1, -9, 3), look=(-1, -40, 5), R=(-.40, -.20, -.13), eR=(-.3, .6, -1))
 THINK = but(STAND, chest=(1, -8, 5), look=(4, -34, 9), R=(.105, -.190, .052), eR=(-.6, -.1, -1))
 PALM = but(STAND, spine=(3, 0, 1), chest=(6, 0, 5), look=(17, -4, 4), shrug=(.25, 0, 0), R=(.115, -.225, .120), eR=(-.9, -.2, -.8))
-NAILS = dict(R=(.01, -.29, -.045), eR=(-.8, .3, -.9))
 
 CLIPS = {
-    # Bored: a long sigh, a look at her nails, a glance at whatever you are doing.
+    # Bored: a long sigh, a droop of the head, a glance at whatever you are doing.
     'LabIdle': (216, True, [(0, STAND), (18, P(STAND, chest=(-4, 0, 0), look=(-9, 6, 2), shrug=(.45, 0, 0), hip=(0, 0, .006))), (32, P(STAND, chest=(4, 0, 0), look=(5, 8, 3), hip=(0, 0, -.010))), (48, P(STAND, look=(0, 10, 2))),
-                            (66, but(P(STAND, chest=(3, 2, 0), look=(20, -6, 2)), **NAILS)), (84, but(P(STAND, chest=(3, 2, 0), look=(21, -9, 7)), R=(.02, -.30, -.02), eR=(-1, .2, -.7))),
-                            (104, but(P(STAND, chest=(3, 2, 0), look=(20, -6, 3)), **NAILS)), (124, STAND), (142, P(STAND, hip=(-.005, 0, -.002), look=(8, -36, 2))), (168, P(STAND, look=(8, -38, 6))),
+                            (66, P(STAND, chest=(3, 2, 0), spine=(2, 0, 0), look=(15, -6, 4))), (84, P(STAND, chest=(3, 2, 1), spine=(2, 0, 0), look=(16, -9, 8))),
+                            (104, P(STAND, chest=(2, 2, 0), spine=(1, 0, 0), look=(12, -4, 5))), (124, STAND), (142, P(STAND, hip=(-.005, 0, -.002), look=(8, -36, 2))), (168, P(STAND, look=(8, -38, 6))),
                             (186, P(STAND, look=(-6, 14, 3), chest=(-1, 2, 0))), (202, P(STAND, look=(-3, 10, 1)))]),
     # One hand does all the work, and not much of it.
     'LabTalk': (120, True, [(0, TALK), (14, P(TALK, R=(-.06, -.02, .05), look=(-2, -3, 4))), (28, P(TALK, R=(-.02, .01, -.01), look=(1, 0, 2))), (46, P(TALK, R=(-.10, .03, .06), chest=(0, -4, 1), look=(-3, -6, -7))),

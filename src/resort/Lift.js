@@ -1,13 +1,13 @@
 import * as THREE from 'three';
 import { Kit } from '../lab/Kit.js';
-import { TERRACE } from './runs.js';
+import { hillside } from './runs.js';
 import { calm } from './calm.js';
 
 const X = 57, BOTTOM = 786, TOP = 4, HALF = 1.9;         // world: where the line runs, its two ends, half the gap between the ropes
 const EVERY = 48, GAP = 17, SPEED = 5;
 const RIDE_HIGH = 3.75;                                // rope above the ground at the stations, so a seat passes at sitting height
 const LENGTH = BOTTOM - TOP, LOOP = 2 * LENGTH + 2 * Math.PI * HALF;
-const ground = (z) => Math.max(-0.32492 * z, TERRACE.y) - 0.2;
+const ground = (z) => hillside(z) - 0.1;
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 export const STATION = { x: X, z: BOTTOM };
 

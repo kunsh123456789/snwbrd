@@ -1,8 +1,10 @@
 import * as THREE from 'three';
 import { SLOPE } from '../config.js';
+import { hillside } from '../resort/runs.js';
 
 const CELL = 0.5;             // m per height cell
 const { smoothstep, lerp } = THREE.MathUtils;
+const TILT = THREE.MathUtils.degToRad(SLOPE.angleDeg), COS = Math.cos(TILT), SIN = Math.sin(TILT);
 const step = (a, b, x) => smoothstep(x, a, b);
 
 /** Repeatable random numbers: the same hill number always gives the same hill. */
@@ -102,6 +104,14 @@ export class Terrain {
     return (at(i, j) * (1 - a) + at(i + 1, j) * a) * (1 - b) + (at(i, j + 1) * (1 - a) + at(i + 1, j + 1) * a) * b;
   }
 
+  /** How far the hill stands above the straight slope as it curves out level at the bottom. */
+  runOut(s) {
+    if (s < this.length - 110) return 0;
+    let h = 0;
+    for (let i = 0; i < 6; i++) h = (hillside(s * COS + h * SIN) + s * SIN) / COS; // measured square to the slope, so it moves along as it rises
+    return Math.max(0, h);
+  }
+
   shapeAt(x, s) {
     const { pitch, banks } = this.shape, S = this.style;
     let h = 0;
@@ -120,7 +130,8 @@ export class Terrain {
       const v = Math.abs(x - f.x);
       if (v < f.half + 3.4) h += FEATURES[f.type].at(f, u) * (1 - step(f.half, f.half + 3.4, v));
     }
-    return h * step(0, 11, this.width / 2 - Math.abs(x)); // rolls down to the flat along both sides
+    h *= step(0, 11, this.width / 2 - Math.abs(x)); // rolls down to the flat along both sides
+    return h + this.runOut(s);
   }
 
   /** Trees and rocks: thick beside the run, a few rocks to dodge on it, never down the middle or where jumps land. */

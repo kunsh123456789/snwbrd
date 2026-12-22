@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { RAPIER } from '../physics/PhysicsWorld.js';
-import { BOARD, RIDER } from '../config.js';
+import { BOARD, RIDER, PUSH } from '../config.js';
 import { blend } from './SnowMap.js';
 import { SnowContact } from './SnowContact.js';
 import { RiderControl } from './RiderControl.js';
@@ -83,6 +83,8 @@ export class Rider {
       slipAngle: 0,            // rad from travel direction to the leading end, + = to the left
       slip: 0,                 // |sin(slipAngle)|: 0 tracking cleanly, 1 fully sideways
       scrub: 0,                // m/s^2 of speed the skid is taking off
+      push: 0,                 // 1 while she pushes along with a foot, fading in and out
+      pushPhase: 0,            // 0..1 through one push; the foot is on the snow for the first half
       pathRate: 0,             // rad/s her direction of travel is turning, + = left
     };
 
@@ -106,6 +108,14 @@ export class Rider {
     height += this.physics.bumps?.terrain ? this.physics.bumps.height(x, s, this.state.snow) : 0;
     const pos = slope.surfacePoint(x, s).addScaledVector(slope.normal, BOARD.halfExtents.y + height);
     this.teleport(pos, slope.rotation);
+  }
+
+  /** Set down at a world position, nose along `heading` (radians, 0 is +z) on ground that faces `normal`, already moving. */
+  setOff(position, heading, normal, speed) {
+    const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), normal).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), heading));
+    this.teleport(position, q);
+    this.body.setLinvel(new THREE.Vector3(0, 0, speed).applyQuaternion(q), true);
+    this.updateState();
   }
 
   teleport(position, rotation) {
@@ -203,10 +213,23 @@ export class Rider {
   preStep(dt) {
     this.debugForces.length = 0;
     this.updateState();
+    this.pushAlong(dt);
     this.snow.apply(dt);
     this.control.apply(dt);
     for (const a of this.attachments) a.update(dt, this);
     this.input.jump = false; // edge-triggered
+  }
+
+  /** On the flat W pushes with the back foot; on a slope, or once she is quick, it is a tuck. */
+  pushAlong(dt) {
+    const s = this.state, on = this.input.tuck && s.grounded && s.groundNormal.y > PUSH.flat && !this.input.brake && s.speed < PUSH.top;
+    if (on) this.input.tuck = false;
+    if (s.push < 0.02 && on) s.pushPhase = 0;
+    s.push += ((on ? 1 : 0) - s.push) * (1 - Math.exp(-9 * dt));
+    if (s.push < 0.02) return;
+    s.pushPhase = (s.pushPhase + dt / PUSH.period) % 1;
+    const kick = s.pushPhase < 0.5 ? Math.sin(s.pushPhase * 2 * Math.PI) : 0;
+    if (on && kick > 0) this.applyForce(_v.copy(s.lead).multiplyScalar(PUSH.accel * kick * s.mass * Math.min(1, (PUSH.top - s.speed) / 1.5)).clone(), null, 0x44ffcc);
   }
 
   postStep() {

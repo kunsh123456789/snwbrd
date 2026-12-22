@@ -1,3 +1,5 @@
+import { SLOPE } from '../config.js';
+
 /**
  * The marked runs of the resort, easiest first. Each is a hill number and a style for `Terrain`: what it leaves out of
  * this list stays as wild as a random hill. `groomed` is how much of the lumps is left (1 = untouched snow).
@@ -11,4 +13,14 @@ export const RUNS = [
     style: { bends: 1.15, pitch: 1.25, width: 11, banks: 0.8, noise: 0.9, features: ['drop', 'kicker', 'table', 'rollers'], high: 1.1, gap: [30, 55], groomed: 0.7, powder: 0.6, ice: 2, runRocks: false, rails: true } },
 ];
 /** The terrace at the foot of the hill where the village stands, in world metres. */
-export const TERRACE = { y: -247.5, z: 835, half: [78, 80] };
+export const TERRACE = { y: -235.2, z: 835, half: [78, 80] };
+/** Where the board rides, on the terrace and where the hill runs out onto it: a little into the snow. */
+export const RIDE_Y = TERRACE.y - 0.12;
+const FALL = Math.tan((SLOPE.angleDeg * Math.PI) / 180), ROUND = 9;
+/** Height of the hillside at world z: the straight slope, curving out level where it meets the terrace. */
+export function hillside(z) {
+  const d = RIDE_Y + FALL * z;
+  return d < -ROUND ? -FALL * z : d > ROUND ? RIDE_Y : -FALL * z + (d + ROUND) ** 2 / (4 * ROUND);
+}
+/** The same for the shaders. */
+export const HILLSIDE_GLSL = `float hillside(float z) { float d = ${RIDE_Y.toFixed(3)} + ${FALL.toFixed(6)} * z, e = clamp(d + ${ROUND.toFixed(1)}, 0.0, ${(2 * ROUND).toFixed(1)}); return d > ${ROUND.toFixed(1)} ? ${RIDE_Y.toFixed(3)} : -${FALL.toFixed(6)} * z + e * e / ${(4 * ROUND).toFixed(1)}; }`;

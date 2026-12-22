@@ -63,16 +63,21 @@ CLIPS = {  # name: (frames, loops, keys)
     'Cruise': (48, True, [(0, CRUISE), (12, plus(CRUISE, hip=(.008, 0, -.022), chest=(2, 2, 1), L=(0, 0, .035), R=(-.02, 0, .03), look=(-1, 0, 0))),
                           (24, plus(CRUISE, hip=(0, 0, .004), L=(.01, .02, -.01), R=(-.03, .02, -.01))),
                           (36, plus(CRUISE, hip=(-.010, 0, -.026), chest=(2, -3, -1), L=(0, .02, .05), R=(-.01, 0, .045), look=(-1, -3, 0)))]),
-    # Standing still: weight onto one leg, hand to hip, a look round, a stretch of the neck, a little bounce.
-    'Idle': (168, True, [(0, IDLE), (16, plus(IDLE, hip=(.02, 0, -.004), chest=(1.5, 0, 0))),
+    # Pushing along on the flat. The back foot's own path is worked out in the game (RiderPose.js); it is on the snow for the first half.
+    'Push': (20, True, [(0, but(plus(CRUISE, hip=(.035, -.045, -.085), hips=(8, 16, 0), spine=(6, 8, 0), chest=(6, 12, 2), look=(2, 6, 0)), L=(.10, .16, -.36), R=(-.02, -.40, -.16), eL=(.6, .9, -.3), eR=(-.7, .3, -.7))),
+                        (5, but(plus(CRUISE, hip=(.055, -.05, -.115), hips=(12, 14, 0), spine=(8, 6, 0), chest=(6, 4, 2), look=(0, 6, 0)), L=(.20, -.02, -.42), R=(-.12, -.22, -.38), eL=(.6, .7, -.5), eR=(-.7, .6, -.6))),
+                        (10, but(plus(CRUISE, hip=(.085, -.03, -.045), hips=(13, 6, 2), spine=(7, -2, 0), chest=(3, -10, 0), look=(-3, 6, 0)), L=(.26, -.36, -.14), R=(-.16, .20, -.36), eL=(.5, .3, -.9), eR=(-.6, .9, -.3))),
+                        (15, but(plus(CRUISE, hip=(.045, -.02, -.030), hips=(6, 8, 0), spine=(4, 3, 0), chest=(3, 0, 0), look=(-1, 6, 0)), L=(.24, -.14, -.36), R=(-.14, -.04, -.40), eL=(.6, .6, -.6), eR=(-.7, .7, -.5)))]),
+    # Standing still, bored: hand on hip all the while, a slow look both ways, then a long sigh that leaves her slumped.
+    'Idle': (168, True, [(0, but(IDLE, **HIP_HAND)), (16, but(plus(IDLE, hip=(.02, 0, -.004), chest=(1.5, 0, 0)), **HIP_HAND)),
                          (34, but(plus(IDLE, hip=(.045, 0, -.008), hips=(0, 0, -5), chest=(0, 6, 7), look=(0, 14, 5)), **HIP_HAND)),
                          (58, but(plus(IDLE, hip=(.047, 0, -.012), hips=(0, 0, -5), chest=(1, 9, 7), look=(-3, 24, 4)), **HIP_HAND)),
                          (76, but(plus(IDLE, hip=(.045, 0, -.008), hips=(0, 0, -5), chest=(0, -4, 7), look=(3, -48, -4)), **HIP_HAND)),
                          (98, but(plus(IDLE, hip=(.043, 0, -.012), hips=(0, 0, -5), chest=(1, -6, 6), look=(1, -52, -2)), **HIP_HAND)),
-                         (114, plus(IDLE, hip=(-.02, 0, -.045), hips=(5, 0, 2), chest=(4, 0, 0), look=(6, 0, 0), L=(.10, -.08, .10), R=(-.10, -.08, .10))),
-                         (122, plus(IDLE, hip=(-.02, 0, .012), chest=(-7, 0, 0), look=(-8, 0, 6), shrug=(1, 0, 0), L=(.20, -.02, .16), R=(-.20, -.02, .16))),
-                         (130, plus(IDLE, hip=(-.02, 0, -.035), chest=(3, 0, 0), look=(5, 0, -4), L=(.08, -.06, .06), R=(-.08, -.06, .06))),
-                         (146, plus(IDLE, hip=(-.03, 0, -.004), hips=(0, 0, 3), chest=(0, 0, -3), look=(0, 0, -8)))]),
+                         (116, but(plus(IDLE, hip=(.01, 0, .004), chest=(-8, 0, 0), look=(-13, -4, 5), shrug=(.9, 0, 0)), **HIP_HAND)),
+                         (126, but(plus(IDLE, hip=(.01, 0, .004), chest=(-8, 0, 0), look=(-15, -2, 7), shrug=(.95, 0, 0)), **HIP_HAND)),
+                         (142, but(plus(IDLE, hip=(-.02, 0, -.030), hips=(3, 0, 2), spine=(4, 0, 0), chest=(7, 0, -3), look=(12, 0, -7), shrug=(-.2, 0, 0)), **HIP_HAND)),
+                         (156, but(plus(IDLE, hip=(-.02, 0, -.022), hips=(2, 0, 2), spine=(3, 0, 0), chest=(5, 0, -3), look=(7, 0, -8)), **HIP_HAND))]),
     # Toe side: hips driven over the toes, front hand reaching for the snow, back arm flung up behind.
     'CarveToe': (40, True, [(0, TOE), (13, plus(TOE, hip=(0, -.008, -.024), L=(.01, -.01, -.045), R=(0, .02, .04), chest=(2, 0, -2))),
                             (27, plus(TOE, hip=(.006, 0, .006), L=(0, .01, .02), R=(-.01, 0, -.03), look=(-2, 2, 0)))]),

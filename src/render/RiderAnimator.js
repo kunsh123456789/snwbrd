@@ -9,14 +9,14 @@ const { clamp, smoothstep } = THREE.MathUtils;
  * one-shots (pop, land, celebrate, wobble) briefly take over from the loops and hand back.
  * Every clip also exists mirrored, so riding switch is a true mirror image rather than a twist.
  */
-const LOOPS = ['Cruise', 'Idle', 'CarveToe', 'CarveHeel', 'Tuck', 'TuckToe', 'TuckHeel', 'Brake', 'Air', 'Grab', 'GrabOpen', 'GrabClosed', 'SpinOpen', 'SpinClosed'];
+const LOOPS = ['Cruise', 'Idle', 'Push', 'CarveToe', 'CarveHeel', 'Tuck', 'TuckToe', 'TuckHeel', 'Brake', 'Air', 'Grab', 'GrabOpen', 'GrabClosed', 'SpinOpen', 'SpinClosed'];
 const SHOTS = {               // fade in / fade out in seconds; `rate` is playback speed
   Pop: { in: 0.05, out: 0.14, rate: 1.7 },
   Land: { in: 0.05, out: 0.22, rate: 1.15 },
   Celebrate: { in: 0.14, out: 0.35, rate: 1 },
   Wobble: { in: 0.06, out: 0.35, rate: 1.15 },
 };
-const BLEND = { Idle: 4, Cruise: 9, Tuck: 9, TuckToe: 10, TuckHeel: 10, Brake: 14, Air: 9, Grab: 12, GrabOpen: 11, GrabClosed: 11, SpinOpen: 10, SpinClosed: 10, CarveToe: 9, CarveHeel: 9 }; // 1/s
+const BLEND = { Idle: 6, Push: 10, Cruise: 9, Tuck: 9, TuckToe: 10, TuckHeel: 10, Brake: 14, Air: 9, Grab: 12, GrabOpen: 11, GrabClosed: 11, SpinOpen: 10, SpinClosed: 10, CarveToe: 9, CarveHeel: 9 }; // 1/s
 
 const TRICK_SPIN = 2.6;       // rad turned in one jump that earns a celebration (about 150 deg)
 const PARTY_WAIT = 1.5;       // s she will hold on to a celebration while busy turning
@@ -143,6 +143,7 @@ export class RiderAnimator {
       take(spin > 0 ? 'SpinOpen' : 'SpinClosed', spinning);
       take('Air', 1);
     } else {
+      take('Push', st.push);
       take('Idle', smoothstep(this.stopped, 0.15, 0.7));
       take('Brake', st.skid * smoothstep(st.speed, 0.3, 2.5));
       const toe = st.lean * stance > 0, carve = Math.abs(st.lean);
@@ -177,6 +178,7 @@ export class RiderAnimator {
     // Start idling from the top each time she stops; ride faster, bounce faster.
     if (this.w.Idle < 0.01) for (const a of this.pairs.Idle) a.time = 0;
     for (const a of this.pairs.Cruise) a.setEffectiveTimeScale(0.75 + 0.75 * smoothstep(st.speed, 3, 22));
+    for (const a of this.pairs.Push) { a.setEffectiveTimeScale(0); a.time = st.pushPhase * a.getClip().duration; }
     this.mixer.update(dt);
   }
 }

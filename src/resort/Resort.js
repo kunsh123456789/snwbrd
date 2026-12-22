@@ -1,11 +1,12 @@
 import * as THREE from 'three';
-import { Village } from './Village.js';
+import { Village, SIZE } from './Village.js';
 import { Walker, turnTo } from './Walker.js';
 import { inside } from './walls.js';
 import { Lift, LIFT_LENGTH } from './Lift.js';
 import { FarHill } from './snow.js';
 import { ResortUI } from './ResortUI.js';
 import { RUNS, TERRACE } from './runs.js';
+import { Yard, SEAM } from './Yard.js';
 import './resort.css';
 
 const { clamp } = THREE.MathUtils;
@@ -14,14 +15,20 @@ const STAGES = [[1, 46, 8], [LIFT_LENGTH - 38, LIFT_LENGTH - 3, 7]]; // the lift
 const SEAT = 2.5;                                       // m from the rope down to the seat
 const _v = new THREE.Vector3(), _q = new THREE.Vector3();
 
-/** The village on foot, and the chairlift up from it. Ends by handing over to the slope with a chosen run. */
+/**
+ * On foot, in the village or up on the hill, and the chairlift. She can put her board down and ride off anywhere (Q);
+ * main.js then runs the physics, on the hill's ground or the village's (`yard`), until she takes it off again.
+ */
 export class Resort {
-  constructor({ scene, camera, dom, slope, terrain, field, input, onRun, onRide, onLab }) {
-    Object.assign(this, { camera, input, onRun, onRide, onLab, field });
+  constructor({ scene, camera, physics, look, hill, input, onRun, onRide, onLab, onBoard }) {
+    Object.assign(this, { camera, input, look, hill, onRun, onRide, onLab, onBoard });
+    const { slope, terrain, fx: { field } } = hill;
     this.village = new Village(scene);
     this.lift = new Lift(scene);
     const { uTerrain, uBounds, uGroomed } = field.uniforms;
     this.far = new FarHill(scene, slope, terrain, { uTerrain, uBounds, uGroomed });
+    this.yard = new Yard(physics, this.walls());
+    this.trod = { map: this.village.paths, size: SIZE, offset: [0, TERRACE.z - this.yard.slope.origin.z] };
     this.walker = new Walker(scene, this.walls());
     this.walker.group.visible = false;
     this.ui = new ResortUI({ onUse: () => this.use(), onRun: (r) => this.pick(r) });
@@ -29,6 +36,7 @@ export class Resort {
     this.mode = 'foot';
     this.seenLab = false;
     this.yaw = Math.PI; this.pitch = 0.16; this.distance = 3.6; this.dragged = 0;
+    this.snow = { powder: 0, ice: 0 };
     this.eye = new THREE.Vector3();
     const v = this.village, at = (x, z) => new THREE.Vector3(x, TERRACE.y, z + TERRACE.z);
     this.spots = [
@@ -40,43 +48,51 @@ export class Resort {
     this.marker = new THREE.Mesh(new THREE.OctahedronGeometry(0.24), new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 1.6, 0.4) }));
     this.marker.scale.y = 1.5; this.marker.visible = false;
     scene.add(this.marker);
-    this.prints(scene);
-    this.pointer(dom);
+    this.lastPhase = 0;
+    window.addEventListener('wheel', (e) => { if (this.active) this.distance = clamp(this.distance * (1 + e.deltaY * 0.001), 2, 9); }, { passive: true });
   }
 
   /** The village's solid things, in world metres. */
   walls() {
     const { boxes, circles, limits } = this.village.walls, z = TERRACE.z;
-    return { boxes: boxes.map((b) => ({ ...b, z: b.z + z })), circles: circles.map((c) => ({ ...c, z: c.z + z })), limits: { x: limits.x, z: limits.z.map((v) => v + z) } };
+    return { boxes: boxes.map((b) => ({ ...b, z: b.z + z })), circles: circles.map((c) => ({ ...c, z: c.z + z })), limits: { x: limits.x, z: limits.z.map((v) => v + z), hill: { x: 52, z: 769 } } };
   }
 
-  pointer(dom) {
-    let from = null;
-    dom.addEventListener('pointerdown', (e) => { if (this.active) { from = [e.clientX, e.clientY]; dom.setPointerCapture(e.pointerId); } });
-    dom.addEventListener('pointermove', (e) => {
-      if (!from || !this.active) return;
-      this.yaw -= (e.clientX - from[0]) * 0.0055; this.pitch = clamp(this.pitch + (e.clientY - from[1]) * 0.004, -0.3, 1.1);
-      from = [e.clientX, e.clientY]; this.dragged = 2.5;
-    });
-    for (const n of ['pointerup', 'pointercancel']) dom.addEventListener(n, () => { from = null; });
-    dom.addEventListener('wheel', (e) => { if (this.active) this.distance = clamp(this.distance * (1 + e.deltaY * 0.001), 2, 9); }, { passive: true });
+  /** Another hill: its trees are in her way too, and it is what you see from below. */
+  newHill() {
+    const { bumps, terrain, fx } = this.hill, w = this.walker.walls, z = TERRACE.z;
+    w.limits.z[0] = 22;                                 // on foot she can climb all the way
+    w.circles = this.village.walls.circles.map((c) => ({ ...c, z: c.z + z }));
+    for (const t of terrain.things) { const p = bumps.point(t.x, t.s); w.circles.push({ x: p.x, z: p.z, r: (t.kind === 'tree' ? 0.25 : 0.5) * t.size }); }
+    fx.field.refresh(); this.far.rebuild();
   }
 
-  prints(scene) {
-    const shape = new THREE.Shape(); shape.absellipse(0, 0.03, 0.055, 0.12, 0, Math.PI * 2);
-    this.foot = new THREE.InstancedMesh(new THREE.ShapeGeometry(shape, 8).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x3a4766, transparent: true, opacity: 0.34, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 }), 400);
-    this.foot.frustumCulled = false; this.foot.count = 0; this.printed = 0; this.lastPhase = 0;
-    scene.add(this.foot);
+  /** The ground at x, z: how high it is, which way it faces, and what lies there. */
+  groundAt(x, z, out = this._ground ??= { y: 0, normal: new THREE.Vector3() }) {
+    const on = z > SEAM ? this.yard : this.hill, { slope, bumps, map } = on, up = slope.normal;
+    let s = 0, h = 0;
+    for (let i = 0; i < 4; i++) { // straight down onto a tilted grid: a few goes settle it
+      s = (z - slope.origin.z - h * up.z) / slope.downhill.z;
+      map.sample(x, s, this.snow);
+      h = bumps.height(x, s, this.snow);
+    }
+    out.y = slope.origin.y + s * slope.downhill.y + h * up.y;
+    bumps.normal(x, s, this.snow, out.normal);
+    return out;
   }
+  /** A place for the board on the snow, half a metre ahead. */
+  boardAt = (p, heading, ahead = 0.5) => {
+    const x = p.x + Math.sin(heading) * ahead, z = p.z + Math.cos(heading) * ahead, g = this.groundAt(x, z, { normal: new THREE.Vector3() });
+    return { position: new THREE.Vector3(x, g.y + 0.02, z), normal: g.normal, at: this.boardAt };
+  };
+
   print() {
     const w = this.walker, half = Math.floor(w.phase * 2);
     if (half === this.lastPhase || Math.hypot(w.velocity.x, w.velocity.z) < 0.5) { this.lastPhase = half; return; }
     this.lastPhase = half;
-    const o = this.dummy ??= new THREE.Object3D(), side = half ? -1 : 1; // the left foot lands as the loop begins
-    const ahead = 0.3;
-    o.position.set(w.position.x + Math.sin(w.heading) * ahead + Math.cos(w.heading) * 0.11 * side, TERRACE.y + 0.012, w.position.z + Math.cos(w.heading) * ahead - Math.sin(w.heading) * 0.11 * side);
-    o.rotation.y = w.heading; o.updateMatrix();
-    this.foot.setMatrixAt(this.printed++ % 400, o.matrix); this.foot.count = Math.min(400, this.printed); this.foot.instanceMatrix.needsUpdate = true;
+    const side = half ? -1 : 1, ahead = 0.3; // the left foot lands as the loop begins
+    _v.set(w.position.x + Math.sin(w.heading) * ahead + Math.cos(w.heading) * 0.08 * side, w.position.y, w.position.z + Math.cos(w.heading) * ahead - Math.sin(w.heading) * 0.08 * side);
+    (_v.z > SEAM ? this.yard : this.hill).fx.field.step(_v, w.heading + 0.1 * side);
   }
 
   /** `where`: 'gate' to begin at the entrance, 'finish' after a run, 'lab' out of the basement door. */
@@ -98,11 +114,28 @@ export class Resort {
 
   leave() { this.active = this.title = false; document.body.classList.remove('at-title'); this.walker.group.visible = false; this.show(false); }
 
+  /** Off the board, wherever she has stopped. `heading` is where its leading end points. */
+  hopOff(position, heading, yaw) {
+    const w = this.walker;
+    this.active = true; this.mode = 'foot';
+    w.sit(false); w.group.visible = true;
+    this.show(true);
+    w.place(position.x, this.groundAt(position.x, position.z).y, position.z, heading - Math.PI / 2);
+    w.stow(this.boardAt(position, heading, 0), heading);
+    this.yaw = yaw; this.pitch = 0.2; this.dragged = 0;
+    this.eye.set(position.x, w.position.y + 1.35, position.z);
+    this.reach = this.camera.position.distanceTo(this.eye); // the camera walks in from where it was
+    this.input.pressed.clear();
+  }
+  hopOn() {
+    const w = this.walker;
+    if (w.busy || this.mode !== 'foot' || this.ui.choosing || this.ui.fading) return;
+    w.mount(this.boardAt(w.position, w.heading));
+  }
+
   show(on) {
     this.ui.show(on);
-    this.far.mesh.visible = on;
     this.marker.visible = false;
-    if (on) { this.field.refresh(); this.far.rebuild(); }
   }
 
   get goal() { return this.seenLab ? 'lift' : 'lab'; }
@@ -113,7 +146,7 @@ export class Resort {
     const s = this.near;
     if (!s?.text) return;
     if (s.id === 'lab') this.ui.fade(() => { this.seenLab = true; this.onLab(); });
-    else this.ui.choose(true);
+    else { this.look.free(); this.ui.choose(true); }
   }
 
   pick(run) {
@@ -122,7 +155,6 @@ export class Resort {
     this.run = run;
     this.ui.fade(() => {
       this.onRun(run);
-      this.field.refresh(); this.far.rebuild();
       this.mode = 'lift'; this.stage = -1;
       this.walker.sit(true);
       this.nextStage();
@@ -161,12 +193,15 @@ export class Resort {
       cam.position.set(9 + 26 * a, TERRACE.y + 5.2, TERRACE.z + 33); cam.up.set(0, 1, 0); cam.lookAt(-3, TERRACE.y + 6.5, TERRACE.z - 30);
       return;
     }
-    const { input, ui } = this;
+    const { input, ui } = this, turn = this.look.take();
+    if (turn.x || turn.y) { this.yaw -= turn.x * 0.0055; this.pitch = clamp(this.pitch + turn.y * 0.004, -0.3, 1.1); this.dragged = 2.5; }
 
     if (ui.choosing) {
       RUNS.forEach((r, i) => { if (input.consume(`Digit${i + 1}`)) this.pick(r); });
       if (input.consume('Escape')) ui.choose(false);
     }
+    if (input.consume('KeyQ')) this.hopOn();
+    if (w.busy) input.consume('KeyE');
     if (input.consume('KeyE') || (riding && input.consume('Space'))) { if (ui.choosing) ui.choose(false); else this.use(); }
 
     if (riding) {
@@ -187,15 +222,29 @@ export class Resort {
         const pad = navigator.getGamepads?.().find((g) => g && g.connected);
         if (pad && Math.hypot(pad.axes[0], pad.axes[1]) > 0.2) { x = pad.axes[0]; z = -pad.axes[1]; }
       }
+      if (w.busy) {
+        const { name, heading, speed } = w.shot, over = w.act(dt);
+        if (name === 'Mount' && !w.shot.down && w.shot.t * 24 > 10.5) { // the board drops into the snow and leaves its shape there
+          const p = (w.shot.down = w.shot.board.position), { field } = (p.z > SEAM ? this.yard : this.hill).fx, q = field.local(p, new THREE.Vector3());
+          field.queue(q.x, q.z, Math.sin(heading), Math.cos(heading), [0, 0, 0, 0.2]);
+        }
+        if (over && name === 'Mount') {
+          const { position, normal } = w.shot.board;
+          w.finish(); w.update(0); this.leave(); this.onBoard(position, heading, normal, 2 + 0.6 * speed, this.yaw);
+          return;
+        }
+        if (over) w.finish();
+      }
       const n = Math.max(1, Math.hypot(x, z)), s = Math.sin(this.yaw), c = Math.cos(this.yaw); // yaw is the way the camera looks
-      w.move(dt, { x: (s * z - c * x) / n, z: (c * z + s * x) / n }, input.has('ShiftLeft', 'ShiftRight'));
+      if (!w.busy) w.move(dt, { x: (s * z - c * x) / n, z: (c * z + s * x) / n }, input.has('ShiftLeft', 'ShiftRight'));
+      if (!(w.busy && w.shot.name === 'Mount' && w.shot.t > 0.45)) { const y = this.groundAt(w.position.x, w.position.z).y; w.position.y += (y - w.position.y) * (1 - Math.exp(-(Math.abs(y - w.position.y) > 1 ? 60 : 16) * dt)); }
       this.print();
       // the camera drifts round behind her, unless you have just turned it yourself
       this.dragged -= dt;
       if (this.dragged < 0 && z >= 0 && Math.hypot(w.velocity.x, w.velocity.z) > 0.5) this.yaw += turnTo(this.yaw, w.heading) * (1 - Math.exp(-(x ? 0.9 : 1.6) * dt));
       this.near = this.spots.filter((p) => p.at.distanceTo(w.position) < REACH).sort((p, q) => p.at.distanceTo(w.position) - q.at.distanceTo(w.position))[0];
-      ui.offer(can && this.near?.text);
-      ui.say(this.near?.note ?? (this.goal === 'lab' ? 'Go to the lab: the basement door beside the lodge' : 'Take the chairlift, on the right of the village'));
+      ui.offer(can && !w.busy && this.near?.text);
+      ui.say(this.near?.note ?? (w.position.z < SEAM - 30 ? 'Q: put the board on and ride down' : this.goal === 'lab' ? 'Go to the lab: the basement door beside the lodge' : 'Take the chairlift, on the right of the village'));
       const g = this.spots.find((p) => p.id === this.goal).at;
       this.marker.visible = true;
       this.marker.position.set(g.x, g.y + 3.1 + 0.12 * Math.sin(this.village.time * 2.5), g.z); this.marker.rotation.y = this.village.time * 1.5;
@@ -211,11 +260,12 @@ export class Resort {
     const cp = Math.cos(this.pitch), dir = _v.set(-Math.sin(this.yaw) * cp, Math.sin(this.pitch), -Math.cos(this.yaw) * cp);
     let d = this.distance;
     if (!riding) for (let k = 0.6; k < this.distance; k += 0.2) { _q.copy(this.eye).addScaledVector(dir, k); if (inside(_q.x, _q.y - TERRACE.y, _q.z, this.walker.walls)) { d = Math.max(0.6, k - 0.3); break; } }
-    this.reach = snap || d < this.reach ? d : this.reach + (d - this.reach) * (1 - Math.exp(-4 * dt)); // in at once, out slowly
+    this.reach = snap || (d < this.reach && d < this.distance) ? d : this.reach + (d - this.reach) * (1 - Math.exp(-4 * dt)); // in at once, out slowly
     cam.position.copy(this.eye).addScaledVector(dir, this.reach);
-    if (!riding) cam.position.y = Math.max(cam.position.y, TERRACE.y + 0.35);
+    if (!riding) cam.position.y = Math.max(cam.position.y, this.groundAt(cam.position.x, cam.position.z).y + 0.45);
     cam.up.set(0, 1, 0);
     cam.lookAt(this.eye);
-    if (cam.fov !== 55) { cam.fov = 55; cam.updateProjectionMatrix(); }
+    const fov = 55 + (riding ? 0 : 9 * THREE.MathUtils.smoothstep(Math.hypot(this.walker.velocity.x, this.walker.velocity.z), 4, 9)); // the world rushes a little in a sprint
+    if (Math.abs(cam.fov - fov) > 0.01) { cam.fov = snap ? fov : cam.fov + (fov - cam.fov) * (1 - Math.exp(-5 * dt)); cam.updateProjectionMatrix(); }
   }
 }
