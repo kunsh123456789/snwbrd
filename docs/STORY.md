@@ -74,11 +74,10 @@ Lily is the star. He is behind her with the bags.
 
 1. **Orders.** In the middle of a run Lily shouts one: "Left rail. Now." Obey for a boost and a "Good piggy." Disobey and land something better for double: "...I *meant* that."
 2. **Human tow rope.** She throws him a rope and he is dragged behind her on his stomach. He clears snowmen like a bowling ball, and slows her down on ice.
-3. **The Leash meter.** Fills when he obeys, drops when he talks back. High: she is sweeter and gives better parts. Low: more freedom, secret areas, ruder lines. Neither is wrong.
-4. **While she's distracted.** Lily keeps people busy by being Lily. You sneak behind them as him: keys, notes, the drawer she said not to open.
-5. **Don't tell Lily.** Show her what you find, or hide it in the bag. In the basement she goes through the bag, and what she says depends on what is in it.
-6. **The swap.** In Act 2 Lily is hurt and he has to ride the board, with her on his back shouting orders. "If you drop me, I'll haunt you." He has done it once before: "Since when can you *ride*?" "...Since the road."
-7. **Eyes up, piggy.** She notices what the camera is looking at, and for how long. The camera never zooms in or lingers by itself, and she is dressed as always: the joke is that he gets caught.
+3. **While she's distracted.** Lily keeps people busy by being Lily. You sneak behind them as him: keys, notes, the drawer she said not to open.
+4. **Don't tell Lily.** Show her what you find, or hide it in the bag. In the basement she goes through the bag, and what she says depends on what is in it.
+5. **The swap.** In Act 2 Lily is hurt and he has to ride the board, with her on his back shouting orders. "If you drop me, I'll haunt you." He has done it once before: "Since when can you *ride*?" "...Since the road."
+6. **Eyes up, piggy.** She notices what the camera is looking at, and for how long. The camera never zooms in or lingers by itself, and she is dressed as always: the joke is that he gets caught.
 
 | Looking at | First time | Again | Still |
 | --- | --- | --- | --- |
