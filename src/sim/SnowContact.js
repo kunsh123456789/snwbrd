@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { RAPIER } from '../physics/PhysicsWorld.js';
-import { BOARD, BUMPS, SNOW } from '../config.js';
+import { BOARD, BUMPS, SNOW, DOWNHILL } from '../config.js';
 
 const _n = new THREE.Vector3();
 const _side = new THREE.Vector3();
@@ -123,6 +123,12 @@ export class SnowContact {
     // Wading through powder, or gliding on ice (which gives back some of the base friction).
     const wade = s.snow.drag * Math.min(1, v / 2) + s.snow.suck * v * (r.input.tuck ? 0.8 : 1);
     if (Math.abs(wade) > 0.005) r.applyForce(_f.copy(_vp).multiplyScalar(-wade * s.mass), null, 0xbb88ff);
+
+    // The hill's helping hand. Not for beginners on the first slope, nor while she is trying to stop.
+    if (!r.calm && !r.input.brake) {
+      const help = -r.physics.gravity.y * DOWNHILL.extra * Math.max(0, -_vp.y - DOWNHILL.level) * Math.abs(cos) * (1 - THREE.MathUtils.smoothstep(v, ...DOWNHILL.fade));
+      if (help > 0.01) r.applyForce(_f.copy(_vp).multiplyScalar(help * s.mass), null, 0xffdd55);
+    }
 
     const pull = r.physics.gravity.y * _side.y; // gravity drags her path back toward the fall line
     s.pathRate = (turn + pull) / Math.max(v, 1);

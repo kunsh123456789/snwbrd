@@ -41,6 +41,13 @@ export const SNOW = {
   tuckDragArea: 0.22,         // Cd*A when tucked
 };
 
+// Arcade help down the hill: the slope pulls her a little harder than it would, until she is quick.
+export const DOWNHILL = {
+  extra: 0.25,                // share of the hill's own pull that is added on top
+  fade: [10, 20],             // m/s, where it starts to go and is gone: quick to get going, but no faster into the bends
+  level: 0.05,                // how much her path has to fall before it counts: nothing on the flat
+};
+
 // How each kind of snow changes the numbers above and below. Everything is a multiplier except `drag` and `suck`.
 export const SNOW_TYPES = {
   //         bite: how sharply she turns   grip: most turning force   skid: how hard a sideways board scrubs
