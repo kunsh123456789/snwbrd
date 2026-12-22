@@ -16,3 +16,32 @@ All from Freesound, all Creative Commons 0 (public domain): no credit is require
 | snow1–6.mp3 | [Footsteps Snow 2 - Walk & run](https://freesound.org/people/Vrymaa/sounds/773740/) | Vrymaa |
 | wood1–5.mp3 | [wood_17a_boots_walk.wav](https://freesound.org/people/sturmankin/sounds/273373/) | sturmankin |
 | door.mp3 | [Shed Door Close](https://freesound.org/people/LampEight/sounds/277165/) | LampEight |
+| pop (.mp3) | [Skateboard_Ollie_Pop_Shove-It.wav](https://freesound.org/people/mbezzola/sounds/105076/) | mbezzola |
+| catch (.mp3) | [Small_wooden_piece_chop-018.wav](https://freesound.org/people/Matislav/sounds/521466/) | Matislav |
+| whoosh1 (.mp3) | [Woosh - Plastic perforated steak spatula 4](https://freesound.org/people/Sadiquecat/sounds/742903/) | Sadiquecat |
+| whoosh2 (.mp3) | [Woosh - Plastic Tray 1](https://freesound.org/people/Sadiquecat/sounds/742942/) | Sadiquecat |
+| whoosh3 (.mp3) | [Woosh - Ukulele 3 Filtered](https://freesound.org/people/Sadiquecat/sounds/743001/) | Sadiquecat |
+| wild (.mp3) | [Whoosh Magic Sparkle](https://freesound.org/people/Qvantor/sounds/877981/) | Qvantor |
+| clip1, clip2, ratchet (.mp3) | [Snowboard Binding Strap](https://freesound.org/people/andriiperevodchyk/sounds/519453/) | andriiperevodchyk |
+| branch1–2 (.mp3) | [pine-forest--ww2-soldier--run-in-place--twigs.wav](https://freesound.org/people/elonen/sounds/478382/) | elonen |
+| rock (.mp3) | [stonehit3.wav](https://freesound.org/people/aerror/sounds/350748/) | aerror |
+| thud (.mp3) | [thud pint glass beer down on table wood knock door Vows.flac](https://freesound.org/people/kyles/sounds/454222/) | kyles |
+| fence (.mp3) | [wooden impact](https://freesound.org/people/agaisgsbs/sounds/803551/) | agaisgsbs |
+| cloth1 (.mp3) | [Jacket/Cloth Rustle 3](https://freesound.org/people/brandondelehoy/sounds/494789/) | brandondelehoy |
+| cloth2 (.mp3) | [Jacket/Cloth Rustle 10](https://freesound.org/people/brandondelehoy/sounds/494796/) | brandondelehoy |
+| cloth3 (.mp3) | [Jacket/Cloth Rustle 5](https://freesound.org/people/brandondelehoy/sounds/494795/) | brandondelehoy |
+| zip (.mp3) | [Jacket Zipper 2](https://freesound.org/people/brandondelehoy/sounds/494800/) | brandondelehoy |
+| locker (.mp3) | [Casillero.wav](https://freesound.org/people/JDax88/sounds/646890/) | JDax88 |
+| click (.mp3) | [Soft UI Button Click](https://freesound.org/people/Jummit/sounds/528561/) | Jummit |
+| tick (.mp3) | [Futuristic HUD Hover Tick - Clean Minimal](https://freesound.org/people/oddwaveaudio/sounds/886114/) | oddwaveaudio |
+| paper (.mp3) | [Sliding Envelope.wav](https://freesound.org/people/MTJohnson/sounds/444431/) | MTJohnson |
+| cheer (.mp3) | [Small Crowd Applause](https://freesound.org/people/miuziqa/sounds/858309/) | miuziqa |
+| claps (.mp3) | [R02-16-Small Group Applause with Men Yelling.wav](https://freesound.org/people/craigsmith/sounds/480777/) | craigsmith |
+| boom (.mp3) | [Distant Shot 4.wav](https://freesound.org/people/HenKonen/sounds/682122/) | HenKonen |
+| crack (.mp3) | [hit loud.aiff](https://freesound.org/people/SoundCollectah/sounds/109741/) | SoundCollectah |
+| metal (.mp3) | [Old_Truck_Metal_Squeaks-Creaks-Rattle-Impact_Squeaky_Sequence_Bounce_Turn_Press_Release.wav](https://freesound.org/people/dilsun/sounds/508280/) | dilsun |
+| slap (.mp3) | [Slap hit on the face or shoulder](https://freesound.org/people/khenshom/sounds/539163/) | khenshom |
+| air (.mp3) | [Forest, Winter, Light Wind](https://freesound.org/people/Kinoton/sounds/352436/) | Kinoton |
+| inside (.mp3) | [Cafe/Coffee shop](https://freesound.org/people/Ultra-Edward/sounds/823831/) | Ultra-Edward |
+| flags (.mp3) | [Fabric Flapping](https://freesound.org/people/IENBA/sounds/701647/) | IENBA |
+| gun (.mp3) | [R17-35-Steam or Compressed Air.wav](https://freesound.org/people/craigsmith/sounds/479292/) | craigsmith |

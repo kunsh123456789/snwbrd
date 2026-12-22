@@ -1,5 +1,6 @@
 // What is heard when: npm run test:sound
 import { levels, Landing } from '../src/sound/levels.js';
+import { RideMoments, FootMoments, CountMoments, Mumble, OtherFeet, banked, pitch } from '../src/sound/moments.js';
 import { around, Feet } from '../src/sound/village.js';
 let failed = 0;
 const check = (name, ok, info = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}  ${info}`); if (!ok) failed++; };
@@ -26,5 +27,23 @@ check('a bump is no landing', fall(0.6)[0] === 0);
   const f = new Feet(); let n = 0, p = 0; for (let i = 0; i < 600; i++) { p = (p + 2.1 / 60 / 1.76) % 1; n += f.update({ phase: p, speed: 2.1, up: false }) > 0; }
   check('two steps to a stride', Math.abs(n - 2 * 10 * 2.1 / 1.76) <= 1, `${n} steps in 10 s`);
   check('none standing or in the air, one coming down', f.update({ phase: p, speed: 0, up: false }) === 0 && f.update({ phase: 0.3, speed: 3, up: true }) === 0 && f.update({ phase: 0.3, speed: 3, up: false }) === 1);
+}
+{ // things that happen once
+  const n = { x: 0, y: 1, z: 0 }, st = (z, o = {}) => ({ velocity: { x: 0, y: 0, z }, groundNormal: n, grounded: true, speed: Math.abs(z), ...o }), T = (o = {}) => ({ act: null, whirl: null, press: null, spin: null, ...o }), names = (l) => l.map((x) => x.name).join();
+  const m = new RideMoments(), go = (s, t = T(), near, bad, ollie = 0) => names(m.update(1 / 60, s && { state: s, ollie }, t, near, bad));
+  go(st(15)); check('riding along makes no single sounds', go(st(15.1)) === '' && go(st(14.8)) === '');
+  check('a jump pops', go(st(15), T(), null, false, 0.4).startsWith('pop') && go(st(15), T(), null, false, 0.38) === '');
+  const flip = { kind: 'flip' }; check('a flip swishes and is caught', go(st(15), T({ act: flip })) === 'whoosh,whoosh' && go(st(15), T({ act: flip })) === '' && go(st(15)) === 'catch');
+  check('a tree, a rock and a fence sound different', go(st(5), T(), { id: 1, kind: 'tree', d: 1 }).startsWith('thud,branch') && (m.reset(), go(st(15)), go(st(5), T(), { id: 2, kind: 'rock', d: 1 }).startsWith('rock')) && (m.reset(), go(st(15)), go(st(5)).startsWith('fence')));
+  m.reset(); go(st(15)); check('a bad landing is no crash', go(st(11), T(), null, true) === 'scrape,cloth' && go(st(10.9)) === '');
+  m.reset(); go(st(15)); check('a push forward is no crash', go(st(18.5)) === '');
+  m.reset(); go(st(20)); const tree = { id: 5, kind: 'tree', d: 2.5, side: 1 }; check('a tree going by swishes once', go(st(20), T(), tree) === 'whoosh' && go(st(20), T(), tree) === '');
+  check('not riding is silent', go(null) === '' && go(st(3)) === '');
+  const w = { shot: { name: 'Mount', t: 0 }, air: null }, f = new FootMoments(), all = []; for (let i = 0; i < 60; i++) { w.shot && (w.shot.t += 1 / 60); all.push(...f.update(w)); } check('getting on: each sound once, two clips', names(all) === 'cloth,drop,step,clip,clip', names(all));
+  const c = new CountMoments(), sheet = { on: true, t: 0, r: { total: 900, newBest: true } }, heard = []; for (let i = 0; i < 80; i++) { heard.push(...c.update(sheet)); sheet.t += 1 / 60; } check('the total ticks up and lands once', heard.filter((x) => x.name === 'thud').length === 1 && heard.filter((x) => x.name === 'tick').length > 8 && heard.filter((x) => x.name === 'note').length === 3);
+  const u = new Mumble(), line = { text: 'Chop chop, piggy!', shown: 0 }; let k = 0; for (let i = 0; i < 60; i++) { line.shown = Math.min(17, line.shown + 0.7); k += u.update(line); } check('words are heard only while they appear', k >= 4 && k <= 6 && !u.update(line) && !u.update(null), `${k}`);
+  const o = new OtherFeet(), p = { x: 3, z: 0, speed: 1.4 }; let e = 0; for (let i = 0; i < 300; i++) e += o.update(1 / 60, [p, { x: 40, z: 0, speed: 1.4 }], { x: 0, z: 0 }, { x: 1, z: 0 }).length; check('only people close by are heard walking', e >= 9 && e <= 10, `${e}`);
+  check('every combo has its notes, a bad one two low ones', banked({ items: [1, 2, 3] }).length === 4 && banked({ items: [1], sketchy: true }).every((x) => x.rate <= 0.5));
+  check('a voice keeps its pitch', pitch('anna') === pitch('anna') && pitch('anna') !== pitch('bo') && pitch('x') > 100 && pitch('x') < 330);
 }
 console.log(failed ? `\n${failed} failed` : '\nall passed'); process.exit(failed ? 1 : 0);
