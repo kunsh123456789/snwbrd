@@ -7,7 +7,10 @@ import { softenSun } from '../render/RiderView.js';
 import { pushOut } from './walls.js';
 
 export const WALK = 2.7, SPRINT = 9;                    // m/s
-const METRES = { Walk: 1.70, Run: 3.40, Sprint: 5.20 };               // one loop of each clip carries her this far (tools/walk_clips.py)
+const METRES = { Walk: 1.70, Run: 3.40, Sprint: 5.20, Dash: 4.20 };               // one loop of each clip carries her this far (tools/walk_clips.py)
+const RUNNING = 3.5;                                    // m/s from which she leaps onto the board
+const AIR = 11, HOP = 0.42;                             // that leap: frames in the air, metres up
+const PATIENCE = 1;                                     // s she just stands there before she gets bored
 export const RADIUS = 0.34;
 const { smoothstep, lerp, clamp } = THREE.MathUtils;
 const _v = new THREE.Vector3(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _r = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0);
@@ -26,7 +29,9 @@ export class Walker {
     this.time = 0;
     this.seated = false;
     this.seatHeight = 0.8; this.seatForward = -0.1;
-    this.w = { Stand: 1, Walk: 0, Run: 0, Sprint: 0, Sit: 0, Mount: 0, Stow: 0 };
+    this.still = 0;                                     // s since she stopped
+    this.effort = 0;                                    // 0..1, driving hard to get up to a sprint
+    this.w = { Stand: 0, Rest: 1, Walk: 0, Run: 0, Sprint: 0, Dash: 0, Sit: 0, Mount: 0, Leap: 0, Stow: 0 };
     this.lean = this.pitch = 0;                         // rad, into a turn and into speeding up
     this.shot = null;                                   // getting on or off the board: { name, t, heading }
     scene.add(this.group);
@@ -83,10 +88,10 @@ export class Walker {
     at.position.copy(this.onBack.p); at.quaternion.copy(this.onBack.q);
   }
 
-  /** Throw the board down ahead of her and jump on. `board` is told where it lands: { position, normal }. */
-  mount(board) { this.begin('Mount', this.heading, board); }
+  /** Throw the board down ahead of her and jump on; at a run it is one leap, and she keeps all her speed. `board` is told where it lands: { position, normal }. */
+  mount(board) { this.begin(Math.hypot(this.velocity.x, this.velocity.z) > RUNNING ? 'Leap' : 'Mount', this.heading, board); }
   /** Off the board, which points along `heading`, and sling it on her back. */
-  stow(board, heading) { this.begin('Stow', heading, board); this.shot.turned = true; this.w.Stow = 1; this.w.Stand = 0; }
+  stow(board, heading) { this.begin('Stow', heading, board); this.shot.turned = true; this.w.Stow = 1; this.w.Stand = this.w.Rest = 0; }
   begin(name, heading, board) {
     this.shot = { name, t: 0, heading, board, speed: Math.hypot(this.velocity.x, this.velocity.z) };
     if (this.pack) this.group.parent.add(this.pack);
@@ -96,7 +101,7 @@ export class Walker {
 
   /** Where the board is while she gets on or off: on her back, on the snow, or on its way between them. */
   poseBoard() {
-    const { name, t, heading, board } = this.shot, f = t * FPS, down = name === 'Mount' ? smoothstep(f, 3.5, 11) : 1 - smoothstep(f, 3, 10);
+    const { name, t, heading, board } = this.shot, f = t * FPS, down = name === 'Mount' ? smoothstep(f, 3.5, 11) : name === 'Leap' ? smoothstep(f, 1, 8) : 1 - smoothstep(f, 3, 10);
     if (!this.pack) return;
     this.chest.updateWorldMatrix(true, false);
     _p.copy(this.onBack.p).applyMatrix4(this.chest.matrixWorld);
@@ -114,6 +119,18 @@ export class Walker {
   act(dt) {
     const s = this.shot, f0 = s.t * FPS; s.t += dt;
     const f = s.t * FPS;
+    if (s.name === 'Leap') {
+      const u = Math.min(1, f / AIR), x = this.position.x, z = this.position.z;
+      this.position.x += this.velocity.x * dt; this.position.z += this.velocity.z * dt;
+      pushOut(this.position, this.walls, RADIUS);
+      if (dt > 0) { this.velocity.x = (this.position.x - x) / dt; this.velocity.z = (this.position.z - z) / dt; }
+      s.speed = Math.hypot(this.velocity.x, this.velocity.z);
+      s.board = s.board.at(this.position, s.heading, 0);           // under her all the way: down on the snow as she lands
+      this.position.y = s.board.position.y + (s.from ??= this.position.y - s.board.position.y) * (1 - u) + HOP * 4 * u * (1 - u);
+      s.board.position.y = this.position.y + 0.24 * (1 - smoothstep(f, 7.5, 11)); // her feet are drawn up until just before
+      this.heading = s.heading - (Math.PI / 2) * smoothstep(f, 2, 9);
+      return f >= AIR;
+    }
     if (s.name === 'Mount') {
       const slow = Math.exp(-6 * dt); this.velocity.x *= slow; this.velocity.z *= slow;
       if (f < 11) { this.position.x += this.velocity.x * dt; this.position.z += this.velocity.z * dt; pushOut(this.position, this.walls, RADIUS); s.board = s.board.at(this.position, s.heading); }
@@ -129,7 +146,7 @@ export class Walker {
 
   sit(on) {
     this.seated = on;
-    for (const n in this.w) this.w[n] = +(n === (on ? 'Sit' : 'Stand'));
+    for (const n in this.w) this.w[n] = +(n === (on ? 'Sit' : 'Rest')); this.still = 0;
     this.velocity.set(0, 0, 0);
     this.carry(on);
   }
@@ -157,7 +174,8 @@ export class Walker {
     if (dt > 0) { this.velocity.x = (this.position.x - x0) / dt; this.velocity.z = (this.position.z - z0) / dt; } // walking into a wall stops her legs too
     if (dt > 0) {
       const ease = 1 - Math.exp(-8 * dt), v = Math.hypot(this.velocity.x, this.velocity.z);
-      this.lean += (clamp((-turnTo(h0, this.heading) / dt) * v * 0.011, -0.26, 0.26) - this.lean) * ease;
+      this.lean += (clamp((-turnTo(h0, this.heading) / dt) * v * 0.013, -0.36, 0.36) - this.lean) * ease;
+      this.effort = run && amount > 0.05 ? smoothstep(SPRINT - v, 0.9, 3.5) : 0;
       this.pitch += (clamp(((v - v0) / dt) * 0.012, -0.16, 0.14) - this.pitch) * ease;
     }
   }
@@ -169,19 +187,23 @@ export class Walker {
     if (this.seated || this.shot) this.lean = this.pitch = 0;
     this.model.rotation.set(this.pitch, 0, this.lean);
     const speed = Math.hypot(this.velocity.x, this.velocity.z), go = smoothstep(speed, 0.1, 0.9), run = smoothstep(speed, 2.2, 4.8), sprint = smoothstep(speed, 5, 8);
-    const want = { Stand: 0, Walk: 0, Run: 0, Sprint: 0, Sit: 0, Mount: 0, Stow: 0 };
+    this.still = speed > 0.3 || this.shot || this.seated ? 0 : this.still + dt;
+    const want = { Stand: 0, Rest: 0, Walk: 0, Run: 0, Sprint: 0, Dash: 0, Sit: 0, Mount: 0, Leap: 0, Stow: 0 };
     if (this.shot) want[this.shot.name] = 1;
     else if (this.seated) want.Sit = 1;
-    else Object.assign(want, { Stand: 1 - go, Walk: go * (1 - run), Run: go * run * (1 - sprint), Sprint: go * run * sprint });
-    this.phase = (this.phase + (speed * dt) / lerp(lerp(METRES.Walk, METRES.Run, run), METRES.Sprint, sprint)) % 1;
+    else {
+      const dash = run * this.effort, on = go * (1 - dash);
+      Object.assign(want, { [this.still > PATIENCE ? 'Stand' : 'Rest']: 1 - go, Walk: on * (1 - run), Run: on * run * (1 - sprint), Sprint: on * run * sprint, Dash: go * dash });
+    }
+    this.phase = (this.phase + (speed * dt) / lerp(lerp(lerp(METRES.Walk, METRES.Run, run), METRES.Sprint, sprint), METRES.Dash, run * this.effort)) % 1;
     for (const n in this.w) {
-      this.w[n] += (want[n] - this.w[n]) * (1 - Math.exp(-(this.shot ? 22 : 12) * dt));
+      this.w[n] += (want[n] - this.w[n]) * (1 - Math.exp(-(this.shot ? 22 : want.Stand ? 4.5 : 12) * dt)); // she sinks into being bored
       const a = this.actions[n];
       a.setEffectiveWeight(this.w[n]);
       if (METRES[n]) a.time = this.phase * a.getClip().duration; // the gaits share one step, so the feet agree while they blend
       else if (n === this.shot?.name) a.time = Math.min(this.shot.t, a.getClip().duration - 1e-3);
       else if (n === 'Stand' && this.w.Stand < 0.02) a.time = 0;                                                  // she has to stand a while before she sighs
-      a.setEffectiveTimeScale(n === 'Stand' || n === 'Sit' ? 1 : 0);
+      a.setEffectiveTimeScale(n === 'Stand' || n === 'Rest' || n === 'Sit' ? 1 : 0);
     }
     this.mixer.update(dt);
     this.group.updateWorldMatrix(true, true);
@@ -196,7 +218,7 @@ export class Walker {
   /** Bored when nothing is happening, and it shows: see the Stand clip in tools/walk_clips.py. */
   feeling(speed) {
     if (this.shot) return 'focus';
-    if (this.w.Stand < 0.8) return speed > 5 ? 'focus' : 'content';
+    if (this.w.Stand < 0.8) return speed > 5 || this.w.Dash > 0.4 ? 'focus' : 'content';
     const f = this.actions.Stand.time * FPS;
     return f > 22 && f < 48 ? 'blink' : f > 208 && f < 242 ? 'eyeroll' : 'bored';
   }

@@ -78,6 +78,9 @@ export class RiderAnimator {
     this.shots.push({ name, t: 0, w: 0, strength, length: pair[0].getClip().duration / SHOTS[name].rate });
   }
 
+  /** She arrives on the board out of a leap: straight into soaking up the landing. */
+  touchDown() { this.play('Land', 0.9); const s = this.shots.at(-1); if (s?.name === 'Land') { s.w = 1; s.t = 0.1; for (const a of this.pairs.Land) a.time = 0.1 * SHOTS.Land.rate; } }
+
   /** Clear everything carried over, for a respawn. */
   reset() { this.shots = []; this.airTime = this.spun = this.party = this.stopped = 0; this.wasGrounded = true; }
 
@@ -144,7 +147,7 @@ export class RiderAnimator {
       take('Air', 1);
     } else {
       take('Push', st.push);
-      take('Idle', smoothstep(this.stopped, 0.15, 0.7));
+      take('Idle', smoothstep(this.stopped, 1, 1.6));
       take('Brake', st.skid * smoothstep(st.speed, 0.3, 2.5));
       const toe = st.lean * stance > 0, carve = Math.abs(st.lean);
       if (inp.tuck) {

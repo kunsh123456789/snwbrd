@@ -575,7 +575,28 @@ for d, ln in (((-.75, -.2, .75), .075), ((.8, .1, .55), .06), ((-.9, .3, .1), .0
 for x, y, z in ((-.024, .172, 1.70), (.006, .182, 1.685), (.030, .168, 1.712)):   # tail ends hanging under it
     lock([bun + Vector((x * .5, .012, -.030)), ((x * .9, y, z + .050)), (x * 1.3, y - .004, z)], (.014, .014, .0), .007, 0, .5, n=6, away=Vector((0, .06, 1.76)))
 for i in range(knot, len(R.v)): R.own[i] = w_bun(R.v[i])
-lock([(-.036, .108, 1.800), (-.030, .098, 1.856), (.004, .096, 1.880), (.032, .102, 1.858), (.036, .110, 1.800)], (.004, .006, .006, .006, .004), .008, .75, n=8)  # the strand tied round it
+lock([(-.036, .108, 1.800), (-.030, .098, 1.856), (.004, .096, 1.880), (.032, .102, 1.858), (.036, .110, 1.800)], (.004, .006, .006, .006, .004), .008, .15, n=8)  # the strand tied round it
+# Close to the skull, under all of it: a cap the shape of her head, so a gap between two locks shows hair and never skin.
+HAIRLINE = [(-.120, 1.806), (-.085, 1.800), (-.066, 1.778), (-.045, 1.742), (-.015, 1.708), (.018, 1.712), (.036, 1.668), (.060, 1.628), (.120, 1.618)]   # y, z
+def hairline(y):
+    for (a, p), (b, q) in zip(HAIRLINE, HAIRLINE[1:]):
+        if y <= b: return p + (q - p) * max(0, (y - a) / (b - a))
+    return HAIRLINE[-1][1]
+luck = rnd.getstate()                                            # the rest of her must come out exactly as before
+levels = [1.612 + .246 * i / 34 for i in range(35)]
+cap = []
+for z in levels:
+    row = []
+    for x, y, z in head_ring(min(z, 1.8555)):
+        d = Vector((x, y - .012, (z - 1.725) * .8)).normalized(); row.append(Vector((x, y, z)) + d * .0035)
+    cap.append(R.add(row))
+top_of_cap = R.add([(0, .003, 1.861)])[0]
+for a, b in zip(cap, cap[1:]):
+    for i in range(48):
+        q = [a[i], a[(i + 1) % 48], b[(i + 1) % 48], b[i]]; m = sum((R.v[k] for k in q), Vector()) / 4
+        if m.z > hairline(m.y): R.face(q, mix(HAIR, HAIR_DARK, .5), 0)
+for i in range(48): R.face([cap[-1][i], cap[-1][(i + 1) % 48], top_of_cap], mix(HAIR, HAIR_DARK, .5), 0)
+rnd.setstate(luck)
 
 if LAB:
     top = lab_outfit.build(globals()); lab_outfit.fit_arms(G)

@@ -228,17 +228,18 @@ export class Resort {
           const p = (w.shot.down = w.shot.board.position), { field } = (p.z > SEAM ? this.yard : this.hill).fx, q = field.local(p, new THREE.Vector3());
           field.queue(q.x, q.z, Math.sin(heading), Math.cos(heading), [0, 0, 0, 0.2]);
         }
-        if (over && name === 'Mount') {
-          const { position, normal } = w.shot.board;
-          w.finish(); w.update(0); this.leave(); this.onBoard(position, heading, normal, 2 + 0.6 * speed, this.yaw);
+        if (over && name !== 'Stow') {
+          const { position, normal } = w.shot.board, fall = (normal.x * Math.sin(heading) + normal.z * Math.cos(heading)) / normal.y;
+          const v = name === 'Leap' ? w.shot.speed * Math.hypot(1, fall) : 2 + 0.6 * speed; // on a slope the same pace over the map is a bit more along the snow
+          w.finish(); w.update(0); this.leave(); this.onBoard(position, heading, normal, v, this.yaw, name === 'Leap');
           return;
         }
         if (over) w.finish();
       }
       const n = Math.max(1, Math.hypot(x, z)), s = Math.sin(this.yaw), c = Math.cos(this.yaw); // yaw is the way the camera looks
       if (!w.busy) w.move(dt, { x: (s * z - c * x) / n, z: (c * z + s * x) / n }, input.has('ShiftLeft', 'ShiftRight'));
-      if (!(w.busy && w.shot.name === 'Mount' && w.shot.t > 0.45)) { const y = this.groundAt(w.position.x, w.position.z).y; w.position.y += (y - w.position.y) * (1 - Math.exp(-(Math.abs(y - w.position.y) > 1 ? 60 : 16) * dt)); }
-      this.print();
+      if (!(w.busy && (w.shot.name === 'Leap' || (w.shot.name === 'Mount' && w.shot.t > 0.45)))) { const y = this.groundAt(w.position.x, w.position.z).y; w.position.y += (y - w.position.y) * (1 - Math.exp(-(Math.abs(y - w.position.y) > 1 ? 60 : 16) * dt)); }
+      if (w.shot?.name !== 'Leap') this.print();
       // the camera drifts round behind her, unless you have just turned it yourself
       this.dragged -= dt;
       if (this.dragged < 0 && z >= 0 && Math.hypot(w.velocity.x, w.velocity.z) > 0.5) this.yaw += turnTo(this.yaw, w.heading) * (1 - Math.exp(-(x ? 0.9 : 1.6) * dt));

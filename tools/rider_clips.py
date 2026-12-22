@@ -28,8 +28,8 @@ HOLDS = [('spine', Vector((.172, .000, 1.122)), Vector((-.50, -.84, -.20)), Vect
          ('head', Vector((.098, -.172, 1.522)), Vector((-.62, .10, .78)), Vector((.45, -.80, .40)))]
 HEAD_Z = 1.585
 WAIST, CHIN = (1, 0, 0), (0, 1, 0)
-WRAP, FIST = (34, 40, 18), (48, 62, 10)
-POISE = dict(gripL=WAIST, curlL=WRAP, eL=(1, .30, .05), gripR=CHIN, curlR=FIST, eR=(-.55, -.25, -1))       # one hand holding her waist, the other at her chin
+WRAP, FIST, LIMP = (34, 40, 18), (48, 62, 10), (16, 24, 6)
+POISE = dict(gripL=WAIST, curlL=WRAP, eL=(1, .30, .05), gripR=(0, 0, 0), curlR=LIMP, R=(-.085, -.045, -.485), eR=(-.45, 1, -.2))       # one hand holding her waist, the other just dangling
 CRUISE = dict(hip=(0, .01, -.02), spine=(3, 0, 0))
 IDLE = dict(hip=(0, -.015, .11), hips=(-4, 0, 0), spine=(-5, 0, 0), chest=(-3, -6, 0), L=(.13, -.10, -.46), R=(-.12, -.08, -.47), eL=(.6, .8, -.3), eR=(-.6, .8, -.3))
 TOE = dict(hip=(.02, -.085, -.075), hips=(-7, 4, 0), spine=(-5, 4, 0), chest=(4, 10, -4), look=(4, 4, 0),
@@ -79,7 +79,7 @@ CLIPS = {  # name: (frames, loops, keys)
                         (5, but(plus(CRUISE, hip=(.055, -.05, -.115), hips=(12, 14, 0), spine=(8, 6, 0), chest=(6, 4, 2), look=(0, 6, 0)), L=(.20, -.02, -.42), R=(-.12, -.22, -.38), eL=(.6, .7, -.5), eR=(-.7, .6, -.6))),
                         (10, but(plus(CRUISE, hip=(.085, -.03, -.045), hips=(13, 6, 2), spine=(7, -2, 0), chest=(3, -10, 0), look=(-3, 6, 0)), L=(.26, -.36, -.14), R=(-.16, .20, -.36), eL=(.5, .3, -.9), eR=(-.6, .9, -.3))),
                         (15, but(plus(CRUISE, hip=(.045, -.02, -.030), hips=(6, 8, 0), spine=(4, 3, 0), chest=(3, 0, 0), look=(-1, 6, 0)), L=(.24, -.14, -.36), R=(-.14, -.04, -.40), eL=(.6, .6, -.6), eR=(-.7, .7, -.5)))]),
-    # Standing still, bored: a hand on her waist and one at her chin all the while, a slow look both ways, then a long sigh that leaves her slumped.
+    # Standing still, bored: a hand on her waist and one dangling all the while, a slow look both ways, then a long sigh that leaves her slumped.
     'Idle': (168, True, [(0, but(plus(IDLE, look=(3, 0, -5)), **POISE)), (16, but(plus(IDLE, hip=(.02, 0, -.004), chest=(1.5, 0, 0), look=(3, 0, -5)), **POISE)),
                          (34, but(plus(IDLE, hip=(.045, 0, -.008), hips=(0, 0, -5), chest=(0, 6, 7), look=(0, 7, -5)), **POISE)),
                          (58, but(plus(IDLE, hip=(.047, 0, -.012), hips=(0, 0, -5), chest=(1, 9, 7), look=(-2, 14, -4)), **POISE)),

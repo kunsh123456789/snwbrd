@@ -74,7 +74,7 @@ export class RiderFace {
       return anim.airTime < 0.3 || anim.airTime > 1.4 ? 'whoa' : 'happy';
     }
     if (shot?.name === 'Land' && shot.strength > 0.8 && shot.t < 0.25) return st.snow.powder > 0.5 ? 'happy' : 'grimace';
-    if (anim.stopped > 0.7) {
+    if (anim.stopped > 1.2) {
       const t = anim.pairs.Idle[0].time; // she has seen it all: rolls her eyes at the view, then sighs with them shut
       return t > 3.2 && t < 4.2 ? 'eyeroll' : t > 4.6 && t < 5.5 ? 'blink' : 'bored';
     }

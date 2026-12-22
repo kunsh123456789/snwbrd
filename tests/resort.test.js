@@ -69,6 +69,10 @@ const R = 0.34, v = new Village(new THREE.Scene()), W = v.walls;
     check('and stops', w.s.speed < 1, `${w.s.speed.toFixed(2)} m/s`);
     w.run(3); check('and stays put', w.s.speed < 0.5 && w.s.up.y > 0.95, `${w.s.speed.toFixed(2)} m/s, upright ${w.s.up.y.toFixed(2)}`);
   }
+  { // onto the board at a sprint: what she ran is what she rides
+    const w = world(); start(w, 0, 58, Math.PI, 9); w.run(0.1); const first = w.s.speed, up1 = w.s.up.y; w.run(0.9);
+    check('a sprint carries over onto the board', first > 8.6 && w.s.speed > 7.5 && up1 > 0.97, `9 m/s on foot, ${first.toFixed(1)} on touching down, ${w.s.speed.toFixed(1)} a second later`);
+  }
   { // ride hard at everything
     const w = world(); let out = 0, low = 9, deep = 0, k = 7; const rnd = () => (k = (k * 16807) % 2147483647) / 2147483647;
     for (let n = 0; n < 24; n++) {
