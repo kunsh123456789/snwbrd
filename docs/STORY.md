@@ -40,6 +40,35 @@ The plan for the story. **Nothing here is in the game yet** unless it says so.
 - The corporation's logo is about from the start: on the lift, on crates, tiny on the ninth part. It may own the resort, and have shut the upper lift.
 - Hints already in the game: the birds went quiet, the noise that was not thunder, the smudge in the photograph, the shut lift.
 
+## The slopes of Act 1
+
+Planning only: do not build yet.
+
+*Decided:* wider paths with more on them. Half-pipes, rocks, trees, grind rails, pipes. The obstacle list and which slope gets what.
+*Suggested:* about twice as wide, in three lanes to swap between: easy (flowing), trick (rails and jumps), risky (tight, fastest). The places, parts, board changes and clues below.
+
+| Slope | Main feature | What it is like | Part | Board change it opens |
+|---|---|---|---|---|
+| 1. Snowdrop | bumps in a row, snowmen | wide, sunny, gentle | crank handle | wax (speed) |
+| 2. Long Shadow | slalom trees, fallen trees | long flats at sunset; needs wax | pressure gauge | edges (grip) |
+| 3. The Icebox | banked corners, ice bridge | blue ice; needs edges. The M Word comes after it | fan blade | flex, soft or stiff |
+| 4. Harold's Leap | quarter-pipes, rooftops, lift cable | huge jumps; needs stiff. Harold "didn't land it" | big spring, on a ledge | stance, narrow or wide |
+| 5. The Washboard | half-pipe, rail lines, groomer | bumps; needs wide | snow nozzle | a small weight, nose or tail |
+| 6. Past the Rope (off-road) | rock gaps, split boulder, snowballs | deep powder; needs weight on the tail. Clue: scratches far too high up the trees | pump | shape, flat or curved |
+| 7. The Throat (off-road) | giant pipe, icicles | ice canyon into a tunnel. Clue: something else breathing | long pipe | headlamp |
+| 8. The Quiet Side (off-road) | the avalanche, at night | night, fog, no music. Clue: huge footprints beside yours, then in front | engine core, set down on a rock: the yeti was giving it back | |
+| The Backroad (after the garage) | none | short, silent; the lamp cuts out | the ninth part | |
+
+### Obstacles
+Already in the game: jumps, bumps, drops, trees, rocks, and (from another session) grind rails, logs, points for close shaves, combos.
+
+- **Ride on it.** *Half-pipe:* each wall in a row goes higher. *Quarter-pipe:* straight up, for the biggest tricks. *Banked corners:* high on the wall comes out faster. *Giant pipe:* inside it, up the sides, upside down if fast enough. *Bumps in a row:* press down on each to gain speed.
+- **Grind it.** *Rail lines:* rail to rail without touching snow. *Kinked and curved rails:* balance. *Lift cable:* high over the slope, drop off anywhere. *Fallen trees:* with branches to hop. *Rooftops:* land on a cabin, grind the edge, jump off.
+- **Dodge it or use it.** *Slalom trees:* the closer, the more boost. *Rock gaps:* a bonus for jumping between two. *Split boulder:* a gap just wide enough. *Snowmen:* a row, like bowling pins.
+- **It moves.** *Rolling snowballs:* grow as they chase you; jump them. *Snow groomer:* use its ramp to jump over it. *Collapsing ice bridge:* breaks behind you. *Icicles:* fall when you make noise. *Mini avalanche:* outrun it to the finish.
+
+First to build, when it is time (*suggested*): half-pipe, rail lines, banked corners, rooftops, rolling snowballs.
+
 ## From Act 1 to Act 2
 
 *Decided:* the confrontation, the choking, waking tied up by the skier, the escape and the taser, the metal restraints, "please just listen", her backstory, both skier jokes, and that he stays for all of it. *Suggested:* the details, and steps 9 to 11.
