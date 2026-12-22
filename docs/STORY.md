@@ -45,7 +45,7 @@ The plan for the story. **Nothing here is in the game yet** unless it says so.
 *Decided:* the confrontation, the choking, waking tied up by the skier, the escape and the taser, the metal restraints, "please just listen", her backstory, both skier jokes, and that he stays for all of it. *Suggested:* the details, and steps 9 to 11.
 
 1. The ninth part on her table. She looks angry, then confused. "...Who told you to look for that?"
-2. You fight back: mash the buttons, nearly win. She chokes you. "We both know I'm stronger, [name]." Black.
+2. You fight back: mash the buttons, nearly win. She chokes you. "We both know I'm stronger, [name]." You, passing out: "...yes, mommy." Black.
 3. You wake cuffed next to the skier, who faces the wall. She is at a computer: "Wait, I'll explain."
 4. The cushion joke, then the safe word joke (below).
 5. The cuffs are not locked. You creep up behind her while she talks.
@@ -143,7 +143,7 @@ None from the ninth part until the basement.
 
 ## Side missions (decided)
 
-In the lab you do them yourself. In the village you do them as Lily. People who do as Lily says answer "yes, mommy", never "yes, ma'am". *Suggested:* The M Word (16) comes first, as the slip that starts it; from then on she insists.
+In the lab you do them yourself. In the village you do them as Lily. People who do as Lily says answer "yes, mommy", never "yes, ma'am". The M Word (16) comes before any of them: nobody says "mommy" until the player slips, and from then on she insists on it.
 
 ### Lab
 1. **Boot polish.** Polish her boots to a rhythm, then choose. *Polish:* "Fine. Boring, but fine." *Spit shine:* "Ew. ...Keep going." *Lick them:* your tongue freezes to the metal buckle. "I said *polish*. I'm not even mad. I'm *impressed*." Until the next run everything you say comes out as "Thowwy, Lily."
@@ -165,7 +165,7 @@ In the lab you do them yourself. In the village you do them as Lily. People who 
 13. **Shoulder Rub.** Find the right spot. "Lower. Left. Harder. ...That's the chair, piggy." *Well done:* "...Tell anyone I made that noise and you're fired."
 14. **Performance Review.** "Obedience: seven. Stamina: we'll see. Begging: *excellent*." *Ask for a raise:* "You get to stay. That's the raise." *Grade her:* "Ten. Correct. Dismissed."
 15. **Power Cut.** Dark, freezing, one blanket. *Give it to her:* "...Get in. It's *science*. Body heat." *Take it:* "Bold. Move over." The jokes run out. "The last one used to hum when it was dark." The lights come back. "We're never talking about this."
-16. **The M Word.** You answer her praise with "Thanks, mommy." The music stops. "Mmf?!" from below. *"I said TOMMY":* "Who's Tommy? Is he *also* a disappointment?" *Pretend:* "Oh no. We're having this conversation." *Say it again:* she drops her wrench. "...Get back to work. *Slowly*." Her notes are signed "M." for the rest of the day.
+16. **The M Word** (always the first mission with "mommy" in it; the others open after it). You answer her praise with "Thanks, mommy." The music stops. "Mmf?!" from below. *"I said TOMMY":* "Who's Tommy? Is he *also* a disappointment?" *Pretend:* "Oh no. We're having this conversation." *Say it again:* she drops her wrench. "...Get back to work. *Slowly*." Whatever you chose, it is the rule from now on: "No, no. You *started* this." Her notes are signed "M." for the rest of the day.
 17. **Toilet Duty.** "On your knees. You know the position." *Scrub harder:* "Look at that wrist. Somebody lives alone." *Complain:* "I've had men *beg* to clean that." *Ask for gloves:* "Gloves are for people who've earned them." After: "I could eat off that. *You* could eat off that. ...Don't. I saw you think about it."
 18. **The Wrong Drawer.** "Second drawer. NOT the third." The third is never shown: only your face, lit pink, and a buzz. *Close it:* "You opened the third one." *What is it for:* "Tuesdays." *Why so big:* "Ambition."
 19. **Voice Control.** Her machine only answers to moaning. Hit the pitch while people pass the window. "Louder. It can't hear you. *Grandma* can, but it can't." After: "It also has a button. I just wanted to see if you'd do it."
