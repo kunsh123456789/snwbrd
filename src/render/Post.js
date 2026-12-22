@@ -24,7 +24,7 @@ export class Post {
     this.a = new THREE.WebGLRenderTarget(1, 1, half);
     this.b = new THREE.WebGLRenderTarget(1, 1, half);
     const sun = { value: new THREE.Vector2() }, aspect = { value: 1 }, px = { value: new THREE.Vector2() };
-    this.sun = sun; this.aspect = aspect; this.px = px; this.shine = { value: 0 };
+    this.sun = sun; this.aspect = aspect; this.px = px; this.shine = { value: 0 }; this.rush = { value: 0 }; // rush: 0 to 1, how much the edges streak outward
     this.pBright = pass(`uniform sampler2D uTex; uniform vec2 uPx;
       void main() {
         vec3 c = vec3(0.0);
@@ -63,7 +63,7 @@ export class Post {
         for (int i = 1; i < 6; i++) { float f = float(i); c += (texture2D(uTex, vUv + uStep * f).rgb + texture2D(uTex, vUv - uStep * f).rgb) * 0.147 * exp(-f * f * 0.1); }
         gl_FragColor = vec4(c, 1.0);
       }`, { uTex: { value: null }, uStep: { value: new THREE.Vector2() } });
-    this.pFinal = pass(`uniform sampler2D uTex; uniform sampler2D uBloom; uniform sampler2D uRays; uniform float uShine; uniform sampler2D uDepth, uBeams; uniform float uAir; uniform vec2 uNearFar;
+    this.pFinal = pass(`uniform sampler2D uTex; uniform sampler2D uBloom; uniform sampler2D uRays; uniform float uShine; uniform sampler2D uDepth, uBeams; uniform float uAir, uRush; uniform vec2 uNearFar;
       vec3 film(vec3 x) { // filmic curve: soft highlights, a little contrast
         x = mat3(0.59719, 0.07600, 0.02840, 0.35458, 0.90834, 0.13383, 0.04823, 0.01566, 0.83777) * x;
         x = (x * (x + 0.0245786) - 0.000090537) / (x * (0.983729 * x + 0.4329510) + 0.238081);
@@ -71,6 +71,11 @@ export class Post {
       }
       void main() {
         vec3 c = texture2D(uTex, vUv).rgb;
+        if (uRush > 0.01) {
+          vec2 out_ = vUv - 0.5; float k = uRush * smoothstep(0.2, 0.72, length(out_)) * 0.11, sum = 1.0, at = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+          for (int i = 0; i < 7; i++) { c += texture2D(uTex, vUv - out_ * k * (float(i) + at) / 7.0).rgb; sum += 1.0; }
+          c /= sum;
+        }
         if (uAir > 0.0) {
           float z = texture2D(uDepth, vUv).r, d = uNearFar.x * uNearFar.y / (uNearFar.y - z * (uNearFar.y - uNearFar.x));
           float gone = z >= 1.0 ? 0.0 : (1.0 - exp(-min(d, 110.0) * ${(THICK * 0.6).toFixed(4)})) * (1.0 - 0.85 * smoothstep(110.0, 320.0, d)); // the peaks have their own
@@ -84,7 +89,7 @@ export class Post {
         c = mix(c * 12.92, 1.055 * pow(max(c, 0.0), vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
         c += (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5) / 255.0; // no banding in the sky
         gl_FragColor = vec4(c, 1.0);
-      }`, { uTex: { value: this.scene.texture }, uBloom: { value: this.b.texture }, uRays: { value: this.rays.texture }, uShine: this.shine, uDepth: depth, uBeams: { value: this.beams.texture }, uAir: air, uNearFar: { value: new THREE.Vector2() } });
+      }`, { uTex: { value: this.scene.texture }, uBloom: { value: this.b.texture }, uRays: { value: this.rays.texture }, uShine: this.shine, uRush: this.rush, uDepth: depth, uBeams: { value: this.beams.texture }, uAir: air, uNearFar: { value: new THREE.Vector2() } });
     this._v = new THREE.Vector3();
   }
 

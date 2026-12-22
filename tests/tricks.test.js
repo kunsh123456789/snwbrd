@@ -9,7 +9,7 @@ import { START } from '../src/config.js';
 import { FIRST } from '../src/resort/runs.js';
 import { Tricks, PIPS } from '../src/tricks/Tricks.js';
 import { GRABS, FLIPS, WHIRLS, WILD } from '../src/tricks/moves.js';
-import { RunScore, clock } from '../src/run/RunScore.js';
+import { RunScore, clock, rank } from '../src/run/RunScore.js';
 import { Save } from '../src/core/Save.js';
 import { mirrored } from '../src/tricks/TrickPose.js';
 
@@ -52,12 +52,13 @@ check('and she lands it upright', hold.up > 0.85, hold.up.toFixed(2));
 { const r = go(4, (t) => ({ press: true, jump: t < 0.4, grab: t > 0.25, holding: t > 0.25 && t < 3 })); check('a grab held into the snow does not', r.sketchy === 1 && r.up > 0.7, `${r.names} ${r.tricks.score}`); }
 { const r = go(4, (t) => ({ press: true, jump: t < 0.4, steer: t > 0.05 && t < 0.95 ? 1 : 0, grab: t > 0.25, holding: t > 0.25 && t < 0.7, whirl: t > 0.2, dir: 'A' }));
   check('a spin, a flip and a grab count together', /Cork/.test(r.names) && /Method/.test(r.names) && /\d{3}/.test(r.names) && !r.sketchy, `${r.names} ${r.tricks.score}`); }
-{ const r = go(5, () => ({ wild: true })); check('a wild trick uses up a bar', r.names === 'Throne' && r.tricks.pips === 0 && !r.sketchy, `${r.names} ${r.tricks.score}`);
+{ const r = go(5, () => ({ wild: true })); check('a wild trick uses up a bar', /^Throne/.test(r.names) && r.tricks.pips === 0 && !r.sketchy, `${r.names} ${r.tricks.score}`);
   const none = go(3, () => ({ wild: true }), 0); check('and there is none without one', !none.started.length && none.log.includes('empty') && none.air < 0.2); }
-{ const r = go(6, (t) => ({ flip: t < 0.1, holding: t > 1 && t < 2.6, whirl: t > 2.6 })); check('riding on one end links two jumps into one combo', r.banked.length === 1 && r.names === 'Kickflip + Tail press + Backflip', `${r.names} ${r.tricks.score}`); }
+{ const r = go(8, (t) => ({ flip: t < 0.1, holding: t > 1 && t < 2.6, whirl: t > 2.6 })); check('riding on one end links two jumps into one combo', r.banked.length === 1 && r.names.startsWith('Kickflip + Tail press + Backflip'), `${r.names} ${r.tricks.score}`); }
 { let turned = 0, last = 0; const r = go(4, (t, rider) => { const s = rider.state; if (t < 1.4) turned += s.angularVelocity.dot(s.up) / 120; last = Math.abs(s.slipAngle); return { holding: t < 1.4, steer: t < 1.4 ? 1 : 0, dir: 'D' }; });
   check('and A or D spins her on it', Math.abs(turned) > 5 && /Butter (360|540)/.test(r.names) && last < 0.2 && r.rider.state.speed > 6 && r.up > 0.8, `${r.names}, ${(turned * 57.3).toFixed(0)} deg, ${r.rider.state.speed.toFixed(1)} m/s after`); }
-{ const r = go(14, (t) => { const n = Math.floor(t / 2.8); return { flip: t % 2.8 < 0.05 ? `k${n}` : false }; }), p = r.banked.map((c) => c.score); check('the same trick over and over is worth less', p.length > 3 && p.every((v, i) => !i || v <= p[i - 1]) && p.at(-1) < p[0] * 0.6, p.join(' ')); }
+{ const apart = go(26, (t) => ({ flip: t % 5 < 0.05 ? `k${Math.floor(t / 5)}` : false })), p = apart.banked.map((c) => c.score); check('the same trick over and over is worth less', p.length > 3 && p.every((v, i) => !i || v <= p[i - 1]) && p.at(-1) < p[0] * 0.6, p.join(' '));
+  const close = go(12, (t) => ({ flip: t < 7 && t % 2 < 0.05 ? `k${Math.floor(t / 2)}` : false })); check('jumps close together are one combo, and repeats add less to it', close.banked.length === 1 && close.banked[0].items.filter((i) => i.name === 'Kickflip').length === 4 && close.banked[0].mult < 4, `${close.names} × ${close.banked[0]?.mult} = ${close.banked[0]?.score}`); }
 { const r = go(1, () => ({})); r.tricks.pips = 0; for (let i = 0; i < 9; i++) { r.tricks.item(`x${i}`, 2000); r.tricks.bank(); } check('the meter fills and stops at its bars', r.tricks.pips === PIPS && r.tricks.fill === 0); }
 // Every trick from one held jump on easy snow: it starts, finishes and lands.
 for (const [kind, set] of Object.entries({ flip: FLIPS, whirl: WHIRLS, wild: WILD })) {
@@ -93,4 +94,11 @@ for (const [kind, set] of Object.entries({ flip: FLIPS, whirl: WHIRLS, wild: WIL
   const box = {}, store = { getItem: (k) => box[k] ?? null, setItem: (k, v) => { box[k] = v; } }, save = new Save(store); save.note({ runs: { ...save.progress.runs, green: a.keep } });
   check('bests are remembered, and restarting clears them', new Save(store).progress.runs.green.points === 1360 && (save.restart(), !Object.keys(new Save(store).progress.runs).length));
 }
+{ // the results sheet
+  const r = new RunScore(); r.start?.({ id: 'x', name: 'X' }); r.on = true; r.coin({ big: false, score: 100 }); r.coin({ big: true, score: 2500 });
+  r.banked({ items: [...'abcdef'].map((l) => ({ label: l })).concat({ label: 'Perfect landing', bonus: true }), score: 9000, mult: 7 });
+  check('coins, the pig, real tricks and the longest multiplier are counted', r.points === 11600 && r.coins === 1 && r.pig && r.tricks === 6 && r.times === 7 && r.bestName.length < 40, `${r.points} ${r.bestName}`);
+  check('a rank for every total, and how far the next one is', rank(0).rank === 'D' && rank(34999).rank === 'B' && rank(34999).next.short === 1 && rank(1e6).rank === 'SS' && !rank(1e6).next);
+}
+
 console.log(failed ? `${failed} failed` : 'all good'); process.exit(failed ? 1 : 0);

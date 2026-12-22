@@ -18,3 +18,22 @@ export const SKETCHY = [
   ['Ow. Let go a bit sooner next time, piggy.', 'eyeroll'],
   ['It\'s fine. Get up there and try again.', 'content'],
 ];
+export const SHAVED = [
+  ['That tree touched my butt. Rude. Again?', 'wink'],
+  ['Any closer and it owes me dinner.', 'smug'],
+  ['I felt the breeze on that one.', 'whoa'],
+];
+export const GRINDING = [
+  ['Mmm. Nothing like a good grind.', 'smug'],
+  ['Long, hard and slippery. The rail, piggy.', 'wink'],
+  ['Straddling things is a core skill.', 'smug'],
+];
+export const ON_FIRE = [
+  ['I\'m so hot right now. Literally. Is that my board?', 'joy'],
+  ['Don\'t stop. Don\'t you dare stop.', 'joy'],
+  ['Somebody hose me down!', 'whoa'],
+];
+export const PIGGED = [
+  ['A golden pig! It looks just like you[, @].', 'joy'],
+  ['Gotcha, you greased little treasure.', 'smug'],
+];

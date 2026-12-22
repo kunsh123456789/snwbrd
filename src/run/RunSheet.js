@@ -10,6 +10,7 @@ export class RunSheet {
     const root = this.root = el('section', null, document.body); root.id = 'run-sheet'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', 'Your run');
     this.name = el('h2', null, root);
     const t = el('p', 'total', root); this.total = el('b', null, t); this.unit = el('span', null, t, 'points'); this.flag = el('i', null, t, 'New best');
+    const g = el('p', 'grade', root); this.grade = el('b', null, g); this.word = el('span', null, g);
     this.list = el('dl', null, root);
     const acts = el('div', 'acts', root), b = (text, cls, go) => { const x = el('button', cls, acts, text); x.type = 'button'; x.addEventListener('click', () => { x.blur(); this.hide(); go(); }); return x; };
     this.first = b('Ride again', 'main', onAgain); b('Another run', '', onOther); b('Walk about', '', () => {});
@@ -17,7 +18,8 @@ export class RunSheet {
   }
   show(r) {
     this.on = true; this.t = 0; this.r = r; this.name.textContent = r.name; this.flag.hidden = !r.newBest;
-    const rows = [['Trick points', num(r.points)], ['Time bonus', num(r.bonus)], ['Time', clock(r.time) + (r.newTime ? ', fastest yet' : '')], ['Top speed', `${Math.round(r.top * 3.6)} km/h`], ['Tricks landed', num(r.tricks)], ['Best combo', r.best ? num(r.best) : 'None', r.bestName]];
+    this.grade.textContent = r.rank; this.grade.dataset.rank = r.rank; this.word.replaceChildren(`“${r.word}”`); if (r.next) el('small', null, this.word, `${num(r.next.short)} more for ${/^[AS]/.test(r.next.rank) ? 'an' : 'a'} ${r.next.rank}`);
+    const rows = [['Trick points', num(r.points)], ['Time bonus', num(r.bonus)], ['Time', clock(r.time) + (r.newTime ? ', fastest yet' : '')], ['Top speed', `${Math.round(r.top * 3.6)} km/h`], ['Tricks landed', num(r.tricks)], ['Longest multiplier', `× ${r.times}`], ['Piggy coins', `${r.coins}${r.of ? ` of ${r.of}` : ''}${r.pig ? ', and the golden pig' : ''}`], ['Best combo', r.best ? num(r.best) : 'None', r.bestName]];
     if (r.before && !r.newBest) rows.push(['Your best', num(r.before.points)]);
     this.list.replaceChildren(...rows.map(([k, v, more]) => { const d = el('div'); el('dt', null, d, k); const x = el('dd', null, d, v); if (more) el('small', null, x, more); return d; }));
     this.still = matchMedia('(prefers-reduced-motion: reduce)').matches; this.root.classList.add('on'); this.update(0); this.first.focus({ preventScroll: true });

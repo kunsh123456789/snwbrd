@@ -1,13 +1,19 @@
 html, body { margin: 0; height: 100%; overflow: hidden; background: #cfd6dc; font-family: ui-monospace, Menlo, Consolas, monospace; }
 #game { display: block; width: 100vw; height: 100vh; }
-#hud, .help { position: fixed; left: 12px; color: #fff; background: #23151a; padding: 6px 10px; border-radius: 6px; font-size: 13px; pointer-events: none; }
-#hud { top: 12px; white-space: pre; line-height: 1.45; }
-.help { bottom: 12px; }
+/* The numbers and the keys, for whoever asks with Tab */
+#info { position: fixed; left: 14px; top: 14px; z-index: 3; display: none; box-sizing: border-box; width: max-content; max-width: calc(100vw - 28px); max-height: calc(100vh - 28px); overflow: hidden; padding: 14px 20px 16px 16px; color: #fff; background: #23151a; clip-path: polygon(4px 0, 100% 8px, calc(100% - 5px) 100%, 0 calc(100% - 5px)); font-size: 13px; pointer-events: none; }
+.show-info:not(.in-lab, .at-title, .in-movie, .opening, .at-results) #info { display: block; }
+#hud { white-space: pre; line-height: 1.45; }
+.help { display: grid; grid-template-columns: auto auto; gap: 5px 12px; margin: 12px 0 0; font: 14px/1.35 "Trebuchet MS", "Gill Sans", sans-serif; align-items: center; }
+.help dt { display: flex; gap: 3px; } .help dd { margin: 0; }
+.help kbd { display: inline-grid; place-items: center; min-width: 15px; height: 22px; padding: 0 4px; border-radius: 4px; background: #f8f1ea; color: #23151a; font: 700 12px/1 "Trebuchet MS", sans-serif; }
 .help-village, .in-resort .help-ride { display: none; }
-.in-resort .help-village { display: block; }
+.in-resort .help-village { display: grid; margin: 0; }
+@media (max-height: 640px) { .help { font-size: 12px; gap: 2px 10px; } .help kbd { height: 18px; } }
 /* Lily, talking while you play: under the line that says what to do next */
 #chatter { position: fixed; top: 62px; left: 50%; transform: translate(-50%, -6px); box-sizing: border-box; width: max-content; max-width: min(560px, calc(100vw - 32px)); margin: 0; padding: 10px 18px; border-radius: 8px; background: #f4ecd9; color: #23262c; font: 18px/1.35 "Trebuchet MS", "Gill Sans", sans-serif; opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none; }
 #chatter.on { opacity: 1; transform: translate(-50%, 0); }
 #chatter b { margin-right: 10px; color: #b3441e; }
 #chatter .unsaid { visibility: hidden; }
+.on-board #chatter { top: 104px; } /* under her speed */
 @media (prefers-reduced-motion: reduce) { #chatter { transition: none; } }

@@ -85,17 +85,17 @@ export class TrickPose {
   turn(tricks, group) {
     const f = this.frame; f.position.set(0, 0, 0); f.quaternion.identity();
     this.now = null;
-    const { act, whirl, press } = tricks, about = COM.clone();
+    const { act, whirl } = tricks, press = tricks.press ?? tricks.rail, about = COM.clone();
     if (whirl) {
-      const u = whirl.u ?? 0, k = 0.45 * u + 0.55 * ramp(0, 1, u);
-      const g = group.getWorldQuaternion(new Q()); f.quaternion.copy(g).invert().multiply(_q.setFromAxisAngle(whirl.axis, 2 * Math.PI * (whirl.move.count ?? 1) * k)).multiply(g);
+      
+      const g = group.getWorldQuaternion(new Q()); f.quaternion.copy(g).invert().multiply(_q.setFromAxisAngle(whirl.axis, 2 * Math.PI * (whirl.turn ?? 0))).multiply(g);
     }
     let pose = null, w = 0, turns = null, out = null, free = 0;
     if (act) {
       const m = act.move; pose = typeof m.pose === 'function' ? m.pose(act.u ?? 0, act.t) : m.pose; w = act.w ?? 0;
       if (act.kind === 'flip') { const u = ramp(0.06, 0.94, act.u ?? 0); turns = m.turns.map((n) => n * u); out = (m.out ?? [0, 0, 0]).map((v) => v * Math.sin(Math.PI * Math.min(1, u * 1.0)) ** 0.6); free = 1; }
     } else if (whirl) { pose = whirl.move.pose; w = whirl.w ?? 0; }
-    else if (press || this.lastPress) { const p = press ?? this.lastPress; pose = p.move.pose; w = tricks.pressMix; this.lastPress = w > 0.02 ? p : null; }
+    else if (press || this.lastPress) { const p = press ?? this.lastPress; pose = p.move.pose; w = press === tricks.rail && press ? Math.min(1, press.t / 0.1) : tricks.pressMix; this.lastPress = w > 0.02 ? p : null; }
     if (!pose) return;
     pose = { ...pose, board: { at: [0, 0, 0], ...pose.board } };
     if (turns) Object.assign(pose.board, { free, at: out, turns });

@@ -11,6 +11,7 @@ export class Loop {
     this.acc = 0;
     this.last = 0;
     this.running = false;
+    this.rate = 1;            // how fast the game's time goes: less than 1 is slow motion
     this.frame = this.frame.bind(this);
   }
 
@@ -25,7 +26,7 @@ export class Loop {
     const dt = PHYSICS.timestep;
     const frameTime = Math.max(0, Math.min((now - this.last) / 1000, dt * PHYSICS.maxSubSteps)); // the first frame can be stamped earlier than start()
     this.last = now;
-    this.acc += frameTime;
+    this.acc += frameTime * this.rate;
     while (this.acc >= dt) {
       this.step(dt);
       this.acc -= dt;

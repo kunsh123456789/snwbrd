@@ -97,6 +97,21 @@ The `sheet` rider has her own animations:
   that head shape back too, rebuild with `python tools/build_rider_sheet.py painted` (and again with `lab painted`).
 - **Hair:** `src/render/RiderHair.js` swings the strands and bun with wind and movement.
 
+## Tricks
+
+`src/tricks/`: `moves.js` is the list (name, points, pose), `Tricks.js` the rules, `TrickHUD.js` the screen. Esc has the full list.
+
+- **Combo:** every trick, drift, grind, press and close shave adds its points and one to the multiplier (up to × 25). The bar under it is the time left on the snow to go on; it gets shorter as the combo grows. From × 8 she is on fire (`HOT`).
+- **Flips** go round again while I is held. Landing straight is a Perfect landing. `SPECIALS` are combinations with a name and a big bonus.
+- **Powerslide:** S and a direction. Held long enough it charges, and letting go shoves her forward.
+- **Rails, logs and coins** are laid out by `sim/Park.js` from the hill's own number, so a run always has the same ones, and drawn by `render/ParkView.js`. `sim/Grind.js` holds her on them, and on the side fences of the runs for a few seconds.
+- **Piggy coins** have a snout, after what Lily calls the player. Each hill has one golden pig with wings, over the biggest jump.
+- **Feel:** chimes are `ring` in `sound/moments.js` (bells made on the spot, a step higher for each trick), particles `render/Sparks.js`, streaks at speed `rush` in `Post.js`, slow motion `linger` in `main.js`. With reduced motion there is no slow motion, shake or streaking.
+- **Ranks** D to SS on the results sheet: `RANKS` in `run/RunScore.js`.
+- **Tab** shows the numbers (speed, snow, fps) and the keys.
+
+`npm run test:tricks` and `npm run test:park` ride and check all of it; `test:park` also prints what a plain run down each hill is worth.
+
 ## The lab
 
 `src/lab/` is the building half of the game: a basement workshop where parts are dragged onto the board and Lily

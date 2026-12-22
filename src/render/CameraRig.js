@@ -22,6 +22,7 @@ export class CameraRig {
     this.baseFov = camera.fov;
     this.roll = 0;
     this.kick = 0;                 // 1 just after a shove: the view opens and she pulls away from it
+    this.shake = 0;                // m, dies away quickly
     this.front = false;
     this.frontMix = 0;             // 0 = behind her, 1 = in front
     this._chest = new THREE.Vector3();
@@ -100,6 +101,7 @@ export class CameraRig {
       way.divideScalar(far);
       for (let d = 0.8; d < far; d += 0.25) if (this.blocked(eye.x + way.x * d, eye.y + way.y * d, eye.z + way.z * d)) { this.camera.position.copy(eye).addScaledVector(way, Math.max(0.7, d - 0.35)); break; }
     }
+    if (this.shake > 0.002) { const t = this.shakeAt = (this.shakeAt ?? 0) + dt * 47, k = this.shake; this.camera.position.y += k * Math.sin(t); this.target.y += 0.6 * k * Math.sin(t * 1.31 + 1); this.target.x += 0.5 * k * Math.sin(t * 0.83); this.shake *= Math.exp(-7 * dt); }
     this.camera.lookAt(this.target);
     this.camera.rotateX(this.tilt * (1 - this.frontMix) * (1 - clamp(Math.abs(this.pitch) * 2, 0, 1)));
 
@@ -107,7 +109,7 @@ export class CameraRig {
     const s = rider.state;
     this.roll += (-0.07 * (s.grounded ? s.lean : 0) - this.roll) * (snap ? 1 : 1 - Math.exp(-5 * dt));
     this.camera.rotateZ(this.roll);
-    const fov = this.baseFov + 13 * THREE.MathUtils.smoothstep(s.speed, 6, 26) + 9 * this.kick; this.kick = snap ? 0 : this.kick * Math.exp(-2.6 * dt);
+    const fov = this.baseFov + 13 * THREE.MathUtils.smoothstep(s.speed, 6, 26) + 9 * this.kick; this.kick = snap ? 0 : this.kick * Math.exp(-2.6 * dt); if (snap) this.shake = 0;
     this.camera.fov += (fov - this.camera.fov) * (snap ? 1 : 1 - Math.exp(-(3 + 7 * this.kick) * dt));
     this.camera.updateProjectionMatrix();
   }

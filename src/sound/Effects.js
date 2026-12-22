@@ -15,7 +15,12 @@ export class Effects {
   play({ name, gain = 0.5, rate = 1, pan = 0, delay = 0, hz }) {
     if (!this.ready || this.live > 40 || gain < 0.004) return;
     const c = this.ctx, t = c.currentTime + delay, g = c.createGain(); let s, stop = 0;
-    if (name === 'note' || name === 'voice') {
+    if (name === 'bell') return this.bell(NOTE * rate, gain, t, pan);
+    if (name === 'sub' || name === 'rise') {                                     // a thump felt more than heard, and a swoop up
+      const up = name === 'rise', long = up ? 0.45 : 0.32, f = up ? 180 * rate : 150 * rate; s = c.createOscillator(); s.type = up ? 'triangle' : 'sine';
+      s.frequency.setValueAtTime(f, t); s.frequency.exponentialRampToValueAtTime(up ? f * 6 : f * 0.28, t + long * (up ? 1 : 0.5));
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(gain, t + (up ? long * 0.8 : 0.004)); g.gain.exponentialRampToValueAtTime(0.0001, t + long); stop = t + long + 0.02;
+    } else if (name === 'note' || name === 'voice') {
       s = c.createOscillator(); const f = hz ?? NOTE * rate, long = name === 'note' ? 0.42 : 0.06; s.type = 'triangle';
       s.frequency.setValueAtTime(f, t); if (name === 'voice') s.frequency.exponentialRampToValueAtTime(f * 0.9, t + long);
       g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(gain, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + long); stop = t + long + 0.02;
@@ -25,6 +30,15 @@ export class Effects {
     }
     let end = s.connect(g); if (pan) { const p = c.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan)); end = end.connect(p); } end.connect(this.out);
     this.live++; s.onended = () => { this.live--; }; s.start(t); if (stop) s.stop(stop);
+  }
+  /** A small bright bell: a few pure tones that are not quite in step, the high ones gone first. */
+  bell(f, gain, t, pan = 0) {
+    const c = this.ctx, out = c.createGain(); out.gain.value = gain; let end = out; if (pan) { const p = c.createStereoPanner(); p.pan.value = pan; end = out.connect(p); } end.connect(this.out);
+    for (const [k, loud, long] of [[1, 1, 0.9], [2, 0.45, 0.6], [3.01, 0.22, 0.32], [5.4, 0.16, 0.12]]) {
+      if (f * k > 12000) continue;
+      const o = c.createOscillator(), g = c.createGain(); o.frequency.value = f * k; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(loud, t + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, t + long);
+      o.connect(g).connect(out); o.start(t); o.stop(t + long + 0.02); if (k === 1) { this.live++; o.onended = () => { this.live--; out.disconnect(); }; }
+    }
   }
   all(list) { for (const x of list) this.play(x); }
 }

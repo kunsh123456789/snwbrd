@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { RAPIER } from '../physics/PhysicsWorld.js';
+import { GROUPS } from './Grind.js';
 
 /** The solid parts of the trees and rocks on the generated hill. Drawing them is up to `render/Things.js`. */
 export class Obstacles {
@@ -32,7 +33,7 @@ export class Obstacles {
         out.crossVectors(n, dir.normalize()).normalize(); up.crossVectors(dir, out);
         turn.setFromRotationMatrix(m.makeBasis(out, up, dir));
         at.addVectors(a, b).multiplyScalar(0.5).addScaledVector(n, 1.2);
-        world.createCollider(RAPIER.ColliderDesc.cuboid(0.08, 1.8, long / 2 + 0.05).setTranslation(at.x, at.y, at.z).setRotation(turn).setFriction(0).setFrictionCombineRule(RAPIER.CoefficientCombineRule.Min), body);
+        world.createCollider(RAPIER.ColliderDesc.cuboid(0.08, 1.8, long / 2 + 0.05).setTranslation(at.x, at.y, at.z).setRotation(turn).setCollisionGroups(GROUPS.fence).setFriction(0).setFrictionCombineRule(RAPIER.CoefficientCombineRule.Min), body);
       }
       this.bodies.push(body);
     }
