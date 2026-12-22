@@ -2,6 +2,7 @@ import { initPhysics, PhysicsWorld } from './physics/PhysicsWorld.js';
 import { Slope } from './sim/Slope.js';
 import { Rider } from './sim/Rider.js';
 import { Input } from './core/Input.js';
+import { Music } from './core/Music.js';
 import { Loop } from './core/Loop.js';
 import { SceneRenderer } from './render/Scene.js';
 import { createSlopeView } from './render/SlopeView.js';
@@ -26,10 +27,11 @@ gfx.scene.add(riderView.group);
 const cam = new CameraRig(gfx.camera, riderView);
 const forces = new ForceDebug(gfx.scene, rider);
 const input = new Input();
+const music = new Music();
 const hud = document.getElementById('hud');
 // Inside an embedded frame keys only arrive after a click; the button gives that click.
 const startBtn = document.getElementById('start');
-startBtn.addEventListener('click', () => { startBtn.remove(); window.focus(); reset(); });
+startBtn.addEventListener('click', () => { startBtn.remove(); window.focus(); music.start(); reset(); });
 window.addEventListener('pointerdown', () => window.focus());
 
 function reset() {
@@ -50,6 +52,7 @@ const loop = new Loop({
   render(alpha, frameTime) {
     if (input.consume('KeyR')) reset();
     if (input.consume('KeyF')) forces.toggle();
+    if (input.consume('KeyM')) music.toggleMute();
 
     riderView.update(alpha);
     cam.update(frameTime);
@@ -71,4 +74,4 @@ const loop = new Loop({
 loop.start();
 
 // Handy for poking at the sim from the browser console.
-window.snwbrd = { physics, slope, rider, reset };
+window.snwbrd = { physics, slope, rider, reset, music };

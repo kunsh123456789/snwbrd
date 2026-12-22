@@ -9,7 +9,7 @@ npm run dev        # play at http://localhost:5173
 npm run test:sim   # headless physics checks
 ```
 
-**Controls:** A/D or ←/→ steer · W tuck · S brake · Space ollie · R reset · F show forces
+**Controls:** A/D or ←/→ steer · W tuck · S brake · Space ollie · R reset · F show forces · M mute music
 
 ## How the physics works
 
@@ -64,6 +64,7 @@ src/
   sim/                 Slope, Rider (body + force API), SnowContact, RiderControl
   attachments/         Attachment base class + examples
   render/              Three.js scene, views, chase camera, force overlay
-  core/                fixed-timestep loop, keyboard input
+  core/                fixed-timestep loop, keyboard input, background music
+assets/audio/         background music (one 6:20 loop)
 tests/sim.test.js      headless physics checks (no browser)
 ```

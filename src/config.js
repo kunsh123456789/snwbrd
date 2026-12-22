@@ -57,3 +57,7 @@ export const START = {
   position: { x: 0, y: 0, z: 6 }, // distance along the slope surface (x across, z down)
   heightAboveSurface: 0.05,
 };
+
+export const AUDIO = {
+  musicVolume: 0.7,           // 0 to 1
+};
