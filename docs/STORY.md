@@ -216,7 +216,7 @@ One chat per ride up, so the lift has a purpose. Lily talks to the voice in her 
 
 - The ride has to be longer than its 15 seconds, with a skip button.
 - "Mommy" only from lift 4 on, after The M Word. Lift 8 is serious on purpose.
-- The devotion lines are extra: they turn up between the choices, mostly after a **B**. In some she is not surprised at all: calm, short, and an order. "I know you would. Kneel."
+- The devotion lines are extra: they turn up between the choices, mostly after a **B**. In some she is not surprised at all: calm, exact, and full of orders. "I know you would. Kneel."
 - *Suggested:* a second version for players who are not men; a badge by what was chosen most ("Mouthy" or "Chief Worshipper"), which she brings up in the basement; after the basement, a cup of bathwater on his desk: "On the house. — M."
 
 ### Lift 1. Snowdrop
@@ -303,7 +303,7 @@ One chat per ride up, so the lift has a purpose. Lily talks to the voice in her 
 **He would do anything**
 - "I'd drink your bathwater." → "It's four pounds a cup." → "I've got a loyalty card." → *(crying with laughter)* "Your tenth one's free."
 - "I'd brush my teeth with your toothbrush." → "I *wondered* why it was wet."
-- "I'd chew your gum when you're done." → "I know. Open."
+- "I'd chew your gum when you're done." → "I know. Open." *(She takes her time. She chews twice more, watching him wait.)* "Mouth stays open until I've decided." *(A whole lift tower goes by.)* "...There. No bubbles. You haven't earned bubbles."
 
 ### Lift 3. The Icebox
 
@@ -432,7 +432,7 @@ One chat per ride up, so the lift has a purpose. Lily talks to the voice in her 
 - **B** "Your drink. Then your gloves. Then your other glove." → "And you?" → "Who?" → "*Perfect*."
 
 **He would do anything**
-- "I'd drink your sweat after a run." → "I know you would. *Earn* it."
+- "I'd drink your sweat after a run." → "I know you would. *Earn* it." → "How?" → "Carry my board up, my bag down, and me over the puddles. *Then* I wring out the headband." *(She holds it just over his head, and one drop lands on his nose.)* "That one was free. The next one costs."
 - "I'd sniff your boots to guess where you'd been." → "Go on, then." → "...Bakery. Lift. Bakery *again*." → "That's *incredible*. And *awful*."
 - "I'd be your bike seat." → "I haven't *got* a bike." → "I'll buy you a bike."
 
@@ -522,7 +522,7 @@ One chat per ride up, so the lift has a purpose. Lily talks to the voice in her 
 **He would do anything**
 - "I'd swallow anything you gave me." → "It's a *cough sweet*, piggy." → "I didn't ask."
 - "I'd let you walk me through the village on a lead." → "I've already picked the *colour*."
-- "I'd thank you for the drain hair." → "Then thank me." → "Thank you, mommy." → "Lower."
+- "I'd thank you for the drain hair." → "Then thank me." → "Thank you, mommy." → "Lower." → *(from the floor of the chair)* "Thank you, mommy." → "What will you do with it?" → "I'll plait it." → "You'll plait it, you'll wear it round your wrist, and when anyone asks, you'll tell them exactly where it came from."
 
 ### Lift 8. The Quiet Side
 
@@ -565,16 +565,16 @@ One chat per ride up, so the lift has a purpose. Lily talks to the voice in her 
 **He would do anything**
 - "I'd still drink the bathwater, you know." → *(her first laugh all ride)* "I know, piggy." *(A pause.)* "...I'll run you a fresh one when we get back."
 - "I'd use your snotty tissue as a bookmark." → *(laughs)* "You can *read*?" → "No. I just like the bookmark."
-- "I'd wear your old plaster." → "I know you would. Kneel."
-- "I'd keep your toenail clippings in a locket." → "Of course you would. Hold out your hand."
+- "I'd wear your old plaster." → "I know you would. Kneel." *(He's down before she finishes the word.)* "It's been on my heel for three days. Tell me why you deserve it." → "I don't." → *(She sticks it on his forehead and presses it flat with one finger.)* "Correct. You'll wear it till I say."
+- "I'd keep your toenail clippings in a locket." → "Of course you would. Hold out your hand." *(She drops one in, without looking up from her nails.)* "That's the big toe. You get the others when you've been good." → "How good?" → "Four more toes good. Close your fist. If you lose it, you start again from the little one."
 - "I'd floss with your hair." → *(plucks one out)* "Go on, then. ...Oh, he's *doing* it."
-- "I'd drink the water you soak your feet in." → "I know you would. Say please."
+- "I'd drink the water you soak your feet in." → "I know you would. Say please." → "Please." → "Say what it is." → "Please may I have your foot water." → "It's been a long day, so it'll be cloudy. You'll have it in the *good* mug, you'll sip it, and you'll tell me what I walked through."
 - "I'd eat the crumbs out of your bed." → "I've been eating *crackers* in there." → "I know. I've had a few."
-- "I'd use your earwax as lip balm." → "You would, wouldn't you? Good piggy. Eyes down."
+- "I'd use your earwax as lip balm." → "You would, wouldn't you? Good piggy. Eyes down." *(She tips his chin back up with one glove.)* "Look at those lips. All cracked. Who's been begging too much?" → "Me." → "You. You'll get a tiny bit, on Sunday, and you'll make it last the week."
 - "I'd catch your sneeze in my mouth." → "I had a cold last week." → "I *know*. So did I."
-- "I'd lick the inside of your ski boots." → "I know. Left one first."
+- "I'd lick the inside of your ski boots." → "I know. Left one first. Heel to toe, slowly, and mind the buckle. You remember the buckle." → "Yes, Lily." → "They've been wet since November, so don't pull a face. When you're done I'll put my foot in, and if it's still damp you start again."
 - "I'd pop your blisters and say thank you." → "...To *me*?" → "To the blister."
 - "I'd sprinkle your dandruff on my chips." → "I haven't *got* dandruff." → "...Then what have I been using?"
-- "I'd hold your hair when you're sick, and keep the bucket." → "I know you would. That's why I keep you."
+- "I'd hold your hair when you're sick, and keep the bucket." → "I know you would. That's why I keep you." *(She winds a bit of hair round his finger, to show him.)* "Like that. Tighter. You'll hold it all night, you won't say a word, and you'll have the bucket rinsed by morning." → "Can I keep it?" → "It's already got your name on."
 - "I'd clean your plughole with my tongue." → "It's blocked." → "Not any more."
-- "I'd chew your foot skin like gum." → "I know you would. Kneel. Boots off. *Mine*, piggy."
+- "I'd chew your foot skin like gum." → "I know you would. Kneel. Boots off. *Mine*, piggy." *(He fumbles the laces. She waits.)* "Socks next. Fold them. We're not animals. Well, *I'm* not." → "Can I start?" → "You can file, for an hour. What comes off, you can keep. Thank each toe as you go."
