@@ -1,0 +1,18 @@
+// The map and the clock at the top. Run: npm run test:hud
+import { DayClock, written } from '../src/hud/DayClock.js';
+
+let failed = 0;
+const check = (name, ok, info = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}  ${info}`); if (!ok) failed++; };
+
+check('times as they are said', written(0) === '12:00 am' && written(725) === '12:05 pm' && written(1000) === '4:40 pm' && written(1439.9) === '11:59 pm' && written(1440) === '12:00 am');
+check('and by twenty-four hours', written(5, false) === '00:05' && written(1000, false) === '16:40');
+{ const d = new DayClock(); const from = d.now; for (let i = 0; i < 600; i++) d.update(0.1); check('a minute goes by in some seconds', d.now - from > 8 && d.now - from < 11, `${(d.now - from).toFixed(1)} in a minute`); for (let i = 0; i < 36000; i++) d.update(0.1); check('it is never later than the sky looks', d.now < 17 * 60 + 40, written(d.now)); }
+{ const d = new DayClock(); let back = 0, was = d.now, all = 0; for (const kind of ['snow', 'night', 'day', 'sunset']) for (let i = 0; i < 300; i++) { d.update(1 / 30, kind); const step = (d.now - was + 1440) % 1440; if (step > 200) back++; all += step; was = d.now; } check('another sky, another time, and never backwards', back === 0); check('once round all four is two days', Math.abs(all / 1440 - 2) < 0.05, `${(all / 1440).toFixed(2)} days`); }
+{ const d = new DayClock(); d.update(0.1, 'night'); for (let i = 0; i < 5; i++) d.update(0.1); d.update(0.1, 'day'); for (let i = 0; i < 40; i++) d.update(0.1); check('changed again half way', written(d.now).startsWith('11:3'), written(d.now)); }
+{ const d = new DayClock(); d.update(1, 'hail'); check('a sky it does not know changes nothing', d.kind === 'sunset'); }
+// which way round the map is: the same sums as in MiniMap.js, which needs a page to load
+const { readFileSync } = await import('node:fs'); const src = readFileSync(new URL('../src/hud/MiniMap.js', import.meta.url), 'utf8'), facing = new Function(`${src.match(/export function facing[\s\S]*?\n}/)[0].slice(7)}; return facing;`)();
+const at = (m, x, z) => [m[0] * x + m[2] * z + m[4], m[1] * x + m[3] * z + m[5]];
+{ const m = facing(0, 2, 10, 300, 80, 100), me = at(m, 10, 300), down = at(m, 10, 320), left = at(m, 30, 300); check('she is where she should be', Math.abs(me[0] - 80) < 1e-6 && Math.abs(me[1] - 100) < 1e-6); check('down the hill is up the map, and nothing is mirrored', Math.abs(down[0] - 80) < 1e-6 && down[1] === 60 && left[0] === 40, `${down} ${left}`); }
+{ let ok = true; for (let y = -3; y < 3; y += 0.3) { const m = facing(y, 1.5, 4, 9, 50, 50), a = at(m, 4 + Math.sin(y) * 10, 9 + Math.cos(y) * 10); ok &&= Math.abs(a[0] - 50) < 1e-6 && Math.abs(a[1] - 35) < 1e-6; } check('what the camera looks at is always at the top', ok); }
+console.log(failed ? `${failed} FAILED` : 'all passed'); process.exit(failed ? 1 : 0);

@@ -57,6 +57,7 @@ import { VillageSound } from './sound/VillageSound.js';
 import { Tricks } from './tricks/Tricks.js';
 import * as MOVES from './tricks/moves.js';
 import { TrickHUD } from './tricks/TrickHUD.js';
+import { MiniMap } from './hud/MiniMap.js';
 import { GOOD, WILD_LANDED, SKETCHY, SHAVED, GRINDING, ON_FIRE, PIGGED } from './tricks/lines.js';
 import { Finale } from './movie/Finale.js';
 import { Story, CHAPTERS } from './story/Story.js';
@@ -510,6 +511,15 @@ save.join(account(), () => {
 window.addEventListener('pagehide', () => save.send());
 toVillage('title');
 
+const PLACES = { lift: 'Lift', lab: 'Lab' };
+const minimap = new MiniMap({ terrain, park, village: resort.village, walls: resort.village.walls, spots: resort.spots.filter((s) => s.id in PLACES).map((s) => ({ id: s.id, name: PLACES[s.id], at: s.at })) }), _ahead = new THREE.Vector3();
+/** The map and the time: while she is out on the hill or in the village, and nothing is being shown. */
+function mapOut(dt) {
+  const foot = resort.active, w = resort.walker, v = rider.state.velocity, on = !lab?.active && !finale.on && !intro.filming && !closet.on && !results.on && !(foot && (resort.title || resort.opening || resort.ui.choosing));
+  gfx.camera.getWorldDirection(_ahead); if (foot || rider.state.speed > 1.5) mapOut.way = foot ? w.heading : Math.atan2(v.x, v.z);
+  minimap.update(dt, { on, map: !(foot && resort.room), p: foot ? w.position : riderView.group.position, yaw: !foot && (cam.frontMix > 0.02 || cam.show) ? null : Math.atan2(_ahead.x, _ahead.z), way: mapOut.way ?? 0, speed: rider.state.speed, foot, goal: foot ? resort.goal : null, ran: !foot && score.on && !intro.on ? score.time : null, sky: gfx.weather.kind });
+}
+
 let fps = 60, info = false;
 const _chest = new THREE.Vector3();
 // Tab shows the numbers and the keys, and hides them again. Where there are buttons to step through it is left alone.
@@ -541,6 +551,7 @@ const loop = new Loop({
     if (results.on && ['Escape', 'KeyE', 'Enter'].some((k) => input.consume(k))) results.hide();
     chat(Math.min(frameTime, 0.1));
     if (trickHud.update(frameTime, tricks, !resort.active && !lab?.active && !finale.on && !intro.filming, rider.state.speed) && (ticking -= frameTime) <= 0) { ticking = 0.055; fx.play({ name: 'tick', gain: 0.1, rate: 1.5 }); }
+    mapOut(Math.min(frameTime, 0.1));
     boast -= frameTime; slow = Math.max(0, slow - frameTime); loop.rate += ((slow > 0 ? slowTo : 1) - loop.rate) * (1 - Math.exp(-(slow > 0 ? 40 : 9) * frameTime)); if (loop.rate > 0.995) loop.rate = 1;
     if (!resort.active && !lab?.active && (tricks.busy || !rider.state.grounded)) for (const k of ['KeyP', 'KeyQ', 'KeyE']) input.consume(k); // a finger beside the trick keys must not end the run
     if (jukebox.worn && jukebox.playing && !finale.on && input.consume('KeyH')) jukebox.play((jukebox.i + 1) % jukebox.songs.length);
@@ -612,4 +623,4 @@ const loop = new Loop({
 loop.start();
 
 // Handy for poking at the sim from the browser console.
-window.snwbrd = { SCENES, shaken, shed, story, park, things, terrain, parkView, sparks, loop, music, jukebox, fx, heard, score, results, snowSound, villageSound, save, closet, wardrobe, finale, intro, firstSlope, menu, toTitle, gfx, cam, hold, physics, slope, snowMap, bumps, terrain, newHill, resort, toVillage, RUNS, input, look, chatter, get place() { return place === yard ? 'yard' : 'hill'; }, yard, hill, hopOff, rider, riderView, reset, tricks, trickHud, MOVES, camera: gfx.camera, get lab() { return lab; } };
+window.snwbrd = { SCENES, minimap, shaken, shed, story, park, things, terrain, parkView, sparks, loop, music, jukebox, fx, heard, score, results, snowSound, villageSound, save, closet, wardrobe, finale, intro, firstSlope, menu, toTitle, gfx, cam, hold, physics, slope, snowMap, bumps, terrain, newHill, resort, toVillage, RUNS, input, look, chatter, get place() { return place === yard ? 'yard' : 'hill'; }, yard, hill, hopOff, rider, riderView, reset, tricks, trickHud, MOVES, camera: gfx.camera, get lab() { return lab; } };

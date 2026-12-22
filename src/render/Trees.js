@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { HAZE_GLSL } from './Scenery.js';
 import { WIND } from './air.js';
 
 const NEAR = 48, KEEP = 6;      // m: nearer than this a tree has all its branches; it keeps them a little longer once it has them
@@ -65,28 +64,14 @@ export function firMaterial() {
     sh.uniforms.uWind = WIND; sh.uniforms.uShake = SHAKE; sh.uniforms.uBare = BARE;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${SWAY}`).replace('#include <begin_vertex>', '#include <begin_vertex>\n#ifdef USE_INSTANCING\n transformed = swayed(transformed, instanceMatrix);\n#endif');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying float vBare;\n${HAZE_GLSL}`)
+      .replace('#include <common>', '#include <common>\nvarying float vBare;')
       .replace('#include <map_fragment>', `
-        vec2 leaf = vMapUv; float bare = 0.0;
-        if (leaf.x < -0.5) { bare = 1.0; diffuseColor.rgb *= leaf.x < -1.5 ? vec3(0.020, 0.040, 0.026) : vec3(0.085, 0.055, 0.040); }
-        else {
-          if (!gl_FrontFacing) leaf.y -= 0.5; // from below there is no snow on it
-          vec4 t = texture2D(map, leaf); vec2 fine = fwidth(vMapUv) * 1024.0;
-          if (vBare > 0.0) { float snowy = smoothstep(0.05, 0.22, min(t.r, min(t.g, t.b))), keeps = step(0.80, fract(sin(dot(floor(vMapUv * 34.0), vec2(12.99, 78.23))) * 43758.5)); t.rgb = mix(t.rgb, vec3(0.022, 0.062, 0.036) + 0.035 * t.rgb, snowy * vBare * (1.0 - 0.8 * keeps)); }
-          t.a *= 1.0 + 0.22 * max(0.0, log2(max(fine.x, fine.y))); // the needles do not thin out with distance
-          diffuseColor *= vec4(t.rgb, min(t.a, 1.0));
-        }`)
-      .replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;') // the soft shape, whichever way the sheet faces
-      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
-        #if NUM_DIR_LIGHTS > 0
-          // Sun behind the tree comes through at the edges: green through needles, warm through snow.
-          float into = pow(max(dot(normalize(-vViewPosition), directionalLights[0].direction), 0.0), 5.0) * (1.0 - bare);
-          reflectedLight.directDiffuse += into * 0.10 * vColor.r * directionalLights[0].color * diffuseColor.rgb;
-        #endif
-        float up = clamp(0.5 + 0.5 * (vec4(normal, 0.0) * viewMatrix).y, 0.0, 1.0); reflectedLight.indirectDiffuse *= 0.62 + 0.5 * up;`)
-      .replace('#include <fog_fragment>', `gl_FragColor.rgb = mix(gl_FragColor.rgb, hazeColor(normalize((vec4(-vViewPosition, 0.0) * viewMatrix).xyz)), hazeAt(length(vViewPosition)));`);
+        vec4 leaf = texture2D(map, vMapUv);
+        if (vBare > 0.0) { float snowy = smoothstep(0.05, 0.22, min(leaf.r, min(leaf.g, leaf.b))), keeps = step(0.80, fract(sin(dot(floor(vMapUv * 34.0), vec2(12.99, 78.23))) * 43758.5)); leaf.rgb = mix(leaf.rgb, vec3(0.022, 0.062, 0.036) + 0.035 * leaf.rgb, snowy * vBare * (1.0 - 0.8 * keeps)); }
+        diffuseColor *= leaf;`)
+      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n reflectedLight.directDiffuse *= vec3(0.72, 0.70, 0.74);'); // as calm.js has it
   };
-  mat.customProgramCacheKey = () => 'fir';
+  mat.customProgramCacheKey = () => 'fir'; mat.userData.skin = true; // calm.js is to leave it alone
   return mat;
 }
 

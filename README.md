@@ -50,6 +50,14 @@ do not know about any of it. At night the lamps and lit windows light the villag
 `render/Operator.js` is the person holding it (her assistant, see `docs/STORY.md`): an unsteady hand, knees that give at a hard landing, steps when she walks or runs, and how much melted snow is on the glass. It only adds to where the camera already is, and never goes nearer to her by itself.
 The glass is in `Post.js` (`LENS_GLSL`): what is behind her goes out of focus when you look at her from the front (C) or she talks to somebody, and drops sit at the edges in falling snow and after a landing in powder. Settings has *Camera: Handheld / Steady*; with reduced motion it is always steady. Checked by `npm run test:camera`.
 
+
+### Movement
+Everything loose moves with one wind (`WIND` in `src/render/air.js`, set by the weather; none indoors). Firs bend with it (`Trees.js`), and one she brushes past swings, lets go of its snow (`Shed.js`) and stays bare until she has touched five others. Now and then one drops its snow by itself.
+Lily's poses are as drawn; `Give.js` adds a little on top: landings go into her knees, stopping short throws her forward, her arms come up when she falls. Her clothes flutter (`LOOSE` in `src/wardrobe/painted.js`) and her hair feels the wind. None of it touches the riding. `npm run test:give`
+
+### Map and clock
+Top left (`src/hud`). The map turns with the camera: what she looks at is up. White is the run, orange arrows are jumps, blue lines rails, brown ones logs; the golden pig is not on it. In the village it shows the way to the lab or the lift. The clock is the mountain's own time and goes with the sky (`DayClock.js`): about a minute for every six seconds, and on to the next part of the day when the weather turns. Beside it, the time of the run. `npm run test:hud`
+
 ## Generated hills
 
 `src/sim/Terrain.js` makes a hill from a number: a winding run between banks, steeper and mellower stretches, kickers, tables, rollers and drops, trees and rocks, and where the powder and ice lie. The same number always gives the same hill. The board, snow shader, shadows, camera and scenery all read its one height grid. Add a kind of jump in `FEATURES`. `npm run test:terrain` rides 16 of them from top to bottom (`HILLS=1` prints a table). If frames come slowly, `Scene.js` lowers the sharpness by itself.

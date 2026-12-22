@@ -1,0 +1,17 @@
+/* The map and the time, on the same crooked block as her speed beside it */
+#minimap { position: fixed; left: 14px; top: 14px; z-index: 1; display: none; isolation: isolate; box-sizing: border-box; width: 188px; padding: 9px 10px 11px; pointer-events: none; color: #fff; font-family: Unbounded, "Arial Black", sans-serif; }
+#minimap.on { display: block; }
+#minimap::before { content: ""; position: absolute; z-index: -1; inset: 0; background: #23151a; clip-path: polygon(6px 0, 100% 5px, calc(100% - 5px) 100%, 0 calc(100% - 6px)); }
+#minimap canvas { display: block; width: 168px; height: 168px; clip-path: polygon(3px 0, 100% 2px, calc(100% - 2px) 100%, 0 calc(100% - 3px)); }
+#minimap p { display: flex; align-items: center; gap: 8px; margin: 9px 4px 0 2px; font-size: 15px; line-height: 1.1; font-weight: 700; letter-spacing: -.03em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+#minimap b { margin-left: auto; font-weight: 500; color: #ffb27d; }
+#minimap.inside { width: fit-content; padding-right: 22px; } #minimap.inside canvas { display: none; } #minimap.inside p { margin-top: 1px; }
+/* the sky: a low sun, a cloud, a moon, a high sun */
+#minimap i { flex: none; width: 14px; height: 14px; border-radius: 50%; background: #ffd873; }
+#minimap i.sunset { background: linear-gradient(#ff8a3c 58%, transparent 0 68%, #ff8a3c 0 82%, transparent 0); }
+#minimap i.snow { height: 9px; border-radius: 9px; background: #c9d3de; }
+#minimap i.night { background: radial-gradient(circle at 80% 28%, transparent 48%, #e8ecff 52%); }
+:is(.at-title, .in-lab, .opening, .in-movie, .at-results, .show-info) #minimap { display: none; }
+@media (min-width: 701px) { #chatter { max-width: min(560px, calc(100vw - 420px)); } }
+@media (max-width: 700px), (max-height: 560px) { #minimap { width: 128px; padding: 6px 7px 9px; } #minimap canvas { width: 114px; height: 114px; } #minimap p { font-size: 12px; margin-top: 6px; gap: 5px; } #minimap i { width: 10px; height: 10px; } }
+@media (max-width: 700px) { #minimap { top: 82px; } #minimap b { display: none; } }
