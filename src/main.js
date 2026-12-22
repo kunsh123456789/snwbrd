@@ -27,6 +27,7 @@ import { START, BUMPS } from './config.js';
 import { Save } from './core/Save.js';
 import { TitleMenu } from './title/TitleMenu.js';
 import { Intro } from './intro/Intro.js';
+import { Bubbles } from './resort/people/Bubbles.js';
 import { Finale } from './movie/Finale.js';
 // Example attachment, not mounted by default:
 // import { Thruster } from './attachments/examples/Thruster.js';
@@ -191,12 +192,14 @@ function scenery(dt, z) {
   gfx.light(Math.max(village, lamp), village * (1 - lamp), Math.max(lamp, intro.close, finale.on ? 0.7 : 0));
   const at = resort.active ? resort.walker.position : riderView.group.position;
   resort.people.group.visible = z > 560 && !finale.on;                  // the film has a crowd of its own
-  resort.people.update(dt, gfx.camera, resort.title || resort.room ? null : { position: at, velocity: resort.active ? resort.walker.velocity : rider.state.velocity });
+  resort.people.update(dt, gfx.camera, resort.title || resort.room ? null : { position: at, velocity: resort.active ? resort.walker.velocity : rider.state.velocity }, resort.active && resort.mode === 'foot' && !resort.opening && !resort.ui.fading && !resort.ui.choosing && !resort.walker.busy);
+  bubbles.update(gfx.camera, resort.people.group.visible && !resort.title && !resort.room);
   if (onHill && on !== hill) hill.fx.settle(dt, at);
   if (inYard && on !== yard) yard.fx.settle(dt, at);
 }
 // Lily has things to say while you play, more so when you don't. In the lab she has her own lines (lab/lines.js).
-const chatter = new Chatter((text) => naming.say(text)), chatterBox = new ChatterBox();
+const chatter = new Chatter((text) => naming.say(text)), chatterBox = new ChatterBox(), bubbles = new Bubbles(resort.people.stroll.people);
+resort.say = (text, face) => chatter.say(text, face);
 for (const n of ['keydown', 'pointerdown', 'mousemove', 'wheel']) window.addEventListener(n, () => chatter.poke());
 let flap = 0, swung = 0;      // swung: pixels the player has turned the camera since she stopped
 const _face = new THREE.Vector3(), _eye = new THREE.Vector3(), _turn = new THREE.Quaternion();
@@ -215,7 +218,8 @@ function chat(dt) {
     if (!resort.ui.fading && !resort.ui.choosing) {
       const still = resort.active ? resort.walker.still > 0 : rider.state.grounded && rider.state.speed < 0.5;
       swung = still ? swung + Math.abs(look.x) + Math.abs(look.y) : 0;
-      chatter.watch(dt, still && swung > 60 && faceToFace(resort.active ? resort.walker.head : riderView.group.getObjectByName('head')), still);
+      if (resort.people.talk.busy) { chatter.poke(); chatter.next = Math.max(chatter.next, 14); } // somebody is talking to her
+      else chatter.watch(dt, still && swung > 60 && faceToFace(resort.active ? resort.walker.head : riderView.group.getObjectByName('head')), still);
       if (intro.on) chatter.next = Math.max(chatter.next, 25); // she has enough to say about the lessons
       chatter.update(dt);
     }
@@ -248,13 +252,13 @@ const loop = new Loop({
     chat(Math.min(frameTime, 0.1));
     if (input.consume('KeyL') && !resort.opening && !resort.ui.fading && !finale.on) { if (resort.title) { menu.close(); resort.enter('lab'); } if (lab?.active) closeLab(); else openLab(); }
     if (input.pressed.has('Escape') && !resort.title && !resort.ui.fading && !resort.ui.choosing && !look.locked && performance.now() - freed > 400) { input.consume('Escape'); toTitle(); }
-    if (lab?.active) { lab.update(frameTime); lab.render(); return; }
+    if (lab?.active) { bubbles.update(gfx.camera, false); lab.update(frameTime); lab.render(); return; }
     if (finale.on) { if (input.consume('Enter')) finale.skip(); look.take(); finale.update(frameTime); } else resort.update(frameTime);
     if (intro.on && input.consume('Enter')) intro.skip();
     if (intro.on) finale.await(frameTime, riderView.group.position.z);
     if (!finale.on) finale.machine.update(Math.min(frameTime, 0.05), resort.active || riderView.group.position.z > 500);
     intro.update(frameTime, resort.active ? resort.walker.position.z > SEAM : place === yard, !resort.active);
-    if (resort.active && resort.room) { gfx.render(frameTime); input.pressed.clear(); return; }
+    if (resort.active && resort.room) { resort.people.talk.stop(); bubbles.update(gfx.camera, false); gfx.render(frameTime); input.pressed.clear(); return; }
     if (resort.active) {
       gfx.followSun(resort.walker.position);
       if (resort.title) menu.slide(resort.shot.at.x, resort.shot.at.y);

@@ -4,6 +4,7 @@ import { TERRACE } from '../runs.js';
 import { Tailor, paintFace, LOOKS } from './bodies.js';
 import { CAST } from './cast.js';
 import { Stroll } from './Stroll.js';
+import { Talk } from './Talk.js';
 
 const PARTS = ['JACKET', 'HOOD', 'SLEEVES', 'PANTS_hips', 'PANTS_legs', 'BOOTS', 'GLOVES', 'SKIN', 'EARS'];
 const STEP = 1.62, SEEN = 170, NEAR = 45;              // m: one loop of their walk; from how far off they are drawn; and moved on every frame
@@ -22,8 +23,10 @@ export function placesIn(v) {
 
 /** Two dozen people about the village, on Lily's skeleton. */
 export class People {
-  constructor(scene, village) {
+  /** `say(text, face)`: Lily answers. */
+  constructor(scene, village, say) {
     this.stroll = new Stroll(CAST, village.walls, placesIn(village), [0, 55]);
+    this.talk = new Talk(this.stroll, say);
     this.group = new THREE.Group(); this.group.position.set(0, TERRACE.y, TERRACE.z); this.group.visible = false; scene.add(this.group);
     this.views = null; this.frame = 0;
   }
@@ -62,9 +65,10 @@ export class People {
   }
 
   /** `her`: Lily's place and speed in the world, { position, velocity }, or null. */
-  update(dt, camera, her) {
-    if (!this.views || !this.group.visible) return;
+  update(dt, camera, her, free) {
+    if (!this.views || !this.group.visible) { this.talk.update(dt, null); return; }
     const l = her && { x: her.position.x, z: her.position.z - TERRACE.z, vx: her.velocity.x, vz: her.velocity.z };
+    this.talk.update(Math.min(dt, 0.1), her && Math.abs(her.position.y - TERRACE.y) < 1.8 ? l : null, free);
     this.stroll.update(Math.min(dt, 0.1), l); this.frame++;
     this.views.forEach((v, i) => {
       const far = Math.hypot(camera.position.x - v.p.x, camera.position.z - TERRACE.z - v.p.z); v.g.visible = far < SEEN; v.late += dt;

@@ -167,6 +167,23 @@ const R = 0.34, v = new Village(new THREE.Scene()), W = v.walls;
   const p = { x: s.people[0].x + 0.1, z: s.people[0].z }; s.bump(p); check('Lily cannot walk through them', Math.hypot(p.x - s.people[0].x, p.z - s.people[0].z) > 0.4);
 }
 
+// What they say
+{
+  const { Stroll } = await import('../src/resort/people/Stroll.js'), { placesIn } = await import('../src/resort/people/People.js'), { CAST } = await import('../src/resort/people/cast.js');
+  const { Talk } = await import('../src/resort/people/Talk.js'), { TALK, HINTS, TRIES, REACT, CHARMER } = await import('../src/resort/people/lines.js');
+  const v = new Village(new THREE.Scene()), talks = [...Object.values(TALK).flat(), ...Object.values(HINTS), ...TRIES, ...Object.values(REACT).flat()];
+  check('everybody has something to say, and Lily an answer', CAST.every((p) => TALK[p.id]?.length || p.id === CHARMER) && talks.every((t) => t.every((l, i) => (i % 2 ? Array.isArray(l) && l.length === 2 : typeof l === 'string'))));
+  let seed = 9; const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647, world = () => { const s = new Stroll(CAST, v.walls, placesIn(v), [0, 55], random), hers = [], t = new Talk(s, (text) => hers.push(text), random); return { s, t, hers }; };
+  { const { s, t, hers } = world(), p = s.people.find((o) => o.who.id === 'tech'), her = { x: p.x + 1.5, z: p.z, vx: 0, vz: 0 }, theirs = new Set(); t.pause = 1e9;
+    const them = t.near(her.x, her.z); t.start(p); let held = true; for (let i = 0; i < 900 && t.busy; i++) { t.update(1 / 30, her); s.update(1 / 30, her); if (t.busy) held &&= Math.hypot(p.x - her.x, p.z - her.z) < 2; if (p.saying) theirs.add(p.saying.text); }
+    check('E: they stop, face her, and take turns to the end', them && held && hers.length === 2 && theirs.size === 2 && !p.hold, `${theirs.size} theirs, ${hers.length} hers`); }
+  { const { s, t, hers } = world(), her = { x: 0, z: 12, vx: 0, vz: 0 }, tried = []; const hints = []; let two = 0, seen = t.hinted; for (let i = 0; i < 30 * 900; i++) { const n = t.tries; t.update(1 / 30, her); s.update(1 / 30, her); if (t.tries > n) tried.push(i / 30); if (t.hinted !== seen) hints.push(seen = t.hinted); two = Math.max(two, s.people.filter((p) => p.hold).length); }
+    check('he comes over and tries, once in a while, and gives up in the end', tried.length === TRIES.length && tried.every((x, i) => !i || x - tried[i - 1] > 40), tried.map((x) => x.toFixed(0)).join(' ') + ' s');
+    check('one conversation at a time', two === 1, `${hers.length} answers in 15 minutes`);
+    check('hints come late, and seldom', hints.every((x, i) => x > 240 && (!i || x - hints[i - 1] > 200)), hints.map((x) => x.toFixed(0)).join(' ') + ' s'); }
+  { const { s, t } = world(), p = s.people[3]; t.bumped(p, 3); const oi = p.saying?.text; t.end(); p.saying = null; t.bumped(p, 3); const again = p.saying; const q = s.people[5]; t.random = () => 0; t.landed(q.x, q.z + 0.1, 'Jump'); check('they mind being run into, though not every step of the way', /!$/.test(oi) && !again); check('and have views on jumping', s.people.some((o) => o.saying?.text === 'Show-off.')); t.stop(); check('nothing is left hanging when she goes indoors', s.people.every((o) => !o.saying && !o.hold)); }
+}
+
 // Jumping on foot
 {
   const { registerHooks } = await import('node:module'); // models, pictures and styles are the bundler's business

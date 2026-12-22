@@ -38,7 +38,8 @@ export class Resort {
     this.yard = new Yard(physics, this.walls());
     this.trod = { map: this.village.paths, size: SIZE, offset: [0, TERRACE.z - this.yard.slope.origin.z] };
     this.open = this.walls();
-    this.people = new People(scene, this.village);
+    this.beside = 0;                                    // 0..1, how far the camera has moved over for whoever is talking to her
+    this.people = new People(scene, this.village, (text, face) => this.say?.(text, face)); // `say`: see main.js
     this.walker = new Walker(scene, this.open, (gltf) => this.people.dress(gltf));
     this.rooms = new Rooms();
     this.room = null;                                   // the one she is in
@@ -114,7 +115,8 @@ export class Resort {
   /** Both feet down again after a jump, `hard` m/s: their marks, and the snow they throw up. */
   touch(hard) {
     if (!hard || this.room) return;
-    const w = this.walker, { fx } = w.position.z > SEAM ? this.yard : this.hill, sin = Math.sin(w.heading), cos = Math.cos(w.heading), two = Math.hypot(w.velocity.x, w.velocity.z) < 3;
+    const w = this.walker; this.people.talk.landed(w.position.x, w.position.z - TERRACE.z, w.last);
+    const { fx } = w.position.z > SEAM ? this.yard : this.hill, sin = Math.sin(w.heading), cos = Math.cos(w.heading), two = Math.hypot(w.velocity.x, w.velocity.z) < 3;
     for (const s of two ? [-1, 1] : [1]) fx.field.step(_v.set(w.position.x + cos * 0.11 * s + sin * 0.05, w.position.y, w.position.z - sin * 0.11 * s + cos * 0.05), w.heading + 0.1 * s);
     for (let i = 0; i < 26; i++) { const a = Math.random() * 6.283, out = 0.5 + Math.random() * 1.1; fx.spray.spawn(_v.set(w.position.x + Math.sin(a) * 0.16, w.position.y + 0.04, w.position.z + Math.cos(a) * 0.16), _q.set(Math.sin(a) * out + w.velocity.x * 0.3, 0.5 + Math.random() * 1.1, Math.cos(a) * out + w.velocity.z * 0.3), 0.05 + Math.random() * 0.08, 0.35 + Math.random() * 0.3); }
     this.lastPhase = Math.floor(w.phase * 2);
@@ -202,7 +204,7 @@ export class Resort {
   /** Back into the village, wherever she is going next. */
   goOut() {
     if (!this.room) return;
-    this.room = null; this.rooms.leave(); this.gfx.room = null; this.scene.add(this.walker.group);
+    this.beside = 0; this.room = null; this.rooms.leave(); this.gfx.room = null; this.scene.add(this.walker.group);
     this.walker.walls = this.open; this.walker.top = SPRINT; this.distance = this.away; this.near = null;
   }
   /** And out of the door again. */
@@ -219,7 +221,8 @@ export class Resort {
     if (this.ui.fading) return;
     if (this.mode === 'lift') return this.next();
     const s = this.near;
-    if (!s?.text) return;
+    if (!s?.text) return this.people.talk.hurry();
+    if (s.id === 'person') return this.people.talk.start(s.person);
     if (s.id === 'door') this.ui.fade(() => this.goIn(s.door));
     else if (s.id === 'out') this.ui.fade(() => this.stepOut());
     else if (s.id === 'lab') this.ui.fade(() => { this.seenLab = true; this.onLab(); });
@@ -324,14 +327,24 @@ export class Resort {
       if ((input.consume('Space') || (pad0 && !this.padJump)) && can && !w.busy) w.jump();
       this.padJump = pad0;
       if (!w.busy) w.move(dt, { x: (s * z - c * x) / n, z: (c * z + s * x) / n }, opening ? opening.t > 1.25 : input.has('ShiftLeft', 'ShiftRight'));
-      if (!this.room && w.position.z > SEAM) { const p = _q.set(w.position.x, 0, w.position.z - TERRACE.z); this.people.stroll.bump(p); w.position.x = p.x; w.position.z = p.z + TERRACE.z; }
+      if (!this.room && w.position.z > SEAM) { const p = _q.set(w.position.x, 0, w.position.z - TERRACE.z); const hit = this.people.stroll.bump(p); if (hit && !w.air) this.people.talk.bumped(hit, Math.hypot(w.velocity.x, w.velocity.z)); w.position.x = p.x; w.position.z = p.z + TERRACE.z; }
       if (!(w.busy && (w.shot.name === 'Leap' || (w.shot.name === 'Mount' && w.shot.t > 0.45)))) this.touch(w.stand(dt, this.groundAt(w.position.x, w.position.z).y));
       if (w.shot?.name !== 'Leap' && !this.room && !w.air) this.print();
       // the camera drifts round behind her, unless you have just turned it yourself
       this.dragged -= dt;
       if (this.dragged < 0 && z >= 0 && Math.hypot(w.velocity.x, w.velocity.z) > 0.5) this.yaw += turnTo(this.yaw, w.heading) * (1 - Math.exp(-(x ? 0.9 : 1.6) * dt));
+      // somebody talks to her: she turns to them, and the camera comes round until it sees them both
+      const other = this.people.talk.now?.stay && !w.busy && !x && !z ? this.people.talk.now.p : null;
+      if (other) {
+        const to = Math.atan2(other.x - w.position.x, other.z + TERRACE.z - w.position.z), off = turnTo(to, this.yaw), k = 1 - Math.exp(-3 * dt);
+        w.heading += turnTo(w.heading, to) * (1 - Math.exp(-7 * dt));
+        if (this.dragged < 0.5) this.yaw += turnTo(this.yaw, to + (off < 0 ? -1 : 1) * 0.95) * k;
+      }
+      this.beside += ((other ? 1 : 0) - this.beside) * (1 - Math.exp(-4 * dt)); this.other = other ?? this.other;
       this.rooms.update(dt);
       this.near = this.room ? (this.out.at.distanceTo(w.position) < 1.7 ? this.out : undefined) : this.spots.filter((p) => p.at.distanceTo(w.position) < REACH).sort((p, q) => p.at.distanceTo(w.position) - q.at.distanceTo(w.position))[0];
+      const { talk } = this.people, person = !this.room && !this.near?.text && !opening && talk.near(w.position.x, w.position.z - TERRACE.z);
+      if (person) this.near = { ...this.near, id: 'person', text: 'Talk', person };
       ui.offer(can && !w.busy && this.near?.text);
       ui.say(this.room ? this.room.name : this.near?.note ?? (w.position.z < SEAM - 30 ? 'Q: put the board on and ride down' : this.goal === 'lab' ? 'Go to the lab: the basement door beside the lodge' : 'Take the chairlift, on the right of the village'));
       const g = this.spots.find((p) => p.id === this.goal).at;
@@ -345,7 +358,8 @@ export class Resort {
 
   follow(dt, snap = false) {
     const p = this.walker.position, cam = this.camera, riding = this.mode === 'lift';
-    this.eye.lerp(_v.set(p.x, p.y + 1.35, p.z), snap || riding ? 1 : 1 - Math.exp(-14 * dt));
+    _v.set(p.x, p.y + 1.35, p.z); if (this.beside > 0.01 && this.other && !riding) { _v.x += (this.other.x - p.x) * 0.45 * this.beside; _v.z += (this.other.z + TERRACE.z - p.z) * 0.45 * this.beside; }
+    this.eye.lerp(_v, snap || riding ? 1 : 1 - Math.exp(-14 * dt));
     const cp = Math.cos(this.pitch), dir = _v.set(-Math.sin(this.yaw) * cp, Math.sin(this.pitch), -Math.cos(this.yaw) * cp);
     let d = this.distance;
     if (!riding) for (let k = 0.6; k < this.distance; k += 0.2) { _q.copy(this.eye).addScaledVector(dir, k); if (inside(_q.x, _q.y - TERRACE.y, _q.z, this.walker.walls)) { d = Math.max(0.6, k - 0.3); break; } }

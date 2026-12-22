@@ -86,10 +86,11 @@ export class Stroll {
     for (const p of this.people) {
       const { x: x0, z: z0 } = p; let wx = 0, wz = 0, face = null;
       const dx = her ? her.x - p.x : 99, dz = her ? her.z - p.z : 99, far = Math.hypot(dx, dz), quick = her ? Math.hypot(her.vx, her.vz) : 0;
-      if (p.wait > 0) {
+      if (p.hold) { p.chat = null; face = Math.atan2(dx, dz); }  // talking to Lily
+      else if (p.wait > 0) {
         p.wait -= dt; if (p.wait <= 0) { if (plans-- > 0) this.leave(p); else p.wait = 0.05; }
         const o = p.chat; if (o && (o.wait <= 0 || Math.hypot(o.x - p.x, o.z - p.z) > 2.6)) p.chat = null;
-        if (!p.chat && p.speed < 0.1) { p.chat = this.people.find((q) => q !== p && q.wait > 2 && !q.chat && q.speed < 0.1 && Math.hypot(q.x - p.x, q.z - p.z) < 2.3) ?? null; if (p.chat) { p.chat.chat = p; p.wait = p.chat.wait = Math.max(p.wait, 7 + this.random() * 9); } }
+        if (!p.chat && p.speed < 0.1) { p.chat = this.people.find((q) => q !== p && !q.hold && q.wait > 2 && !q.chat && q.speed < 0.1 && Math.hypot(q.x - p.x, q.z - p.z) < 2.3) ?? null; if (p.chat) { p.chat.chat = p; p.wait = p.chat.wait = Math.max(p.wait, 7 + this.random() * 9); } }
         const to = p.chat ?? p.look; if (to) face = Math.atan2(to.x - p.x, to.z - p.z);
         if (far < 2.4 && !p.chat) face = Math.atan2(dx, dz);
       } else if (p.way.length) {
@@ -99,22 +100,22 @@ export class Stroll {
         for (const o of this.people) { if (o === p) continue; const ax = o.x - p.x, az = o.z - p.z, q = Math.hypot(ax, az); if (q < 2 && ax * wx + az * wz > 0) { const k = (1 - q / 2) * 1.3; wx += -wz * -k * 0.8 - (ax / (q || 1)) * k * 0.5; wz += wx * -k * 0.8 - (az / (q || 1)) * k * 0.5; } } // keep to the same side
       } else p.wait = 1;
       // out of Lily's way: she is not going to go round
-      if (her && far < 1.4 + quick * 0.55 && quick > 0.6) { const ahead = (-dx * her.vx - dz * her.vz) / quick, side = (-dx * her.vz + dz * her.vx) / quick; if (ahead > -0.3 && Math.abs(side) < 1.3) { const s = side < 0 ? -1 : 1, k = quick > 4 ? 2.4 : 1; wx += (her.vz / quick) * s * k; wz += (-her.vx / quick) * s * k; p.aside = 0.5; } }
+      if (her && !p.hold && !p.come && far < 1.4 + quick * 0.55 && quick > 0.6) { const ahead = (-dx * her.vx - dz * her.vz) / quick, side = (-dx * her.vz + dz * her.vx) / quick; if (ahead > -0.3 && Math.abs(side) < 1.3) { const s = side < 0 ? -1 : 1, k = quick > 4 ? 2.4 : 1; wx += (her.vz / quick) * s * k; wz += (-her.vx / quick) * s * k; p.aside = 0.5; } }
       p.aside -= dt;
-      const w = Math.hypot(wx, wz), top = p.pace * (p.aside > 0 && quick > 4 ? 2.2 : 1); let v = 0;
+      const w = Math.hypot(wx, wz), top = p.pace * (p.come ? 1.35 : 1) * (p.aside > 0 && quick > 4 ? 2.2 : 1); let v = 0;
       if (w > 0.05) { const to = Math.atan2(wx, wz), off = turn(p.heading, to); p.heading += clamp(off, -5 * dt, 5 * dt); v = top * Math.max(0.12, Math.cos(off)) * Math.min(1, w); face = null; if (p.aside > 0 && quick > 4) { p.vx = wx / w * top; p.vz = wz / w * top; v = -1; } }
       if (v >= 0) { const k = 1 - Math.exp(-6 * dt); p.vx += (Math.sin(p.heading) * v - p.vx) * k; p.vz += (Math.cos(p.heading) * v - p.vz) * k; }
       if (face !== null) p.heading += clamp(turn(p.heading, face) * 3, -2.2, 2.2) * dt;
       p.x += p.vx * dt; p.z += p.vz * dt; this.keepOut(p);
       p.moved = Math.hypot(p.x - x0, p.z - z0);
       if (dt > 0) p.speed += (p.moved / dt - p.speed) * (1 - Math.exp(-10 * dt));
-      if (p.way.length && p.wait <= 0) { p.stuck = p.speed < 0.25 ? p.stuck + dt : 0; if (p.stuck > 2 && plans-- > 0) { if (this.random() < 0.5) this.leave(p); else { p.way = this.paths.find(p, p.goal); p.stuck = 0; } } }
+      if (p.way.length && p.wait <= 0 && !p.hold) { p.stuck = p.speed < 0.25 ? p.stuck + dt : 0; if (p.stuck > 2 && plans-- > 0) { if (this.random() < 0.5) this.leave(p); else { p.way = this.paths.find(p, p.goal); p.stuck = 0; } } }
       // heads turn when Lily comes by
       const seen = far < 5.5 && Math.abs(turn(p.heading, Math.atan2(dx, dz))) < 1.75; p.glance = seen ? p.glance + dt : 0;
       const to = seen ? Math.atan2(dx, dz) : p.chat ? Math.atan2(p.chat.x - p.x, p.chat.z - p.z) : null, idle = p.wait > 0 && to === null ? 0.5 * Math.sin(this.time * 0.37 + p.pace * 40) * Math.sin(this.time * 0.13 + p.pace * 90) : 0;
       p.turnBy += ((to === null ? idle : clamp(turn(p.heading, to), -1.15, 1.15)) - p.turnBy) * (1 - Math.exp(-5 * dt));
-      const beat = (this.time * 0.27 + (p.chat ? Math.min(this.people.indexOf(p), this.people.indexOf(p.chat)) * 0.37 : 0)) % 1; p.talking = !!p.chat && (this.people.indexOf(p) < this.people.indexOf(p.chat)) === beat < 0.5;
-      p.mood = p.talking ? 'talk' : (seen && p.glance > 0.35) || p.chat ? 'smile' : 'calm';
+      const beat = (this.time * 0.27 + (p.chat ? Math.min(this.people.indexOf(p), this.people.indexOf(p.chat)) * 0.37 : 0)) % 1; p.talking = p.saying ? p.saying.shown < p.saying.text.length : !!p.chat && (this.people.indexOf(p) < this.people.indexOf(p.chat)) === beat < 0.5;
+      p.mood = p.talking ? 'talk' : (seen && p.glance > 0.35) || p.chat || p.hold ? 'smile' : 'calm';
     }
     this.part(dt);
   }
@@ -133,8 +134,10 @@ export class Stroll {
       a.x -= ux * k; a.z -= uz * k; b.x += ux * k; b.z += uz * k; this.keepOut(a); this.keepOut(b);
     }
   }
-  /** Lily bumps into people rather than walking through them; both give way. */
+  /** Lily bumps into people rather than walking through them; both give way. Returns whom she ran into, if anyone. */
   bump(p, r = 0.3) {
-    for (const o of this.people) { const dx = p.x - o.x, dz = p.z - o.z, d = Math.hypot(dx, dz), need = r + GIRTH; if (d >= need) continue; const k = need - d, ux = d > 1e-3 ? dx / d : 1, uz = d > 1e-3 ? dz / d : 0; o.x -= ux * k * 0.6; o.z -= uz * k * 0.6; this.keepOut(o); p.x += ux * k * 0.4; p.z += uz * k * 0.4; }
+    let hit = null;
+    for (const o of this.people) { const dx = p.x - o.x, dz = p.z - o.z, d = Math.hypot(dx, dz), need = r + GIRTH; if (d >= need) continue; hit = o; const k = need - d, ux = d > 1e-3 ? dx / d : 1, uz = d > 1e-3 ? dz / d : 0; o.x -= ux * k * 0.6; o.z -= uz * k * 0.6; this.keepOut(o); p.x += ux * k * 0.4; p.z += uz * k * 0.4; }
+    return hit;
   }
 }
