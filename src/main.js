@@ -10,6 +10,7 @@ import { Obstacles } from './sim/Obstacles.js';
 import { Park } from './sim/Park.js';
 import { Bridge } from './sim/Bridge.js';
 import { Banks } from './sim/Banks.js';
+import { Shave, shaveBurst } from './sim/Shave.js';
 import { Input } from './core/Input.js';
 import { Loop } from './core/Loop.js';
 import { Look } from './core/Look.js';
@@ -75,7 +76,7 @@ import { CHILDREN } from './resort/people/lines.js';
 import { Dodge } from './resort/Dodge.js';
 import { Lying } from './resort/Lying.js';
 import { PLANS } from './resort/rooms/plans.js';
-import { GOOD, WILD_LANDED, SKETCHY, SHAVED, GRINDING, ON_FIRE, PIGGED, BUMPY, BOWLED } from './tricks/lines.js';
+import { GOOD, WILD_LANDED, SKETCHY, SHAVED, SHAVED_FIVE, GRINDING, ON_FIRE, PIGGED, BUMPY, BOWLED } from './tricks/lines.js';
 import { Finale } from './movie/Finale.js';
 import { Story, CHAPTERS } from './story/Story.js';
 import { SCENES } from './story/scenes.js';
@@ -120,6 +121,11 @@ rider.carve.on = (n, size, full) => {
 const pump = new Pump(rider, (what, n) => { if (what === 'pump') { pumped++; tricks.pumped(n); } else if (n > 0 && n < 3) brag(BUMPY, 0.4); });
 const partView = new PartView(gfx.scene), found = { here: null };
 const snowmen = new Snowmen(gfx.scene, terrain, bumps, (what, n) => tricks.bowled(n, what === 'strike'), (o, v, spec) => burstSnow(o, v, spec));
+/** Trees and rocks she only just misses, on the hill: the closer, the harder it throws her on. */
+const shave = new Shave(({ thing, k, n, needle, side }) => {
+  fx.all(ring.near(side * Math.sign(gfx.camera.matrixWorld.elements[0]), k, n));
+  tricks.near({ k, n, needle, push: shaveBurst(k, n, thing.slalom) });
+});
 // The Icebox: corners banked up like a bowl, and a bridge that does not last
 const banks = new Banks((k) => { if (!intro.on) tricks.wall(k); }), bridge = new Bridge(terrain, (what) => {
   if (what === 'crack') { fx.play({ name: 'crack', gain: 0.55, rate: 0.75 + 0.3 * Math.random() }); if (!calmly.matches) cam.shake = Math.max(cam.shake, 0.05); }
@@ -139,7 +145,6 @@ const lily = ([text, face]) => chatter.say(text.replace(/\*/g, ''), face);
 const score = new RunScore(); // of the ride down she is on
 let crossed = false;          // over the finish line, not yet down
 let boast = 0;                // s before she has something to say about her riding again
-let shaved = null;            // the tree she has just gone past too close
 let flying = 0, sticky = false; const hopped = { s: 0 }; // s in the air so far; has he been told about the flats; where she was a step ago
 let slow = 0, slowTo = 1;     // s of slow motion left, and how slow
 /** Time drags for a moment, so that she can be seen doing it. */
@@ -168,7 +173,11 @@ function trickNews(what, v) {
     case 'wall': fx.all(ring.done(3)); trickHud.shout('High wall', v > 0.7 ? 'praise' : 'small', 2, 1); if (!calmly.matches) cam.kick = Math.max(cam.kick, 0.3 + 0.6 * v); break;
     case 'branch': fx.all(ring.near()); trickHud.shout('Branch hopped', 'small', 1, 0.8); break;
     case 'bridged': fx.all(ring.special()); trickHud.shout('Ice bridge', 'praise', 4, 1.6); if (!calmly.matches) cam.kick = 1; break;
-    case 'near': trickHud.shout('Close shave', 'small', 1, 0.8); linger(0.1, 0.5); brag(SHAVED, 0.4); break;
+    case 'near': {
+      const { k, n, needle } = v, word = needle ? 'Squeezed through' : k > 0.72 ? 'Paper thin' : 'Close shave';
+      trickHud.shout(n > 1 ? `${word} × ${n}` : word, needle ? 'praise' : 'small', needle ? 3 : 2, 0.8); linger(0.08 + 0.1 * k, 0.5 - 0.15 * k); if (needle) fx.all(ring.special());
+      if (n === 5) lily(SHAVED_FIVE); else brag(SHAVED, 0.4); break;
+    }
     case 'pump': fx.all(ring.done(v)); if (v > 2) trickHud.shout(`× ${v}`, 'small', 1, 0.6); if (!calmly.matches) cam.kick = Math.max(cam.kick, Math.min(0.8, 0.25 + 0.09 * v)); place.fx.spray.burst(riderView.group, s, 3 + v); break;
     case 'pins': fx.all(ring.near()); break;
     case 'strike': if (orders.bowled(true)) obeyed(); fx.all(ring.special()); trickHud.shout('Strike', 'praise', 4, 1.6); sparks.ring(feet(), s.velocity, 60, 10, SNOWY); linger(0.3, 0.35); if (!calmly.matches) cam.kick = 1; if (v === 10) lily(BOWLED[0]); break;
@@ -258,7 +267,7 @@ function standOn(on) {
 
 function reset() {
   offWanted = crossed = false;
-  tricks.reset(); park.reset(); orders.reset(); pump.reset(); bridge.reset(); bridgeView.reset(); banks.reset(); flying = 0; hopped.s = 0; snowmen.reset(); lie(); sparks.clear(); shaved = null;
+  tricks.reset(); park.reset(); orders.reset(); pump.reset(); bridge.reset(); bridgeView.reset(); banks.reset(); flying = 0; hopped.s = 0; snowmen.reset(); lie(); sparks.clear(); shave.reset();
   standOn(hill);
   rider.resetOnSlope(slope, START.position.x, START.position.z, START.heightAboveSurface);
   rider.updateState();
@@ -369,6 +378,7 @@ function hillRide(dt) {
   snowmen.update(dt, p); pump.update(terrain);
   const row = pump.row?.f; if (row && row !== told && pumped < 3 && !intro.on) { told = row; trickHud.shout('Let go of W going up, press it going down', 'small', 2, 2.6); }
   const d = slope.distanceAlong(p), up = !s.grounded && !tricks.rail; bridge.update(dt, p.x, d, slope.heightOf(p)); bridgeView.update(dt); banks.update(terrain, p.x, d, s.grounded);
+  shave.step(dt, terrain.things, p.x, d, up ? bumps.above(p, s.snow) : 0, s.speed, !intro.on);
   if (up) flying = tricks.air; else if (flying) { if (orders.landed(flying, d)) obeyed(); flying = 0; }
   if (rider.grind.snag) { rider.grind.snag = false; fx.all([{ name: 'branch', gain: 0.9 }, { name: 'wood', gain: 0.8, rate: 0.9 }]); tricks.tripped(); }
   if (up) for (const l of park.lines) if (l.branches && d > l.from && d < l.to) for (const b of l.branches) { const at = l.from + b * (l.to - l.from) / l.total, x = terrain.lane(0, at); if ((hopped.s - at) * (d - at) <= 0 && hopped.s < d && Math.abs(p.x - x) < 1.3 && bumps.above(p, s.snow) > 0.8) tricks.branch(); } hopped.s = d;
@@ -462,15 +472,6 @@ function beside() {
   for (const t of terrain.things) { const x = t.x - p.x, z = t.s - along; if (Math.abs(z) > 4 || Math.abs(x) > 4) continue; const q = Math.hypot(x, z) - 0.3 * t.size; if (q < d) { d = q; best = t; } }
   return best && { id: best, kind: best.kind, d, side: gfx.camera.matrixWorld.elements[0] * (best.x - p.x) > 0 ? 1 : -1 };
 }
-/** Trees and rocks she goes by with hardly room for her jacket. It counts once she is past and still upright. */
-function shaves(b) {
-  const s = rider.state, along = slope.distanceAlong(s.position);
-  if (b && b.d < 1.5 && s.speed > 11 && shaved?.id !== b.id) shaved = { id: b.id, side: b.side, v: s.speed, d: b.d, done: false };
-  if (b && shaved?.id === b.id) shaved.d = Math.min(shaved.d, b.d);
-  if (!shaved || shaved.done || along < shaved.id.s + 0.8) return;
-  shaved.done = true; if (s.speed < 0.8 * shaved.v || intro.on) return;
-  tricks.near(shaved.id.kind); fx.all(ring.near(shaved.side)); if (shaved.id.slalom) tricks.burst(1.5 + 4.5 * (1 - Math.max(0, shaved.d) / 1.5)); // the closer, the more
-}
 /** What the snow and the air look like when she is doing well, and the seconds running out. */
 let heat = 0, tock = 0, ticking = 0; const _aim = new THREE.Vector2();
 const ASH = [1.42, 1.16, 0.92], _ash = new THREE.Color(), FIRE = new THREE.Color(3.2, 1.05, 0.25);
@@ -489,7 +490,7 @@ function flourish(dt) {
 const shed = new Shed(), _to = new THREE.Vector3();
 function firs(dt, p, v) {
   const forest = place === yard || resort.active ? resort.village.forest : things.forest, { fx: snowFx } = place === yard || resort.active ? yard : hill, fast = Math.hypot(v.x, v.z);
-  for (const t of forest.touch(p, v)) {
+  for (const t of forest.touch(p, v, 0.25 + Math.min(0.6, fast / 40))) { // at speed the wind of her is enough
     const much = THREE.MathUtils.clamp(0.25 + fast / 16, 0, 1), k = Math.min(0.26 * fast, 3.2) / Math.max(fast, 0.1);
     shed.add(forest.shake(t, v.x * k, v.z * k, much * 0.9), much, v); fx.play({ name: 'branch', gain: 0.12 + 0.3 * much, rate: 0.8 }); fx.play({ name: 'snow', gain: 0.2 + 0.35 * much, rate: 0.62, delay: 0.16 });
   }
@@ -512,7 +513,7 @@ function hearMoments(dt) {
   if (menu.paused || lab?.active) return;
   const riding = !resort.active && !finale.on && !intro.waiting;
   const close = riding && place === hill ? beside() : null;
-  fx.all(heard.ride.update(dt, riding ? { state: rider.state, ollie: rider.control.ollieTimer } : null, tricks, close, sketchy)); sketchy = false; if (heard.ride.hits > (heard.hits ?? 0)) { heard.hits = heard.ride.hits; score.fell(); } if (riding && place === hill) shaves(close);
+  fx.all(heard.ride.update(dt, riding ? { state: rider.state, ollie: rider.control.ollieTimer } : null, tricks, close, sketchy)); sketchy = false; if (heard.ride.hits > (heard.hits ?? 0)) { heard.hits = heard.ride.hits; score.fell(); }
   fx.all(heard.foot.update(resort.active && !resort.title ? resort.walker : null));
   if (tricks.pips > heard.pips && riding) fx.all(chime.pip()); heard.pips = tricks.pips;
   const l = intro.lessons, done = `${l.i}:${l.done.filter((d) => d >= 1).length}:${l.learnt}`;

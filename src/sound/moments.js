@@ -90,7 +90,8 @@ export const ring = {
   pig: () => [s('wild', 0.5, 0.9), ...[5, 7, 9, 10, 12, 14].map((i, k) => s('bell', 0.12, step(i), { delay: 0.07 * k })), s('sub', 0.4, 1.4)],
   rail: (steel) => (steel ? [s('metal', 0.4, 1.7), s('clip', 0.4, 1.2), s('sub', 0.3, 1.3)] : [s('wood', 0.7, 0.8), s('thud', 0.5, 0.9), s('sub', 0.3, 1)]),
   offRail: (steel) => [steel ? s('clip', 0.3, 1.4) : s('wood', 0.35, 1.1), s('whoosh', 0.2, 0.9)],
-  near: (side = 0) => [s('whoosh', 0.45, 0.85, { pan: 0.6 * side }), s('bell', 0.08, step(9), { delay: 0.04 })],
+  /** `k`: how close, 0..1; `n`: in a row, and the bell climbs. */
+  near: (side = 0, k = 0.3, n = 1) => [s('whoosh', 0.35 + 0.3 * k, 0.8 + 0.35 * k + 0.03 * Math.min(6, n), { pan: 0.7 * side }), ...(k > 0.6 ? [s('branch', 0.14 + 0.2 * k, 1.25, { pan: 0.6 * side })] : []), s('bell', 0.07 + 0.05 * k, step(8 + Math.min(7, n)), { delay: 0.04 })],
   charged: () => [s('rise', 0.1, 1), s('bell', 0.07, step(7), { delay: 0.3 })],
   hot: () => [s('rise', 0.2, 0.8), s('boom', 0.35, 1.5, { delay: 0.38 }), s('sub', 0.6, 0.9, { delay: 0.38 }), ...[5, 7, 9, 10].map((i) => s('bell', 0.07, step(i), { delay: 0.4 }))],
   hurry: (left) => [s('tick', 0.16 + 0.2 * (1 - left), 1.1 + 0.7 * (1 - left))],
