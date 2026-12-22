@@ -1,0 +1,34 @@
+const TRACK = new URL('../../assets/audio/music.mp3', import.meta.url).href; // one 6:20 pass; it fades to near silence at both ends, so a plain loop is clean
+const LOUD = 0.6;
+
+/** How loud the music is and how much of its top is heard, for where she is. Knows nothing about the page. */
+export function mix(place) {
+  return {
+    village: { gain: 1.3, tone: 16000 }, inside: { gain: 1.5, tone: 5200 }, lift: { gain: 1.4, tone: 16000 }, ride: { gain: 1.5, tone: 18000 },
+    lab: { gain: 1, tone: 1500 }, paused: { gain: 0.85, tone: 800 }, none: { gain: 0, tone: 800 },
+  }[place];
+}
+
+/** One track that never starts over; only how loud and how muffled it is changes. Plays through the board's output (`base`, a SnowSound). */
+export class Music {
+  constructor(base) { this.volume = 0.7; this.place = null; base.guests.push((ctx, out) => this.build(ctx, out).catch((e) => console.warn('No music:', e.message))); }
+  async build(ctx, out) {
+    // Fetched beside the game, so it does not hold up loading; played from an element, because decoding it all takes 140 MB.
+    const got = await fetch(TRACK); if (!got.ok) throw new Error(`HTTP ${got.status}`);
+    const audio = this.audio = new Audio(URL.createObjectURL(new Blob([await got.arrayBuffer()], { type: 'audio/mpeg' }))); audio.loop = true;
+    const all = this.all = ctx.createGain(), g = this.g = ctx.createGain(), f = this.f = ctx.createBiquadFilter();
+    all.gain.value = 0; g.gain.value = 0; f.type = 'lowpass'; f.Q.value = 0.4; f.frequency.value = 800;
+    ctx.createMediaElementSource(audio).connect(g).connect(all).connect(f).connect(out);
+    // Sound off or a hidden tab suspends ctx. Some browsers only let an element start during a key or click, so those try again.
+    const follow = () => { if (ctx.state !== 'running') audio.pause(); else if (audio.paused) audio.play().catch(() => {}); };
+    ctx.addEventListener('statechange', follow); for (const e of ['pointerup', 'keydown']) window.addEventListener(e, follow, true);
+    this.ctx = ctx; this.place = null; this.set(this.volume); follow();
+  }
+  /** 0 to 1. */
+  set(volume) { this.volume = volume; this.all?.gain.setTargetAtTime(LOUD * volume ** 1.6, this.ctx.currentTime, 0.1); }
+  update(place) {
+    if (!this.ctx || place === this.place) return;
+    const m = mix(place), t = this.ctx.currentTime, slow = place === 'none' || this.place === 'none' ? 1.6 : place === 'paused' || this.place === 'paused' ? 0.15 : 0.9; this.place = place;
+    this.g.gain.setTargetAtTime(m.gain, t, slow); this.f.frequency.setTargetAtTime(m.tone, t, slow / 2);
+  }
+}

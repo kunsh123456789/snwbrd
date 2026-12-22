@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { RAPIER } from '../physics/PhysicsWorld.js';
-import { BOARD, RIDER } from '../config.js';
+import { BOARD, RIDER, PUSH } from '../config.js';
+import { blend } from './SnowMap.js';
 import { SnowContact } from './SnowContact.js';
 import { RiderControl } from './RiderControl.js';
 
@@ -13,8 +14,8 @@ const _q = new THREE.Quaternion();
  * with two colliders. Everything that moves it does so through forces and
  * torques, in this order each physics step:
  *
- *   1. SnowContact   - edge grip, braking and air drag
- *   2. RiderControl  - balance and steering torques, ollie impulse
+ *   1. SnowContact   - turning and skidding forces, air drag
+ *   2. RiderControl  - lean, tail swing and balance torques, ollie impulse
  *   3. attachments   - whatever each mounted Attachment applies
  *
  * Attachments add their own colliders to the same body, so their mass shifts
@@ -53,9 +54,11 @@ export class Rider {
     this.snow = new SnowContact(this);
     this.control = new RiderControl(this);
     this.attachments = [];
+    this.calm = 0;
 
     /** Filled by the game from the keyboard (or by an AI / replay). */
-    this.input = { steer: 0, tuck: false, brake: false, jump: false, keys: new Set() };
+    this.input = { steer: 0, tuck: false, brake: false, jump: false, hold: false, press: 0, keys: new Set() }; // hold: jump is still down. press: 1 = up on one end of the board
+    this.float = 0;            // share of gravity taken off her in the air, for tricks nobody could do otherwise
 
     /** Derived each step, read by every force provider. World space. */
     this.state = {
@@ -72,7 +75,19 @@ export class Rider {
       grounded: false,
       groundNormal: new THREE.Vector3(0, 1, 0),
       groundDistance: Infinity,
+      snow: blend(0, 0),       // the snow under her: weights (powder, ice), its name and multipliers. Packed until the map says otherwise
       normalForce: 0,
+      stance: 1,               // 1 = nose first (facing right), -1 = switch, tail first (facing left)
+      lead: new THREE.Vector3(), // the end of the board that goes first: forward * stance
+      edge: 0,                 // steering lean, -1 left .. +1 right (right is the toe edge, or the heel edge in switch)
+      lean: 0,                 // how far she is tipped over, same signs, including brake skids
+      skid: 0,                 // 0..1, how much of a brake skid is in
+      slipAngle: 0,            // rad from travel direction to the leading end, + = to the left
+      slip: 0,                 // |sin(slipAngle)|: 0 tracking cleanly, 1 fully sideways
+      scrub: 0,                // m/s^2 of speed the skid is taking off
+      push: 0,                 // 1 while she pushes along with a foot, fading in and out
+      pushPhase: 0,            // 0..1 through one push; the foot is on the snow for the first half
+      pathRate: 0,             // rad/s her direction of travel is turning, + = left
     };
 
     /** Forces applied during the last step, for the debug overlay. */
@@ -92,11 +107,23 @@ export class Rider {
 
   /** Place the rider on a slope, nose pointing downhill, at rest. */
   resetOnSlope(slope, x, s, height) {
+    height += this.physics.bumps?.terrain ? this.physics.bumps.height(x, s, this.state.snow) : 0;
     const pos = slope.surfacePoint(x, s).addScaledVector(slope.normal, BOARD.halfExtents.y + height);
     this.teleport(pos, slope.rotation);
   }
 
+  /** Set down at a world position, nose along `heading` (radians, 0 is +z) on ground that faces `normal`, already moving. */
+  /** `rush`: seconds she then glides for, hardly slowed by snow or air. */
+  setOff(position, heading, normal, speed, rush = 0) {
+    const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), normal).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), heading));
+    this.teleport(position, q);
+    this.body.setLinvel(new THREE.Vector3(0, 0, speed).applyQuaternion(q), true);
+    this.updateState();
+    this.rush = rush;
+  }
+
   teleport(position, rotation) {
+    this.rush = 0;
     this.body.setTranslation(position, true);
     this.body.setRotation(rotation, true);
     this.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
@@ -107,6 +134,7 @@ export class Rider {
     this.currRotation.copy(rotation);
     this.prevPosition.copy(position);
     this.prevRotation.copy(rotation);
+    this.state.stance = 1;
     this.control.reset();
   }
 
@@ -190,10 +218,31 @@ export class Rider {
   preStep(dt) {
     this.debugForces.length = 0;
     this.updateState();
+    this.pushAlong(dt);
+    this.holdBack();
+    if (this.float && !this.state.grounded) this.applyImpulse(_v.set(0, -this.physics.gravity.y * this.float * this.state.mass * dt, 0));
     this.snow.apply(dt);
     this.control.apply(dt);
     for (const a of this.attachments) a.update(dt, this);
     this.input.jump = false; // edge-triggered
+  }
+
+  /** For beginners: above `calm` m/s something holds her back, less of it in a tuck. 0 = off. */
+  holdBack() {
+    const s = this.state, over = s.speed - this.calm - (this.input.tuck ? 4 : 0);
+    if (this.calm && s.grounded && over > 0) this.applyForce(_v.copy(s.velocity).multiplyScalar((-Math.min(5, 0.7 * over) * s.mass) / s.speed).clone());
+  }
+
+  /** On the flat W pushes with the back foot; on a slope, or once she is quick, it is a tuck. */
+  pushAlong(dt) {
+    const s = this.state, on = this.input.tuck && s.grounded && s.groundNormal.y > PUSH.flat && !this.input.brake && s.speed < PUSH.top;
+    if (on) this.input.tuck = false;
+    if (s.push < 0.02 && on) s.pushPhase = 0;
+    s.push += ((on ? 1 : 0) - s.push) * (1 - Math.exp(-9 * dt));
+    if (s.push < 0.02) return;
+    s.pushPhase = (s.pushPhase + dt / PUSH.period) % 1;
+    const kick = s.pushPhase < 0.5 ? Math.sin(s.pushPhase * 2 * Math.PI) : 0;
+    if (on && kick > 0) this.applyForce(_v.copy(s.lead).multiplyScalar(PUSH.accel * kick * s.mass * Math.min(1, (PUSH.top - s.speed) / 1.5)).clone(), null, 0x44ffcc);
   }
 
   postStep() {
@@ -214,6 +263,7 @@ export class Rider {
     s.mass = b.mass();
     s.speed = s.velocity.length();
     s.forward.set(0, 0, 1).applyQuaternion(s.rotation);
+    s.lead.copy(s.forward).multiplyScalar(s.stance);
     s.right.set(1, 0, 0).applyQuaternion(s.rotation);
     s.up.set(0, 1, 0).applyQuaternion(s.rotation);
     this.snow.probe();

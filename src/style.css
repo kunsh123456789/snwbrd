@@ -1,6 +1,13 @@
 html, body { margin: 0; height: 100%; overflow: hidden; background: #cfd6dc; font-family: ui-monospace, Menlo, Consolas, monospace; }
 #game { display: block; width: 100vw; height: 100vh; }
-#hud, #help { position: fixed; left: 12px; color: #1d2329; background: rgba(255,255,255,.7); padding: 6px 10px; border-radius: 6px; font-size: 13px; pointer-events: none; }
+#hud, .help { position: fixed; left: 12px; color: #fff; background: #23151a; padding: 6px 10px; border-radius: 6px; font-size: 13px; pointer-events: none; }
 #hud { top: 12px; white-space: pre; line-height: 1.45; }
-#help { bottom: 12px; }
-#start { position: fixed; inset: 0; margin: auto; width: 200px; height: 56px; font: inherit; font-size: 16px; border: 0; border-radius: 8px; background: #1d2329; color: #fff; cursor: pointer; }
+.help { bottom: 12px; }
+.help-village, .in-resort .help-ride { display: none; }
+.in-resort .help-village { display: block; }
+/* Lily, talking while you play: under the line that says what to do next */
+#chatter { position: fixed; top: 62px; left: 50%; transform: translate(-50%, -6px); box-sizing: border-box; width: max-content; max-width: min(560px, calc(100vw - 32px)); margin: 0; padding: 10px 18px; border-radius: 8px; background: #f4ecd9; color: #23262c; font: 18px/1.35 "Trebuchet MS", "Gill Sans", sans-serif; opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none; }
+#chatter.on { opacity: 1; transform: translate(-50%, 0); }
+#chatter b { margin-right: 10px; color: #b3441e; }
+#chatter .unsaid { visibility: hidden; }
+@media (prefers-reduced-motion: reduce) { #chatter { transition: none; } }

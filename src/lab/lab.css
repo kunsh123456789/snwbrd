@@ -1,0 +1,78 @@
+#lab { display: none; --paper: #f4ecd9; --ink: #232a31; --soft: #6a6a66; --teal: #1b6f70; --orange: #c7522a; font-family: "Trebuchet MS", "Gill Sans", "Segoe UI", sans-serif; color: var(--ink); user-select: none; -webkit-user-select: none; }
+.in-lab #lab { display: block; }
+.in-lab #hud, .in-lab .help { display: none; }
+.in-lab #game { touch-action: none; }
+#lab button { font: inherit; color: inherit; cursor: pointer; }
+#lab button:focus-visible { outline: 3px solid #ffb45e; outline-offset: 2px; }
+
+.lab-bubble { position: fixed; width: min(330px, 40vw); padding: 12px 16px 13px; text-align: left; background: var(--paper); border: 0; border-radius: 14px; box-shadow: 0 6px 22px rgba(0,0,0,.35); font-size: 16px; line-height: 1.4; opacity: 0; transform: translateX(8px) scale(.97); transform-origin: 100% 40%; transition: opacity .16s, transform .16s; pointer-events: none; user-select: none; }
+.lab-bubble.on { opacity: 1; transform: none; pointer-events: auto; }
+.lab-bubble::after { content: ""; position: absolute; right: -13px; top: 38%; border: 8px solid transparent; border-left-color: var(--paper); border-right-width: 0; border-left-width: 14px; }
+#lab .lab-bubble b { display: block; color: var(--orange); font-size: 14px; }
+.lab-unsaid { opacity: 0; }
+.lab-bubble i { position: absolute; right: 12px; top: 11px; font-style: normal; font-size: 13px; color: var(--soft); opacity: 0; }
+.lab-bubble.done i { opacity: 1; }
+
+.lab-sheet { position: fixed; left: 16px; top: 16px; width: 236px; box-sizing: border-box; padding: 14px 16px 14px; background: var(--paper); border-radius: 6px; border-top: 7px solid var(--teal); box-shadow: 0 6px 22px rgba(0,0,0,.35); font-size: 14px; }
+.lab-sheet h2 { margin: 0 0 8px; font-size: 18px; }
+.lab-choice { margin-top: 7px; }
+.lab-choice > span { font-size: 13px; color: var(--soft); }
+.lab-choice > div { display: flex; margin-top: 3px; border: 1.5px solid var(--ink); border-radius: 7px; overflow: hidden; }
+.lab-choice button { flex: 1; padding: 5px 2px; min-height: 30px; font-size: 13px !important; background: transparent; border: 0; }
+.lab-choice button + button { border-left: 1.5px solid var(--ink); }
+.lab-choice button:hover { background: #e4d9bf; }
+#lab .lab-choice button[aria-pressed="true"] { background: var(--teal); color: #fff; }
+#lab .lab-choice button:focus-visible { outline-offset: -3px; }
+.lab-stats { margin: 13px 0 0; }
+.lab-stats div { display: flex; justify-content: space-between; gap: 8px; padding: 4px 0; border-top: 1px solid #d6cab0; }
+.lab-stats dt { white-space: nowrap; color: var(--soft); }
+.lab-stats dd { margin: 0; text-align: right; font-weight: bold; font-variant-numeric: tabular-nums; }
+.lab-stats dd.off { color: var(--orange); }
+.lab-map { display: flex; align-items: center; gap: 7px; margin-top: 8px; font-size: 12px; color: var(--soft); }
+.lab-map div { position: relative; flex: 1; height: 24px; background: #39424c; border-radius: 12px; }
+.lab-map div::before { content: ""; position: absolute; left: 50%; top: 4px; bottom: 4px; border-left: 1px dashed #8f9aa5; }
+.lab-map i { position: absolute; width: 9px; height: 9px; margin: -6.5px; background: #ff7a3c; border: 2px solid #fff; border-radius: 50%; transition: left .3s, top .3s; }
+
+.lab-bar { position: fixed; right: 25vw; bottom: 16px; display: flex; gap: 8px; }
+.lab-bar button { padding: 9px 14px; min-height: 40px; background: var(--paper); border: 0; border-radius: 8px; box-shadow: 0 3px 10px rgba(0,0,0,.35); font-size: 14px !important; }
+.lab-bar button:hover { background: #fff8e8; }
+.lab-hint { position: fixed; left: 16px; bottom: 16px; margin: 0; padding: 10px 14px; font-size: 14px; color: #f4ecd9; background: rgba(20,22,28,.72); border-radius: 8px; pointer-events: none; }
+.lab-tag { position: fixed; max-width: 230px; padding: 7px 11px; font-size: 13px; line-height: 1.35; color: #f4ecd9; background: rgba(20,22,28,.9); border-radius: 7px; opacity: 0; transition: opacity .12s; pointer-events: none; }
+.lab-tag.on { opacity: 1; }
+.lab-tag b { display: block; color: #ffc27d; }
+
+.narrow .lab-bubble { left: 12px; right: 12px; top: 12px; width: auto; max-width: 520px; margin: auto; }
+.narrow .lab-bubble::after { display: none; }
+.narrow .lab-sheet { left: 12px; right: 12px; top: auto; bottom: 64px; width: auto; padding: 8px 12px; }
+.narrow .lab-sheet h2, .narrow .lab-map, .narrow .lab-hint { display: none; }
+.narrow .lab-choice { display: flex; align-items: center; margin-top: 4px; }
+.narrow .lab-choice > span { width: 56px; }
+.narrow .lab-choice > div { flex: 1; margin: 0; }
+.narrow .lab-stats { display: grid; grid-template-columns: 1fr 1fr; column-gap: 14px; margin-top: 6px; }
+.narrow .lab-stats div { padding: 3px 0; font-size: 13px; }
+.narrow .lab-bar { left: 12px; right: 12px; bottom: 12px; }
+.narrow .lab-bar button { flex: 1; padding: 8px 4px; }
+@media (prefers-reduced-motion: reduce) { .lab-bubble, .lab-map i { transition: none; } }
+
+
+.small .lab-sheet { left: 10px; top: 10px; padding: 8px 12px 9px; border-top-width: 5px; }
+.small .lab-sheet h2, .small .lab-map { display: none; }
+.small .lab-choice { display: flex; align-items: center; margin-top: 4px; }
+.small .lab-choice > span { width: 46px; }
+.small .lab-choice > div { flex: 1; margin: 0; }
+.small .lab-choice button { padding: 3px 0; min-height: 26px; font-size: 12px !important; }
+.small .lab-stats { margin-top: 7px; }
+.small .lab-stats div { padding: 2px 0; font-size: 13px; }
+.small .lab-bubble { font-size: 14px; padding: 9px 13px 10px; }
+.small .lab-hint { font-size: 13px; padding: 8px 11px; max-width: 30vw; }
+
+/* the slap */
+.slapping .lab-sheet, .slapping .lab-bar, .slapping .lab-hint, .slapping .lab-tag { visibility: hidden; }
+.slap-print, .slap-dark { position: fixed; inset: 0; pointer-events: none; opacity: 0; z-index: 30; }
+.slap-print { display: grid; place-items: center; background: radial-gradient(circle, #ff3b3000 30%, #d3202055); }
+.slap-print svg { height: 88vmin; transform: rotate(24deg); filter: blur(5px); mix-blend-mode: multiply; }
+.slap-print path { fill: #e2342f; opacity: .72; }
+.slap-print.on { opacity: 1; }
+.slap-print.fade { opacity: 0; transition: opacity 6s ease-in .6s; }
+.slap-dark { background: #0a0508; z-index: 31; transition: opacity .7s ease; }
+.slap-dark.on { opacity: 1; transition: opacity .5s ease-in; }

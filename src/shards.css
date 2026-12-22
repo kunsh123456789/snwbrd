@@ -1,0 +1,38 @@
+/* The look of the title's buttons on everything else: white words on a crooked black block, splinters off its end, dots on it. Colours: --block. */
+:is(#lesson, #tricks .combo, #skip-slope, .resort-prompt, .lab-bar button, .resort-goal, .lab-hint, .lab-tag) { isolation: isolate; color: #fff; background: none; border-radius: 0; box-shadow: none; }
+:is(#lesson, #tricks .combo, #skip-slope, .resort-prompt, .lab-bar button, .resort-goal, .lab-hint, .lab-tag)::before { content: ""; position: absolute; z-index: -1; inset: 0; background: var(--grain) right -5em top 0 / auto 100% no-repeat var(--block, #23151a); clip-path: polygon(6px 0, 100% 8px, calc(100% - 3px) calc(100% - 4px), 0 100%); transition: background-color .15s, background-position .28s ease-out; }
+:is(#lesson, #tricks .combo, #skip-slope, .resort-prompt, .lab-bar button)::after { content: ""; position: absolute; left: calc(100% + 5px); top: 50%; width: 18px; height: min(100%, 60px); translate: 0 -50%; background: var(--block, #23151a); clip-path: polygon(0 34%, 74% 0, 100% 0, 100% 41%, 8% 41%, 0 34%, 0 64%, 100% 64%, 80% 100%, 32% 70%, 0 64%); transform: scale(.8); transform-origin: 0 50%; transition: transform .24s cubic-bezier(.2, 1.9, .4, 1), background-color .15s; }
+
+/* the ones to press */
+#skip-slope, #resort .resort-prompt, #lab .lab-bar button { font: 500 15px/1.2 Unbounded, "Arial Black", sans-serif; letter-spacing: -.02em; color: #fff; transition: scale .2s cubic-bezier(.2, 1.7, .4, 1), rotate .2s cubic-bezier(.2, 1.7, .4, 1); }
+#lab .lab-bar { gap: 34px; right: calc(25vw + 26px); }
+#lab .lab-bar button { position: relative; min-height: 44px; }
+:is(#skip-slope, .resort-prompt, .lab-bar button):is(:hover, :focus-visible) { scale: 1.07; rotate: -1.5deg; }
+:is(#skip-slope, .resort-prompt, .lab-bar button):is(:hover, :focus-visible)::before { background-position: right 0 top 0; }
+:is(#skip-slope, .resort-prompt, .lab-bar button):is(:hover, :focus-visible)::after, #lesson.learnt::after, #tricks .combo.clean::after { transform: translateX(3px) scale(1.2); }
+:is(#skip-slope, .resort-prompt, .lab-bar button):active { scale: .97; }
+
+/* the runs to choose from, and the workbench's list: paper, like the settings */
+#resort .resort-runs, .lab-sheet { color: #23151a; background: var(--corner) 100% 100% / 320px auto no-repeat #f8f1ea; border: 0; border-radius: 0; box-shadow: none; clip-path: polygon(0 0, 100% 12px, calc(100% - 6px) 100%, 6px calc(100% - 8px)); }
+:is(#resort .resort-runs, .lab-sheet) h2 { width: fit-content; margin: 0 0 10px -6px; padding: .28em 1.1em .34em .55em; background: #23151a; color: #fff; clip-path: polygon(1.5% 0, 100% 14%, 98.5% 92%, 0 100%); font: 800 18px/1.2 Unbounded, "Arial Black", sans-serif; letter-spacing: -.03em; }
+#resort .resort-runs button { color: #fff; background: #23151a; border-radius: 0; clip-path: polygon(4px 0, 100% 6px, calc(100% - 3px) calc(100% - 4px), 0 100%); transition: scale .2s cubic-bezier(.2, 1.7, .4, 1), rotate .2s cubic-bezier(.2, 1.7, .4, 1); }
+#resort .resort-runs button:is(:hover, :focus-visible) { scale: 1.03; rotate: -.7deg; background: #3d262e; outline: 0; }
+#resort .resort-runs button i { padding: 5px 0; margin: -5px 0; background: #f8f1ea; border-radius: 4px; }
+#resort .resort-runs button small { color: #e6d8cb; }
+#resort .resort-runs kbd { background: #f8f1ea; color: #23151a; }
+#resort .resort-runs .resort-back { color: #23151a; background: #e6d8cb; }
+#resort .resort-runs .resort-back:is(:hover, :focus-visible) { background: #d3c0b0; }
+.lab-choice > div { border-color: #23151a; border-radius: 0; }
+#lab .lab-choice button[aria-pressed="true"] { background: #23151a; }
+
+/* Lily's words: a slip of the same paper */
+#chatter { border-radius: 0; background: none; isolation: isolate; }
+#chatter::before { content: ""; position: absolute; z-index: -1; inset: 0; background: #f8f1ea; clip-path: polygon(5px 0, 100% 6px, calc(100% - 4px) 100%, 0 calc(100% - 5px)); }
+.in-movie #chatter::before { display: none; }
+
+@media (max-width: 700px) { #lesson::after, #tricks .combo::after { display: none; } } /* no room beside them */
+.narrow #lab .lab-bar, #lab .narrow .lab-bar { right: 30px; }
+@media (prefers-reduced-motion: reduce) { :is(#lesson, #tricks .combo, #skip-slope, .resort-prompt, .lab-bar button, #resort .resort-runs button), :is(#lesson, #tricks .combo, #skip-slope, .resort-prompt, .lab-bar button)::before, :is(#lesson, #tricks .combo, #skip-slope, .resort-prompt, .lab-bar button)::after { transition: none !important; } }
+/* where it may be dark behind them */
+.lab-bar button, .resort-prompt, .lab-hint, .lab-tag, .resort-goal { filter: drop-shadow(0 0 1px rgba(248, 241, 234, .95)); }
+@media (max-width: 700px) { .in-intro #tricks .meter { bottom: 170px; } }

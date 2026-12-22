@@ -1,0 +1,103 @@
+// The lab's board maths against hand calculations. Run: npm run test:lab
+import { LabBoard } from '../src/lab/LabBoard.js';
+import { PARTS, buildPart } from '../src/lab/parts.js';
+import { Save } from '../src/core/Save.js';
+import { Naming, tidy } from '../src/core/naming.js';
+import { IDLE, ANYTIME, STARE, AWAY } from '../src/core/Chatter.js';
+import * as SAY from '../src/lab/lines.js';
+import { registerHooks } from 'node:module';
+import * as THREE from 'three';
+
+// The lab brings its styles and models along; the board's bookkeeping needs neither.
+registerHooks({ load: (url, ctx, next) => (/\.(css|glb|png|jpg|woff2)(\?.*)?$/.test(url) ? { format: 'module', source: 'export default ""', shortCircuit: true } : next(url, ctx)) });
+const { Lab } = await import('../src/lab/Lab.js');
+
+let failed = 0;
+const check = (name, ok, info = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}  ${info}`); if (!ok) failed++; };
+const near = (a, b, e = 1e-6) => Math.abs(a - b) < e;
+
+const part = (id) => {
+  const def = PARTS[id], built = buildPart(id), p = { id, def, ...built, socket: null, top: null };
+  if (def.stack) { const at = new THREE.Object3D(); at.position.y = def.stack; built.model.add(at); p.top = { id: 'stack', type: 'top', at, part: null, owner: p }; }
+  built.model.position.set(9, 9, 9); // still far away, as when a part is flying to its place
+  return p;
+};
+const put = (p, s) => { s.part = p; p.socket = s; };
+const board = () => { const b = new LabBoard(); return { b, at: (id) => b.sockets.find((s) => s.id === id) }; };
+
+{
+  const { b } = board(), s = b.weigh();
+  check('bare board is level', near(s.toNose, 0) && near(s.toRight, 0), `${s.mass} kg`);
+}
+{
+  const { b, at } = board(); put(part('weight'), at('nose'));
+  const s = b.weigh(), M = 4.2, m = 3, z = 0.72 * 0.78, c = (m * z) / (M + m), deck = (M * (0.26 ** 2 + 1.56 ** 2)) / 12;
+  check('one weight on the nose: balance point', near(s.toNose, c), `${s.toNose.toFixed(4)} m`);
+  check('one weight on the nose: swing weight', near(s.swing, deck + M * c * c + m * ((2 * 0.15 ** 2) / 12 + (z - c) ** 2)), s.swing.toFixed(4));
+}
+{
+  const { b, at } = board(); put(part('weight'), at('nose')); put(part('weight'), at('tail'));
+  const ends = b.weigh(); check('equal weights at both ends balance', near(ends.toNose, 0));
+  const { b: b2, at: at2 } = board(); const w = part('weight'); put(w, at2('middle')); put(part('weight'), w.top);
+  const mid = b2.weigh();
+  check('same weight in the middle swings quicker', mid.mass === ends.mass && mid.swing < ends.swing * 0.5, `${mid.swing.toFixed(2)} vs ${ends.swing.toFixed(2)}`);
+  check('stacked weight sits higher', mid.height > ends.height + 0.01 && near(mid.height, (4.2 * 0.02 + 3 * (0.017 + 0.025) + 3 * (0.017 + 0.056 + 0.025)) / 10.2), `${mid.height.toFixed(4)} m`);
+}
+{
+  const { b, at } = board(); put(part('outrigger'), at('right edge'));
+  check('an outrigger on the right pulls it right', b.weigh().toRight > 0.02);
+  put(part('outrigger'), at('left edge'));
+  const s = b.weigh(); check('one each side is level again', near(s.toRight, 0) && near(s.toNose, 0));
+}
+{
+  const { b, at } = board(); put(part('fin'), at('under the tail'));
+  check('a fin hangs below the board', b.weigh().height < 0.02);
+}
+{
+  const { b, at } = board(), stack = [part('weight'), part('weight'), part('weight')];
+  put(stack[0], at('middle')); put(stack[1], stack[0].top); put(stack[2], stack[1].top);
+  check('stacks stop at three', !b.open(part('tank')).some((s) => s.owner));
+  check('parts only fit where they belong', b.open(part('fin')).every((s) => s.type === 'under') && b.open(part('outrigger')).every((s) => s.type === 'side'));
+  b.choose('length', 2); check('a longer board weighs more and swings slower', b.stats.mass > 13.2);
+}
+{
+  const { b, at } = board(); put(part('tank'), at('nose')); b.weigh(); b.kick(1, 0.5);
+  for (let i = 0; i < 600; i++) b.update(1 / 60);
+  check('nose-heavy board settles nose down', b.pitch.x > 0.1 && Math.abs(b.pitch.v) < 1e-3, `${b.pitch.x.toFixed(3)} rad`);
+}
+{
+  const kept = {}, store = { getItem: (k) => kept[k] ?? null, setItem: (k, v) => { kept[k] = v; } };
+  const a = new Save(store); check('a new game has nothing to lose', !a.begun);
+  a.note({ seenLab: true, board: { choice: {}, parts: [[0, 'nose']] } }); a.set('mouse', 1.5);
+  const b = new Save(store); check('progress and settings come back', b.begun && b.progress.board.parts[0][1] === 'nose' && b.settings.mouse === 1.5 && b.settings.bumps);
+  b.restart(); const c = new Save(store); check('starting over clears progress, not settings', !c.begun && c.progress.board === null && c.settings.mouse === 1.5);
+  check('nobody has been asked their name yet', a.settings.name === null); c.set('name', 'Sam'); c.restart(); check('starting over keeps the name', new Save(store).settings.name === 'Sam');
+  const broken = new Save({ getItem: () => '{oops', setItem() { throw new Error('full'); } }); broken.note({ seenLab: true });
+  check('a broken or full store does no harm', broken.begun);
+}
+{ // what Lily calls you
+  const lines = [], dig = (x) => { if (Array.isArray(x)) { if (typeof x[0] === 'string' && x.length < 5 && x.length > 1) lines.push(x[0]); else x.forEach((y) => (typeof y === 'string' ? lines.push(y) : dig(y))); } else if (x && typeof x === 'object') Object.values(x).forEach(dig); };
+  [IDLE, ANYTIME, STARE, AWAY, { ...SAY }].forEach(dig);
+  const n = new Naming(), plain = lines.map((l) => n.say(l));
+  check('without a name she says piggy, and nothing is left unfilled', plain.filter((l) => /piggy/i.test(l)).length > 20 && !plain.some((l) => /[[\]@]|undefined|  /.test(l)), `${lines.length} lines`);
+  n.set('$& Sam'); const said = lines.map((l) => n.say(l)), byName = said.filter((l) => l.includes('$& Sam')).length;
+  check('with one she uses it, whatever is in it', byName > 15 && !said.some((l) => /[[\]@]/.test(l)), `${byName} by name`);
+  let name = 0; const first = (n.set('Sam'), n.say('Hi, piggy.')); for (let i = 0; i < 4000; i++) name += n.say('Hi, piggy.') === 'Hi, Sam.';
+  check('by name first, and still piggy now and then', first === 'Hi, Sam.' && name > 2700 && name < 3300, `${(100 - name / 40).toFixed(0)}% piggy`);
+  check('names are tidied', tidy('  a \n b ') === 'a b' && tidy('x'.repeat(50)).length === 16 && tidy('   ') === '' && tidy(null) === '');
+}
+{
+  // Only the building, without the room and the screen around it.
+  const lab = () => Object.assign(Object.create(Lab.prototype), {
+    board: new LabBoard(), parts: ['weight', 'weight', 'fin'].map(part), sendHome(p) { if (p) { p.socket.part = null; p.socket = null; } },
+    ui: { marks: { length() {}, flex() {}, edges() {} }, setStats() {} },
+  });
+  const a = lab(), at = (id) => a.board.sockets.find((s) => s.id === id);
+  put(a.parts[1], at('nose')); put(a.parts[0], a.parts[1].top); put(a.parts[2], at('under the tail')); a.board.choice.length = 2; a.board.shape(); a.board.weigh();
+  const saved = JSON.parse(JSON.stringify(a.saved)), b = lab(); b.restore(saved);
+  check('a saved board comes back the same, stack and all', JSON.stringify(b.saved) === JSON.stringify(saved) && near(b.board.stats.mass, a.board.stats.mass) && near(b.board.stats.toNose, a.board.stats.toNose), `${b.board.stats.mass} kg`);
+  b.restore({ choice: { length: 99 }, parts: [[42, 'nose'], [0, 'no such place'], [0, 1]] }); check('a damaged save gives a bare board', b.board.mounted.length === 0);
+  a.restore(null); check('starting over leaves it bare', a.board.mounted.length === 0);
+}
+console.log(failed ? `\n${failed} failed` : '\nall passed');
+process.exit(failed ? 1 : 0);

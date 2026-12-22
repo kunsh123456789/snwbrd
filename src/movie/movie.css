@@ -1,0 +1,13 @@
+/* The film's black bars, sliding in from the edges */
+#bars { position: fixed; inset: 0; z-index: 4; pointer-events: none; overflow: hidden; }
+#bars i { position: absolute; left: 0; right: 0; height: 11vh; background: #000; transition: transform .55s cubic-bezier(.2, .7, .2, 1); }
+#bars i:nth-child(1) { top: 0; transform: translateY(-101%); }
+#bars i:nth-child(2) { bottom: 0; transform: translateY(101%); }
+.in-movie #bars i { transform: none; }
+#bars small { position: absolute; right: 24px; top: calc(5.5vh - 10px); font: 15px/20px "Trebuchet MS", "Gill Sans", sans-serif; color: #c9c3b4; opacity: 0; transition: opacity .4s; }
+.in-movie #bars small { opacity: 1; }
+.in-movie #hud, .in-movie .help, .in-movie #lesson, .in-movie #resort { display: none; }
+/* what she says is a subtitle here, in the lower bar */
+.in-movie #chatter { z-index: 6; top: auto; bottom: 0; display: flex; align-items: center; justify-content: center; width: calc(100vw - 32px); max-width: none; height: 11vh; padding: 0; background: none; color: #f4ecd9; font-size: clamp(16px, 3vh, 26px); line-height: 1.2; box-shadow: none; }
+.in-movie #chatter b { display: none; }
+@media (prefers-reduced-motion: reduce) { #bars i { transition: none; } }

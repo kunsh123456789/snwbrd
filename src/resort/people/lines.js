@@ -1,0 +1,58 @@
+/**
+ * What the people in the village say to Lily, and what she says back. Each talk is a list that takes turns, them first.
+ * Hers are [words, face]. "piggy" and square brackets work as in core/naming.js. The keys are the ids in cast.js.
+ */
+export const TALK = {
+  patrol: [['Helmet? No? Of course not.', ['And hide this hair? Be serious.', 'smug']]],
+  patrol2: [['Slow zone. That means you.', ['I am slow. This is me being slow.', 'eyeroll']]],
+  instructor: [['Want a lesson? First one\'s free.', ['Want one from me? They\'re not free. They\'re worth it.', 'smug']]],
+  liftie: [['Mind the chair. It doesn\'t mind you.', ['Story of my life.', 'eyeroll']]],
+  baker: [['Fresh out of the oven! Don\'t touch. Hot. I said hot.', ['So am I, and people manage to keep their hands off.', 'smug']]],
+  barista: [['The usual? Extra marshmallows, no small talk?', ['See, piggy? This is what good service looks like.', 'happy']]],
+  porter: [['Welcome back, miss. Shall I take the board? No? As usual.', ['Nobody touches the board. But nice hat.', 'smug']]],
+  tech: [['What did you do to that edge? I only fixed it Tuesday.', ['I used it. Radical, I know.', 'eyeroll'], 'You used it on a ROCK.', ['The rock started it.', 'smug']]],
+  pink: [['I came for the skiing. I\'ve had four hot chocolates.', ['Finally, somebody with priorities.', 'happy']]],
+  racer: [['Race you to the bottom. Not now. My legs are gone.', ['That\'s fine. I\'d only have waited for you down there.', 'smug']]],
+  dad: [['We\'re here. No. We\'re... here.', ['It\'s upside down.', 'eyeroll'], '...That explains the lake.']],
+  kid: [['I went down the WHOLE thing! Mostly on my face!', ['Mostly? Respect. Next time, all of it.', 'joy']]],
+  violet: [['Is that board custom?', ['Everything about me is custom.', 'wink']]],
+  orange: [['I can\'t see a thing in these goggles.', ['Then you\'re missing the best part of the village. Me.', 'smug']]],
+  mint: [['My trousers are basically a duvet.', ['I hate that I\'m jealous.', 'eyeroll']]],
+  grandpa: [['In my day we walked up. Both ways.', ['And you still got here before my piggy did.', 'smug']]],
+  grandma: [['You\'re too thin, dear. Eat something.', ['...Do you have something?', 'happy'], 'I always have something.', ['I like her, piggy. She can stay.', 'joy']]],
+  photographer: [['Could you step left? You\'re in my shot.', ['I AM your shot.', 'smug']]],
+  post: [['No letters for you today.', ['My fans must be shy.', 'smug']]],
+  woodsman: [['Cold enough for you?', ['It\'s snow. It\'s sort of the point.', 'eyeroll']]],
+  teen: [['...what? Oh. Hey.', ['Wow. Don\'t strain yourself.', 'eyeroll']]],
+  girl: [['Are you famous?', ['Obviously.', 'smug'], 'I KNEW it!', ['Good taste, that one.', 'joy']]],
+  painter: [['Hold still. The light\'s perfect.', ['It\'s me. I\'m perfect.', 'smug']]],
+};
+
+/** Something is not right up there. Rare, and not at first. */
+export const HINTS = {
+  woodsman: ['Birds went quiet up top. Don\'t like it.', ['Maybe they\'re just rude.', 'eyeroll']],
+  liftie: ['They\'ve shut the upper lift. Nobody\'s told me why.', ['Nobody tells you anything. It\'s the hat.', 'smug']],
+  grandpa: ['That noise last night... wasn\'t thunder.', ['...Go and sit by the fire, old man.', 'grimace']],
+  photographer: ['Something\'s in the back of this photo. Probably a smudge.', ['Then clean your lens. ...Clean it twice.', 'grimace']],
+};
+
+/** He has a board on his back and no idea. One try each time she lets him near, in this order; after the last he leaves her be. */
+export const CHARMER = 'teal';
+export const TRIES = [
+  ['Hey. So, do you come here often?', ['Every day. I\'m starting to regret it.', 'eyeroll'], '...So that\'s a maybe?', ['Don\'t laugh, piggy.', 'eyeroll']],
+  ['Is it hot out here, or is it just you?', ['It\'s minus ten. Zip your coat up.', 'smug'], 'Yes, ma\'am.'],
+  ['If you were a slope, you\'d be a black run.', ['And you\'d be in a cast.', 'smug'], 'Worth it.'],
+  ['I must be a snowflake, because I\'ve fallen for you.', ['Snowflakes are all different. That line isn\'t.', 'eyeroll'], 'I practised that one.', ['I\'m so sorry to hear it.', 'smug']],
+  ['Can I buy you a hot chocolate?', ['Yes.', 'happy'], 'Wait, really?!', ['You buy it. I drink it. You stand over there.', 'wink']],
+  ['Did you see that jump I did earlier?', ['I saw the landing. Everybody saw the landing.', 'smug'], '...My back still hurts.'],
+  ['Okay. I\'m going to go and ask the snowman out.', ['Good luck. He\'s out of your league too.', 'smug'], 'He\'s made of SNOW!', ['And he still warmed up to you faster than I did.', 'wink']],
+];
+/** And if she starts it, after all that. */
+export const GIVEN_UP = [['Just friends?', ['Just strangers.', 'smug'], 'I\'ll take it!'], ['The snowman said no.', ['Good for him.', 'joy']]];
+
+export const REACT = {
+  sprint: [['Slow down!'], ['Whoa!'], ['Slow down!', ['Speed up!', 'smug']]],
+  bump: [['Oi!', ['You were in my way. ...Sorry.', 'eyeroll']], ['Oi!', ['Careful! You nearly touched the hair.', 'smug']], ['Hey!', ['I\'m walking here. Beautifully.', 'smug']], ['Oi!', ['Piggy, steer me better.', 'eyeroll']]],
+  jump: [['Show-off.', ['Yes. And?', 'smug']], ['Show-off.']],
+  leap: [['Okay, that was cool.', ['I know.', 'smug']], ['Okay, that was cool.']],
+};

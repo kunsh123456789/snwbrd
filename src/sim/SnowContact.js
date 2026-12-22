@@ -1,19 +1,25 @@
 import * as THREE from 'three';
 import { RAPIER } from '../physics/PhysicsWorld.js';
-import { BOARD, SNOW } from '../config.js';
+import { BOARD, BUMPS, SNOW, DOWNHILL } from '../config.js';
 
 const _n = new THREE.Vector3();
-const _lat = new THREE.Vector3();
+const _side = new THREE.Vector3();
 const _vp = new THREE.Vector3();
 const _f = new THREE.Vector3();
+const RUSH = 0.14;            // 1/s, about what snow and air take off her speed, given back during a flying start
 const _origin = new THREE.Vector3();
 const WORLD_UP = new THREE.Vector3(0, 1, 0);
 
 /**
- * How the board interacts with snow. Rapier's collider friction is isotropic,
- * but a snowboard slides easily along its length and grips across it, so the
- * sideways grip is added here as a force. Turning therefore happens the
- * physical way: the board yaws and its edge redirects the momentum.
+ * How the board interacts with snow. The key quantity is the slip angle between
+ * where she is travelling and where the board points:
+ *
+ *   - a small angle bends her path toward the nose and costs almost no speed (a carve);
+ *   - a big angle saturates the grip, ploughs snow and scrubs speed (a skid);
+ *   - fully sideways barely turns her at all, it just stops her (a hockey stop).
+ *
+ * RiderControl chooses the angle; this turns it into forces. The kind of snow under her (state.snow)
+ * scales them: powder is slow and soft, ice barely holds an edge.
  */
 export class SnowContact {
   constructor(rider) {
@@ -29,18 +35,34 @@ export class SnowContact {
     this.ray.origin = { x: _origin.x, y: _origin.y, z: _origin.z };
     this.ray.dir = { x: -s.up.x, y: -s.up.y, z: -s.up.z };
 
-    const maxToi = BOARD.halfExtents.y + SNOW.contactRay;
+    const { slope, snow, bumps } = r.physics;
     const hit = r.physics.world.castRayAndGetNormal(
-      this.ray, maxToi, true, undefined, undefined, undefined, r.body,
+      this.ray, BOARD.halfExtents.y + SNOW.contactRay, true, undefined, undefined, undefined, r.body,
     );
 
     s.grounded = false;
     s.groundDistance = Infinity;
     s.normalForce = 0;
-    if (hit && hit.normal.y > 0.2) {
-      s.grounded = true;
+    this.onLumps = false;
+    let solid = hit && hit.normal.y > 0.2;
+    if (solid) {
       s.groundDistance = hit.timeOfImpact - BOARD.halfExtents.y;
       s.groundNormal.copy(hit.normal);
+    }
+    if (bumps?.active) {
+      // The snow stands higher than the flat slope under it. Close to it counts as on it; well clear is a jump.
+      const x = s.position.x, d = slope.distanceAlong(s.position);
+      if (snow) snow.sample(x, d, s.snow);
+      const above = bumps.above(s.position, s.snow) - BOARD.halfExtents.y;
+      if (solid && hit.collider.handle === slope.collider.handle) { solid = false; s.groundDistance = Infinity; }
+      if (above < SNOW.contactRay && above < s.groundDistance) {
+        solid = this.onLumps = true;
+        s.groundDistance = above;
+        bumps.normal(x, d, s.snow, s.groundNormal);
+      }
+    } else if (solid && snow) snow.sample(s.position.x, slope.distanceAlong(s.position), s.snow);
+    if (solid) {
+      s.grounded = true;
       // Quasi-static estimate of the normal load; good enough for friction caps.
       const g = -r.physics.gravity.y;
       s.normalForce = s.mass * g * Math.max(0, s.groundNormal.dot(WORLD_UP));
@@ -55,32 +77,78 @@ export class SnowContact {
     const cda = r.input.tuck ? SNOW.tuckDragArea : SNOW.dragArea;
     _f.copy(s.velocity).multiplyScalar(-0.5 * SNOW.airDensity * cda * s.speed);
     if (s.speed > 0.01) r.applyForce(_f, null, 0x66aaff);
+    if (r.rush > 0) { // fresh off a flying start: a push that about cancels the drag, fading over the last second
+      r.rush -= dt;
+      if (s.grounded && !r.input.brake && s.speed > 3) r.applyForce(_f.copy(s.velocity).multiplyScalar(s.mass * RUSH * Math.max(0, Math.min(1, r.rush))), null, 0xffaa33);
+    }
 
+    // In the air, whichever end is pointing down the line becomes the leading end, so a 180 lands switch.
+    if ((!s.grounded || r.input.press) && s.speed > 1) {
+      const along = s.forward.dot(s.velocity) / s.speed;
+      if (Math.abs(along) > 0.1) s.stance = Math.sign(along);
+      s.lead.copy(s.forward).multiplyScalar(s.stance);
+    }
+
+    s.slip = s.slipAngle = s.scrub = s.pathRate = 0;
     if (!s.grounded) return;
     _n.copy(s.groundNormal);
+    if (this.onLumps) this.carry(s);
 
-    // Velocity in the snow plane.
+    // Velocity in the snow plane, and the direction to her left of it.
     _vp.copy(s.velocity).addScaledVector(_n, -s.velocity.dot(_n));
+    const v = _vp.length();
+    if (v < 0.02) return;
+    _vp.divideScalar(v);
+    _side.crossVectors(_n, _vp);
 
-    // Edge grip: remove sideways slip, capped by what the edge can hold.
-    _lat.copy(s.right).addScaledVector(_n, -s.right.dot(_n));
-    if (_lat.lengthSq() > 1e-6) {
-      _lat.normalize();
-      const vLat = _vp.dot(_lat);
-      let impulse = -vLat * s.mass * (1 - Math.exp(-SNOW.edgeGrip * dt));
-      const maxImpulse = SNOW.edgeGripMu * s.normalForce * dt;
-      impulse = THREE.MathUtils.clamp(impulse, -maxImpulse, maxImpulse);
-      _f.copy(_lat).multiplyScalar(impulse / dt);
-      r.applyForce(_f, s.position, 0x44dd66);
+    const angle = Math.atan2(s.lead.dot(_side), s.lead.dot(_vp));
+    const sin = Math.sin(angle), cos = Math.cos(angle);
+    s.slipAngle = angle;
+    s.slip = v > 0.5 ? Math.abs(sin) : 0;
+
+    // Turning: the edge pushes across the board; the part across her path bends it toward the nose.
+    const load = s.normalForce / s.mass; // m/s^2
+    const edgePush = Math.min(SNOW.bite * s.snow.bite * v * Math.abs(sin), SNOW.gripMu * s.snow.grip * load) * (r.input.press ? 0.1 : 1); // only one end of it touches
+    const turn = edgePush * Math.sign(sin) * cos;
+
+    // Skidding: the part along her path is snow being ploughed. It never reverses the motion.
+    const plough = SNOW.skidMu * s.snow.skid * load * Math.abs(sin) ** SNOW.skidCurve * (r.input.press ? 0.12 : 1);
+    const scrub = Math.min(plough, (0.3 * v) / dt);
+    s.scrub = scrub;
+
+    // Applied at the centre of mass: the rider's balance already accounts for them (see RiderControl).
+    r.applyForce(_f.copy(_side).multiplyScalar(turn * s.mass), null, 0x44dd66);
+    if (scrub > 0.01) r.applyForce(_f.copy(_vp).multiplyScalar(-scrub * s.mass), null, 0xffaa22);
+
+    // Wading through powder, or gliding on ice (which gives back some of the base friction).
+    const wade = s.snow.drag * Math.min(1, v / 2) + s.snow.suck * v * (r.input.tuck ? 0.8 : 1);
+    if (Math.abs(wade) > 0.005) r.applyForce(_f.copy(_vp).multiplyScalar(-wade * s.mass), null, 0xbb88ff);
+
+    // The hill's helping hand. Not for beginners on the first slope, nor while she is trying to stop.
+    if (!r.calm && !r.input.brake) {
+      const help = -r.physics.gravity.y * DOWNHILL.extra * Math.max(0, -_vp.y - DOWNHILL.level) * Math.abs(cos) * (1 - THREE.MathUtils.smoothstep(v, ...DOWNHILL.fade));
+      if (help > 0.01) r.applyForce(_f.copy(_vp).multiplyScalar(help * s.mass), null, 0xffdd55);
     }
 
-    // Braking: extra snow friction against the direction of travel.
-    const vpLen = _vp.length();
-    if (r.input.brake && vpLen > 0.05) {
-      const maxF = (vpLen * s.mass) / dt; // never reverse the motion
-      const mag = Math.min(SNOW.brakeMu * s.normalForce, maxF);
-      _f.copy(_vp).multiplyScalar(-mag / vpLen);
-      r.applyForce(_f, s.position, 0xff4444);
-    }
+    const pull = r.physics.gravity.y * _side.y; // gravity drags her path back toward the fall line
+    s.pathRate = (turn + pull) / Math.max(v, 1);
+  }
+
+  /** Her legs: a spring that holds her up on the lumps. It only ever pushes, so a crest can throw her clear. */
+  carry(s) {
+    const g = -this.rider.physics.gravity.y * s.groundNormal.y, w = BUMPS.spring;
+    const rest = g / (w * w); // squash that carries her weight, so standing still she sits right on the snow
+    const squash = rest - s.groundDistance;
+    if (squash <= 0) return;
+    const { bumps, slope } = this.rider.physics;
+    const brace = bumps.brace(s.position.x, slope.distanceAlong(s.position), s.velocity);
+    const down = s.velocity.dot(s.groundNormal);
+    // The deeper a landing folds her legs the harder they brake it, without springing back.
+    const damping = BUMPS.damping + (down < 0 ? 45 * Math.max(0, squash - rest - 0.03) : 0);
+    const push = Math.min(Math.max(0, w * w * squash + brace - 2 * damping * w * down), 25 * g);
+    if (push === 0) return;
+    this.rider.applyForce(_f.copy(s.groundNormal).multiplyScalar(push * s.mass), null, 0xffffff);
+    // Whatever weight the legs carry gets the glide friction the slope's collider would have given.
+    if (s.speed > 0.05) this.rider.applyForce(_f.copy(s.velocity).multiplyScalar(-BOARD.friction * push * s.mass / s.speed), null, 0x888888);
   }
 }

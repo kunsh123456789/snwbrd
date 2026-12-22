@@ -23,7 +23,7 @@ export class Loop {
   frame(now) {
     if (!this.running) return;
     const dt = PHYSICS.timestep;
-    const frameTime = Math.min((now - this.last) / 1000, dt * PHYSICS.maxSubSteps);
+    const frameTime = Math.max(0, Math.min((now - this.last) / 1000, dt * PHYSICS.maxSubSteps)); // the first frame can be stamped earlier than start()
     this.last = now;
     this.acc += frameTime;
     while (this.acc >= dt) {

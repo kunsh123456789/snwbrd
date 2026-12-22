@@ -1,0 +1,124 @@
+"""Lily's pixel-art face: big cartoon eyes on a coarse grid. Used by build_rider_sheet.py; run alone to repaint the expressions.
+
+Shapes are drawn large in flat colours, then every grid cell takes the colour that fills most of it, so nothing blurs.
+Units: mm from the midline (her left is +), mm above 1.58 m.
+"""
+import math, os, sys
+import numpy as np
+from PIL import Image, ImageDraw
+
+GRID = (64, 80)          # cells across and up the 200 x 250 mm face picture
+SUB, UP = 16, 9          # drawing detail per cell, pixels per cell in the saved file
+C = dict(skin='d3a084', shade='bd8a6e', light='e0b397', blush='e08f80', lid='edc6b8', ink='1b1216', white='fbf6f2', dim='d5cfdb',
+         rim='3a2119', iris='7a4a2c', glow='c98a4a', pupil='170d0c', brow='3a2520', lip='b0584f', mouth='5a1f24', tongue='d9736c', nose='a56d55')
+EXPRESSIONS = {   # lid: how open (her left, her right). brow: (raise mm, tilt: + worried, - determined)
+    'neutral': dict(),
+    'blink': dict(lid=(0, 0)),
+    'focus': dict(lid=(.72, .72), brow=((-7, -7), (-7, -7)), mouth='set'),
+    'happy': dict(brow=((3, 1), (3, 1)), mouth='grin', blush=1),
+    'joy': dict(lid=(-1, -1), brow=((5, 2), (5, 2)), mouth='laugh', blush=1),
+    'whoa': dict(lid=(1.1, 1.1), brow=((9, 3), (9, 3)), mouth='open', small=1),
+    'grimace': dict(lid=(0, .7), brow=((-6, -5), (3, 7)), mouth='grit'),
+    'talk': dict(mouth='talk'),
+    # Lily in the lab
+    'content': dict(lid=(.74, .74), brow=((2, 1), (2, 1)), mouth='smirk'),   # how she looks when nothing is going on
+    'bored': dict(lid=(.60, .60), brow=((-3, 1), (-3, 1)), mouth='flat'),
+    'smug': dict(lid=(.68, .62), brow=((9, 0), (-4, -3)), mouth='smirk'),
+    'eyeroll': dict(lid=(.74, .74), brow=((2, 3), (2, 3)), mouth='flat', gaze=(6, 13)),
+    'drawl': dict(lid=(.62, .62), brow=((-1, 0), (-1, 0)), mouth='talk'),
+    'angry': dict(lid=(.66, .66), brow=((-8, -15), (-8, -15)), mouth='frown', blush=1),
+    'wink': dict(lid=(-1, .95), brow=((-3, 0), (6, 0)), mouth='smirk', blush=1),
+}
+
+def paint(path, lid=(.95, .95), brow=((0, 0), (0, 0)), mouth='soft', blush=0, small=0, gaze=(0, 0)):
+    w, h = GRID[0] * SUB, GRID[1] * SUB; k = w / 200
+    img = Image.new('RGB', (w, h), '#' + C['skin']); d = ImageDraw.Draw(img)
+    P = lambda p: (w / 2 + p[0] * k, h - p[1] * k)
+    poly = lambda pts, c: d.polygon([P(p) for p in pts], fill='#' + C[c])
+    ell = lambda x, z, a, b, n=48: [(x + a * math.cos(t * 2 * math.pi / n), z + b * math.sin(t * 2 * math.pi / n)) for t in range(n)]
+    def line(pts, c, wd):
+        d.line([P(p) for p in pts], fill='#' + C[c], width=int(wd * k), joint='curve')
+        for p in pts: x, y = P(p); r = wd * k / 2; d.ellipse((x - r, y - r, x + r, y + r), fill='#' + C[c])
+    arc = lambda x, z, a, b, t0, t1, n=16: [(x + a * math.cos(math.radians(t0 + (t1 - t0) * i / n)), z + b * math.sin(math.radians(t0 + (t1 - t0) * i / n))) for i in range(n + 1)]
+
+    # flat planes: jaw and temples in shade, blush on the cheeks
+    for g in (1, -1):
+        poly([(g * x, z) for x, z in ((100, 0), (100, 250), (84, 250), (80, 130), (76, 88), (56, 44), (30, 18), (0, 12), (0, 0))], 'shade')
+        poly(ell(g * 53, 66, 13, 6.5), 'blush')
+        if blush: poly(ell(g * 53, 66, 16, 9), 'blush')
+
+    X, Z, A, B = 39, 108, 23.5, 33                                    # eye centre and half size
+    for g, op, (lift, tilt) in ((1, lid[0], brow[0]), (-1, lid[1], brow[1])):
+        m = lambda pts: [(g * (X + x), Z + z) for x, z in pts]        # x runs outward
+        poly(m(ell(1, 9 if op > 0 else 2, A + 4, B + 3 if op > 0 else 22)), 'lid')            # eyeshadow above ...
+        poly(m([(-32, -40), (40, -40), (40, -2), (-32, -2)]), 'skin') if op > 0 else poly(m([(-32, -40), (40, -40), (40, -12), (-32, -12)]), 'skin')
+        poly(ell(g * 53, 66, 16, 9) if blush else ell(g * 53, 66, 13, 6.5), 'blush')
+        if op <= 0:
+            s = 1 if op < 0 else -1                                   # shut: arched up when smiling, hanging down in a blink
+            c = arc(1, -14 if s > 0 else 4, 24, 17, 170, 10) if s > 0 else arc(1, 0, 24, 15, 190, 350)
+            line(m(c), 'ink', 5.6)
+            tip = c[-1]
+            for (x, z), (a, b) in (((tip[0], tip[1]), (12, 5)), ((tip[0] - 5, tip[1] + (7 if s > 0 else -6)), (11, 9 if s > 0 else -4))): line(m([(x, z), (x + a, z + b)]), 'ink', 3.6)
+        else:
+            top = Z + B * (2 * min(op, 1.1) - 1)                      # the upper lid comes down as the eye narrows
+            eye = Image.new('L', (w, h), 0); ed = ImageDraw.Draw(eye)
+            ed.polygon([P(p) for p in m(ell(0, 0, A, B * max(1, op)))], fill=255)
+            if op < .99:                                              # a curved lid, a little lower toward the nose
+                a, b = A + 7, 26; lidline = arc(2, top - Z - b, a, b, 158, 26)
+                cover = Image.new('L', (w, h), 0); ImageDraw.Draw(cover).polygon([P(p) for p in m(lidline + [(60, -80), (-60, -80)])], fill=255)
+                eye = Image.fromarray(np.minimum(np.asarray(eye), np.asarray(cover)))
+            layer = Image.new('RGB', (w, h), '#' + C['white']); keep = d; d = ImageDraw.Draw(layer)
+            poly([(g * (X - 40), top - 9), (g * X, top - 7), (g * (X + 40), top - 9), (g * (X + 40), 250), (g * (X - 40), 250)], 'dim')
+            ix, iz, r = g * (X - 2.5) + gaze[0], Z - 1.5 + gaze[1], .8 if small else 1
+            poly(ell(ix, iz, 18 * r, 33 * r), 'rim'); poly(ell(ix, iz, 14.8 * r, 29.5 * r), 'iris')
+            poly(ell(ix, iz - 15 * r, 11 * r, 11 * r), 'glow'); poly(ell(ix, iz + 2, 9.4 * r, 15.5 * r), 'pupil')
+            poly(ell(ix - 6 * r, min(iz + 12 * r, top - 14), 6.4, 7.4), 'white'); poly(ell(ix + 7 * r, iz - 12 * r, 3.3, 3.6), 'white')   # both lights from the same side
+            d = keep; img.paste(layer, (0, 0), eye)
+            # upper lashes: a heavy line that thickens outward into three spikes
+            if op > .99: rim = arc(0, 0, A + .5, B * max(1, op) + .5, 168, 12)
+            else: rim = [q for q in lidline if abs(q[0]) < A + 3]
+            line(m(rim[:len(rim) // 2 + 1]), 'ink', 5.2); line(m(rim[len(rim) // 2:]), 'ink', 9)
+            n = len(rim) - 1
+            for f, a, b in ((1, 15, 3), (.87, 15, 10), (.72, 10, 13)):
+                x, z = rim[round(n * f)]; poly(m([(x - 3, z - 3.4), (x + 1, z + 4.4), (x + a, z + b)]), 'ink'); line(m([(x, z), (x + a * .8, z + b * .8)]), 'ink', 3.3)
+            low = arc(0, 0, A, B, -62, -8)
+            line(m(low), 'ink', 2.9)
+            for t in (-26, -46): x, z = A * math.cos(math.radians(t)), B * math.sin(math.radians(t)); line(m([(x, z), (x + 6.5, z - 5)]), 'ink', 2.7)
+        # thin arched brow
+        bx = [(-15, 41), (-4, 46), (9, 47.5), (22, 42.5)]
+        line(m([(x, z + lift + 3 - tilt * (x - 4) / 24) for x, z in bx]), 'brow', 3.7)
+
+    line([(-1.5, 72), (2.5, 69.5)], 'nose', 2.9)                      # a dab of a nose
+    smile = lambda a, z, dip: [(x * a / 10, z + dip * (x * x / 100 - 1)) for x in range(-10, 11, 2)]
+    if mouth == 'soft': line(smile(15, 53, 5.5), 'lip', 3.6)
+    elif mouth == 'set': line([(-11, 50), (11, 50)], 'lip', 3)
+    elif mouth == 'flat': line([(-10, 48.5), (0, 51), (10, 49.5)], 'lip', 3.4)
+    elif mouth == 'frown': line(smile(12, 48, -5.5), 'lip', 3.6)
+    elif mouth == 'smirk': line([(-10, 50), (-2, 48.5), (7, 50), (15, 56)], 'lip', 3)
+    elif mouth == 'grit':
+        poly([(-16, 55), (16, 55), (14, 43), (-14, 43)], 'ink'); poly([(-13, 52.5), (13, 52.5), (11, 45.5), (-11, 45.5)], 'white')
+    else:
+        a, z, deep = dict(grin=(18, 56, 13), laugh=(20, 58, 20), open=(8.5, 55, 17), talk=(11, 54, 11))[mouth]
+        if mouth == 'open': poly(ell(0, 47, 9.5, 10.5), 'lip'); poly(ell(0, 47, 7, 8), 'mouth'); poly(ell(0, 42, 5, 3.4), 'tongue')
+        else:
+            bowl = lambda a, z, dp: arc(0, z, a, dp, 180, 360)
+            poly(bowl(a + 2.5, z + 1.2, deep + 2.6), 'lip'); poly(bowl(a, z - 1, deep - .6), 'mouth')
+            poly([(-a * .84, z - 1), (a * .84, z - 1), (a * .74, z - 5.2), (-a * .74, z - 5.2)], 'white')
+            if deep > 12: poly(ell(0, z - deep + 5.6, a * .42, 3), 'tongue')
+
+    # each cell becomes the colour that fills most of it
+    px = np.asarray(img).astype(np.uint32); code = (px[..., 0] << 16) | (px[..., 1] << 8) | px[..., 2]
+    cells = code.reshape(GRID[1], SUB, GRID[0], SUB).swapaxes(1, 2).reshape(GRID[1], GRID[0], -1)
+    out = np.zeros((GRID[1], GRID[0], 3), np.uint8)
+    for y in range(GRID[1]):
+        for x in range(GRID[0]):
+            v, n = np.unique(cells[y, x], return_counts=True); c = int(v[n.argmax()]); out[y, x] = (c >> 16, c >> 8 & 255, c & 255)
+    big = Image.fromarray(out).resize((GRID[0] * UP, GRID[1] * UP), Image.NEAREST)
+    big.quantize(32).save(path, optimize=True) if path.endswith('.png') else big.save(path)
+
+def paint_all(folder):
+    os.makedirs(folder, exist_ok=True)
+    for name, how in EXPRESSIONS.items(): paint(os.path.join(folder, name + '.png'), **how)
+
+if __name__ == '__main__':
+    paint_all(sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'assets/textures/pixel_faces'))

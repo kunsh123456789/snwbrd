@@ -1,0 +1,453 @@
+import * as THREE from 'three';
+import { BOARD, BUMPS } from '../config.js';
+import { lumpTexture, lumpsAt, LUMP_GLSL } from '../sim/lumps.js';
+import { HAZE_GLSL } from './Scenery.js';
+
+/**
+ * Snow with real depth. The physics slope stays a flat plane; the generated terrain (see Terrain.js) and the
+ * snow you see lie on top of it, so the board rides down inside the snow. A square "print" texture that travels with the rider
+ * remembers how the snow was pushed around:
+ *
+ *   R  how far it is pressed down (0 untouched, 1 down to the base)
+ *   G  how much is piled up beside the board
+ *   B  how churned up the bottom is (skids leave crumbs, carves leave a clean groove)
+ *
+ * The surface mesh is displaced by it, and lighting, shadow and tint are worked out per pixel
+ * from the same height, so every trench wall and pile catches the sun.
+ *
+ * Untouched snow is lumpy (see lumps.js). For every pixel nearby a ray is traced through all of this toward
+ * the sun, so each mound, ridge and trench wall throws its own shadow.
+ *
+ * What kind of snow lies where comes from the same SnowMap the physics uses: powder lies deep and
+ * billowy, ice is a hard blue glaze the board only scratches.
+ */
+export const SNOW_DEPTH = 0.17;   // m of loose snow above the base
+const POWDER_DEPTH = 0.25;         // and where it is powder
+const ICE_DEPTH = 0.014;          // and on ice
+const WINDOW = 40;                // m covered by the print texture, centred on the rider
+const TEXELS = 2048;              // ~2 cm each
+const SNAP = 0.64;                // m, the print window moves in whole steps
+const STEP = 1.28;                // m, and so does the mesh, so its vertices don't swim
+const MAX_STAMPS = 160;
+const STAMP_STEP = 0.05;          // m between board prints
+
+const HEIGHT_GLSL = `${LUMP_GLSL}
+  uniform sampler2D uPrint; uniform sampler2D uKind; uniform vec2 uCenter; uniform vec4 uBounds;
+  float sHash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+  float sNoise(vec2 p) {
+    vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(sHash(i), sHash(i + vec2(1, 0)), f.x), mix(sHash(i + vec2(0, 1)), sHash(i + vec2(1, 1)), f.x), f.y);
+  }
+  vec3 snowPrint(vec2 p) {
+    vec2 d = abs(p - uCenter);
+    float inside = 1.0 - smoothstep(${(WINDOW / 2 - 3).toFixed(1)}, ${(WINDOW / 2 - 1).toFixed(1)}, max(d.x, d.y));
+    return inside > 0.0 ? texture2D(uPrint, p / ${WINDOW.toFixed(1)}).rgb * inside : vec3(0.0);
+  }
+  uniform sampler2D uTerrain;
+  vec4 terrain(vec2 p) { return textureLod(uTerrain, (p - uBounds.xy) / (uBounds.zw - uBounds.xy), 0.0); } // height, slope across, slope downhill, sunlight
+  vec2 snowKind(vec2 p) { return texture2D(uKind, (p - uBounds.xy) / (uBounds.zw - uBounds.xy)).rg; } // powder, ice
+  float snowDepth(vec2 k) { return ${SNOW_DEPTH.toFixed(3)} + ${(POWDER_DEPTH - SNOW_DEPTH).toFixed(3)} * k.x - ${(SNOW_DEPTH - ICE_DEPTH).toFixed(3)} * k.y; }
+  uniform float uGroomed; // how much of the lumps the snow groomer left
+  float lumpAmount(vec2 k) { return (1.0 + 0.35 * k.x - 0.9 * k.y) * uGroomed; } // drifts in powder, almost none on ice
+  // How high the snow carries the board (see Bumps.js): the bottom of a track. Never above the snow it was pressed from.
+  uniform float uBumps;
+  float rideHeight(vec2 p, vec2 k, float fresh) {
+    return uBumps < 0.5 ? 0.0 : clamp(${BUMPS.lift.toFixed(3)} * (1.0 - k.y) + (1.0 - 0.3 * k.x) * (1.0 - 0.9 * k.y) * uGroomed * rideLumps(p) - 0.012, 0.0, max(fresh - 0.012, 0.0));
+  }
+  // The lumps, trenches and piles without the fine grain: cheap enough to sample many times for shadows.
+  float snowShape(vec2 p) {
+    vec3 pr = snowPrint(p);
+    vec2 k = snowKind(p);
+    float fresh = max(snowDepth(k) + lumpAmount(k) * lumps(p, 0.03), 0.012);
+    return mix(fresh + (0.075 + 0.06 * k.x) * (1.0 - 0.93 * k.y) * pr.g, (pr.r > 0.0 ? rideHeight(p, k, fresh) : 0.0) + 0.004 + 0.012 * pr.b * (1.0 - k.y), pr.r);
+  }
+  // From far off, where neither tracks nor grain can be seen.
+  float snowSmooth(vec2 p, float px) {
+    vec2 k = snowKind(p), e = min(p - uBounds.xy, uBounds.zw - p);
+    return max(snowDepth(k) + lumpAmount(k) * lumps(p, px), 0.012) * smoothstep(0.0, 0.6, min(e.x, e.y));
+  }
+  // Height above the terrain. px is the size of a pixel (or vertex) here: detail finer than that is left out.
+  float snowHeight(vec2 p, float px) {
+    if (px > 0.25) return snowSmooth(p, px);
+    vec3 pr = snowPrint(p);
+    vec2 k = snowKind(p);
+    float rough = 1.0 - k.y;
+    float soft = sNoise(p * vec2(0.55, 0.35)) - 0.5;
+    float lump = sNoise(p * 2.3 + 17.0) - 0.5;
+    float grain = 0.0, fine = 0.0;
+    if (px < 0.09) grain = (sNoise(p * 11.0) - 0.5) * (1.0 - smoothstep(0.03, 0.09, px));
+    if (px < 0.024) fine = (sNoise(p * 42.0) - 0.5) * (1.0 - smoothstep(0.008, 0.024, px));
+    float fresh = max(snowDepth(k) + lumpAmount(k) * lumps(p, px), 0.012) + rough * (0.012 * (1.0 - 0.6 * k.x) * grain + 0.0026 * fine) + k.y * (0.012 * soft + 0.004 * lump) * (1.0 - smoothstep(0.08, 0.35, px));
+    float pile = pr.g < 0.01 ? 0.0 : pr.g * (0.075 + 0.06 * k.x + 0.05 * (sNoise(p * 7.0) - 0.4) + 0.035 * grain + 0.012 * fine) * (1.0 - 0.93 * k.y);
+    float base = (pr.r > 0.0 ? rideHeight(p, k, fresh) : 0.0) + 0.004 + 0.002 * fine + pr.b * rough * (0.012 + 0.022 * grain + 0.008 * fine);
+    float h = mix(fresh + pile, base, pr.r);
+    vec2 e = min(p - uBounds.xy, uBounds.zw - p); // taper to nothing at the edge of the slope
+    return h * smoothstep(0.0, 0.6, min(e.x, e.y));
+  }`;
+
+/**
+ * Grid lines: an even, fine centre, then cells that grow to STEP. From there to `even` they are exactly that, so
+ * when the mesh moves on they land on the same spots and the hills ahead don't shimmer. After that they grow again.
+ */
+function side(even, reach, max) {
+  const out = [];
+  let step = 0.04, x = 0;
+  while (x < 3.59) out.push(x += step);
+  while (step < STEP / 1.14) out.push(x += step *= 1.14);
+  out.push(x = Math.ceil(x / STEP) * STEP);
+  while (x < even) out.push(x += STEP);
+  for (step = STEP; x < reach;) out.push(x += step = Math.min(step * 1.09, max));
+  return out;
+}
+const axis = (behind, ahead) => [...behind.reverse().map((v) => -v), 0, ...ahead];
+
+export class SnowField {
+  constructor(scene, slope, renderer, sunDir, map, bumps, trod = null) {
+    this.trod = trod;               // a picture of trodden paths, with `size` and `offset` in slope metres
+    this.bumps = bumps;
+    this.terrain = bumps.terrain;
+    this.terrainVersion = -1;
+    this.renderer = renderer;
+    this.map = map;
+    this.kind = new THREE.DataTexture(map.data, map.cols, map.rows, THREE.RGFormat);
+    this.kind.magFilter = this.kind.minFilter = THREE.LinearFilter;
+    this.kind.unpackAlignment = 1;
+    this.mapVersion = -1;
+    this.slope = slope;
+    this.toLocal = slope.rotation.clone().invert();
+    this.center = new THREE.Vector2(1e9, 1e9);
+    this.prev = null;
+    this.recent = []; // last board prints, so flying lumps know where the snow is already gone
+
+    this.target = new THREE.WebGLRenderTarget(TEXELS, TEXELS, {
+      type: THREE.HalfFloatType, depthBuffer: false, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping,
+    });
+    this.buildStamper();
+    this.buildSurface(scene, sunDir);
+    this.buildBase(scene);
+  }
+
+  buildSurface(scene, sunDir) {
+    const { width, length } = this.slope.cfg;
+    const ax = axis(side(16, width, 5), side(16, width, 5)), az = axis(side(10, 40, 4), side(56, length, 12));
+    this.land = new THREE.DataTexture(null, this.terrain.cols, this.terrain.rows, THREE.RGBAFormat, THREE.HalfFloatType);
+    this.land.magFilter = this.land.minFilter = THREE.LinearFilter;
+    const pos = new Float32Array(ax.length * az.length * 3), nor = new Float32Array(pos.length);
+    const index = [];
+    az.forEach((z, j) => ax.forEach((x, i) => {
+      const k = j * ax.length + i;
+      pos.set([x, 0, z], k * 3); nor[k * 3 + 1] = 1;
+      if (i && j) { const a = k - ax.length - 1, b = a + 1, c = k - 1; index.push(a, c, b, b, c, k); }
+    }));
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+    geo.setIndex(index);
+
+    this.uniforms = {
+      uPrint: { value: this.target.texture },
+      uKind: { value: this.kind },
+      uTerrain: { value: this.land },
+      uLumps: { value: lumpTexture() },
+      uBumps: { value: 0 },
+      uGroomed: { value: 1 },
+      uSky: { value: new THREE.Color(0.62, 0.60, 0.68) },
+      uCenter: { value: new THREE.Vector2() },
+      uMesh: { value: new THREE.Vector2() },
+      uBounds: { value: new THREE.Vector4(-width / 2, 0, width / 2, length) },
+      uSun: { value: sunDir.clone().normalize().applyQuaternion(this.toLocal) },
+      uToWorld: { value: new THREE.Matrix3().setFromMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(this.slope.rotation)) },
+    };
+    const mat = new THREE.MeshStandardMaterial({ color: 0xe6e9ee, roughness: 1 });
+    mat.onBeforeCompile = (sh) => {
+      Object.assign(sh.uniforms, this.uniforms, this.trod ? { uTrod: { value: this.trod.map }, uTrodAt: { value: new THREE.Vector4(...this.trod.size, ...this.trod.offset) } } : {});
+      sh.vertexShader = sh.vertexShader
+        .replace('#include <common>', `#include <common>\nuniform vec2 uMesh; varying vec2 vSnow;\n${HEIGHT_GLSL}`)
+        .replace('#include <begin_vertex>', `
+          vSnow = clamp(position.xz + uMesh, uBounds.xy, uBounds.zw);
+          vec2 away = abs(position.xz);
+          vec3 transformed = vec3(vSnow.x, terrain(vSnow).r + snowHeight(vSnow, 0.05 + 0.1 * max(0.0, max(away.x, away.y) - 3.6)), vSnow.y);`);
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', `#include <common>
+          varying vec2 vSnow; ${this.trod ? 'uniform sampler2D uTrod; uniform vec4 uTrodAt;' : ''} uniform vec3 uSun; uniform vec3 uSky; uniform mat3 uToWorld;\n${HAZE_GLSL}${HEIGHT_GLSL}
+          // Cracks frozen into the ice: the borders between irregular plates. w is the line width in cells.
+          float sCrack(vec2 p, float w) {
+            vec2 c = floor(p), f = p - c; float a = 9.0, b = 9.0;
+            for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+              vec2 g = vec2(i, j); float d = length(g + 0.1 + 0.8 * vec2(sHash(c + g), sHash(c + g + 71.0)) - f);
+              if (d < a) { b = a; a = d; } else if (d < b) b = d;
+            }
+            return 1.0 - smoothstep(0.0, w, b - a);
+          }`)
+        .replace('#include <color_fragment>', `#include <color_fragment>
+          vec2 kind = snowKind(vSnow);
+          vec3 scuff = snowPrint(vSnow);
+          float pxc = max(length(dFdx(vSnow)), length(dFdy(vSnow)));
+          float near = 1.0 - smoothstep(0.02, 0.12, pxc);
+          float drift = sNoise(vSnow * vec2(0.16, 0.11) + 50.0);
+          diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.86, 0.90, 0.96), vec3(0.96, 0.965, 0.975), smoothstep(0.2, 0.6, drift)), kind.x);
+          ${this.trod ? 'diffuseColor.rgb *= mix(vec3(1.0), vec3(0.80, 0.82, 0.87) * (0.92 + 0.16 * sNoise(vSnow * 5.0)), texture2D(uTrod, (vSnow - uTrodAt.zw) / uTrodAt.xy + 0.5).r);' : ''}
+          if (kind.y > 0.01) {
+            vec2 warp = vSnow + 0.09 * vec2(sNoise(vSnow * 5.0), sNoise(vSnow * 5.0 + 40.0));
+            float depth = sNoise(vSnow * vec2(0.5, 0.28) + 3.0) * 0.65 + mix(sNoise(vSnow * 1.9), 0.5, smoothstep(0.1, 0.4, pxc)) * 0.35;
+            depth = mix(depth, 0.5, smoothstep(0.5, 2.5, pxc)); // patterns finer than a pixel average out instead of sparkling
+            vec3 glaze = mix(vec3(0.20, 0.42, 0.60), vec3(0.50, 0.70, 0.82), depth);
+            float cracks = near < 0.01 ? 0.0 : near * max(sCrack(warp * 0.42, 0.014 + pxc) * smoothstep(0.3, 0.5, sNoise(vSnow * 0.7)), 0.55 * sCrack(warp * 1.3 + 9.0, 0.02 + pxc * 2.5) * smoothstep(0.45, 0.65, sNoise(vSnow * 0.9 + 20.0)));
+            float frost = mix(smoothstep(0.62, 0.85, sNoise(vSnow * vec2(1.3, 0.5) + 70.0)), 0.14, smoothstep(0.12, 0.6, pxc)) * 0.55;       // wind-blown dusting
+            float scratch = scuff.r * (0.3 + 0.45 * scuff.b) * (0.45 + 0.55 * sNoise(vSnow * 60.0) * near); // where the board has been
+            glaze = mix(glaze, vec3(0.88, 0.93, 0.97), clamp(0.55 * cracks + frost + scratch, 0.0, 1.0));
+            diffuseColor.rgb = mix(diffuseColor.rgb, glaze, kind.y);
+          }`)
+        .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+          roughnessFactor = mix(roughnessFactor, 0.24 + 0.4 * scuff.r, kind.y);`)
+        .replace('#include <normal_fragment_maps>', `
+          // A far slope that happens to face the camera must not show more detail than the snow around it.
+          float px = max(max(length(dFdx(vSnow)), length(dFdy(vSnow))), dot(vViewPosition, vViewPosition) * mix(0.0002, 0.0009, smoothstep(18.0, 50.0, length(vViewPosition))));
+          float e = clamp(px, 0.012, 1.0);
+          float h0 = snowHeight(vSnow, px);
+          vec4 land = terrain(vSnow);
+          vec3 nLocal = normalize(vec3(
+            snowHeight(vSnow - vec2(e, 0), px) - snowHeight(vSnow + vec2(e, 0), px) - 2.0 * e * land.g, 2.0 * e,
+            snowHeight(vSnow - vec2(0, e), px) - snowHeight(vSnow + vec2(0, e), px) - 2.0 * e * land.b));
+          normal = normalize((viewMatrix * vec4(uToWorld * nLocal, 0.0)).xyz);
+          // March toward the sun: trench walls and piles shade the snow next to them.
+          float sunlit = 1.0, sky = 1.0;
+          vec3 pr0 = snowPrint(vSnow);
+          float reach = 1.0 - smoothstep(16.0, 34.0, length(vViewPosition));
+          if (reach > 0.0 && land.a > 0.01) {
+            float s0 = snowShape(vSnow) + clamp(0.35 * (h0 - snowShape(vSnow)), -0.006, 0.02) + 0.005 + 0.0006 * length(vViewPosition); // never start inside the snow
+            float rise = uSun.y - dot(land.gb, uSun.xz); // the sun stands lower over ground that tips away from it
+            float t = 0.02 + 0.03 * sHash(gl_FragCoord.xy); // start at a random step so the edge is soft, not banded
+            for (int i = 0; i < 14; i++) {
+              float over = snowShape(vSnow + uSun.xz * t) - (s0 + rise * t);
+              sunlit = min(sunlit, 1.0 - smoothstep(0.0, 0.006 + 0.05 * t, over)); // softer the further the shadow falls
+              if (sunlit < 0.01) break;
+              t *= 1.36; t += 0.012;
+            }
+            sunlit = mix(1.0, sunlit, reach);
+            float around = 0.125 * (snowShape(vSnow + vec2(0.09, 0)) + snowShape(vSnow - vec2(0.09, 0)) + snowShape(vSnow + vec2(0, 0.09)) + snowShape(vSnow - vec2(0, 0.09))
+              + snowShape(vSnow + vec2(0.24, 0.24)) + snowShape(vSnow - vec2(0.24, 0.24)) + snowShape(vSnow + vec2(0.24, -0.24)) + snowShape(vSnow - vec2(0.24, -0.24)));
+            sky = 1.0 - reach * clamp((around - s0) * 6.0, 0.0, 0.5);
+          }
+          sunlit *= clamp(land.a, 0.0, 1.0); // hills, banks and trees, traced once when the terrain was made`)
+        .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+          // Snow lets light through, so shade is blue and never black.
+          reflectedLight.directDiffuse *= mix(vec3(0.05, 0.07, 0.12), vec3(1.0), sunlit);
+          reflectedLight.indirectDiffuse *= mix(vec3(0.62, 0.78, 1.0), vec3(1.0), sky);
+          reflectedLight.indirectDiffuse *= mix(vec3(1.0), vec3(0.86, 0.94, 1.0), pr0.r);`)
+        .replace('#include <opaque_fragment>', `
+          float dist = length(vViewPosition);
+          vec2 cell = floor(vSnow * 130.0);
+          float facet = sHash(cell + 3.0);
+          float glint = step(0.994, sHash(cell)) * smoothstep(0.9, 1.0, sin(facet * 60.0 + dot(vViewPosition, vec3(3.0, 5.0, 2.0))));
+          outgoingLight += glint * (0.8 + 0.7 * kind.x) * (1.0 - kind.y) * sunlit * (1.0 - smoothstep(4.0, 12.0, dist));
+          // Ice mirrors the sky, more the flatter you look at it.
+          float graze = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 3.0);
+          outgoingLight = mix(outgoingLight, uSky, kind.y * (0.06 + 0.5 * graze) * (1.0 - 0.6 * scuff.r));
+          #include <opaque_fragment>`)
+        .replace('#include <fog_fragment>', `
+          vec3 look = (vec4(-vViewPosition, 0.0) * viewMatrix).xyz;
+          gl_FragColor.rgb = mix(gl_FragColor.rgb, hazeColor(normalize(look)), 1.0 - exp(-pow(dist / 1500.0, 1.4)));`);
+    };
+    mat.customProgramCacheKey = () => `field${this.trod ? 'T' : ''}`;
+    this.mesh = new THREE.Mesh(geo, mat);
+    this.mesh.quaternion.copy(this.slope.rotation);
+    this.mesh.position.copy(this.slope.origin);
+    this.mesh.receiveShadow = true;
+    this.mesh.renderOrder = 1; // after trees and rider: it is the costliest thing to draw, so what they hide is skipped
+    this.mesh.frustumCulled = false;
+    scene.add(this.mesh);
+  }
+
+  /** The hill itself, just under the snow; only its sides are ever seen. */
+  buildBase(scene) {
+    const { width, length, thickness } = this.slope.cfg;
+    const base = new THREE.Mesh(new THREE.BoxGeometry(width, thickness, length),
+      new THREE.MeshStandardMaterial({ color: 0xdfe8f4, roughness: 1 }));
+    base.position.copy(this.slope.center).addScaledVector(this.slope.normal, -0.5);
+    base.quaternion.copy(this.slope.rotation);
+    scene.add(this.base = base);
+  }
+
+  /** Draws board-shaped prints into the texture. Overlapping prints keep the strongest value. */
+  buildStamper() {
+    const geo = new THREE.InstancedBufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3));
+    geo.setIndex([0, 1, 2, 0, 2, 3]);
+    this.stampA = new THREE.InstancedBufferAttribute(new Float32Array(MAX_STAMPS * 4), 4); // centre x, s; axis x, s
+    this.stampB = new THREE.InstancedBufferAttribute(new Float32Array(MAX_STAMPS * 4), 4); // push across, along; loaded edge; churn
+    geo.setAttribute('aPose', this.stampA);
+    geo.setAttribute('aPush', this.stampB);
+    const mat = new THREE.ShaderMaterial({
+      depthTest: false, depthWrite: false, transparent: true, side: THREE.DoubleSide,
+      blending: THREE.CustomBlending, blendEquation: THREE.MaxEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor,
+      vertexShader: `attribute vec4 aPose; attribute vec4 aPush; varying vec2 vP; varying vec4 vPush; // boot prints are the same shape, shrunk
+        void main() {
+          vP = position.xy * vec2(0.55, 1.2); vPush = aPush;
+          vec2 f = aPose.zw, r = vec2(f.y, -f.x) * (length(f) < 0.9 ? 2.1 : 1.0);
+          vec2 p = aPose.xy + r * vP.x + f * vP.y;
+          gl_Position = vec4(p / ${WINDOW.toFixed(1)} * 2.0 - 1.0, 0.0, 1.0);
+        }`,
+      fragmentShader: `varying vec2 vP; varying vec4 vPush;
+        void main() {
+          vec2 b = vec2(${BOARD.halfExtents.x.toFixed(3)}, ${BOARD.halfExtents.z.toFixed(3)});
+          vec2 q = abs(vP) - b + 0.1;
+          float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - 0.1; // distance outside the board
+          vec2 near = vP - clamp(vP, -b, b);
+          vec2 n = length(near) > 0.001 ? normalize(near) : vec2(0.0);
+          // On edge, the loaded side digs in and the other side barely touches.
+          float side = clamp(vP.x / b.x * vPush.z, -1.0, 1.0);
+          float press = (1.0 - smoothstep(-0.03, 0.03, d)) * mix(1.0, 0.45 + 0.55 * smoothstep(-0.9, 0.3, side), abs(vPush.z));
+          float shove = 0.22 + 0.9 * max(0.0, dot(n, vPush.xy));
+          float pile = smoothstep(-0.01, 0.05, d) * (1.0 - smoothstep(0.05, 0.1 + 0.16 * min(shove, 1.0), d)) * shove;
+          gl_FragColor = vec4(press, pile, press * vPush.w, 1.0);
+        }`,
+    });
+    this.stamps = new THREE.Mesh(geo, mat);
+    this.stamps.frustumCulled = false;
+    this.stampScene = new THREE.Scene();
+    this.stampScene.add(this.stamps);
+    this.stampCam = new THREE.Camera();
+    this.queued = 0;
+  }
+
+  /** Top of the untouched snow, above the flat slope. Takes slope coordinates. */
+  depthAt(x, s) {
+    const k = this.map.sample(x, s, this._k ??= {});
+    return this.terrain.height(x, s) + Math.max(0.012, SNOW_DEPTH + (POWDER_DEPTH - SNOW_DEPTH) * k.powder - (SNOW_DEPTH - ICE_DEPTH) * k.ice + (1 + 0.35 * k.powder - 0.9 * k.ice) * this.terrain.style.groomed * lumpsAt(x, s));
+  }
+
+  /** The bottom of a track. */
+  trackAt(x, s) { return this.terrain.height(x, s) + 0.004 + Math.max(0, this.bumps.lumps(x, s, this.map.sample(x, s, this._k ??= {})) - 0.012); }
+
+  /** World position -> (x across, height above the base, s downhill). */
+  local(world, out = new THREE.Vector3()) { return out.copy(world).sub(this.slope.origin).applyQuaternion(this.toLocal); }
+
+  queue(x, s, fx, fs, push, size = 1) {
+    const wrap = (v) => v - Math.floor(v / WINDOW) * WINDOW;
+    const wx = wrap(x), ws = wrap(s), m = 1.4;
+    // The texture tiles, so a print across its border is drawn on both sides.
+    const xs = [wx], ss = [ws];
+    if (wx < m) xs.push(wx + WINDOW); else if (wx > WINDOW - m) xs.push(wx - WINDOW);
+    if (ws < m) ss.push(ws + WINDOW); else if (ws > WINDOW - m) ss.push(ws - WINDOW);
+    for (const a of xs) for (const b of ss) {
+      if (this.queued >= MAX_STAMPS) return;
+      this.stampA.setXYZW(this.queued, a, b, fx * size, fs * size); // the length of the axis is the size of the print
+      this.stampB.setXYZW(this.queued++, ...push);
+    }
+    if (size === 1) this.recent.push([x, s, fx, fs]);
+    if (this.recent.length > 90) this.recent.shift();
+  }
+
+  /** True where the board has just pressed the snow away. Takes slope coordinates. */
+  pressed(x, s) {
+    return this.recent.some(([cx, cs, fx, fs]) => {
+      const dx = x - cx, ds = s - cs;
+      return Math.abs(dx * fs - ds * fx) < BOARD.halfExtents.x && Math.abs(dx * fx + ds * fs) < BOARD.halfExtents.z;
+    });
+  }
+
+  /** Print the board's path since the last frame. `impact` (m/s) deepens the piles on landing. */
+  print(group, st, impact) {
+    const p = this.local(group.position);
+    if (!st.grounded || st.groundDistance > 0.13) { this.prev = null; return; } // skipping over a hollow leaves a gap
+    const f = new THREE.Vector3(0, 0, 1).applyQuaternion(group.quaternion).applyQuaternion(this.toLocal);
+    const a = Math.atan2(f.x, f.z);
+    const jumped = this.prev && Math.hypot(p.x - this.prev.x, p.z - this.prev.z) > 4; // teleported, not ridden
+    const from = this.prev && !jumped ? this.prev : { x: p.x, z: p.z, a };
+    const dist = Math.hypot(p.x - from.x, p.z - from.z);
+    const turn = Math.atan2(Math.sin(a - from.a), Math.cos(a - from.a));
+    const n = Math.min(60, Math.max(1, Math.ceil(dist / STAMP_STEP), Math.ceil(Math.abs(turn) / 0.05)));
+    const across = st.velocity.dot(st.right), along = st.velocity.dot(st.forward);
+    const hard = Math.min(1, impact / 4);
+    const push = [
+      THREE.MathUtils.clamp(across / 3.5, -1, 1), Math.sign(along) * 0.3,
+      -Math.sign(st.lean) * st.stance * Math.min(1, Math.abs(st.lean) * 1.3), // right lean loads local -X
+      Math.min(1, Math.abs(across) / 5 + hard),
+    ];
+    if (hard > 0) push[0] = Math.abs(push[0]) < hard ? hard : push[0];
+    for (let i = 1; i <= n; i++) {
+      const t = i / n, h = from.a + turn * t;
+      this.queue(from.x + (p.x - from.x) * t, from.z + (p.z - from.z) * t, Math.sin(h), Math.cos(h), push);
+    }
+    this.prev = { x: p.x, z: p.z, a };
+  }
+
+  /** The line a glove draws in the snow. `p`: where it touches, or null. */
+  groove(p, st) {
+    if (!p) { this.prevHand = null; return; }
+    const q = this.local(p), from = this.prevHand ?? q, d = Math.hypot(q.x - from.x, q.z - from.z), v = this._v ??= new THREE.Vector3();
+    v.copy(st.velocity).applyQuaternion(this.toLocal); const a = Math.atan2(v.x, v.z);
+    if (d < 4) for (let i = 1, n = Math.min(24, Math.ceil(d / 0.07)); i <= n; i++) this.queue(from.x + ((q.x - from.x) * i) / n, from.z + ((q.z - from.z) * i) / n, Math.sin(a), Math.cos(a), [0, 0.3, 0, 0.8], 0.2);
+    this.prevHand = q.clone();
+  }
+
+  /** Take over a newly generated hill. */
+  refresh() {
+    if (this.terrainVersion !== this.terrain.version) {
+      this.terrainVersion = this.terrain.version;
+      this.land.image.data = this.terrain.picture(this.uniforms.uSun.value, this.land.image.data ?? undefined);
+      this.land.needsUpdate = true;
+      this.uniforms.uGroomed.value = this.terrain.style.groomed;
+    }
+  }
+
+  /** A boot print at a world position, toes pointing along the heading. */
+  step(p, heading) {
+    const q = this.local(p, this._q ??= new THREE.Vector3());
+    this.queue(q.x, q.z, Math.sin(heading), Math.cos(heading), [0, 0, 0, 0.6], 0.2);
+  }
+
+  /** Follow the rider, wipe the snow that scrolls into the window, then draw the queued prints. */
+  update(group) {
+    if (this.mapVersion !== this.map.version) { this.mapVersion = this.map.version; this.kind.needsUpdate = true; }
+    this.refresh();
+    this.uniforms.uBumps.value = this.bumps.on ? 1 : 0;
+    const p = this.local(group.position);
+    const cx = Math.round(p.x / SNAP) * SNAP, cs = Math.round(p.z / SNAP) * SNAP;
+    const gl = this.renderer, old = this.center, H = WINDOW / 2;
+    const target = gl.getRenderTarget(), auto = gl.autoClear;
+    const colour = gl.getClearColor(new THREE.Color()), alpha = gl.getClearAlpha();
+    gl.autoClear = false;
+    gl.setClearColor(0x000000, 0);
+
+    if (Math.abs(cx - old.x) >= WINDOW || Math.abs(cs - old.y) >= WINDOW) this.wipe(0, 0, WINDOW, WINDOW);
+    else {
+      if (cx !== old.x) this.wipe(cx > old.x ? old.x + H : cx - H, 0, Math.abs(cx - old.x), WINDOW);
+      if (cs !== old.y) this.wipe(0, cs > old.y ? old.y + H : cs - H, WINDOW, Math.abs(cs - old.y));
+    }
+    old.set(cx, cs);
+    this.uniforms.uCenter.value.copy(old);
+    this.uniforms.uMesh.value.set(Math.round(p.x / STEP) * STEP, Math.round(p.z / STEP) * STEP);
+
+    if (this.queued) {
+      this.stamps.geometry.instanceCount = this.queued;
+      this.stampA.needsUpdate = this.stampB.needsUpdate = true;
+      this.target.scissorTest = false;
+      gl.setRenderTarget(this.target);
+      gl.render(this.stampScene, this.stampCam);
+      this.queued = 0;
+    }
+    gl.setRenderTarget(target);
+    gl.setClearColor(colour, alpha);
+    gl.autoClear = auto;
+  }
+
+  /** Reset a rectangle (slope metres) of the tiling texture to untouched snow. */
+  wipe(x, s, w, d) {
+    const k = TEXELS / WINDOW, mod = (v) => ((v % TEXELS) + TEXELS) % TEXELS;
+    const spans = (start, size) => {
+      const a = mod(Math.floor(start * k)), n = Math.min(TEXELS, Math.ceil(size * k) + 1);
+      return a + n > TEXELS ? [[a, TEXELS - a], [0, a + n - TEXELS]] : [[a, n]];
+    };
+    this.target.scissorTest = true;
+    for (const [px, pw] of spans(x, w)) for (const [py, ph] of spans(s, d)) {
+      this.target.scissor.set(px, py, pw, ph);
+      this.renderer.setRenderTarget(this.target);
+      this.renderer.clear(true, false, false);
+    }
+    this.target.scissorTest = false;
+  }
+
+  clear() { this.prev = null; this.recent.length = 0; this.queued = 0; this.center.set(1e9, 1e9); }
+}

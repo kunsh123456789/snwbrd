@@ -1,31 +1,63 @@
 import * as THREE from 'three';
+import { Scenery, SUN, SUN_ON_SNOW, SUN_COLOR } from './Scenery.js';
+import { Post } from './Post.js';
+
+export const VILLAGE_SUN = new THREE.Vector3(0.58, 0.28, 0.75).setLength(95); // about as low as the disc you see
+const PORTRAIT_SUN = new THREE.Vector3(0.58, 0.36, 0.75).setLength(95);        // a little higher for the title, where it is on her face
+
+const _warm = new THREE.Color(0xeae2ea);
 
 export class SceneRenderer {
-  constructor(canvas) {
+  constructor(canvas, slope) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.scale = Math.min(window.devicePixelRatio, 2);
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
 
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(0xcfd6dc);
-    this.scene.fog = new THREE.Fog(0xcfd6dc, 60, 260);
+    this.scene.fog = new THREE.Fog(0x9aa3bd, 90, 1900);
 
-    this.camera = new THREE.PerspectiveCamera(65, 1, 0.1, 1000);
+    this.camera = new THREE.PerspectiveCamera(65, 1, 0.3, 14000);
 
-    this.scene.add(new THREE.HemisphereLight(0xffffff, 0x8a9096, 1.6));
-    const sun = new THREE.DirectionalLight(0xffffff, 1.8);
+    this.scene.add(new THREE.HemisphereLight(new THREE.Color(0.40, 0.56, 0.95), new THREE.Color(0.66, 0.62, 0.68), 1.4));
+    const sun = new THREE.DirectionalLight(SUN_COLOR, 6.6);
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
     const sc = sun.shadow.camera;
-    sc.left = -15; sc.right = 15; sc.top = 15; sc.bottom = -15; sc.near = 1; sc.far = 80;
+    sc.left = -15; sc.right = 15; sc.top = 15; sc.bottom = -15; sc.near = 1; sc.far = 90;
     sun.shadow.bias = -0.0005;
+    sun.shadow.normalBias = 0.015;
     this.sun = sun;
-    this.sunOffset = new THREE.Vector3(-12, 30, -8);
+    this.sunOffset = this.slopeSun = SUN_ON_SNOW.clone().multiplyScalar(45);
     this.scene.add(sun, sun.target);
 
+    // Fill on whoever stands on the snow. It shines level from up the hill, so it slides over the snow without touching it.
+    const fill = new THREE.DirectionalLight(0xa9c2ff, 2.6);
+    fill.position.set(-0.5, 0.02, -1);
+    this.scene.add(fill);
+    this.fill = fill;
+
+    this.scenery = new Scenery(this.scene, this.renderer, slope);
+    this.post = new Post(this.renderer, SUN);
+    this.slow = 0;
+    this.picture = 'auto';
+    this.air = 0;
+    this.room = null;                                   // the scene to draw instead, when she is in a building
     this.resize();
     window.addEventListener('resize', () => this.resize());
+  }
+
+  /** On the slope the shadow is small and sharp and the sun skims the snow; the village needs a higher sun, and shade as `wide` as itself. `close` warms the fill for a portrait. */
+  light(village, wide = village, close = 0) {
+    if (this.close !== close) { this.close = close; this.fill.intensity = 2.6 + 2 * close; this.fill.color.set(0xa9c2ff).lerp(_warm, close); }
+    if (village === this.lit && wide === this.wide) return;
+    this.lit = village; this.wide = wide;
+    const c = this.sun.shadow.camera, mix = THREE.MathUtils.lerp, w = mix(15, 42, wide);
+    c.left = c.bottom = -w; c.right = c.top = w; c.far = mix(90, 190, village);
+    c.updateProjectionMatrix();
+    this.sun.shadow.normalBias = mix(0.015, 0.09, wide);
+    this.sunOffset = this.slopeSun.clone().lerp(PORTRAIT_SUN.clone().lerp(VILLAGE_SUN, wide), village);
+    this.air = wide;                                    // the haze between the houses, and the beams of sun in it
   }
 
   /** Keep the shadow-casting light centred on what the camera looks at. */
@@ -37,12 +69,36 @@ export class SceneRenderer {
   resize() {
     const w = window.innerWidth;
     const h = window.innerHeight;
+    this.renderer.setPixelRatio(this.scale);
     this.renderer.setSize(w, h, false);
+    this.post.resize(this.renderer.domElement.width, this.renderer.domElement.height);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
   }
 
-  render() {
-    this.renderer.render(this.scene, this.camera);
+  /** 'auto' starts sharp and gives way if it has to; 'sharp' and 'fast' stay as they are. */
+  setPicture(how) {
+    this.picture = how; this.slow = 0;
+    this.scale = how === 'fast' ? 0.6 : Math.min(window.devicePixelRatio, 2);
+    this.resize();
+  }
+
+  /** On a slower graphics card, give up sharpness before smoothness. */
+  watchSpeed() {
+    const now = performance.now(), dt = (now - (this.last ?? now)) / 1000;
+    this.last = now;
+    if (dt > 1.5) return; // a pause, such as another tab or the lab, not a slow frame
+    this.slow = dt > 1 / 42 ? this.slow + dt : Math.max(0, this.slow - 2 * dt);
+    if (this.picture !== 'auto' || this.slow < 2.5 || this.scale <= 0.6) return;
+    this.slow = 0;
+    this.scale = Math.max(0.6, this.scale * 0.8);
+    this.resize();
+  }
+
+  render(dt = 0) {
+    this.watchSpeed();
+    if (this.room) { this.post.render(this.room, this.camera); return; } // indoors: a world of its own, and no sun
+    this.scenery.update(dt);
+    this.post.render(this.scene, this.camera, this.sun, this.air);
   }
 }

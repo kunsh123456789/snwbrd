@@ -1,0 +1,106 @@
+import * as THREE from 'three';
+import { Kit } from '../lab/Kit.js';
+import { hillside } from './runs.js';
+import { calm } from './calm.js';
+
+const X = 57, BOTTOM = 786, TOP = 4, HALF = 1.9;         // world: where the line runs, its two ends, half the gap between the ropes
+const EVERY = 48, GAP = 17, SPEED = 5;
+const RIDE_HIGH = 3.75;                                // rope above the ground at the stations, so a seat passes at sitting height
+const LENGTH = BOTTOM - TOP, LOOP = 2 * LENGTH + 2 * Math.PI * HALF;
+const ground = (z) => hillside(z) - 0.1;
+const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+export const STATION = { x: X, z: BOTTOM };
+
+/** The chairlift: a loop of chairs that never stops, up one side and down the other. */
+export class Lift {
+  constructor(scene) {
+    this.group = new THREE.Group();
+    scene.add(this.group);
+    this.offset = 0;
+    this.towers = [];
+    for (let z = BOTTOM - 26; z > TOP + 20; z -= EVERY) this.towers.push(z);
+    this.buildTowers(); this.buildRope(); this.buildStation(BOTTOM, 1); this.buildStation(TOP, -1); this.buildChairs();
+    calm(this.group);
+  }
+
+  /** Height of the rope: up over the towers, hanging a little between them, and low at the stations. */
+  rope(z) {
+    const near = Math.min(BOTTOM - z, z - TOP), high = RIDE_HIGH + 5.2 * smooth(5, 26, near), t = ((BOTTOM - 26 - z) / EVERY) % 1;
+    return ground(z) + high - (near > 26 ? 2.6 * t * (1 - t) : 0);
+  }
+
+  buildTowers() {
+    const k = new Kit(), steel = '#4a5663';
+    k.cyl(0.24, 0.17, 9.6, steel, { at: [0, 4.3, 0], sides: 10, mat: 'metal' }).box([2 * HALF + 0.9, 0.2, 0.26], steel, { at: [0, 8.95, 0], mat: 'metal' });
+    for (const s of [-1, 1]) k.box([0.16, 0.16, 1.7], '#2c343d', { at: [s * HALF, 8.78, 0], mat: 'metal' });
+    for (let y = 0.6; y < 8; y += 0.42) k.box([0.34, 0.03, 0.03], '#8a949e', { at: [0, y, -0.25] });
+    k.cyl(0.55, 0.45, 0.7, '#8d8f94', { at: [0, 0.1, 0], sides: 8 }).box([0.5, 0.14, 0.5], '#eef2f6', { at: [0, 9.12, 0] }).box([2 * HALF + 0.8, 0.09, 0.32], '#eef2f6', { at: [0, 9.09, 0] });
+    for (const m of k.build().children) {
+      const mesh = new THREE.InstancedMesh(m.geometry, m.material, this.towers.length), o = new THREE.Object3D();
+      this.towers.forEach((z, i) => { o.position.set(X, ground(z), z); o.updateMatrix(); mesh.setMatrixAt(i, o.matrix); });
+      mesh.castShadow = true; mesh.frustumCulled = false; this.group.add(mesh);
+    }
+  }
+
+  buildRope() {
+    const pts = [];
+    for (const s of [-1, 1]) for (let z = TOP; z < BOTTOM; z += 4) { const b = Math.min(BOTTOM, z + 4); pts.push(X + s * HALF, this.rope(z), z, X + s * HALF, this.rope(b), b); }
+    const geo = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+    this.group.add(new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: 0x1c222a })));
+  }
+
+  buildStation(z, way) {
+    const k = new Kit(), RED = '#a63d2f', WOOD = '#6b4a34';
+    k.cyl(HALF, HALF, 0.22, '#39434d', { at: [0, RIDE_HIGH, 0], sides: 24, mat: 'metal' }).cyl(HALF * 0.82, HALF * 0.82, 0.24, '#5d6873', { at: [0, RIDE_HIGH, 0], sides: 24 }).cyl(0.3, 0.3, RIDE_HIGH + 0.9, '#39434d', { at: [0, RIDE_HIGH / 2 + 0.4, 0], mat: 'metal' });
+    const back = way * 3.1;                             // the machine house stands behind the wheel
+    k.box([7.4, 2.5, 3.4], RED, { at: [0, RIDE_HIGH + 1.75, back * 0.42], vary: 0.05 }).box([7.8, 0.34, 6.2], '#eef2f6', { at: [0, RIDE_HIGH + 3.14, back * 0.42] }).box([7.45, 0.16, 3.45], '#e9dfc8', { at: [0, RIDE_HIGH + 0.62, back * 0.42] });
+    k.box([5.4, 0.8, 0.05], '#ffd89a', { at: [0, RIDE_HIGH + 2, back * 0.42 - way * 1.72], mat: 'glow', vary: 0.02 });
+    for (const s of [-1, 1]) k.box([0.36, RIDE_HIGH + 0.6, 0.36], WOOD, { at: [s * 3.3, (RIDE_HIGH + 0.6) / 2, back * 0.8] });
+    k.box([2.1, 2.5, 1.9], WOOD, { at: [-5.2, 1.2, back * 0.3], vary: 0.09 }).box([2.5, 0.22, 2.3], '#eef2f6', { at: [-5.2, 2.55, back * 0.3] }).box([1.3, 0.75, 0.05], '#ffd89a', { at: [-5.2, 1.65, back * 0.3 - 0.97], mat: 'glow' }).box([1.3, 0.75, 0.05], '#ffd89a', { at: [-5.2, 1.65, back * 0.3 + 0.97], mat: 'glow' });
+    const g = k.build();
+    g.position.set(X, ground(z) + 0.1, z);
+    this.group.add(g);
+    if (way > 0) this.wheel = g;
+  }
+
+  buildChairs() {
+    const k = new Kit(), pipe = '#58636f', seat = '#7b4a2f', r = 0.028;
+    k.pipe([[0, 0, 0], [0, -0.7, 0], [0, -0.95, -0.42], [0, -1.55, -0.42]], 0.04, pipe, { mat: 'metal' }).pipe([[-0.62, -1.55, -0.42], [0.62, -1.55, -0.42]], r, pipe, { mat: 'metal' });
+    for (const s of [-1, 1]) k.pipe([[s * 0.62, -1.55, -0.42], [s * 0.62, -2.5, -0.34], [s * 0.62, -2.52, 0.12]], r, pipe, { mat: 'metal' }).pipe([[s * 0.62, -2.18, -0.36], [s * 0.62, -2.2, 0.1]], r, pipe, { mat: 'metal' });
+    for (const [y, z] of [[-1.72, -0.4], [-1.96, -0.38], [-2.2, -0.36]]) k.box([1.26, 0.15, 0.035], seat, { at: [0, y, z], rot: [0.08, 0, 0] });
+    for (const z of [-0.26, -0.1, 0.06]) k.box([1.26, 0.035, 0.13], seat, { at: [0, -2.5, z] });
+    this.count = Math.floor(LOOP / GAP);
+    this.pitch = LOOP / this.count;
+    this.chairs = k.build().children.map((m) => { const mesh = new THREE.InstancedMesh(m.geometry, m.material, this.count); mesh.castShadow = true; mesh.frustumCulled = false; this.group.add(mesh); return mesh; });
+    this.dummy = new THREE.Object3D();
+  }
+
+  /** Where the hanger of a chair is, `along` metres round the loop: up the left rope first, seen from the village. */
+  at(along, out) {
+    let d = ((along % LOOP) + LOOP) % LOOP;
+    const bend = Math.PI * HALF;
+    let x, z, face;
+    if (d < LENGTH) { x = -HALF; z = BOTTOM - d; face = Math.PI; }
+    else if ((d -= LENGTH) < bend) { const a = d / HALF; x = -HALF * Math.cos(a); z = TOP - HALF * Math.sin(a); face = Math.PI - a; }
+    else if ((d -= bend) < LENGTH) { x = HALF; z = TOP + d; face = 0; }
+    else { const a = (d - LENGTH) / HALF; x = HALF * Math.cos(a); z = BOTTOM + HALF * Math.sin(a); face = -a; }
+    out.position.set(X + x, this.rope(Math.min(BOTTOM, Math.max(TOP, z))), z);
+    out.rotation.set(0, face, 0);
+    return out;
+  }
+
+  update(dt, shown = true) {
+    this.offset = (this.offset + SPEED * dt) % LOOP;
+    if (!shown) return;
+    for (let i = 0; i < this.count; i++) {
+      this.at(this.offset + i * this.pitch, this.dummy).updateMatrix();
+      for (const m of this.chairs) m.setMatrixAt(i, this.dummy.matrix);
+    }
+    for (const m of this.chairs) m.instanceMatrix.needsUpdate = true;
+  }
+
+  /** Bring some chair to exactly `along` metres, and say which one it is. */
+  line(along) { const i = Math.round((((along - this.offset) % LOOP) + LOOP) / this.pitch) % this.count; this.offset = (along - i * this.pitch + 2 * LOOP) % LOOP; return i; }
+  along(i) { return (this.offset + i * this.pitch) % LOOP; }
+}
+export const LIFT_LENGTH = LENGTH;

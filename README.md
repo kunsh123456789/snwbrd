@@ -1,6 +1,6 @@
 # snwbrd
 
-Physics-based downhill snowboarding: one grey slope, one pill rider on a board.
+Physics-based downhill snowboarding: one snowy slope, one rider on a board.
 Three.js for rendering, [Rapier](https://rapier.rs) for rigid-body physics.
 
 ```bash
@@ -9,23 +9,51 @@ npm run dev        # play at http://localhost:5173
 npm run test:sim   # headless physics checks
 ```
 
-**Controls:** A/D or ←/→ steer · W tuck · S brake · Space ollie · R reset · F show forces · M mute music
+**Controls:** A/D or ←/→ lean and turn · W tuck (pushes with one foot on the flat) · Q board off / on · click to look with the mouse, Esc to free it · S skid / stop (with steer: powerslide) · Space ollie (with steer: spin; a 180 lands switch), W in the air grabs the board · hold C to see her face · T cycles the snow (mixed, all packed, all powder, all ice) · B bumps on/off · R reset · N new hill · F show forces · M swap rider model
 
 ## How the physics works
 
 The board and the pill are **one dynamic rigid body with two colliders**. Nothing sets its
 pose directly. Each fixed step (120 Hz), forces and torques are applied in this order:
 
-1. **`SnowContact`** – a ray finds the snow. Rapier's friction is the same in all directions,
-   so the board's sideways grip is added as a force. A turn happens because the board
-   rotates and its edge redirects the momentum. Braking and air drag are handled here too.
-2. **`RiderControl`** – the rider's "muscles". PD controllers ask for an angular acceleration
-   to stay balanced, lean into turns and twist the board. That acceleration is turned into
-   torque with the body's full inertia tensor (`rider.torqueFor`), so it still works when
+1. **`SnowContact`** – a ray finds the snow, then the **slip angle** (how far the board points
+   away from where she is travelling) decides the forces. A small angle bends her path and
+   costs almost no speed (a carve); a big one ploughs snow and scrubs speed (a skid); fully
+   sideways just stops her. Air drag is handled here too.
+2. **`RiderControl`** – the rider's "muscles". Steer rolls her onto an edge through a spring,
+   and the lean sets the slip angle. Leaning fast, turning hard at speed or braking pushes the
+   tail out further. PD controllers turn that into an angular acceleration, and
+   `rider.torqueFor` turns it into torque with the full inertia tensor, so it still works when
    the mass layout changes.
 3. **Attachments** – each mounted attachment's `update()`.
 
 All tuning values are in `src/config.js`.
+
+## The look of the slope
+
+`src/render/Scenery.js` makes the sky, the peaks, the shoulders of the hill and the rocks. The sun never moves, so at
+start-up the graphics card carves the peaks into a height map and traces a ray from every point of it to the sun; riding
+then costs one texture read. The piste (`SnowField.js`, lumps in `lumps.js`) traces its rays live, per pixel, through the
+lumps and the tracks. Riders and rocks use ordinary shadow maps. `Post.js` adds glow, light shafts and colour grading.
+The physics slope is flat; `src/sim/Bumps.js` lifts and tips her over the terrain and the lumps with a spring (`BUMPS` in config; B in game switches the lumps only).
+
+## Generated hills
+
+`src/sim/Terrain.js` makes a hill from a number: a winding run between banks, steeper and mellower stretches, kickers, tables, rollers and drops, trees and rocks, and where the powder and ice lie. The same number always gives the same hill. The board, snow shader, shadows, camera and scenery all read its one height grid. Add a kind of jump in `FEATURES`. `npm run test:terrain` rides 16 of them from top to bottom (`HILLS=1` prints a table). If frames come slowly, `Scene.js` lowers the sharpness by itself.
+
+## Snow types
+
+`src/sim/SnowMap.js` lays patches of powder and ice over the packed hill. The physics and the snow
+shader read the same map, so what you see is what you ride on.
+
+| | Packed | Powder | Ice |
+| --- | --- | --- | --- |
+| Top speed, straight down | 96 km/h | 71 km/h | 100 km/h |
+| Stop from 40 km/h (flat) | 8 m | 7 m | 14 m |
+| Turn radius at 35 km/h | 9 m | 12 m | 16 m |
+| Feel | crisp | slow edge changes, floaty, big plumes | the tail slides out, edges barely hold |
+
+The numbers behind this are `SNOW_TYPES` in `src/config.js`; `npm run test:sim` checks them.
 
 ## Attachments
 
@@ -55,16 +83,74 @@ rider.mount(new Fin());
 `src/attachments/examples/Thruster.js` is a worked example. It isn't mounted; uncomment
 the two lines in `src/main.js` to try it (hold E).
 
+## Rider models
+
+`RIDER_MODEL` in `src/config.js` picks the rider: `sheet` (built from the character sheet) or
+`puffer` (the earlier one, untouched). Both share one skeleton, so either works with every pose.
+`tools/build_rider_sheet.py` rebuilds the `sheet` model.
+
+The `sheet` rider has her own animations:
+
+- **Body:** poses over time in `tools/rider_clips.py`, baked into the model by the build script. `src/render/RiderAnimator.js` blends them (cruise, idle, toe and heel carves, tuck, tucked carves, brake, air, grabs, spins, plus one-off pop, land, celebrate and wobble) and mirrors them for switch.
+- **Face:** pixel-art expressions come from `tools/pixel_face.py` (run it alone to repaint them) and are chosen in
+  `src/render/RiderFace.js`. `FACE_STYLE` in `src/config.js` switches back to the earlier smooth `painted` ones; to get
+  that head shape back too, rebuild with `python tools/build_rider_sheet.py painted` (and again with `lab painted`).
+- **Hair:** `src/render/RiderHair.js` swings the strands and bun with wind and movement.
+
+## The lab
+
+`src/lab/` is the building half of the game: a basement workshop where parts are dragged onto the board and Lily
+talks you through it. **L** (or the buttons) switches between the lab and the slope. What you build is not carried
+into the ride yet.
+
+- **Parts** (`parts.js`) have no magic stats: each is a mass, a size and the sockets it fits. `LabBoard.js` works out
+  the weight, balance point and swing weight from those, and the stand really tips toward the heavy end. Some parts
+  have a socket on top, so they stack (up to three). Positions use the same frame as `Attachment`.
+- **Board** choices are length, flex and edges. Only length and weight affect the test sheet's numbers so far.
+- **Lily** (`LabGuide.js`) is `assets/models/lily_lab.glb`: the rider's head and rig with a lab coat
+  (`tools/lab_outfit.py`) and clips of her sat on a stool (`tools/lab_clips.py`; `SEATED` there and in `LabGuide.js` puts her back on her feet). Rebuild with `python tools/build_rider_sheet.py lab`.
+- **Dialogue** is all in `lines.js`, as `[text, expression, body clip]`. She is arrogant and a little put-upon, but she likes the player,
+  smiles a lot and praises good work, and the building lines all teach something true about the board. Unfortunate things
+  happened to her earlier assistants. The story: her snow machine blew up and scattered its pieces over the mountain.
+- **Room** is `LabRoom.js`, built from small coloured shapes merged by `Kit.js`.
+
+`npm run test:lab` checks the board maths against hand calculations.
+
+## The resort
+
+`src/resort/` is where the game starts: a village at the foot of the hill, in the same world as the slope. Lily walks
+(WASD, Shift to sprint, click for mouse look, E to use) to the lab door or the chairlift; the lift goes up to the run you
+pick, and the run coasts out into the village. **Q** puts the board on or takes it off anywhere, also up on the hill. **V** goes there from anywhere, and "Free ride" is the random hills (**N** for a new one).
+
+- **Runs** (`runs.js`): green, blue and black. Each is a hill number plus a style that turns parts of `Terrain` up or
+  down, with side rails that hold her in (`Obstacles.js`) and flags (`render/Rails.js`).
+- **Village** (`Village.js`) is built with the lab's `Kit`; everything solid is also a box or circle in `walls`.
+- **Lily on foot** (`Walker.js`): clips from `tools/walk_clips.py`, stepped by the distance walked so her feet don't slide.
+- **Riding in the village** (`Yard.js`): a second, level ground with its own `Terrain`, snow map and `Bumps`, so the board,
+  tracks and spray work as on the hill. `main.js` swaps the two (`standOn`) where they meet, at `SEAM`; `hillside()` in
+  `runs.js` is the curve that levels the hill out there, shared by the terrain, the scenery and the lift.
+- **Lily's chatter** (`core/Chatter.js`): lines at the top of the screen after 15 s without input, and now and then anyway.
+  Secret ones (`STARE`, `AWAY`) when she is standing still and the player turns the camera to look her in the face.
+  In the lab it is the pointer resting on her face (`STARED`, `LOOKED_AWAY` in `lab/lines.js`),
+  and clicking on her annoys her (`POKED`, then `POKED_LOTS`, then she counts).
+  Easter egg: at the 40th poke (`ENOUGH`) without a 7 s break she gets up and slaps the camera (`lab/Slap.js`).
+- **Getting on at a run** (`Leap` in `Walker.js`): over 3.5 m/s, Q is one leap onto the board. She lands at `LEAP.boost` times her speed and glides
+  for `LEAP.glide` seconds (`config.js`).
+- **Mouse** (`core/Look.js`): pointer lock, or dragging where a page does not allow it.
+- **The hill from below** is `FarHill` in `snow.js`, a cheap stand-in for the real snow.
+
+`npm run test:resort` checks that every place can be reached on foot, that walls hold, the lift's path, riding in the village, and the hill's run-out into it;
+`npm run test:terrain` rides all three runs, also leaning on the rails the whole way.
+
 ## Layout
 
 ```
 src/
   config.js            tuning constants
   physics/             Rapier init + world wrapper (pre/post-step hooks)
-  sim/                 Slope, Rider (body + force API), SnowContact, RiderControl
+  sim/                 Slope, Terrain (generated hills), Bumps, Obstacles, SnowMap (snow types), Rider (body + force API), SnowContact, RiderControl
   attachments/         Attachment base class + examples
-  render/              Three.js scene, views, chase camera, force overlay
-  core/                fixed-timestep loop, keyboard input, background music
-assets/audio/         background music (one 6:20 loop)
+  render/              Three.js scene, views, snow effects, chase camera, force overlay
+  core/                fixed-timestep loop, keyboard input
 tests/sim.test.js      headless physics checks (no browser)
 ```

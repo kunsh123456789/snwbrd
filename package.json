@@ -7,10 +7,19 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test:sim": "node tests/sim.test.js"
+    "test:sim": "node tests/sim.test.js",
+    "test:terrain": "node tests/terrain.test.js",
+    "test:lab": "node tests/lab.test.js",
+    "test:resort": "node tests/resort.test.js",
+    "test:intro": "node tests/intro.test.js",
+    "test:movie": "node tests/movie.test.js",
+    "test:tricks": "node tests/tricks.test.js",
+    "test:sound": "node tests/sound.test.js",
+    "test:save": "node tests/save.test.js"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.21.0",
+    "@fontsource/unbounded": "^5.3.1",
     "three": "^0.187.0"
   },
   "devDependencies": {
