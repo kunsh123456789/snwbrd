@@ -1,0 +1,155 @@
+# Story
+
+The plan for the story. **Nothing here is in the game yet** unless it says so.
+*Decided* is what the owner has said yes to. *Suggested* is still open: ask before building it.
+
+## Tone
+
+- An adult game. The dirty jokes are double meanings: Lily says something innocent, it sounds filthy, and she blames you for noticing.
+- The jokes are in the words and never shown: no nudity and no marks on the skier.
+- Grown-ups only. The two children in the village are never in, or near, any of it.
+- Lily is bossy, arrogant and a little annoyed, but kind underneath. She calls the player piggy, or by name.
+- Mysterious first, dangerous near the end.
+
+## Who is who
+
+- **You** are Lily's assistant. In the lab you are at the table yourself. On the mountain and in the village you play as Lily.
+- **Lily** built the snow machine. She says there were eight parts.
+- **The old woman** in the garage says Lily is lying. Only the player hears it.
+- **The missing assistant**: somebody Lily lost on the mountain. Why she built the signal.
+- **The yeti**: everybody thinks it is a monster. It is a parent in hiding.
+- **The corporation**: took the yeti's children, and paid for Lily's machine without telling her what the signal was for.
+- **The skier**: cuffed in the secret basement (already in the game). A one-minute joke. He never leaves.
+
+## Act 1: the parts (decided)
+
+1. The snow machine is destroyed (in the game). You learn how small changes to the board change its physics. No big attachments yet.
+2. Seven or eight slopes, each harder than the last, the last three off-road. Each ends with a part of the machine.
+3. In between: side quests in the village, for cosmetics, village favour, building things.
+4. With all the parts found, Lily sends you to the back of the village for the keys to her old snowmobile.
+5. In the garage a deranged old woman says that Lily is lying and not to trust her, and has you go down a creepy backroad.
+6. At the bottom: a ninth part. It looks dangerous, as if Lily had planned something bad with it.
+7. You take it to the lab and ask her.
+
+*Suggested*
+- One machine part, one small board change (wax, edges, flex, stance), needed on the next slope.
+- The old woman mumbles nonsense to Lily, and speaks clearly into the camera when Lily's back is turned. "Who are you talking to?"
+- Lily goes quiet on the backroad, because she knows it. She calls the ninth part scrap: "Leave it."
+- The old woman is the missing assistant's mother or grandmother.
+- Clues on the off-road slopes: huge tracks, scratched trees, a missing sign.
+- The corporation's logo is about from the start: on the lift, on crates, tiny on the ninth part. It may own the resort, and have shut the upper lift.
+- Hints already in the game: the birds went quiet, the noise that was not thunder, the smudge in the photograph, the shut lift.
+
+## From Act 1 to Act 2
+
+*Decided:* the confrontation, the choking, waking tied up by the skier, the escape and the taser, the metal restraints, "please just listen", her backstory, both skier jokes, and that he stays for all of it. *Suggested:* the details, and steps 9 to 11.
+
+1. The ninth part on her table. She looks angry, then confused. "...Who told you to look for that?"
+2. You fight back: mash the buttons, nearly win. She chokes you. "We both know I'm stronger, [name]." Black.
+3. You wake cuffed next to the skier, who faces the wall. She is at a computer: "Wait, I'll explain."
+4. The cushion joke, then the safe word joke (below).
+5. The cuffs are not locked. You creep up behind her while she talks.
+6. She raises one hand without turning round, and tases you. "Don't even think about it."
+7. You wake in metal restraints. "You don't get the fluffy ones. Those are a *privilege*."
+8. She takes his cushion and sits down. "Please just listen." The assistant, the yeti, the signal, "the people who paid for it". No jokes in her story.
+9. A long silence. The skier, very quietly: "...Mmf." Lily: "Thank you. That means a lot."
+10. She unlocks you. "You can leave. I won't stop you. That was me asking. I don't do that." The skier rattles his cuffs. "Not you."
+11. The ninth part starts to blink. Something huge moves outside. The lights go out. "Mmf?"
+
+Why she did it (*suggested*): the last assistant who found out ran straight up the mountain and never came back.
+
+## Act 2: the yeti
+
+*Decided:* the hunt for the creature. It is a yeti, and misunderstood: it does not want to be found, because a corporation took its children.
+
+*Suggested*
+- Everybody believes in the monster for most of the act, with chases to match.
+- Clues that do not add up: small footprints next to big ones, old cages, tyre tracks where no car should be.
+- It destroyed the machine because the signal pointed at it.
+- You can tell Lily about the old woman, or hide it.
+- The missing assistant may be alive.
+
+## Act 3: the corporation
+
+*Decided:* taking it down. It used Lily. You pretend to still work for it: stealth and snowboarding missions.
+
+*Suggested*
+- They know Lily. Nobody knows about you.
+- Skids and hard landings are loud, carving is quiet; powder hides sound, ice gives you away. Broken things raise suspicion. Being seen starts a chase, not a restart.
+- Missions of three to five minutes: first day back, the delivery (it moves), the night run, the fake hunt, the breakout with the yeti on your side.
+- A boss who is nice to her, and gives her everything she wants to hear.
+- The person on the inside is the missing assistant.
+
+## Jokes (decided)
+
+### Lab
+- "Push. Harder. Little to the left... *there*. God, finally, someone who listens."
+- "It won't fit just because you want it to. Ask anyone I've dated."
+- "Get it nice and wet, then rub until it shines. Did I say stop?"
+- "Stiff is faster, but soft is more forgiving. Don't take it personally."
+- "Good piggy. See how nice I am when you do as you're told?"
+- "I'm on top. Of the *project*. Also generally."
+- You: "Do I get a say?" / "You get a *please*."
+
+### Slopes
+- "Bend your knees, loosen up and stop gripping so hard. ...Snowboarding, piggy."
+- Bumps: "Ooh, that's rough. ...Go again."
+- Tunnel: "It's tight, it's dark, and you're going in too fast. Typical."
+- Short run: "Done already? It happens to a lot of people."
+- Too fast: "You finished and I'd barely started. Story of my twenties."
+- Top speed: "My legs are shaking. That hasn't happened since *Greg*."
+- Crash: "I've had worse nights on my back. Get up."
+- Small part: "Smaller than I remember. I'm used to that."
+- Long part: "Eight inches. *Actual* eight inches."
+- Off-road: "No signs, no lights, nobody can hear us. This is how my last three dates started."
+- Steering badly: "You think *you're* steering? That's adorable."
+- Great run: "That deserves a reward. Or a punishment. You'd like either."
+
+### Village
+- Porter: "One bed or two?" / "One. My assistant sleeps on the floor and says thank you."
+- Porter: "We've had complaints about noise." / "Complaints, or requests?"
+- Baker: "Careful, my buns are hot." / "Everyone's are, in these trousers."
+- Repair guy: "You've been riding it too hard." / "Nobody's ever complained before."
+- Repair guy: "Who's in charge here?" / "Look at me, then ask again."
+- Barista: "Whipped cream on top?" / "On top, underneath, I'm flexible."
+- Ski patrol: "I'll have to pat you down." / "Buy me dinner first. Actually, skip dinner."
+- Woodsman: "Want to see my wood?" / "Everyone's seen it. Close your curtains."
+- Grandma: "We shared body heat to survive." / "Was it that cold?" / "No."
+- Grandma: "My hip went in '74." / "Skiing?" / "No, dear. *Harold*."
+- Flirt: "I'm good with my hands." / "Great. Carry this."
+- Flirt: "I'd do anything for you." / "Kneel." He does. "...Tie my boot."
+
+### Garage
+- "I've had some great rides on this." / "On the snowmobile?" / "Sure."
+- "You straddle it, hold on tight and it shakes the whole way. I nearly married it."
+- "If it's pink and it buzzes, that's *not* the key."
+- A fluffy cuff: "So *that's* where the other one went."
+- A riding crop: "Horses." / "You don't have a horse." / "*Horses*, piggy."
+
+None from the ninth part until the basement.
+
+### Knockout and basement
+- "Most people pay extra for this." / "Stop smiling. You're not supposed to *enjoy* it."
+- "How long was I out?" / "Four minutes. A minute longer than most last."
+- "Is this a sex thing?" / "You wish. It's an *HR* thing."
+- "Who told you to wake up?"
+- "Let me go!" / "Ask nicely." / "...Please?" / "Aww. No."
+- "You're insane." / "You're insane, *ma'am*."
+- Taser: "Too much? You should've picked a safe word."
+- Restraints: "These are for work. The fluffy ones are for *fun*."
+- The skier gets excited: "Down, boy. It's not Thursday."
+- The cushion: "Why does he get a cushion?" / "He's not sitting down this week." / "Mmf." / "He lost a bet. *Twice.*" / "Why twice?" / "Ask him why he wanted a rematch." The skier finds the wall very interesting.
+- The safe word: "What did she do to you?" / "Mmf." / "He knows the safe word." / "...What's the safe word?" / "'Snowboarding is better.'" / "MMF." / "See? He's choosing this."
+
+## Side missions (suggested)
+
+In the lab you do them yourself. In the village you do them as Lily.
+
+1. **Boot polish** (lab; the owner's idea). Polish her boots to a rhythm. Choices: *polish*, *spit shine*, *lick them*. Lick, and your tongue freezes to the metal buckle; until the next run everything you say is "Thowwy, Lily". "I said *polish*. ...I'm not even mad. I'm *impressed*." Prize: shiny boots.
+2. **Lily says** (lab). Do only what "Lily says". Get it wrong and she uses the spray bottle. "Bad piggy." Prize: a collar for the board. "For the *board*. Relax."
+3. **Furniture** (lab). She needs a footrest while she reads. Hold still for a minute while things go wrong around you. You speak: "Footrests don't talk." Prize: a footstool, "your replacement".
+4. **Yes, ma'am** (village). The flirt begs for lessons. He does exactly what she says, down a course of your choosing. He ends up carrying everybody's skis, and has never been happier.
+5. **Lost property** (village). A box with a fluffy cuff, a riding crop and a very small pair of leather shorts. Find the owners. Everybody denies it. Grandma: "Oh, lovely, there they are."
+6. **Special delivery** (village). Carry Grandma's parcel across the village without breaking anything. It buzzes. "It's for my *back*, dear." It buzzes louder over bumps, and people stare.
+7. **Room 12** (village). The hotel has had complaints about banging in the night. It is the porter, putting up a wardrobe. The scratching behind the wall afterwards is not him. (Points to the yeti.)
+8. **Loser's bet** (village). Race the racer. Whoever loses says "ma'am" to the other all day. Lose, and Lily has to: "I'd rather *die*. ...Ma'am."
