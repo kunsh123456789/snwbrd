@@ -29,6 +29,7 @@ import { TitleMenu } from './title/TitleMenu.js';
 import { Intro } from './intro/Intro.js';
 import { Bubbles } from './resort/people/Bubbles.js';
 import { wardrobe } from './wardrobe/Wardrobe.js';
+import { painted } from './wardrobe/painted.js';
 import { Locker } from './wardrobe/Locker.js';
 import { tidyLook } from './wardrobe/styles.js';
 import { Tricks } from './tricks/Tricks.js';
@@ -85,7 +86,7 @@ const off = (b, go) => { b?.blur(); window.focus(); look.lock(); chatter.hush();
 const play = (b) => off(b, () => (resort.title ? resort.begin(() => dropIn(true)) : firstSlope())); // always to the first slope, in one go from the title
 const setting = {
   mouse: (v) => { look.speed = v; }, picture: (v) => gfx.setPicture(v), sound: (v) => { lab?.setSound(v); finale.sound.on = v; },
-  name: (v) => naming.set(v),
+  name: (v) => naming.set(v), painted: (v) => painted.set(v),
   bumps: (v) => { yard.bumps.on = bumps.on = v; },
 };
 const menu = new TitleMenu({
