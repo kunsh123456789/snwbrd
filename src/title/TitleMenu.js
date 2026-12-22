@@ -1,3 +1,4 @@
+import { halftone } from './halftone.js';
 import { tidy, LONGEST } from '../core/naming.js';
 import './title.css';
 
@@ -10,9 +11,10 @@ export class TitleMenu {
     this.save = save;
     const root = this.root = el('div', null, document.body); root.id = 'title';
     el('h1', 'float', root, 'snwbrd');
+    root.style.setProperty('--dots', halftone(900, 700, 24, '#23151a', (x, y) => 1.12 - Math.hypot(x, (1 - y) * 1.05) * 1.15)); // thick in the bottom left corner
+    root.style.setProperty('--grain', halftone(120, 60, 9, '#fff', (x) => (x - 0.6) * 2.4));                                // on the buttons, thick at the right
     const nav = this.nav = el('nav', 'float', root); nav.setAttribute('aria-label', 'Menu');
-    const play = button(nav, 'Play', onPlay, 'play');
-    play.insertAdjacentHTML('beforeend', '<svg aria-hidden="true" viewBox="0 0 330 32" preserveAspectRatio="none"><path d="M5 17 C127 -9 207 37 325 15" fill="none" stroke="currentColor" stroke-width="10" stroke-linecap="round"/></svg>');
+    button(nav, 'Play', onPlay, 'play');
     const village = button(nav, 'Village', onVillage);      // for those who have been there
     this.lockerButton = button(nav, 'Locker', onLocker);
     this.nameButton = button(nav, '', () => this.open(this.naming));
