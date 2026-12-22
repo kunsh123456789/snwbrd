@@ -47,7 +47,7 @@ import { Closet } from './wardrobe/Closet.js';
 import { tidyLook } from './wardrobe/styles.js';
 import { SnowSound } from './sound/SnowSound.js';
 import { Effects, buttons } from './sound/Effects.js';
-import { RideMoments, FootMoments, CountMoments, Mumble, OtherFeet, banked, chime, ring, pitch, shove, smash, boost, stomp } from './sound/moments.js';
+import { RideMoments, FootMoments, CountMoments, Mumble, OtherFeet, banked, chime, ring, pitch, shove, outOf, smash, boost, stomp } from './sound/moments.js';
 import { RunScore } from './run/RunScore.js';
 import { RunSheet } from './run/RunSheet.js';
 import { Music } from './sound/Music.js';
@@ -108,6 +108,12 @@ const rails = new Rails(gfx.scene, slope, terrain, bumps);
 const parkView = new ParkView(gfx.scene, park), sparks = new Sparks(gfx.scene);
 // Snowdrop: bumps to press down on, snowmen like bowling pins, and the part of the machine that landed there
 let pumped = 0;               // how often she has got one right: until then she is told how
+/** She lets go of a carve, the `n`-th in a row: what was in it, `size` m/s, comes out forwards. Not for beginners. See sim/Carve.js. */
+rider.carve.on = (n, size, full) => {
+  if (rider.calm || finale.on) return;
+  tricks.carved(size); fx.all(outOf(n, full)); place.fx.spray.burst(riderView.group, rider.state, 1.2 + 3 * full); if (!calmly.matches) cam.kick = Math.max(cam.kick, 0.18 + 0.3 * full);
+  if (n > 2) trickHud.shout(`Carve × ${n}`, 'small', 1, 0.7);
+};
 const pump = new Pump(rider, (what, n) => { if (what === 'pump') { pumped++; tricks.pumped(n); } else if (n > 0 && n < 3) brag(BUMPY, 0.4); });
 const partView = new PartView(gfx.scene), found = { here: null };
 const snowmen = new Snowmen(gfx.scene, terrain, bumps, (what, n) => tricks.bowled(n, what === 'strike'), (o, v, spec) => burstSnow(o, v, spec));
@@ -653,7 +659,7 @@ const loop = new Loop({
     else if (place.slope.isOff(p) && !resort.ui.fading) { if (place === yard) resort.ui.fade(() => toVillage('gate')); else reset(); }
   },
   render(alpha, frameTime) {
-    snowSound.update(menu.paused || fullMap.on || lab?.active || resort.active || finale.on || intro.waiting ? null : rider.state, !!riderView.trickPose?.touch, gfx.weather.state.gale * gfx.weather.gust);
+    snowSound.update(menu.paused || fullMap.on || lab?.active || resort.active || finale.on || intro.waiting ? null : rider.state, !!riderView.trickPose?.touch, gfx.weather.state.gale * gfx.weather.gust, rider.carve.dig);
     hearVillage(); hearMoments(Math.min(frameTime, 0.1));
     if (menu.paused || fullMap.on) { if (still-- > 0) { if (lab?.active) lab.render(); else gfx.render(0); } return; }
     if (!(resort.active && (resort.ui.choosing || results.on)) && input.consume('Escape')) { hadMouse = false; halt = true; } // the run chooser closes with it instead
@@ -705,6 +711,7 @@ const loop = new Loop({
     const turn = look.take();
     if (!intro.filming) cam.look(turn);
     cam.show = tricks.act?.kind === 'wild' && tricks.act.u < 0.8 && cam.idle > 1 ? 0.85 * tricks.act.flip : 0;
+    cam.dig = calmly.matches ? 0 : rider.carve.dig;
     cam.update(frameTime);
     hold.follow(rider.state); if (!intro.filming) film(frameTime * loop.rate, { speed: rider.state.speed }, 0.8 * cam.frontMix, riderView.group.position);
     intro.film(riderView.group.position);

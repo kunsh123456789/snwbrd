@@ -139,6 +139,7 @@ The `sheet` rider has her own animations:
 - **Powerslide:** S and a direction. Held long enough it charges, and letting go shoves her forward.
 - **Rails and logs** are laid out by `sim/Park.js` from the hill's own number, so a run always has the same ones, and drawn by `render/ParkView.js`. `sim/Grind.js` holds her on them, and on the side fences of the runs for a few seconds.
 - **The golden pig:** each hill has one, after what Lily calls the player, with wings, high over one of the later jumps.
+- **Carving** (`sim/Carve.js`): a turn held hard at over 18 km/h fills up in about a second. The edge digs in: a tighter turn, a deeper lean, a wall of snow off the outside of it (`Spray.carve`), a heavier sound. Letting go, or going over to the other side, gives it back as a shove of up to 2.6 m/s; one after another, side to side, each is worth 12% more, up to the fifth. Beginners on the first slope get the snow but not the shove.
 - **Feel:** chimes are `ring` in `sound/moments.js` (bells made on the spot, a step higher for each trick), particles `render/Sparks.js`, the look of speed `render/speed.js` (from 41 km/h up to 97: edges that blur, lines that fly past, a wider view, more wind; none of it with reduced motion on), slow motion `linger` in `main.js`. With reduced motion there is no slow motion, shake or streaking.
 - **Ranks** D to SS on the results sheet: `RANKS` in `run/RunScore.js`.
 - **Tab** shows the numbers (speed, snow, fps) and the keys.

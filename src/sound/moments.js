@@ -48,6 +48,9 @@ export class RideMoments {
 export const stomp = (c) => [...weight(c), ...[0, 2, 4].slice(0, Math.min(3, c.items.length)).map((i) => s('bell', 0.05, step(i + Math.min(5, c.items.length - 1)), { delay: 0.02 }))];
 const weight = (c) => { const n = Math.min(5, c.items.length), wild = c.items.some((i) => i.points >= 1000); return [s('sub', 0.35 + 0.08 * n, 1), s('thud', 0.4 + 0.07 * n, 0.85), s('pop', 0.3 + 0.06 * n, 0.7), s('drop', 0.3, 0.8), s('note', 0.07 + 0.012 * n, SCALE[Math.min(n, 4)] / 2), ...(n > 2 || wild ? [s('crack', 0.16 + 0.03 * n, 1.5)] : [])]; };
 
+/** Out of a carve, the `n`-th in a row, with `c` (0..1) in it: the edge lets go, and a note that climbs from one to the next. */
+export const outOf = (n, c) => [s('scrape', 0.14 + 0.2 * c, 1.7), s('whoosh', 0.16 + 0.3 * c, 0.72 + 0.05 * Math.min(6, n)), s('snow', 0.2 + 0.25 * c, 0.9), ...(c > 0.6 || n > 1 ? [s('bell', 0.035 + 0.03 * c, step(Math.min(9, n - 1)), { delay: 0.03 })] : [])];
+
 /** Down cleanly, and off she shoots: `v` m/s of it. */
 export const shove = (v) => { const k = clamp(v / 6); return [s('whoosh', 0.22 + 0.4 * k, 0.6 + 0.15 * k), s('scrape', 0.12 + 0.2 * k, 1.5), ...(k > 0.45 ? [s('whoosh', 0.3 * k, 0.85, { delay: 0.09 })] : [])]; };
 

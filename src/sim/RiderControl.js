@@ -110,7 +110,7 @@ export class RiderControl {
     if (this.edge * s.stance < 0) rate *= C.heelSide;
     rate *= s.snow.turn;
     const loose = inp.tuck ? C.tuckTurn : 1; // in a tuck there is a little less of it, and half the slide
-    rate *= loose;
+    rate *= loose * (1 + 0.16 * this.rider.carve.dig); // the deeper the edge, the tighter
     // A held turn settles into a traverse instead of climbing back up the hill.
     let room = 1;
     if (_fall.lengthSq() > STEEP) {
