@@ -38,6 +38,7 @@ import * as MOVES from './tricks/moves.js';
 import { TrickHUD } from './tricks/TrickHUD.js';
 import { GOOD, WILD_LANDED, SKETCHY } from './tricks/lines.js';
 import { Finale } from './movie/Finale.js';
+import './shards.css'; // last: it goes over what the parts bring themselves
 // Example attachment, not mounted by default:
 // import { Thruster } from './attachments/examples/Thruster.js';
 

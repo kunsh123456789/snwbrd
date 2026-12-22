@@ -1,5 +1,5 @@
 /* One control at a time, under her feet and clear of the slope ahead */
-#lesson { position: fixed; left: 50%; bottom: max(28px, 6vh); transform: translate(-50%, 10px); display: grid; grid-template-columns: auto auto; align-items: center; gap: 6px 18px; box-sizing: border-box; width: max-content; max-width: min(760px, 100vw - 32px); padding: 14px 22px 14px 14px; border-radius: 10px; background: rgba(22, 18, 26, .55); -webkit-backdrop-filter: blur(14px) saturate(1.3); backdrop-filter: blur(14px) saturate(1.3); color: #fff; font: 24px/1.25 "Trebuchet MS", "Gill Sans", sans-serif; opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none; }
+#lesson { position: fixed; left: 50%; bottom: max(28px, 6vh); transform: translate(-50%, 10px); display: grid; grid-template-columns: auto auto; align-items: center; gap: 6px 18px; box-sizing: border-box; width: max-content; max-width: min(760px, 100vw - 32px); padding: 14px 22px 14px 14px; color: #fff; font: 24px/1.25 "Trebuchet MS", "Gill Sans", sans-serif; opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none; }
 #lesson.on { opacity: 1; transform: translate(-50%, 0); }
 #lesson .caps { display: flex; gap: 8px; }
 #lesson kbd { position: relative; overflow: hidden; display: grid; place-items: center; box-sizing: border-box; min-width: 52px; height: 52px; padding: 0 14px; border-radius: 8px; background: #f4ecd9; color: #23262c; font: 700 24px/1 "Trebuchet MS", "Gill Sans", sans-serif; isolation: isolate; }
@@ -9,12 +9,11 @@
 #lesson small { grid-column: 1 / -1; font-size: 14px; color: #c9c3b4; text-align: center; }
 #lesson small[hidden] { display: none; }
 /* Past the whole slope, not only the lessons */
-#skip-slope { position: fixed; top: 18px; right: 18px; z-index: 5; display: none; align-items: center; gap: 10px; min-height: 44px; padding: 0 10px 0 16px; border: 0; border-radius: 10px; background: rgba(22, 18, 26, .55); -webkit-backdrop-filter: blur(14px) saturate(1.3); backdrop-filter: blur(14px) saturate(1.3); color: #fff; font: 17px/1 "Trebuchet MS", "Gill Sans", sans-serif; cursor: pointer; }
-#skip-slope:hover { background: rgba(22, 18, 26, .8); }
+#skip-slope { position: fixed; top: 18px; right: 46px; z-index: 5; display: none; align-items: center; gap: 10px; min-height: 44px; padding: 0 10px 0 16px; border: 0; background: none; color: #fff; font: 17px/1 "Trebuchet MS", "Gill Sans", sans-serif; cursor: pointer; }
 #skip-slope:focus-visible { outline: 3px solid #ffb45e; outline-offset: 2px; }
 #skip-slope kbd { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 5px; background: #f4ecd9; color: #23262c; font: 700 15px/1 "Trebuchet MS", "Gill Sans", sans-serif; }
 .in-intro:not(.at-title, .in-movie, .in-lab, .paused) #skip-slope { display: flex; }
-@media (max-width: 700px) { #skip-slope { top: 10px; right: 16px; } }
+@media (max-width: 700px) { #skip-slope { top: 10px; right: 40px; } }
 .in-intro #hud, .in-intro .help, .at-title #lesson, .in-lab #lesson { display: none; }
 @media (max-width: 560px) { #lesson { font-size: 18px; } #lesson kbd { min-width: 42px; height: 42px; padding: 0 10px; font-size: 18px; } }
 @media (prefers-reduced-motion: reduce) { #lesson { transition: none; } }
