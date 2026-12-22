@@ -3,7 +3,8 @@ const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const QUIET = Object.fromEntries(['glide', 'carve', 'wind', 'glove'].map((n) => [n, { gain: 0, tone: 1000, rate: 1 }]));
 const FAST = 26;              // m/s, by when everything is as loud as it gets
 
-export function levels(s, glove = false) {
+/** `gale`: 0..1, how hard it blows by itself. */
+export function levels(s, glove = false, gale = 0) {
   if (!s) return QUIET;
   const v = s.speed, k = clamp(v / FAST), on = s.grounded ? 1 : 0, { powder = 0, ice = 0 } = s.snow ?? {};
   const edge = clamp(0.75 * Math.abs(s.lean) ** 1.5 * clamp(v / 9) + s.scrub / 9), moving = clamp((v - 0.3) / 1.5);
@@ -11,7 +12,7 @@ export function levels(s, glove = false) {
   return {
     glide: { gain: on * moving * (0.12 + 0.5 * k) * (1 - 0.35 * ice) * (1 - 0.4 * edge), tone: (700 + 6500 * k) * (1 - 0.55 * powder) * (1 + 0.5 * ice), rate: 0.82 + 0.4 * k },
     carve: { gain: on * moving * edge * (0.3 + 0.7 * k) * (1 - 0.25 * powder), tone: (2200 + 7500 * k) * (1 - 0.5 * powder) * (1 + 0.5 * ice), rate: (0.85 + 0.3 * k) * (1 + 0.25 * ice) },
-    wind: { gain: 0.95 * k ** 1.6 * (on ? 0.8 : 1), tone: 350 + 3600 * k, rate: 0.85 + 0.45 * k },
+    wind: { gain: Math.min(1, 0.95 * k ** 1.6 * (on ? 0.8 : 1) + 0.34 * gale), tone: 350 + 3600 * k + 500 * gale, rate: 0.85 + 0.45 * k },
     glove: { gain: glove && on ? 0.45 * clamp(v / 9) : 0, tone: 1500, rate: 1.35 },
   };
 }

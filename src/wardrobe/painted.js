@@ -15,7 +15,7 @@ const KINDS = { // cell: m, one square of paint; low, high: how far it goes dark
 const kindOf = (o) => (/^HAIR/.test(o.name) ? 'hair' : /BOOT|GLOVE/.test(o.name) ? 'leather' : /EAR|NECK|SKIN|HAND|BODY|LEGS?$/.test(o.name) && !/PANTS/.test(o.name) ? 'skin' : /^SHEET_board/.test(o.material.name) ? 'board' : 'cloth');
 
 /** Whoever is drawn, not lit like a thing: in the picture's fourth number, which tells the finishing touches to go easy on them (render/Post.js). */
-const DRAWN = ['#include <dithering_fragment>', '#include <dithering_fragment>\n gl_FragColor.a = 0.22;'];
+const DRAWN = ['#include <dithering_fragment>', '#include <dithering_fragment>\n#ifdef AIR_\n gl_FragColor.rgb += diffuseColor.rgb * vec3(0.085, 0.095, 0.125) * uAir[5].z;\n#endif\n gl_FragColor.a = 0.22; // never lost in the dark'];
 export function drawn(material) {
   const before = material.onBeforeCompile, key = before.toString();
   material.onBeforeCompile = (sh, gl) => { before.call(material, sh, gl); sh.fragmentShader = sh.fragmentShader.replace(...DRAWN); };

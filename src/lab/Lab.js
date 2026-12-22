@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { Weather } from '../render/Weather.js';
 import './lab.css';
 import { LabRoom, BENCH_TOP } from './LabRoom.js';
 import { LabBoard } from './LabBoard.js';
@@ -742,6 +743,7 @@ export class Lab {
 
   /** One area after another onto the same picture: they share its depth, but not each other's light. */
   render() {
+    Weather.indoors();
     const r = this.renderer, was = r.autoClear;
     this.sight.setFromProjectionMatrix(_m.multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse));
     const scenes = [...(this.sight.intersectsBox(this.home) ? [this.scene] : []), ...this.bays.filter((b) => this.sight.intersectsBox(b.box) && (b !== this.cellar || this.depth > 0)).map((b) => b.scene)];

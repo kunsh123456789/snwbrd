@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { inLight, inShade } from './render/Weather.js';
+import { lamplight } from './resort/lamplight.js';
 import { initPhysics, PhysicsWorld } from './physics/PhysicsWorld.js';
 import { Slope } from './sim/Slope.js';
 import { SnowMap, SNOW_MODES } from './sim/SnowMap.js';
@@ -9,7 +11,7 @@ import { Park } from './sim/Park.js';
 import { Input } from './core/Input.js';
 import { Loop } from './core/Loop.js';
 import { Look } from './core/Look.js';
-import { Chatter, ChatterBox } from './core/Chatter.js';
+import { Chatter, ChatterBox, WEATHER } from './core/Chatter.js';
 import { Naming } from './core/naming.js';
 import { SceneRenderer, VILLAGE_SUN } from './render/Scene.js';
 import { RiderView } from './render/RiderView.js';
@@ -150,7 +152,7 @@ const play = async (b) => {
 const setting = {
   mouse: (v) => { look.speed = v; }, picture: (v) => gfx.setPicture(v), sound: (v) => { lab?.setSound(v); finale.sound.on = v; snowSound.set(v); },
   music: (v) => { music.set(v); jukebox.set(v); }, name: (v) => naming.set(v), painted: (v) => painted.set(v),
-  bumps: (v) => { yard.bumps.on = bumps.on = v; },
+  bumps: (v) => { yard.bumps.on = bumps.on = v; }, weather: (v) => { gfx.weather.choose(v); blow(0); },
 };
 const menu = new TitleMenu({
   story: { chapters: CHAPTERS, scenes: SCENES, now: () => story.state.at, told: (id) => story.told(id), free: () => !intro.on && !finale.on, onJump: (n) => story.jump(n), onPlay: (scene) => playScene(scene) },
@@ -258,7 +260,7 @@ gfx.forests.push(things.forest); dressFirs(`data:image/webp;base64,${firPicture}
 const resort = new Resort({
   gfx,
   scene: gfx.scene, camera: gfx.camera, physics, look, hill, input, say: (text) => chatter.say(text),
-  onRun: (r) => newHill(r.seed, r), onRide: () => { riding(true); reset(); }, onLab: () => { save.note({ seenLab: true }); openLab(); },
+  onRun: (r) => { gfx.weather.turn(); newHill(r.seed, r); }, onRide: () => { riding(true); reset(); }, onLab: () => { save.note({ seenLab: true }); openLab(); },
   onBoard: (position, heading, normal, speed, yaw, rush) => {
     score.cancel(); crossed = false;
     standOn(position.z > SEAM ? yard : hill);
@@ -271,7 +273,7 @@ const resort = new Resort({
     input.pressed.clear();
   },
 });
-gfx.forests.push(resort.village.forest);
+gfx.forests.push(resort.village.forest); lamplight(resort.village.group);
 yard = resort.yard;
 yard.fx = new SnowFX(gfx.scene, riderView, yard.slope, gfx.renderer, VILLAGE_SUN, yard.map, yard.bumps, resort.trod);
 yard.fx.snowfall.object.visible = false; // the hill's follows the camera everywhere
@@ -335,7 +337,7 @@ const results = new RunSheet({
   onOther: () => { look.free(); resort.ui.choose(true); },
   onClose: () => { document.body.classList.remove('at-results'); input.pressed.clear(); window.focus(); },
 });
-function freeRide() { if (!resort.active) return; resort.leave(); riding(true); newHill(); }
+function freeRide() { if (!resort.active) return; gfx.weather.turn(); resort.leave(); riding(true); newHill(); }
 function toVillage(where) {
   results.hide(); score.cancel();
   finale.stop();
@@ -365,10 +367,10 @@ function shaves(b) {
 }
 /** What the snow and the air look like when she is doing well, and the seconds running out. */
 let heat = 0, tock = 0, ticking = 0;
-const ASH = new THREE.Color(1.42, 1.16, 0.92), FIRE = new THREE.Color(3.2, 1.05, 0.25);
+const ASH = [1.42, 1.16, 0.92], _ash = new THREE.Color(), FIRE = new THREE.Color(3.2, 1.05, 0.25);
 function flourish(dt) {
   const s = rider.state, g = rider.grind.on, p = feet(), v = s.velocity, on = !resort.active && !finale.on;
-  heat += ((tricks.hot && on ? 1 : 0) - heat) * (1 - Math.exp(-5 * dt)); place.fx.spray.object.material.uniforms.uColor.value.lerpColors(ASH, FIRE, heat);
+  heat += ((tricks.hot && on ? 1 : 0) - heat) * (1 - Math.exp(-5 * dt)); place.fx.spray.object.material.uniforms.uColor.value.lerpColors(inLight(gfx.weather.state, ASH, _ash), FIRE, heat);
   if (on && g) for (let i = 0; i < Math.ceil(dt * 150); i++) sparks.spawn(p.x, p.y - 0.03, p.z, v.x * 0.55 + 4 * (Math.random() - 0.5), v.y * 0.55 + 2.6 * Math.random(), v.z * 0.55 + 3 * (Math.random() - 0.5), 0.07, 0.25 + 0.4 * Math.random(), g.line.kind === 'rail' ? STEEL : g.line.kind === 'log' ? [1.1, 0.6, 0.3] : SNOWY, 9);
   if (on && heat > 0.1 && s.speed > 3) for (let i = 0; i < Math.ceil(dt * 90 * heat); i++) { const k = 0.75 * (Math.random() * 2 - 1); sparks.spawn(p.x + s.forward.x * k, p.y + 0.05, p.z + s.forward.z * k, v.x * 0.35 + Math.random() - 0.5, v.y * 0.35 + 1.4 * Math.random(), v.z * 0.35 + Math.random() - 0.5, 0.16, 0.35 + 0.4 * Math.random(), Math.random() < 0.4 ? GOLD : EMBER, -1.5); }
   if (on && tricks.slid?.full) sparks.burst(p, v, 2, 3, EMBER, { size: 0.09, span: 0.35, keep: 0.4 });
@@ -412,9 +414,16 @@ function hearVillage() {
   _ear.setFromMatrixColumn(gfx.camera.matrixWorld, 0);
   const walking = foot && !resort.title && resort.mode === 'foot' && !w.busy && !w.seated;
   villageSound.update({
-    at: { x: p.x, z: p.z - TERRACE.z }, right: _ear, spots: { fire: { x: v.fireAt[0], z: v.fireAt[1] }, lift: { x: v.liftSpot[0], z: v.liftSpot[1] }, gondola: { x: gs[0], z: gs[1] }, flags: FLAGS, guns: GUNS }, still: foot ? 1 : 1 - Math.min(1, rider.state.speed / 16), riding: foot && resort.mode === 'lift',
+    at: { x: p.x, z: p.z - TERRACE.z }, right: _ear, spots: { fire: { x: v.fireAt[0], z: v.fireAt[1] }, lift: { x: v.liftSpot[0], z: v.liftSpot[1] }, gondola: { x: gs[0], z: gs[1] }, flags: FLAGS, guns: GUNS }, still: foot ? 1 : 1 - Math.min(1, rider.state.speed / 16), riding: foot && resort.mode === 'lift', gale: gfx.weather.state.gale * gfx.weather.gust,
     room: room ? { name: room.name, busy: /lodge|hotel|café/i.test(room.name), fire: hearth ? Math.hypot(p.x - hearth[0], p.z - TERRACE.z - hearth[2]) : undefined } : null,
   }, walking ? { phase: w.phase, speed: Math.hypot(w.velocity.x, w.velocity.z), up: !!w.air } : null);
+}
+
+/** The weather, and whatever hangs in the air and takes its colour from it. The first slope and the film at its foot were made for the evening. */
+function blow(dt) {
+  const w = gfx.weather, film = finale.on || intro.on && w.choice === 'auto'; if (film && w.kind !== 'sunset') w.to('sunset'); else if (!film && w.choice !== 'auto' && w.kind !== w.choice) w.to(w.choice);
+  w.update(dt, film || resort.title); snow.snowfall.fewer = !gfx.post.fine; snow.snowfall.weather(w.state, w.gust); document.body.classList.toggle('dark-sky', w.state.air.night > 0.5);
+  const f = resort.village.fumes.uniforms; inLight(w.state, [1.25, 1.12, 1.0], f.uSun.value); inShade(w.state, [0.42, 0.47, 0.62], f.uShade.value);
 }
 
 /** Both grounds lie in one world. Show the better snow where she is near enough to see it, and light the scene for where she is. */
@@ -423,6 +432,7 @@ function scenery(dt, z) {
   hill.fx.show(onHill); resort.far.mesh.visible = !onHill;
   yard.fx.show(inYard); resort.village.hole.value = inYard ? 1 : 0;
   const lamp = resort.active ? resort.lamp : 0, village = smoothstep(z, 690, SEAM - 2); // the title has the village's sun, and shade fine enough to see close by
+  blow(dt);
   gfx.light(Math.max(village, lamp), village * (1 - lamp), Math.max(lamp, intro.close, finale.on ? 0.7 : 0));
   const at = resort.active ? resort.walker.position : riderView.group.position;
   resort.people.group.visible = z > 560 && !finale.on;                  // the film has a crowd of its own
@@ -455,6 +465,7 @@ function chat(dt) {
       if (resort.people.talk.busy) { chatter.poke(); chatter.next = Math.max(chatter.next, 14); } // somebody is talking to her
       else chatter.watch(dt, still && swung > 60 && faceToFace(resort.active ? resort.walker.head : riderView.group.getObjectByName('head')), still);
       if (intro.on) chatter.next = Math.max(chatter.next, 25); // she has enough to say about the lessons
+      if (!chatter.line && !intro.on && !resort.people.talk.busy) { const w = gfx.weather.told(); if (w) chatter.say(...chatter.pick(WEATHER[w])); }
       chatter.update(dt);
     }
   }
@@ -500,7 +511,7 @@ const loop = new Loop({
     else if (place.slope.isOff(p) && !resort.ui.fading) { if (place === yard) resort.ui.fade(() => toVillage('gate')); else reset(); }
   },
   render(alpha, frameTime) {
-    snowSound.update(menu.paused || lab?.active || resort.active || finale.on || intro.waiting ? null : rider.state, !!riderView.trickPose?.touch);
+    snowSound.update(menu.paused || lab?.active || resort.active || finale.on || intro.waiting ? null : rider.state, !!riderView.trickPose?.touch, gfx.weather.state.gale * gfx.weather.gust);
     hearVillage(); hearMoments(Math.min(frameTime, 0.1));
     if (menu.paused) { if (still-- > 0) { if (lab?.active) lab.render(); else gfx.render(0); } return; }
     if (!(resort.active && (resort.ui.choosing || results.on)) && input.consume('Escape')) { hadMouse = false; halt = true; } // the run chooser closes with it instead

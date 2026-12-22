@@ -146,7 +146,7 @@ ${AT}`);
         : inside ? `vec3 off = vec3(0.5 * uRoom.x - abs(vP.x), min(vP.y, uRoom.y - vP.y), 0.5 * uRoom.z - abs(vP.z)), nook = mix(vec3(1.0), smoothstep(-0.25, 0.75, off), 0.55 * (1.0 - abs(wN))); // corners and the foot of the walls are darker
           float shut = nook.x * nook.y * nook.z; reflectedLight.indirectDiffuse *= 1.38 * shut; reflectedLight.directDiffuse *= mix(1.0, shut, 0.5);
           if (uEnvAt.w > 0.5) reflectedLight.indirectDiffuse = reflectedLight.indirectDiffuse * 0.78 + col * around(vAt, wN, 1.0) * 0.45 * shut;`
-        : 'reflectedLight.directDiffuse *= mix(vec3(0.72, 0.70, 0.74), vec3(1.0), white); reflectedLight.indirectDiffuse *= mix(0.66 + 0.34 * smoothstep(-0.7, 0.5, up), 1.0, white);\n reflectedLight.indirectDiffuse += col * (1.0 - white) * (vec3(0.30, 0.36, 0.50) * (0.5 - 0.5 * up) + vec3(0.42, 0.27, 0.15) * max(dot(wN, vec3(0.61, -0.12, 0.79)), 0.0)) * 0.55; // thrown up by the snow: blue from the shade, warm where the sun is on it'}
+        : 'reflectedLight.directDiffuse *= mix(vec3(0.72, 0.70, 0.74), vec3(1.0), white); reflectedLight.indirectDiffuse *= mix(0.66 + 0.34 * smoothstep(-0.7, 0.5, up), 1.0, white);\n reflectedLight.indirectDiffuse += col * (1.0 - white) * (vec3(0.30, 0.36, 0.50) * uAir[4].rgb * (0.5 - 0.5 * up) + vec3(0.42, 0.27, 0.15) * uAir[3].rgb * max(dot(wN, vec3(0.61, -0.12, 0.79)), 0.0)) * 0.55; // thrown up by the snow: blue from the shade, warm where the sun is on it'}
         if (kind == 11 || kind == 10 || kind == 24) reflectedLight.indirectSpecular += about * (0.24 + 0.76 * grazing);
         else reflectedLight.indirectSpecular += about * (mix(col, vec3(1.0), 0.5 * grazing) * metal + (1.0 - metal) * (0.04 + 0.5 * grazing) * (1.0 - smoothstep(0.35, 0.8, rough))) * (1.0 - white);
         if (kind == 24) reflectedLight.indirectDiffuse += col * 0.9; // the lamps under it
@@ -165,7 +165,7 @@ function shining(inside) {
 ${AT}`).replace('#include <project_vertex>', '#include <project_vertex>\nvEye = mvPosition.xyz;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vEye, vAt;\n${AROUND_GLSL}\n${HEAD.replaceAll('vViewPosition', '(-vEye)')}\n${MORE}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-        diffuseColor.rgb *= ${inside ? 'vec3(2.1, 1.7, 1.25)' : 'vec3(2.3, 1.8, 1.4)'};
+        diffuseColor.rgb *= ${inside ? 'vec3(2.1, 1.7, 1.25)' : 'vec3(2.3, 1.8, 1.4) * uAir[2].a'};
         if (vKind > 22.5) diffuseColor.rgb = vec3(0.10, 0.07, 0.05);
         else if (vKind < 21.5) {
           bool hall = vKind > 20.5; vec2 q = vRun, s = vSpan; float own = floor(vOwn * 2048.0 + 0.5) / 2048.0 * 37.0, lit = 0.65 + 0.5 * sH(vec3(own, 1.0, 1.0));
@@ -185,7 +185,7 @@ ${AT}`).replace('#include <project_vertex>', '#include <project_vertex>\nvEye = 
             vec3 cloth = mix(vec3(0.95, 0.66, 0.38), vec3(0.80, 0.34, 0.20), step(0.6, sH(vec3(own, 8.0, 8.0)))); c = mix(c, cloth * fold * lit * (0.65 + 0.5 * exp(-length(q - lamp.xy))), hang * 0.93);
           }
           float rim = min(s.x - abs(q.x), s.y - abs(q.y)); c *= 0.55 + 0.45 * smoothstep(0.0, 0.10, rim); // set back in its frame
-          ${inside ? '' : 'vec3 r = (vec4(reflect(d, N), 0.0) * viewMatrix).xyz; c = mix(c, uEnvAt.w > 0.5 ? around(vAt, r, 0.02) : mirrored(r), 0.05 + 0.75 * pow(1.0 - ray.z, 4.0));'}
+          ${inside ? '' : 'vec3 r = (vec4(reflect(d, N), 0.0) * viewMatrix).xyz; c = mix(c, uEnvAt.w > 0.5 ? around(vAt, r, 0.02) : mirrored(r), 0.05 + 0.75 * pow(1.0 - ray.z, 4.0)); c *= mix(1.0, uAir[2].a, 0.8);'}
           diffuseColor.rgb = c;
         }`)
       .replace('#include <fog_fragment>', inside ? '' : 'gl_FragColor.rgb = mix(gl_FragColor.rgb, hazeColor(normalize((vec4(vEye, 0.0) * viewMatrix).xyz)), hazeAt(length(vEye)));');

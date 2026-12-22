@@ -1,0 +1,76 @@
+import * as THREE from 'three';
+import { AIR, EVENING } from './air.js';
+
+/**
+ * Weather and the time of day. The sun, or the moon, always stands in the same place, since the shade of the peaks and the hill is worked
+ * out for it once (Scenery.js): what changes is its light, the sky, the haze, the wind and what falls. `air` is read by every material
+ * (air.js); `sky` paints the sky (Scenery.js); the rest is for the lights, the snow in the air and the sounds.
+ */
+const air = (o) => ({ away: [0.30, 0.37, 0.54], thick: 1, toward: [0.95, 0.56, 0.27], much: 0.75, up: [0.20, 0.31, 0.55], glow: 1, sun: [1, 1, 1], drift: 0, shade: [1, 1, 1], lamps: 0, night: 0, ...o });
+const sky = (o) => ({ low: [0.44, 0.50, 0.64], high: [0.13, 0.23, 0.45], glow: [1.35, 0.78, 0.32], blaze: [1.0, 0.62, 0.28], shade: [0.24, 0.27, 0.37], shadeSun: [0.62, 0.42, 0.33], lit: [0.78, 0.70, 0.70], litSun: [2.0, 1.28, 0.66], cover: [0.44, 0.72], thick: 1, ...o });
+export const KINDS = {
+  sunset: { air: air(), sky: sky(), disc: [26, 20.8, 13.5], halo: 1, dome: [0.40, 0.56, 0.95], ground: [0.66, 0.62, 0.68], fill: [0.397, 0.539, 1], loose: [1, 1, 1], fall: 900, wind: 0.8, gale: 0, shine: 1 },
+  day: {
+    air: air({ away: [0.40, 0.56, 0.82], thick: 0.7, toward: [0.92, 0.90, 0.86], much: 0.6, up: [0.12, 0.29, 0.66], glow: 0.75, sun: [1.0, 1.24, 1.72], shade: [1.05, 1.12, 1.10] }),
+    sky: sky({ low: [0.46, 0.66, 0.94], high: [0.055, 0.17, 0.50], glow: [1.0, 0.98, 0.92], blaze: [1.0, 0.95, 0.84], shade: [0.55, 0.62, 0.74], shadeSun: [0.78, 0.78, 0.80], lit: [1.15, 1.17, 1.20], litSun: [1.9, 1.8, 1.65], cover: [0.55, 0.78], thick: 0.85 }),
+    disc: [30, 28, 24], halo: 0.7, dome: [0.36, 0.58, 0.98], ground: [0.70, 0.73, 0.80], fill: [0.50, 0.62, 0.95], loose: [0.92, 1.12, 1.38], fall: 160, wind: 0.6, gale: 0, shine: 0.7,
+  },
+  snow: {
+    air: air({ away: [0.46, 0.51, 0.59], thick: 6.5, toward: [0.60, 0.61, 0.62], much: 0.6, up: [0.44, 0.48, 0.55], glow: 1.35, sun: [0.13, 0.17, 0.26], drift: 1, shade: [1.75, 1.42, 0.98], lamps: 0.45 }),
+    sky: sky({ low: [0.52, 0.57, 0.64], high: [0.36, 0.40, 0.47], glow: [0.70, 0.69, 0.67], blaze: [0.10, 0.10, 0.09], shade: [0.38, 0.42, 0.49], shadeSun: [0.52, 0.54, 0.57], lit: [0.58, 0.62, 0.68], litSun: [0.74, 0.74, 0.74], cover: [0.18, 0.62], thick: 1.1 }),
+    disc: [0, 0, 0], halo: 0, dome: [1.12, 1.20, 1.34], ground: [0.82, 0.86, 0.94], fill: [0.56, 0.64, 0.80], loose: [0.60, 0.79, 1.08], fall: 7000, wind: 6.5, gale: 1, shine: 0,
+  },
+  night: {
+    air: air({ away: [0.022, 0.038, 0.085], thick: 0.8, toward: [0.075, 0.105, 0.175], much: 0.8, up: [0.010, 0.020, 0.055], glow: 1.5, sun: [0.095, 0.185, 0.46], shade: [0.17, 0.22, 0.30], lamps: 1, night: 1 }),
+    sky: sky({ low: [0.030, 0.050, 0.105], high: [0.004, 0.009, 0.028], glow: [0.10, 0.14, 0.23], blaze: [0.10, 0.13, 0.19], shade: [0.012, 0.018, 0.034], shadeSun: [0.045, 0.060, 0.095], lit: [0.045, 0.062, 0.10], litSun: [0.34, 0.42, 0.56], cover: [0.52, 0.80], thick: 0.8 }),
+    disc: [4.2, 4.6, 5.2], halo: 0.10, dome: [0.085, 0.140, 0.30], ground: [0.075, 0.095, 0.16], fill: [0.62, 0.66, 0.86], loose: [0.13, 0.20, 0.38], fall: 240, wind: 1.1, gale: 0.12, shine: 0.25,
+  },
+};
+export const ORDER = ['sunset', 'snow', 'night', 'day'];
+const LASTS = 260, SLOW = 28;    // s: how long one stays when you do nothing about it, and how long the next takes to come
+
+/** One state between two others: numbers and lists of numbers alike. */
+const between = (a, b, k) => (typeof a === 'number' ? a + (b - a) * k : Array.isArray(a) ? a.map((v, i) => between(v, b[i], k)) : Object.fromEntries(Object.keys(a).map((n) => [n, between(a[n], b[n], k)])));
+const ease = (k) => k * k * (3 - 2 * k);
+
+export class Weather {
+  constructor() {
+    this.was = this.kind = 'sunset'; this.k = 1; this.choice = 'auto'; this.age = 0; this.time = 0; this.blown = [0, 0];
+    this.state = KINDS.sunset; this.gust = 1; this.news = null; this.version = 0; // `version` counts the times it has settled: what mirrors the sky is looked at again
+  }
+  /** `kind` from now on: at once, where a cut or a fade hides it, or slowly. */
+  to(kind, slowly = false) {
+    this.age = 0; if (kind === this.kind && (this.k >= 1 || slowly)) return;
+    if (slowly) { if (this.k < 1) return; this.was = this.kind; this.kind = kind; this.k = 0; this.news = kind; } // one after the other
+    else { if (kind !== this.kind) this.news = kind; this.was = this.kind = kind; this.k = 1; this.version++; }
+    this.mix();
+  }
+  /** The player's wish: 'auto', or one of KINDS. */
+  choose(choice) { this.choice = choice in KINDS ? choice : 'auto'; if (this.choice !== 'auto') this.to(this.choice); this.age = 0; }
+  /** A new run: other weather, if it is free to change. */
+  turn() { this.to(this.choice === 'auto' ? this.next : this.choice); }
+  get next() { return ORDER[(ORDER.indexOf(this.kind) + 1) % ORDER.length]; }
+  /** Said once, when it has changed. */
+  told() { const n = this.news; this.news = null; return n; }
+
+  mix() { this.state = this.k >= 1 ? KINDS[this.kind] : between(KINDS[this.was], KINDS[this.kind], ease(this.k)); }
+  /** `still`: not to change by itself just now. */
+  update(dt, still = false) {
+    this.time += dt;
+    if (this.k < 1) { this.k = Math.min(1, this.k + dt / SLOW); this.mix(); if (this.k >= 1) this.version++; }
+    else if (this.choice === 'auto' && !still && (this.age += dt) > LASTS) this.to(this.next, true);
+    const t = this.time, s = this.state; this.gust = 1 + (0.28 * Math.sin(t * 0.53) + 0.22 * Math.sin(t * 1.27 + 2)) * Math.min(1, s.wind / 3);
+    const v = s.wind * this.gust; this.blown[0] = (this.blown[0] + 0.80 * v * 1.6 * dt) % 4000; this.blown[1] = (this.blown[1] - 0.60 * v * 1.6 * dt) % 4000; // across the hill, and up it
+  }
+  /** For every material out of doors: before each picture. */
+  write(to = AIR.value) {
+    const a = this.state.air;
+    to.set([...a.away, a.thick, ...a.toward, a.much, ...a.up, a.glow, ...a.sun, a.drift, ...a.shade, a.lamps, ...this.blown, a.night, this.time % 3600]);
+  }
+  /** In a room there is none of it. */
+  static indoors() { AIR.value.set(EVENING); }
+}
+
+/** The colour of something white and loose in this light, `lit` or in the shade, for what is not lit by the lamps of the scene. */
+export function inLight(state, c, out = new THREE.Color()) { const k = state.loose; return out.setRGB(c[0] * k[0], c[1] * k[1], c[2] * k[2]); }
+export function inShade(state, c, out = new THREE.Color()) { const { shade } = state.air; return out.setRGB(c[0] * shade[0], c[1] * shade[1], c[2] * shade[2]); }

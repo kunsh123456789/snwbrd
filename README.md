@@ -37,6 +37,14 @@ then costs one texture read. The piste (`SnowField.js`, lumps in `lumps.js`) tra
 lumps and the tracks. Riders and rocks use ordinary shadow maps. `Post.js` adds glow, light shafts and colour grading.
 The physics slope is flat; `src/sim/Bumps.js` lifts and tips her over the terrain and the lumps with a spring (`BUMPS` in config; B in game switches the lumps only).
 
+### Weather and the time of day
+
+`Weather.js` has four kinds: sunset (what the game was painted for), snow, night and day. The sun, or the moon, stands in the same place in all of
+them, so the shade worked out at the start still holds; its colour, the sky, the haze, the wind and the snow in the air change. Every material reads
+the same 24 numbers for that (`air.js`), and with the sunset's all looks as if there were no weather. On 'Auto' each run brings the next kind, and
+one comes slowly by itself if you stay about; the player can also pick one in the settings. The first slope and the film stay at sunset. The physics
+do not know about any of it. At night the lamps and lit windows light the village: `src/resort/lamplight.js` gathers them once into one small picture.
+
 ## Generated hills
 
 `src/sim/Terrain.js` makes a hill from a number: a winding run between banks, steeper and mellower stretches, kickers, tables, rollers and drops, trees and rocks, and where the powder and ice lie. The same number always gives the same hill. The board, snow shader, shadows, camera and scenery all read its one height grid. Add a kind of jump in `FEATURES`. `npm run test:terrain` rides 16 of them from top to bottom (`HILLS=1` prints a table). If frames come slowly, `Scene.js` lowers the sharpness by itself.

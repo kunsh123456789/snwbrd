@@ -3,6 +3,7 @@ import { TERRACE } from '../runs.js';
 import { Room } from './Room.js';
 import { uRoom } from '../skins.js';
 import { PLANS } from './plans.js';
+import { AIR } from '../../render/air.js';
 
 const FOV = 80, WIDE = 2.2, FAR = 15, LAMPS = 5;         // the view out: degrees up and down, width to height, metres away from the glass
 export const lampLight = 0xffecd2;
@@ -40,6 +41,8 @@ export class Rooms {
 
   /** What the windows show: the village as it is right now, seen from the door. */
   look(renderer, village) {
+    const night = AIR.value[22]; // the light of day on the panes is gone then
+    this.now?.group.traverse((o) => { const m = o.material; if (m?.transparent && m.isMeshStandardMaterial) m.opacity = (m.userData.day ??= m.opacity) * (1 - 0.75 * night); });
     const was = renderer.getRenderTarget(), tone = renderer.toneMapping;
     renderer.toneMapping = THREE.NoToneMapping; renderer.setRenderTarget(this.view); renderer.render(village, this.eye); renderer.setRenderTarget(was); renderer.toneMapping = tone;
   }
