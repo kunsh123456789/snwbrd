@@ -69,6 +69,35 @@ Already in the game: jumps, bumps, drops, trees, rocks, and (from another sessio
 
 First to build, when it is time (*suggested*): half-pipe, rail lines, banked corners, rooftops, rolling snowballs.
 
+## The slopes of Act 1 (decided; planning only, do not build yet)
+
+Wide, about twice as wide as now, and busy. Three lanes to swap between: *easy* (flowing), *trick* (rails and jumps), *risky* (tight, and the fastest). Each part brought back unlocks one small board change, and the next slope needs it.
+
+| | Slope | What it is | Main obstacles | Part found | Unlocks |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Snowdrop | easy, wide, sunny | bumps in a row, snowmen | crank handle | wax (speed) |
+| 2 | Long Shadow | tall trees at sunset, long flats | slalom trees, fallen trees | pressure gauge ("It's in the red. Same.") | sharper edges |
+| 3 | The Icebox | blue ice, tight corners | banked corners, ice bridge | fan blade | flex, soft or stiff |
+| 4 | Harold's Leap | huge jumps. Grandma: "he didn't land it" | quarter-pipes, rooftops, lift cable | big spring, up on a ledge | stance, narrow or wide |
+| 5 | The Washboard | nothing but bumps | half-pipe, rail lines, groomer | snow nozzle | a small weight to move |
+| 6 | Past the Rope | off-road: deep powder, thick trees | rock gaps, split boulder, snowballs | pump | board shape, flat or curved |
+| 7 | The Throat | off-road: ice canyon into a tunnel | giant pipe, icicles | long pipe | headlamp |
+| 8 | The Quiet Side | off-road: night, fog, no music | mini avalanche | engine core, set neatly on a rock | |
+
+- The M Word (mission 16) comes after The Icebox, and everybody plays it.
+- Clues: scratches far too high on the trees (6), something breathing (7), huge footprints beside hers and then in front (8). The yeti was giving the engine core back.
+- **The Backroad**, after the garage: short, silent, the lamp cuts out, Lily stops joking. The ninth part is at the bottom.
+
+### Obstacles
+
+Rails, logs, jumps, drops, bumps, trees, rocks and close-shave points are in the game already. The rest is new.
+
+- **Ride:** half-pipe (each wall in a row goes higher); quarter-pipe; banked corners (high on the wall comes out faster); giant pipe (up the sides, and upside down with enough speed); bumps in a row (press down on each for speed).
+- **Grind:** rail lines with no snow between; kinked and curved rails; the lift cable; fallen trees with branches to hop; rooftops.
+- **Dodge or use:** slalom trees (closer is more boost); rock gaps; the split boulder; snowmen like bowling pins.
+- **It moves:** rolling snowballs that grow; the snow groomer and its ramp; a collapsing ice bridge; icicles that fall at noise; a mini avalanche.
+- First to try when building starts: half-pipe, rail lines, banked corners, rooftops, rolling snowballs.
+
 ## From Act 1 to Act 2
 
 *Decided:* the confrontation, the choking, waking tied up by the skier, the escape and the taser, the metal restraints, "please just listen", her backstory, both skier jokes, and that he stays for all of it. *Suggested:* the details, and steps 9 to 11.
