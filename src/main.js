@@ -75,9 +75,11 @@ const setting = {
   bumps: (v) => { yard.bumps.on = bumps.on = v; },
 };
 const menu = new TitleMenu({
-  save, onPlay: play, onVillage: (b) => off(b, () => resort.begin()), onSetting: (key, v) => setting[key](v),
+  save, onPlay: play, onVillage: (b) => off(b, () => resort.begin()), onSetting: (key, v) => { setting[key](v); still = 3; },
   onRestart: () => { save.restart(); resort.seenLab = false; lab?.startOver(); play(); },
   onLocker: () => locker.open({ onClose: () => menu.lockerButton.focus({ preventScroll: true }) }),
+  onResume: (click) => { input.down.clear(); input.pressed.clear(); look.take(); finale.sound.ctx?.resume(); window.focus(); if (click && hadMouse) look.lock(); },
+  onAgain: () => reset(), onLeave: () => resort.ui.fade(() => toVillage('finish')), onTitle: () => toTitle(),
   onRandomHill: () => { window.focus(); look.lock(); chatter.hush(); freeRide(); },
 });
 /** Back to the title from wherever you are. What you have done is kept; where she stood is not. */
@@ -91,8 +93,18 @@ let press = null;
 gfx.renderer.domElement.addEventListener('pointerdown', (e) => { press = resort.title && !menu.sheetOpen ? [e.clientX, e.clientY] : null; });
 window.addEventListener('pointerup', (e) => { if (press && resort.title && Math.hypot(e.clientX - press[0], e.clientY - press[1]) < 10 && resort.shot.hit(e.clientX, e.clientY)) resort.shot.poke(); press = null; });
 window.addEventListener('pointermove', (e) => { if (resort.title) gfx.renderer.domElement.style.cursor = e.target === gfx.renderer.domElement && !menu.sheetOpen && resort.shot.hit(e.clientX, e.clientY) ? 'pointer' : ''; });
-let freed = 0; // when the mouse was last let go: the Esc that did it is not also a wish to leave
-document.addEventListener('pointerlockchange', () => { if (!look.locked) freed = performance.now(); });
+// Esc stops the game, wherever you are. With the mouse caught the browser keeps that key to itself and only lets the mouse go, which comes to the same.
+let halt = false, hadMouse = false, still = 0; // `still`: pictures yet to be drawn of the frozen game
+look.onLost = () => { hadMouse = halt = true; };
+document.addEventListener('visibilitychange', () => { if (document.hidden) halt = true; });
+window.addEventListener('resize', () => { still = 3; });
+function pause() {
+  halt = false;
+  if (menu.paused || resort.title || locker.on || (resort.active && resort.ui.choosing)) return;
+  const riding = !resort.active && !lab?.active && !finale.on && !intro.on;
+  look.free(); input.down.clear(); finale.sound.ctx?.suspend(); still = 1;
+  menu.pause({ run: riding && place === hill, away: riding });
+}
 window.addEventListener('pointerdown', () => window.focus());
 
 let offWanted = false; // she has been told to take the board off, and is stopping to do it
@@ -246,7 +258,7 @@ toVillage('title');
 let fps = 60;
 const loop = new Loop({
   step() {
-    if (lab?.active || resort.active || intro.waiting) return;
+    if (menu.paused || lab?.active || resort.active || intro.waiting) return;
     input.applyTo(rider.input);
     if (offWanted) { rider.input.brake = true; rider.input.tuck = false; }
     physics.step();
@@ -256,10 +268,12 @@ const loop = new Loop({
     else if (place.slope.isOff(p) && !resort.ui.fading) { if (place === yard) resort.ui.fade(() => toVillage('gate')); else reset(); }
   },
   render(alpha, frameTime) {
+    if (menu.paused) { if (still-- > 0) { if (lab?.active) lab.render(); else gfx.render(0); } return; }
+    if (!(resort.active && resort.ui.choosing) && input.consume('Escape')) { hadMouse = false; halt = true; } // the run chooser closes with it instead
+    if (halt && !resort.ui.fading) { pause(); if (menu.paused) return; }
     resort.ui.update(frameTime);
     chat(Math.min(frameTime, 0.1));
     if (input.consume('KeyL') && !resort.opening && !resort.ui.fading && !finale.on) { if (resort.title) { menu.close(); resort.enter('lab'); } if (lab?.active) closeLab(); else openLab(); }
-    if (input.pressed.has('Escape') && !resort.title && !resort.ui.fading && !resort.ui.choosing && !look.locked && performance.now() - freed > 400) { input.consume('Escape'); toTitle(); }
     if (lab?.active) { bubbles.update(gfx.camera, false); lab.update(frameTime); lab.render(); return; }
     if (finale.on) { if (input.consume('Enter')) finale.skip(); look.take(); finale.update(frameTime); } else resort.update(frameTime);
     if (intro.on && input.consume('Enter')) intro.skip();

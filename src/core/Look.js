@@ -8,6 +8,7 @@ export class Look {
     this.dom = dom; this.wants = wants;
     this.x = this.y = 0;                  // pixels moved since last taken
     this.speed = 1;                       // from the settings
+    this.given = false;                   // the game itself let the pointer go; otherwise the player did, with Esc, and `onLost` is told
     let from = null;
     dom.addEventListener('pointerdown', (e) => {
       if (!wants() || this.locked) return;
@@ -26,13 +27,13 @@ export class Look {
       if (!this.locked || !wants() || Math.abs(e.movementX) > 400 || Math.abs(e.movementY) > 400) return; // some browsers send one wild jump
       this.x += e.movementX * 0.55; this.y += e.movementY * 0.55;
     });
-    document.addEventListener('pointerlockchange', () => { from = null; this.fresh = this.locked; document.body.classList.toggle('mouse-locked', this.locked); });
+    document.addEventListener('pointerlockchange', () => { from = null; this.fresh = this.locked; document.body.classList.toggle('mouse-locked', this.locked); if (!this.locked && !this.given) this.onLost?.(); });
   }
 
   get locked() { return document.pointerLockElement === this.dom; }
   /** Only works inside a click. */
-  lock() { if (!this.locked) try { this.dom.requestPointerLock?.()?.catch?.(() => {}); } catch { /* not allowed here: drag instead */ } }
-  free() { if (this.locked) document.exitPointerLock(); }
+  lock() { this.given = false; if (!this.locked) try { this.dom.requestPointerLock?.()?.catch?.(() => {}); } catch { /* not allowed here: drag instead */ } }
+  free() { this.given = true; if (this.locked) document.exitPointerLock(); }
 
   /** Movement since the last call. */
   take() { const out = { x: this.x * this.speed, y: this.y * this.speed }; this.x = this.y = 0; return out; }

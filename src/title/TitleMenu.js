@@ -6,7 +6,7 @@ const button = (parent, text, click, cls) => { const b = el('button', cls, paren
 
 /** The words of the title screen: the game's name, the buttons, and the sheets behind Settings and Restart. */
 export class TitleMenu {
-  constructor({ save, onPlay, onVillage, onRestart, onSetting, onRandomHill, onLocker }) {
+  constructor({ save, onPlay, onVillage, onRestart, onSetting, onRandomHill, onLocker, onResume, onAgain, onLeave, onTitle }) {
     this.save = save;
     const root = this.root = el('div', null, document.body); root.id = 'title';
     el('h1', 'float', root, 'snwbrd');
@@ -20,6 +20,16 @@ export class TitleMenu {
     this.restartButton = button(nav, 'Restart', () => { if (save.begun) this.open(this.sure); else onRestart(); });
 
     (this.marks ??= []).push(() => { village.hidden = !save.progress.introDone; this.nameButton.textContent = save.settings.name ? `Name: ${save.settings.name}` : 'Your name'; });
+
+    // the same menu in the middle of a game (Esc): main.js freezes everything behind it
+    const pause = this.pauseNav = el('nav', 'pause', root); pause.setAttribute('aria-label', 'Paused');
+    el('h2', null, pause, 'Paused');
+    this.resumeButton = button(pause, 'Resume', () => this.resume(true));
+    const leaving = (text, go) => button(pause, text, () => { this.resume(false); go(); });
+    this.againButton = leaving('Restart this run', onAgain); this.leaveButton = leaving('Village', onLeave);
+    button(pause, 'Settings', () => this.open(this.settings));
+    leaving('Title screen', onTitle);
+    this.onResume = onResume; this.paused = 0;
 
     const s = this.settings = this.sheet('Settings');
     const row = (name) => { const r = el('div', 'row', s); el('span', null, r, name); return r; };
@@ -41,7 +51,8 @@ export class TitleMenu {
       const full = button(row('Full screen'), 'Off', () => { (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {}); });
       document.addEventListener('fullscreenchange', () => { full.textContent = document.fullscreenElement ? 'On' : 'Off'; });
     }
-    button(row('Practise on a random hill'), 'Ride', () => { this.close(); onRandomHill(); });
+    const practise = row('Practise on a random hill'); practise.classList.add('only-title');
+    button(practise, 'Ride', () => { this.close(); onRandomHill(); });
     button(el('div', 'acts', s), 'Done', () => this.close(), 'main');
 
     const n = this.naming = this.sheet('What\'s your name?');
@@ -65,12 +76,21 @@ export class TitleMenu {
     window.addEventListener('keydown', (e) => {
       if (!this.on) return;
       if (e.code === 'Escape' && this.sheetOpen) { e.stopImmediatePropagation(); this.close(); }
+      else if (this.paused) { if (e.code === 'Escape' && !e.repeat && performance.now() - this.paused > 250) this.resume(false); if (e.code !== 'Enter' && e.code !== 'Space' && e.code !== 'Tab') e.stopImmediatePropagation(); } // some browsers send the very Esc that let the mouse go as well
       const step = { ArrowDown: 1, KeyS: 1, ArrowUp: -1, KeyW: -1 }[e.code];
-      if (step && !this.sheetOpen) { const all = [...nav.children].filter((b) => !b.hidden), i = all.indexOf(document.activeElement); all[i < 0 ? 0 : (i + step + all.length) % all.length].focus(); }
+      if (step && !this.sheetOpen) { const all = [...(this.paused ? pause : nav).children].filter((b) => b.tagName === 'BUTTON' && !b.hidden), i = all.indexOf(document.activeElement); all[i < 0 ? 0 : (i + step + all.length) % all.length].focus(); }
     }, true);
   }
 
-  get on() { return document.body.classList.contains('at-title'); }
+  get on() { return !!this.paused || document.body.classList.contains('at-title'); }
+  /** `run`: she is on a run that can be started again. `away`: she is somewhere the village can be gone back to from. */
+  pause({ run, away }) {
+    if (this.paused) return;
+    this.paused = performance.now(); this.againButton.hidden = !run; this.leaveButton.hidden = !away;
+    this.refresh(); document.body.classList.add('paused'); this.resumeButton.focus({ preventScroll: true });
+  }
+  /** `click`: the mouse did it, so the game may have it back. */
+  resume(click) { if (!this.paused) return; this.close(); this.paused = 0; document.activeElement?.blur(); document.body.classList.remove('paused'); this.onResume(click); }
   sheet(name) { const s = el('section', 'sheet', this.root); s.setAttribute('role', 'dialog'); s.setAttribute('aria-label', name); el('h2', null, s, name); return s; }
   /** Somewhere to type a name. The game must not take the letters for its keys. */
   nameBox(parent) {

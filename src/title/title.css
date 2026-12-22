@@ -16,6 +16,13 @@
 /* the menu slides a touch with the mouse as well, as if it hung in front of the scene */
 #title .float { translate: calc(var(--px, 0) * -6px) calc(var(--py, 0) * -4px); }
 
+/* the same words in the middle of a game, on a pane of frosted glass */
+.paused #title { display: block; z-index: 30; background: rgba(244, 236, 230, .87); pointer-events: auto; }
+.paused #title > h1, .paused #title > nav:not(.pause), .paused #title .only-title, #title .pause { display: none; }
+.paused #title .pause { display: flex; bottom: auto; top: 50%; translate: 0 -50%; }
+.paused #title.busy .pause { visibility: hidden; }
+#title .pause h2 { margin: 0 0 calc(1.4 * var(--u)); font-size: max(40px, calc(5.25 * var(--u))); line-height: 1.1; font-weight: 800; letter-spacing: -.036em; }
+
 #title .sheet { position: absolute; left: calc(5.5 * var(--u)); bottom: 7.2%; display: none; box-sizing: border-box; width: min(560px, calc(100vw - 32px)); max-height: 88vh; overflow: auto; padding: 26px 30px 24px; border-radius: 4px; background: #f6ede4; pointer-events: auto; }
 #title .sheet.on { display: block; }
 #title.busy nav { visibility: hidden; }
