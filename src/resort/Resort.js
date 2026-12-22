@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { Village, SIZE } from './Village.js';
+import { Village, SIZE, MID } from './Village.js';
+import { land } from './land.js';
 import { LEAP } from '../config.js';
 import { Walker, turnTo, SPRINT } from './Walker.js';
 import { inside } from './walls.js';
@@ -22,6 +23,9 @@ const INDOORS = 3.6;                                    // m/s: she can hurry, b
 const SEAT = 2.5;                                       // m from the rope down to the seat
 const _v = new THREE.Vector3(), _q = new THREE.Vector3(), _turn = new THREE.Quaternion();
 
+/** One of the village's walls, whose `y` is how high its foot is there, in world metres. `top` is for whoever gets over it. */
+const inWorld = (w) => ({ ...w, z: w.z + TERRACE.z, top: TERRACE.y + w.y + (w.h ?? 3) });
+
 /**
  * On foot, in the village or up on the hill, and the chairlift. She can put her board down and ride off anywhere (Q);
  * main.js then runs the physics, on the hill's ground or the village's (`yard`), until she takes it off again.
@@ -36,7 +40,7 @@ export class Resort {
     const { uTerrain, uBounds, uGroomed } = field.uniforms;
     this.far = new FarHill(scene, slope, terrain, { uTerrain, uBounds, uGroomed });
     this.yard = new Yard(physics, this.walls());
-    this.trod = { map: this.village.paths, size: SIZE, offset: [0, TERRACE.z - this.yard.slope.origin.z] };
+    this.trod = { map: this.village.paths, size: SIZE, offset: [0, TERRACE.z + MID - this.yard.slope.origin.z] };
     this.open = this.walls();
     this.beside = 0;                                    // 0..1, how far the camera has moved over for whoever is talking to her
     this.people = new People(scene, this.village, (text, face) => this.say?.(text, face)); // `say`: see main.js
@@ -52,11 +56,11 @@ export class Resort {
     this.yaw = Math.PI; this.pitch = 0.16; this.distance = 3.6; this.dragged = 0;
     this.snow = { powder: 0, ice: 0 };
     this.eye = new THREE.Vector3();
-    const v = this.village, at = (x, z) => new THREE.Vector3(x, TERRACE.y, z + TERRACE.z);
+    const v = this.village, at = (x, z) => new THREE.Vector3(x, TERRACE.y + land(x, z), z + TERRACE.z);
     this.spots = [
       { id: 'lab', at: at(...v.labDoor), text: 'Go down to the lab' },
       { id: 'lift', at: at(...v.liftSpot), text: 'Take the chairlift' },
-      { id: 'map', at: at(19.8, -19.6), text: 'Look at the piste map' },
+      { id: 'map', at: at(...v.mapAt), text: 'Look at the piste map' },
       { id: 'gate', at: at(...v.gate), text: null, note: 'The boundary gate is locked.' },
       { id: 'gondola', at: at(...v.gondolaSpot), text: null, note: 'The gondola isn\'t open yet. Take the chairlift, on the other side of the slope.' },
       ...v.doors.map((d) => ({ id: 'door', door: d, at: at(d.x, d.z), text: d.id && PLANS[d.id].enter, note: d.id ? undefined : 'Somebody lives here. It\'s locked.' })),
@@ -73,14 +77,14 @@ export class Resort {
   /** The village's solid things, in world metres. */
   walls() {
     const { boxes, circles, limits } = this.village.walls, z = TERRACE.z;
-    return { boxes: boxes.map((b) => ({ ...b, z: b.z + z })), circles: circles.map((c) => ({ ...c, z: c.z + z })), limits: { x: limits.x, z: limits.z.map((v) => v + z), hill: { x: 52, z: 769 } } };
+    return { boxes: boxes.map(inWorld), circles: circles.map(inWorld), limits: { x: limits.x, z: limits.z.map((v) => v + z), hill: { x: 52, z: 769 } } };
   }
 
   /** Another hill: its trees are in her way too, and it is what you see from below. */
   newHill() {
-    const { bumps, terrain, fx } = this.hill, w = this.open, z = TERRACE.z;
+    const { bumps, terrain, fx } = this.hill, w = this.open;
     w.limits.z[0] = 22;                                 // on foot she can climb all the way
-    w.circles = this.village.walls.circles.map((c) => ({ ...c, z: c.z + z }));
+    w.circles = this.village.walls.circles.map(inWorld);
     for (const t of terrain.things) { const p = bumps.point(t.x, t.s); w.circles.push({ x: p.x, z: p.z, r: (t.kind === 'tree' ? 0.25 : 0.5) * t.size }); }
     fx.field.refresh(); this.far.rebuild();
   }
@@ -137,8 +141,8 @@ export class Resort {
     this.glide = null; this.lamp = +this.title;
     this.show(true);
     if (this.title) { this.input.pressed.clear(); this.shot.place(); for (const n in this.walker.w) this.walker.w[n] = +(n === 'Title'); return; }
-    const L = this.village.lodgeAt.rot, [x, z, h] = where === 'finish' ? [0, -61, 0] : where === 'lab' ? [this.spots[0].at.x + Math.sin(L) * 2.4, this.spots[0].at.z - TERRACE.z + Math.cos(L) * 2.4, L] : where === 'scene' ? [0, -45, 0] : [0, 61.5, Math.PI];
-    this.walker.place(x, TERRACE.y, z + TERRACE.z, h);
+    const L = this.village.lodgeAt.rot, [x, z, h] = where === 'finish' ? [0, -61, 0] : where === 'lab' ? [this.spots[0].at.x + Math.sin(L) * 2.4, this.spots[0].at.z - TERRACE.z + Math.cos(L) * 2.4, L] : where === 'scene' ? [0, -45, 0] : [0, 254, Math.PI];
+    this.walker.place(x, TERRACE.y + land(x, z), z + TERRACE.z, h);
     if (where !== 'finish' && where !== 'scene') this.yaw = where === 'lab' ? h : Math.PI; else this.yaw = 0;
     this.pitch = 0.14; this.distance = 3.6;
     this.input.pressed.clear();
@@ -212,7 +216,7 @@ export class Resort {
   /** And out of the door again. */
   stepOut() {
     const d = this.door; this.goOut();
-    this.walker.place(d.x, TERRACE.y, d.z + TERRACE.z, d.rot);
+    this.walker.place(d.x, TERRACE.y + d.y, d.z + TERRACE.z, d.rot);
     this.yaw = d.rot; this.pitch = 0.14; this.dragged = 0;
     this.input.pressed.clear(); this.follow(1, true);
   }
@@ -283,7 +287,7 @@ export class Resort {
 
   update(dt) {
     dt = Math.min(dt, 0.1);
-    this.village.update(dt, this.active); this.gondola.update(dt);
+    this.village.update(dt, this.active, this.active ? { x: this.walker.position.x, z: this.walker.position.z - TERRACE.z } : this.riderAt?.()); this.gondola.update(dt);
     const w = this.walker, riding = this.mode === 'lift';
     if (!this.active) { this.lift.update(dt); return; }
     if (this.title) {
@@ -350,6 +354,7 @@ export class Resort {
       if (!this.room && w.position.z > SEAM) { const p = _q.set(w.position.x, 0, w.position.z - TERRACE.z); const hit = this.people.stroll.bump(p); if (hit && !w.air) this.people.talk.bumped(hit, Math.hypot(w.velocity.x, w.velocity.z)); w.position.x = p.x; w.position.z = p.z + TERRACE.z; }
       if (!(w.busy && (w.shot.name === 'Leap' || (w.shot.name === 'Mount' && w.shot.t > 0.45)))) this.touch(w.stand(dt, this.groundAt(w.position.x, w.position.z).y));
       if (w.shot?.name !== 'Leap' && !this.room && !w.air) this.print();
+      if (!this.room && !w.busy && w.position.z > SEAM) { const keep = this.village.props.through({ x: w.position.x, y: w.position.y - TERRACE.y, z: w.position.z - TERRACE.z }, w.velocity, dt, false); if (keep < 1) w.velocity.multiplyScalar(keep); }
       // the camera drifts round behind her, unless you have just turned it yourself
       this.dragged -= dt;
       if (this.dragged < 0 && z >= 0 && Math.hypot(w.velocity.x, w.velocity.z) > 0.5) this.yaw += turnTo(this.yaw, w.heading) * (1 - Math.exp(-(x ? 0.9 : 1.6) * dt));
@@ -366,7 +371,7 @@ export class Resort {
       const { talk } = this.people, person = !this.room && !this.near?.text && !opening && talk.near(w.position.x, w.position.z - TERRACE.z);
       if (person) this.near = { ...this.near, id: 'person', text: 'Talk', person };
       ui.offer(can && !w.busy && this.near?.text);
-      ui.say(this.room ? this.room.name : this.near?.note ?? (w.position.z < SEAM - 30 ? 'Q: put the board on and ride down' : this.goal === 'lab' ? 'Go to the lab: the basement door beside the lodge' : 'Take the chairlift, on the right of the village'));
+      ui.say(this.room ? this.room.name : this.near?.note ?? (w.position.z < SEAM - 30 ? 'Q: put the board on and ride down' : this.goal === 'lab' ? 'Go to the lab: the basement door beside the lodge' : 'Take the chairlift, up at the foot of the slope'));
       const g = this.spots.find((p) => p.id === this.goal).at;
       this.marker.visible = !this.room && !opening;
       this.marker.position.set(g.x, g.y + 3.1 + 0.12 * Math.sin(this.village.time * 2.5), g.z); this.marker.rotation.y = this.village.time * 1.5;

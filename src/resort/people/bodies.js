@@ -216,10 +216,10 @@ const THINGS = {
 };
 
 /** The face: 32 by 40 squares, big enough to count, four expressions side by side. Smaller eyes than Lily's, and plainer. */
-export const LOOKS = ['calm', 'blink', 'smile', 'talk'];
+export const LOOKS = ['calm', 'blink', 'smile', 'talk', 'cross', 'shout'];
 const W = 32, H = 40;
 export function paintFace(who) {
-  const c = document.createElement('canvas'); c.width = W * 4; c.height = H;
+  const c = document.createElement('canvas'); c.width = W * LOOKS.length; c.height = H;
   const g = c.getContext('2d'), skin = C(who.skin), hex = (q) => `#${q.getHexString()}`, tone = (k, to = null, t = 0) => { const q = skin.clone().multiplyScalar(k); if (to) q.lerp(C(to), t); return hex(q); };
   const f = who.face ?? {}, hair = C(who.hair[1]).multiplyScalar(0.8), brow = f.brow ?? hex(hair), her = who.build === 'woman', old = f.old, ink = '#231713', lip = her ? tone(0.82, '#b03a40', 0.5) : tone(0.62, '#8a3430', 0.2), shade = tone(0.8), light = tone(1.1), pale = skin.r * 0.3 + skin.g * 0.6 + skin.b * 0.1, blush = tone(1.02, '#dd5a48', 0.12 + 0.5 * pale);
   LOOKS.forEach((look, n) => {
@@ -245,7 +245,9 @@ export function paintFace(who) {
       if (smile) { both(tone(1), 7, ey + 4, 5); both(shade, 8, ey + 4, 3); } else both(shade, 8, ey + 5, 3);
     }
     // brows
-    const b = ey - (smile ? 4 : 3), thick = f.thick ?? !her; both(brow, 7, b, 5); both(brow, 6, b + 1); if (thick) both(brow, 7, b + 1, 3); if (f.stern) { both(tone(1), 11, b); both(brow, 10, b + 1, 3); }
+    const b = ey - (smile ? 4 : 3), thick = f.thick ?? !her, mad = look === 'cross' || look === 'shout';
+    if (mad) { both(brow, 6, b - 1, 2, 2); both(brow, 8, b, 2, 2); both(brow, 10, b + 1, 3, 2); both(tone(0.62), 13, b + 1, 1, 3); both(tone(0.9, '#d8452f', 0.45), 5, 27, 5, 3); }
+    else { both(brow, 7, b, 5); both(brow, 6, b + 1); if (thick) both(brow, 7, b + 1, 3); if (f.stern) { both(tone(1), 11, b); both(brow, 10, b + 1, 3); } }
     if (old) { both(shade, 7, ey + 6, 4); both(shade, 5, ey + 1); both(shade, 5, ey + 4); both(shade, 10, 30, 1, 2); px(shade, 12, 13, 8); px(shade, 13, 11, 6); }
     if (f.glasses) { const G = f.glasses; for (const x of [6, 19]) { px(G, x, ey - 1, 7); px(G, x, ey + 6, 7); px(G, x, ey - 1, 1, 8); px(G, x + 6, ey - 1, 1, 8); } px(G, 13, ey + 1, 6); both(G, 3, ey + 1, 3); }
     // nose and mouth
@@ -253,8 +255,10 @@ export function paintFace(who) {
     const my = 32, mouth = '#5a1f24', teeth = '#f6efe9';
     if (smile) { px(lip, 11, my - 1); px(lip, 20, my - 1); px(mouth, 12, my, 8, 1); px(teeth, 13, my, 6, 1); px(mouth, 13, my + 1, 6, 1); px(lip, 14, my + 2, 4, 1); }
     else if (look === 'talk') { px(lip, 14, my - 1, 4); px(mouth, 13, my, 6, 2); px(teeth, 14, my, 4); px(lip, 14, my + 2, 4); }
+    else if (look === 'cross') { px(lip, 13, my, 6); both(lip, 12, my + 1); both(lip, 11, my + 2); px(shade, 14, my + 2, 4); }
+    else if (look === 'shout') { px(lip, 12, my - 2, 8); px(mouth, 11, my - 1, 10, 4); px(teeth, 12, my - 1, 8); px(lip, 12, my + 3, 8); }
     else { px(lip, 13, my, 6); px(lip, 12, my - (f.stern ? -1 : 1)); if (!f.stern) px(lip, 19, my - 1); if (her) px(tone(0.95, '#c8505a', 0.5), 14, my + 1, 4); else px(shade, 14, my + 2, 4); }
     if (f.moustache) { px(f.moustache, 12, my - 2, 8, 2); both(f.moustache, 10, my - 1, 3, 1); both(f.moustache, 9, my); for (const x of [12, 15, 18]) px(hex(C(f.moustache).multiplyScalar(0.7)), x, my - 1); }
   });
-  const t = new THREE.CanvasTexture(c); t.flipY = false; t.magFilter = THREE.NearestFilter; t.minFilter = THREE.LinearFilter; t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = false; t.repeat.set(0.25, 1); return t;
+  const t = new THREE.CanvasTexture(c); t.flipY = false; t.magFilter = THREE.NearestFilter; t.minFilter = THREE.LinearFilter; t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = false; t.repeat.set(1 / LOOKS.length, 1); return t;
 }

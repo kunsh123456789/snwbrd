@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { TERRACE } from '../runs.js';
+import { land } from '../land.js';
 import './bubbles.css';
 
 const _v = new THREE.Vector3(), FAR = 15;
@@ -11,7 +12,7 @@ export class Bubbles {
     this.root.hidden = !on; if (!on) return;
     for (const p of this.people) {
       const s = p.saying, b = this.all.get(p) ?? (s && this.make(p)); if (!b) continue;
-      _v.set(p.x, TERRACE.y + 1.96 * p.who.size + (p.who.big ? 0.1 : 0), p.z + TERRACE.z); const near = _v.distanceTo(camera.position) < FAR; _v.project(camera);
+      _v.set(p.x, TERRACE.y + land(p.x, p.z) + 1.96 * p.who.size + (p.who.big ? 0.1 : 0), p.z + TERRACE.z); const near = _v.distanceTo(camera.position) < FAR; _v.project(camera);
       const show = !!s && near && _v.z < 1 && Math.abs(_v.x) < 1.15; b.e.classList.toggle('on', show); if (!s) continue; // the words stay while it fades
       const n = Math.floor(s.shown); if (b.n !== n || b.text !== s.text) { b.n = n; b.text = s.text; b.said.textContent = s.text.slice(0, n); b.unsaid.textContent = s.text.slice(n); b.w = b.e.offsetWidth / 2; b.h = b.e.offsetHeight; }
       const W = innerWidth, x = THREE.MathUtils.clamp((_v.x + 1) / 2 * W, b.w + 12, W - b.w - 12), y = Math.max((1 - _v.y) / 2 * innerHeight, b.h + 120);

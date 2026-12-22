@@ -129,7 +129,7 @@ export class SnowField {
 
   buildSurface(scene, sunDir) {
     const { width, length } = this.slope.cfg;
-    const ax = axis(side(16, width, 5), side(16, width, 5)), az = axis(side(10, 40, 4), side(56, length, 12));
+    const ax = axis(side(16, width, 5), side(16, width, 5)), az = axis(this.trod ? side(40, length, 8) : side(10, 40, 4), side(56, length, 12));
     this.land = new THREE.DataTexture(null, this.terrain.cols, this.terrain.rows, THREE.RGBAFormat, THREE.HalfFloatType);
     this.land.magFilter = this.land.minFilter = THREE.LinearFilter;
     const pos = new Float32Array(ax.length * az.length * 3), nor = new Float32Array(pos.length);

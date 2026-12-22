@@ -1,6 +1,7 @@
 import { pushOut } from '../walls.js';
+import { LIMITS } from '../land.js';
 
-const CELL = 0.8, X = 62, Z0 = -52, Z1 = 60;            // m: the grid they find their way on, and how far they go, in the village's axes
+const CELL = 0.8, X = 121, Z0 = -52, Z1 = LIMITS.z[1] - 1;            // m: the grid they find their way on, and how far they go, in the village's axes
 const NX = Math.floor((2 * X) / CELL) + 1, NZ = Math.floor((Z1 - Z0) / CELL) + 1;
 const GIRTH = 0.32, ROOM = 0.5;                         // m: how wide they are, and how far from walls they plan their way
 const EVERY = 0.72;                                     // m two people keep between them
@@ -10,8 +11,10 @@ const turn = (from, to) => Math.atan2(Math.sin(to - from), Math.cos(to - from)),
 export class Paths {
   constructor(walls, from) {
     this.walls = walls; this.free = new Uint8Array(NX * NZ);
-    const open = new Uint8Array(NX * NZ);
-    for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const p = { x: i * CELL - X, z: j * CELL + Z0 }, x = p.x, z = p.z; pushOut(p, walls, ROOM); open[j * NX + i] = Math.hypot(p.x - x, p.z - z) < 1e-6 ? 1 : 0; }
+    const open = new Uint8Array(NX * NZ).fill(1);
+    const shut = (x, z, reach, solid) => { for (let j = Math.max(0, Math.ceil((z - reach - Z0) / CELL)); j < NZ && j * CELL + Z0 <= z + reach; j++) for (let i = Math.max(0, Math.ceil((x - reach + X) / CELL)); i < NX && i * CELL - X <= x + reach; i++) if (solid(i * CELL - X - x, j * CELL + Z0 - z)) open[j * NX + i] = 0; };
+    for (const w of walls.circles) shut(w.x, w.z, w.r + ROOM, (a, b) => Math.hypot(a, b) < w.r + ROOM);
+    for (const w of [...walls.boxes, ...(walls.keep ?? [])]) { const c = Math.cos(w.rot), s = Math.sin(w.rot); shut(w.x, w.z, Math.hypot(w.hw, w.hd) + ROOM * 1.5, (a, b) => Math.abs(a * c - b * s) < w.hw + ROOM && Math.abs(a * s + b * c) < w.hd + ROOM); }
     const todo = [this.cell(...from)]; this.free[todo[0]] = 1; // only what can be walked to
     while (todo.length) { const c = todo.pop(), i = c % NX, j = (c - i) / NX; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const u = i + a, v = j + b, n = v * NX + u; if (u >= 0 && v >= 0 && u < NX && v < NZ && open[n] && !this.free[n]) { this.free[n] = 1; todo.push(n); } } }
     this.cost = new Float32Array(NX * NZ); this.back = new Int32Array(NX * NZ);
@@ -59,7 +62,7 @@ export class Stroll {
     this.random = random; this.walls = walls; this.places = places; this.paths = new Paths(walls, entrance); this.time = 0;
     this.people = cast.map((who, i) => {
       const spot = this.stand(who.haunts[i % who.haunts.length]);
-      return { who, x: spot.x, z: spot.z, look: spot.look, heading: random() * 6.28, vx: 0, vz: 0, speed: 0, pace: (who.pace ?? 1) * (1.12 + 0.3 * random()), wait: 1 + random() * 12, way: [], next: 0, stuck: 0, aside: 0, chat: null, mood: 'calm', glance: 0, turnBy: 0 };
+      return { who, x: spot.x, z: spot.z, look: spot.look, heading: random() * 6.28, vx: 0, vz: 0, speed: 0, pace: (who.pace ?? 1) * (1.12 + 0.3 * random()), wait: 1 + random() * 12, way: [], next: 0, stuck: 0, aside: 0, chat: null, mood: 'calm', glance: 0, turnBy: 0, cross: 0 };
     });
     for (let i = 0; i < 30; i++) this.part(0);
   }
@@ -87,7 +90,8 @@ export class Stroll {
     for (const p of this.people) {
       const { x: x0, z: z0 } = p; let wx = 0, wz = 0, face = null;
       const dx = her ? her.x - p.x : 99, dz = her ? her.z - p.z : 99, far = Math.hypot(dx, dz), quick = her ? Math.hypot(her.vx, her.vz) : 0;
-      if (p.hold) { p.chat = null; face = Math.atan2(dx, dz); }  // talking to Lily
+      if (p.cross > this.time && her) { p.chat = null; face = Math.atan2(dx, dz); } // she has broken something, and they saw
+      else if (p.hold) { p.chat = null; face = Math.atan2(dx, dz); }  // talking to Lily
       else if (p.wait > 0) {
         p.wait -= dt; if (p.wait <= 0) { if (plans-- > 0) this.leave(p); else p.wait = 0.05; }
         const o = p.chat; if (o && (o.wait <= 0 || Math.hypot(o.x - p.x, o.z - p.z) > 2.6)) p.chat = null;
@@ -101,7 +105,7 @@ export class Stroll {
         for (const o of this.people) { if (o === p) continue; const ax = o.x - p.x, az = o.z - p.z, q = Math.hypot(ax, az); if (q < 2 && ax * wx + az * wz > 0) { const k = (1 - q / 2) * 1.3; wx += -wz * -k * 0.8 - (ax / (q || 1)) * k * 0.5; wz += wx * -k * 0.8 - (az / (q || 1)) * k * 0.5; } } // keep to the same side
       } else p.wait = 1;
       // out of Lily's way: she is not going to go round
-      if (her && !p.hold && !p.come && far < 1.4 + quick * 0.55 && quick > 0.6) { const ahead = (-dx * her.vx - dz * her.vz) / quick, side = (-dx * her.vz + dz * her.vx) / quick; if (ahead > -0.3 && Math.abs(side) < 1.3) { const s = side < 0 ? -1 : 1, k = quick > 4 ? 2.4 : 1; wx += (her.vz / quick) * s * k; wz += (-her.vx / quick) * s * k; p.aside = 0.5; } }
+      if (her && !p.hold && !p.come && !(p.cross > this.time && far > 2) && far < 1.4 + quick * 0.55 && quick > 0.6) { const ahead = (-dx * her.vx - dz * her.vz) / quick, side = (-dx * her.vz + dz * her.vx) / quick; if (ahead > -0.3 && Math.abs(side) < 1.3) { const s = side < 0 ? -1 : 1, k = quick > 4 ? 2.4 : 1; wx += (her.vz / quick) * s * k; wz += (-her.vx / quick) * s * k; p.aside = 0.5; } }
       p.aside -= dt;
       const w = Math.hypot(wx, wz), top = p.pace * (p.come ? 1.35 : 1) * (p.aside > 0 && quick > 4 ? 2.2 : 1); let v = 0;
       if (w > 0.05) { const to = Math.atan2(wx, wz), off = turn(p.heading, to); p.heading += clamp(off, -5 * dt, 5 * dt); v = top * Math.max(0.12, Math.cos(off)) * Math.min(1, w); face = null; if (p.aside > 0 && quick > 4) { p.vx = wx / w * top; p.vz = wz / w * top; v = -1; } }
@@ -116,7 +120,8 @@ export class Stroll {
       const to = seen ? Math.atan2(dx, dz) : p.chat ? Math.atan2(p.chat.x - p.x, p.chat.z - p.z) : null, idle = p.wait > 0 && to === null ? 0.5 * Math.sin(this.time * 0.37 + p.pace * 40) * Math.sin(this.time * 0.13 + p.pace * 90) : 0;
       p.turnBy += ((to === null ? idle : clamp(turn(p.heading, to), -1.15, 1.15)) - p.turnBy) * (1 - Math.exp(-5 * dt));
       const beat = (this.time * 0.27 + (p.chat ? Math.min(this.people.indexOf(p), this.people.indexOf(p.chat)) * 0.37 : 0)) % 1; p.talking = p.saying ? p.saying.shown < p.saying.text.length : !!p.chat && (this.people.indexOf(p) < this.people.indexOf(p.chat)) === beat < 0.5;
-      p.mood = p.talking ? 'talk' : (seen && p.glance > 0.35) || p.chat || p.hold ? 'smile' : 'calm';
+      if (p.cross > this.time) p.talking ||= Math.sin(this.time * 2.3 + p.pace * 40) > -0.2;
+      p.mood = p.cross > this.time ? 'cross' : p.talking ? 'talk' : (seen && p.glance > 0.35) || p.chat || p.hold ? 'smile' : 'calm';
     }
     this.part(dt);
   }

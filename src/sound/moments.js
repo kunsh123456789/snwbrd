@@ -50,6 +50,17 @@ export const stomp = (c) => { const n = Math.min(5, c.items.length), wild = c.it
 /** Down cleanly, and off she shoots: `v` m/s of it. */
 export const shove = (v) => { const k = clamp(v / 6); return [s('whoosh', 0.22 + 0.4 * k, 0.6 + 0.15 * k), s('scrape', 0.12 + 0.2 * k, 1.5), ...(k > 0.45 ? [s('whoosh', 0.3 * k, 0.85, { delay: 0.09 })] : [])]; };
 
+/** Something in the village has gone to bits: what it was made of, how fast she went through it, how loud it is from here. */
+export function smash(kind, speed, loud = 1) {
+  const g = clamp(0.35 + speed / 26) * loud, r = 0.88 + 0.24 * Math.random();
+  if (kind === 'metal') return [s('metal', 0.6 * g, 0.9 * r), s('fence', 0.55 * g, 1.1 * r), s('metal', 0.3 * g, 1.3 * r, { delay: 0.22 }), s('clip', 0.25 * g, 0.9, { delay: 0.45 })];
+  if (kind === 'snow') return [s('thud', 0.7 * g, 0.7 * r), s('cloth', 0.6 * g, 0.7), s('branch', 0.3 * g, 1.2 * r)];
+  if (kind === 'soft') return [s('thud', 0.45 * g, 1.2 * r), s('slap', 0.35 * g, 0.9 * r)];
+  return [s('crack', 0.6 * g, r), s('wood', 0.7 * g, 0.85 * r), s('wood', 0.4 * g, 1.1 * r, { delay: 0.16 }), s('branch', 0.35 * g, 0.9 * r, { delay: 0.05 })];
+}
+/** A boost strip: a rising rush. */
+export const boost = () => [s('whoosh', 0.6, 0.62), s('whoosh', 0.45, 0.95, { delay: 0.08 }), s('whoosh', 0.3, 1.3, { delay: 0.18 }), s('note', 0.1, 1), s('note', 0.1, 1.5, { delay: 0.07 }), s('note', 0.12, 2, { delay: 0.14 })];
+
 /** A combo has been counted: a thump, and a note for every trick in it, climbing. */
 export function banked(c, top) {
   if (c.sketchy) return [s('note', 0.1, 0.5), s('note', 0.08, 0.42, { delay: 0.1 })];

@@ -16,14 +16,18 @@ export const RUNS = [
 export const FIRST = { id: 'first', name: 'First slope', color: '#e0702c', seed: 7,
   style: { bends: 0.35, pitch: 0.15, width: 20, banks: 0.25, noise: 0.15, features: ['kicker', 'rollers'], from: 520, high: 0.45, gap: [70, 100], groomed: 0.15, powder: 0, ice: 0, runRocks: false, rails: true } };
 /** The terrace at the foot of the hill where the village stands, in world metres. */
-export const TERRACE = { y: -235.2, z: 835, half: [78, 80] };
+export const TERRACE = { y: -235.2, z: 835, mid: 931, half: [138, 176] }; // `z` is where the village's axes begin, `mid` the middle of it all
 /** Where the board rides, on the terrace and where the hill runs out onto it: a little into the snow. */
 export const RIDE_Y = TERRACE.y - 0.12;
 const FALL = Math.tan((SLOPE.angleDeg * Math.PI) / 180), ROUND = 9;
+/** The village goes down the valley in broad steps: [from z, to z, metres], in its own axes, and how high each step lies. */
+const STEPS = [[-32, 6, 4.5], [92, 128, 5], [188, 214, 4]];
+export const LEVELS = [0, -4.5, -9.5, -13.5], LOW = -13.5;
+export function tiers(z) { let h = 0; for (const [a, b, d] of STEPS) { const t = Math.min(1, Math.max(0, (z - a) / (b - a))); h -= d * t * t * (3 - 2 * t); } return h; }
 /** Height of the hillside at world z: the straight slope, curving out level where it meets the terrace. */
 export function hillside(z) {
   const d = RIDE_Y + FALL * z;
-  return d < -ROUND ? -FALL * z : d > ROUND ? RIDE_Y : -FALL * z + (d + ROUND) ** 2 / (4 * ROUND);
+  return d < -ROUND ? -FALL * z : d > ROUND ? RIDE_Y + tiers(z - TERRACE.z) : -FALL * z + (d + ROUND) ** 2 / (4 * ROUND);
 }
 /** The same for the shaders. */
-export const HILLSIDE_GLSL = `float hillside(float z) { float d = ${RIDE_Y.toFixed(3)} + ${FALL.toFixed(6)} * z, e = clamp(d + ${ROUND.toFixed(1)}, 0.0, ${(2 * ROUND).toFixed(1)}); return d > ${ROUND.toFixed(1)} ? ${RIDE_Y.toFixed(3)} : -${FALL.toFixed(6)} * z + e * e / ${(4 * ROUND).toFixed(1)}; }`;
+export const HILLSIDE_GLSL = `float hillside(float z) { float d = ${RIDE_Y.toFixed(3)} + ${FALL.toFixed(6)} * z, e = clamp(d + ${ROUND.toFixed(1)}, 0.0, ${(2 * ROUND).toFixed(1)}); return d > ${ROUND.toFixed(1)} ? ${RIDE_Y.toFixed(3)}${STEPS.map(([a, b, d]) => ` - ${d.toFixed(1)} * smoothstep(${(a + TERRACE.z).toFixed(1)}, ${(b + TERRACE.z).toFixed(1)}, z)`).join('')} : -${FALL.toFixed(6)} * z + e * e / ${(4 * ROUND).toFixed(1)}; }`;

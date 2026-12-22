@@ -1,6 +1,6 @@
 import { TALK, HINTS, CHARMER, TRIES, GIVEN_UP, REACT } from './lines.js';
 
-const HEARS = 3.0, REACH = 2.1, LEFT = 6.5;              // m: from where they speak up, from where she can start it, and when they give up talking to her back
+const HEARS = 3.0, REACH = 2.1, LEFT = 6.5, SEES = 13;              // m: from where they speak up, from where she can start it, and when they give up talking to her back
 const COSY = 240, EERIE = 200;                          // s in the village before anybody hints at anything, and between two hints
 const PER_LETTER = 1 / 38;
 const between = (random, a, b) => a + random() * (b - a);
@@ -64,6 +64,14 @@ export class Talk {
   /** She landed at x, z after a 'Jump' or a 'Bound'. */
   landed(x, z, name) { const p = this.stroll.people.filter((o) => Math.hypot(o.x - x, o.z - z) < 3.8).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0]; if (p && this.random() < 0.7) this.react(p, name === 'Bound' ? 'leap' : 'jump'); }
 
+  /** Something was smashed at x, z. Everybody near turns on her with a face like thunder, and the nearest says so. */
+  broke(x, z) {
+    const saw = this.stroll.people.map((p) => [Math.hypot(p.x - x, p.z - z), p]).filter(([d]) => d < SEES).sort((a, b) => a[0] - b[0]).map(([, p]) => p), t = this.stroll.time;
+    for (const p of saw) { p.cross = Math.max(p.cross, t) + (p.cross > t ? 1.5 : 4 + 3 * this.random()); p.cross = Math.min(p.cross, t + 11); }
+    if (saw[0] && this.random() < 0.85) this.react(saw[0], 'bump');
+    return saw;
+  }
+
   /** `her`: { x, z, vx, vz } if she is about on foot or on her board, else null. `free`: she is standing on her own feet with nothing else to do. */
   update(dt, her, free = true) {
     for (const p of this.stroll.people) { const s = p.saying; if (!s) continue; s.shown = Math.min(s.text.length, s.shown + dt / PER_LETTER); if (s.shown >= s.text.length && (s.left -= dt) < 0) p.saying = null; }
@@ -77,6 +85,7 @@ export class Talk {
     }
     if (speed > 6) { const p = this.stroll.people.find((o) => far(o) < 1.9 && (o.x - her.x) * her.vx + (o.z - her.z) * her.vz > 0); if (p) return this.react(p, 'sprint'); }
     if (!free) return;
+    if (this.stroll.people.some((o) => o.cross > this.stroll.time && far(o) < 8)) return;
     if (this.court(dt, her, far, speed)) return;
     if (this.gap > 0 || speed > 5) return;
     const p = this.stroll.people.find((o) => o !== this.suitor && far(o) < HEARS && this.time > (o.next ?? 0));

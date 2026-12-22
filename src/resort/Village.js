@@ -5,65 +5,90 @@ import { snowMaterial } from './snow.js';
 import { TERRACE, RUNS } from './runs.js';
 import { STATION } from './Lift.js';
 import { calm } from './calm.js';
+import { MACHINE } from '../movie/Machine.js';
 import { GONDOLA } from './Gondola.js';
+import { LEVELS, LIMITS, SIZE, MID, YARD, RAMPS, BOOSTS, HILL, PIPE, ROLLERS, land, sheet, bare, rise, along, tiers } from './land.js';
+import { Breakables } from './Breakables.js';
+import { PROPS } from './props.js';
+import { rampKit, Strips } from './park.js';
 import { lodge, flats, hall, stones, siding, gable, wreath, SIDING, SIDING2, BEAM, GLASS } from './lodge.js';
 
 const WOOD = '#7a5236', DARK = '#4c3527', PLANK = '#8f6340', STONE = '#77757c', SNOW = '#eef2f6', GLOW = '#ffc873', IRON = '#30363e', CREAM = '#e9dfc8', PLASTER = '#dccba6', RED = '#a63d2f', TEAL = '#1f6a6d', CHAIR = '#c8281f';
-export const SIZE = [170, 172], MID = 0;
+export { SIZE, MID };
 const { smoothstep } = THREE.MathUtils;
 
 /**
  * The resort at the foot of the hill. Local axes: x to the right as you look up the hill, z down the valley, y up, with
  * the plaza at the middle. Built like the base lodges of Colorado: a great red lodge with a glass hall at the foot of the run,
- * its patio out on the snow, a hot pool round the side, and a winding street without cars or right angles behind. Everything solid is also listed in `walls`, for the walker and the camera.
+ * its patio out on the snow, a square, a winding street without cars or right angles further down, and a hamlet at the bottom, with ramps, boosts
+ * and things to break in between (land.js, park.js, props.js). Everything solid is also listed in `walls`, for the walker and the camera.
  */
 export class Village {
   constructor(scene) {
     this.group = new THREE.Group();
     this.group.position.set(0, TERRACE.y, TERRACE.z);
     scene.add(this.group);
-    this.walls = { boxes: [], circles: [], limits: { x: [-62, 66], z: [-66, 63] } };
+    this.walls = { boxes: [], circles: [], limits: { x: LIMITS.x, z: LIMITS.z } };
     this.time = 0;
     this.doors = [];                                    // { id, x, z, rot }: what is behind them is in rooms/
-    this.ground(); this.lodge(); this.patio(); this.pool(); this.street(); this.base(); this.plaza(); this.signs(); this.finish(); this.edge(); this.groomer(); this.trees(); this.smoke();
+    this.props = new Breakables(this.group);
+    this.chimneys = [];
+    this.near(0, 0, 0, () => { this.finish(); this.base(); });
+    this.near(4, 46, 1, () => { this.plaza(); this.flagpoles(); this.hire(); });
+    this.near(-15, 46, 1, () => { this.lodge(); this.patio(); });
+    this.near(-11, 64, 1, () => this.cafe());
+    this.near(0, 120, 2, () => this.street());
+    this.near(-32, 132, 2, () => this.pool());
+    this.homes(); this.signs(); this.edge(); this.lamps(); this.park(); this.scatter(); this.ground(); this.trees(); this.smoke();
     calm(this.group);
+    this.props.build();
+    for (const p of this.props.all) { const { r, box, h } = PROPS[p.kind], w = { x: p.x, z: p.z, y: p.y, h, prop: p }; if (box) this.walls.boxes.push({ ...w, hw: box[0], hd: box[1], rot: p.rot }); else this.walls.circles.push({ ...w, r }); }
+    this.strips = new Strips(this.group);
   }
+
+  /** Build a part of the village round a point of its own, on one of the broad steps of the valley. */
+  near(x, z, level, make) {
+    const was = [this.here, this.ox, this.oz, this.oy];
+    this.here = new THREE.Group(); this.here.position.set(x, LEVELS[level], z); this.group.add(this.here); Object.assign(this, { ox: x, oz: z, oy: LEVELS[level] });
+    make(); [this.here, this.ox, this.oz, this.oy] = was;
+  }
+  here = null; ox = 0; oz = 0; oy = null;
+  /** From the part being built to the whole village. */
+  out(x, z) { return [x + this.ox, z + this.oz]; }
+  /** Something that breaks. */
+  prop(kind, x, z, rot = 0, words = null) { const [u, v] = this.out(x, z); return this.props.add(kind, u, v, rot, words); }
 
   put(kit, x, z, rot = 0, solid = null) {
     const g = kit instanceof Kit ? kit.build() : kit;
-    g.position.set(x, 0, z); g.rotation.y = rot;
-    this.group.add(g);
+    g.position.set(x, this.here ? 0 : this.oy ?? land(x, z), z); g.rotation.y = rot;
+    (this.here ?? this.group).add(g);
     if (solid) this.block(x, z, rot, ...solid);
     return g;
   }
   /** Solid box, given in the axes of something standing at x, z and turned by rot. */
-  block(x, z, rot, hw, hd, h = 3, u = 0, v = 0) { const c = Math.cos(rot), s = Math.sin(rot); this.walls.boxes.push({ x: x + u * c + v * s, z: z - u * s + v * c, hw, hd, rot, h }); }
-  round(x, z, r) { this.walls.circles.push({ x, z, r }); }
+  block(x, z, rot, hw, hd, h = 3, u = 0, v = 0) { const c = Math.cos(rot), s = Math.sin(rot); const X = this.ox + x + u * c + v * s, Z = this.oz + z - u * s + v * c; this.walls.boxes.push({ x: X, z: Z, hw, hd, rot, h, y: this.oy ?? land(X, Z) }); }
+  round(x, z, r) { const [X, Z] = this.out(x, z); this.walls.circles.push({ x: X, z: Z, r, y: this.oy ?? land(X, Z) }); }
   /** A point given in the axes of something standing at x, z and turned by rot. */
   static from(x, z, rot, u, v) { const c = Math.cos(rot), s = Math.sin(rot); return [x + u * c + v * s, z - u * s + v * c]; }
 
   // ---------------------------------------------------------------- ground
   ground() {
     // where people walk, drawn from above
-    const c = document.createElement('canvas'); c.width = c.height = 1024;
-    const g = c.getContext('2d'), X = (x) => (x / SIZE[0] + 0.5) * 1024, Z = (z) => (z / SIZE[1] + 0.5) * 1024;
-    g.fillStyle = '#000'; g.fillRect(0, 0, 1024, 1024); g.filter = 'blur(7px)'; g.strokeStyle = g.fillStyle = '#fff'; g.lineCap = g.lineJoin = 'round';
-    const path = (w, ...p) => { g.lineWidth = (w / SIZE[0]) * 1024; g.beginPath(); p.forEach(([x, z], i) => (i ? g.lineTo(X(x), Z(z)) : g.moveTo(X(x), Z(z)))); g.stroke(); };
-    g.beginPath(); g.arc(X(0), Z(4), 78, 0, 7); g.fill();
-    path(8, [0, 64], [-1.6, 50], [1.6, 34], [0, 20], [0, 6]); g.beginPath(); g.arc(X(0), Z(4), 105, 0, 7); g.fill(); path(5, [-24, -30], [-44, -38], [-55, -38]); path(4, [4, -8], [16, -30], [22, -36]); path(9, [0, 4], [-10, -9], [-19, -11]); path(15, [-18, -20], [-27, -25]); path(4.5, [0, 4], [22, -18], [44, -34], [52, -44]); path(4, [6, 6], [17, 7]); path(3.2, [-6, 0], [-21.5, 1], [-34.5, 13.5], [-46, 14], [-60, 12]); path(3, [-34.5, 13.5], [-35.5, 21]); path(3, [8, 20], [30, 27], [44, 26]); path(6, [0, -60], [0, -4]);
+    const N = 2048, c = document.createElement('canvas'); c.width = c.height = N;
+    const g = c.getContext('2d'), X = (x) => (x / SIZE[0] + 0.5) * N, Z = (z) => ((z - MID) / SIZE[1] + 0.5) * N, m = N / SIZE[0], n = N / SIZE[1];
+    g.fillStyle = '#000'; g.fillRect(0, 0, N, N); g.filter = 'blur(7px)'; g.strokeStyle = g.fillStyle = '#fff'; g.lineCap = g.lineJoin = 'round';
+    const path = (w, ...p) => { g.lineWidth = w * m; g.beginPath(); p.forEach(([x, z], i) => (i ? g.lineTo(X(x), Z(z)) : g.moveTo(X(x), Z(z)))); g.stroke(); };
+    const round = (x, z, r) => { g.beginPath(); g.ellipse(X(x), Z(z), r * m, r * n, 0, 0, 7); g.fill(); };
+    for (const [w, ...p] of WAYS) path(w, ...p);
+    round(4, 50, 13.5); round(4, 120, 9); round(0, 238, 9); round(-37, 27, 9);
     const map = this.paths = new THREE.CanvasTexture(c); map.flipY = false; map.anisotropy = 4;
-    const geo = new THREE.PlaneGeometry(...SIZE, 85, 86).rotateX(-Math.PI / 2), pos = geo.attributes.position;
-    for (let i = 0; i < pos.count; i++) pos.setY(i, Village.height(pos.getX(i), pos.getZ(i)));
+    const geo = new THREE.PlaneGeometry(...SIZE, 146, 190).rotateX(-Math.PI / 2), pos = geo.attributes.position;
+    for (let i = 0; i < pos.count; i++) pos.setY(i, sheet(pos.getX(i), pos.getZ(i) + MID));
+    geo.computeVertexNormals();
     this.hole = { value: 0 };
-    const mesh = new THREE.Mesh(geo, snowMaterial({ trod: { map, size: new THREE.Vector2(...SIZE) }, hole: this.hole }));
-    mesh.receiveShadow = true;
+    const mesh = new THREE.Mesh(geo, snowMaterial({ trod: { map, size: new THREE.Vector2(...SIZE) }, hole: this.hole, reach: [YARD.half - 1, YARD.z0 + 1 - MID, YARD.z1 - 1 - MID] }));
+    mesh.position.z = MID; mesh.receiveShadow = true;
     this.group.add(mesh);
-  }
-  /** Flat where she can walk, diving under the hillside at the rim. */
-  static height(x, z) { const d = Math.max(Math.abs(x) - 72, Math.abs(z - MID) - 73); return Village.rim(x, z, d) - 2.2 * smoothstep(d, 0, 11); }
-  /** The snow banked up round the edge. */
-  static rim(x, z, d = Math.max(Math.abs(x) - 72, Math.abs(z - MID) - 73)) {
-    return 0.9 * smoothstep(Math.max(Math.abs(x) - 63, z - 64), 0, 3) * smoothstep(-d, -3, 6);
   }
 
   // ---------------------------------------------------------------- buildings
@@ -131,20 +156,21 @@ export class Village {
   place(opts, x, z, rot) {
     const g = this.put(this.chalet(opts), x, z, rot, [opts.w / 2 + 0.25, opts.d / 2 + 0.25, 9]);
     this.block(x, z, rot, 1.5, 0.85, 0.6, opts.door ?? 0, opts.d / 2 + 0.35); // reaching back into the house, so that nobody is pushed that way
-    (this.chimneys ??= []).push(g.localToWorld(new THREE.Vector3(...g.userData.chimney)).sub(this.group.position));
-    const [u, v] = Village.from(x, z, rot, opts.door ?? 0, opts.d / 2 + 1.75);
-    if (v < 63) this.doors.push({ id: opts.sign?.text ?? null, x: u, z: v, rot });
+    this.chimneys.push(g.localToWorld(new THREE.Vector3(...g.userData.chimney)).sub(this.group.position));
+    if (!opts.beyond) this.door(opts.sign?.text ?? null, ...Village.from(x, z, rot, opts.door ?? 0, opts.d / 2 + 1.75), rot);
     return g;
   }
 
+  door(id, x, z, rot) { const [X, Z] = this.out(x, z); this.doors.push({ id, x: X, z: Z, y: this.oy ?? land(X, Z), rot }); }
+
   lodge() {
-    const L = this.lodgeAt = { x: -40, z: -4, rot: 2.35 };
+    const L = this.inn = { x: -40, z: -4, rot: 2.35 }; this.lodgeAt = { x: L.x + this.ox, z: L.z + this.oz, rot: L.rot };
     this.group.updateWorldMatrix(true, false);
     const g = this.put(lodge(), L.x, L.z, L.rot, [14.3, 8.2, 20]);
     this.block(L.x, L.z, L.rot, 14.2, 6.1, 5, 0, 8.1); this.block(L.x, L.z, L.rot, 9.2, 9.6, 8, 0, 8.4); // each centred inside the house, so that every push is outward
     for (const u of [-8.7, 8.7]) this.round(...Village.from(L.x, L.z, L.rot, u, 18.65), 0.6);
-    this.chimneys = [g.localToWorld(new THREE.Vector3(...g.userData.chimney)).sub(this.group.position)];
-    { const [x, z] = Village.from(L.x, L.z, L.rot, 0, 19.2); this.doors.push({ id: 'lodge', x, z, rot: L.rot }); }
+    this.chimneys.push(g.localToWorld(new THREE.Vector3(...g.userData.chimney)).sub(this.group.position));
+    { const [x, z] = Village.from(L.x, L.z, L.rot, 0, 19.2); this.door('lodge', x, z, L.rot); }
     { // a second, smaller hall on the side toward the gondola
       const k = new Kit(); hall(k, 10.5, -5, 5, { eave: 2.5, over: 1.6 }); siding(k, 10, 0.3, 0.9, 5, SIDING, { z: -4.9 }); stones(k, 1.6, 1.5, 6.4, { x: -3.6, z: -1 }); k.box([2, 0.3, 1.9], SNOW, { at: [-3.6, 6.5, -1] });
       const [x, z] = Village.from(L.x, L.z, L.rot, 20.6, 3); this.put(k, x, z, L.rot); this.block(x, z, L.rot, 12.6, 5.4, 7, -6.2); for (const u of [-6, 6]) this.round(...Village.from(x, z, L.rot, u, 6.65), 0.6);
@@ -160,7 +186,7 @@ export class Village {
       k.cyl(0.11, 0.15, 0.24, IRON, { at: [0, 2.0, 1.45], sides: 8 }).ball(0.09, GLOW, { at: [0, 1.86, 1.45], mat: 'glow' });
       const [x, z] = Village.from(L.x, L.z, L.rot, u, v), g = this.put(k, x, z, L.rot, [1.6, 1.35, 2.6]);
       const s = board('BASEMENT  ·  STAFF ONLY', 2.2, 0.34, '#d9b24a', '#23262c'); s.position.set(0, 2.05, 1.38); g.add(s);
-      this.labDoor = Village.from(L.x, L.z, L.rot, u, v + 2.4);
+      this.labDoor = this.out(...Village.from(L.x, L.z, L.rot, u, v + 2.4));
     }
   }
 
@@ -170,34 +196,23 @@ export class Village {
     const sign = (text, w, y = 4.15, z = 1.62) => ({ text, w, y, z });
     this.place({ w: 14, d: 10, floors: 3, roof: 0.42, wall: SIDING2, balcony: 'all', ground: STONE, sign: sign('HOTEL', 3) }, -15.5, 47.5, 1.68);
     this.place({ w: 11, d: 9.5, floors: 3, roof: 0.42, wall: SIDING, balcony: 'all', ground: PLASTER, shop: DARK, sign: sign('BAKERY', 2.8) }, -13.6, 32.5, 1.42);
-    this.place({ w: 12.5, d: 9, floors: 2, roof: 0.42, wall: SIDING, ground: STONE, shop: DARK, sign: sign('CAFÉ', 2.3, 4.1, 0.2) }, -21.5, 13, 1.32);
     this.place({ w: 11, d: 9, floors: 2, roof: 0.42, wall: '#8a4a2e', balcony: 'all', ground: PLASTER, shop: DARK, sign: sign('SPORT', 2.6) }, 15, 50, -1.66);
     this.place({ w: 10, d: 8.5, floors: 2, roof: 0.42, wall: SIDING, ground: STONE, shop: DARK, sign: sign('CHEESE & CHOCOLATE', 4.4, 4.1, 0.2) }, 13.6, 37.5, -1.44);
-    this.place({ w: 13, d: 9, floors: 2, roof: 0.42, wall: SIDING, ground: PLASTER, shop: DARK, sign: sign('SKI & BOARD HIRE', 4.6, 4.1, 0.2) }, 23.5, 5, -1.52);
-    // houses behind, where people live
-    this.place({ w: 9, d: 8, floors: 2, roof: 0.42, wall: '#8a4a2e', balcony: true, ground: PLASTER }, 41, 43, -2.3);
-    this.put(flats(), 49, 18.5, -1.75, [12.4, 5.4, 13]); this.block(49, 18.5, -1.75, 12, 2.9, 3.4, 0, 4.7);
-    this.place({ w: 8, d: 7, floors: 1, roof: 0.42, wall: SIDING2, ground: STONE }, 32, 53, 2.75);
-    this.place({ w: 8.5, d: 7, floors: 2, roof: 0.42, wall: '#8a4a2e', balcony: true, ground: PLASTER }, -34, 53, 2.6);
-    for (const [x, z, w, floors, wall] of [[-52, 71, 9, 2, SIDING2], [-22, 72, 10, 2, '#8a4a2e'], [13, 72.5, 9, 2, SIDING], [29, 71.5, 8, 1, SIDING], [47, 71.5, 10, 2, SIDING2]]) this.place({ w, d: 6.5, floors, wall, roof: 0.42, balcony: floors > 1, ground: PLASTER }, x, z, Math.PI + (x % 3) * 0.04); // beyond the fence
     const k = new Kit();
     // lights strung over the street, and the snow that was shovelled off it
     const hues = ['#ffd27a', '#ffd27a', '#ffb45e', '#fff0cf'];
-    for (const [x, z, u, v] of [[-10, 52, 9.6, 48], [-9.4, 45, 9.4, 41], [-8.6, 36, 9.4, 35], [-8.6, 29.5, 10, 32.5], [-16, 16, -8.8, 27.5]]) { const n = 16; for (let j = 0; j <= n; j++) { const t = j / n; k.ball(0.075, hues[j % 4], { at: [x + (u - x) * t, 6.1 - 5 * t * (1 - t), z + (v - z) * t], detail: 0, mat: 'glow' }); } k.pipe(Array.from({ length: 9 }, (_, j) => { const t = j / 8; return [x + (u - x) * t, 6.16 - 5 * t * (1 - t), z + (v - z) * t]; }), 0.018, IRON); }
-    for (const [x, z, r] of [[-7.2, 40, 1.2], [-6.6, 26.2, 1.4], [7.4, 43.6, 1.25], [7.6, 30.6, 1.3], [-6.6, 55.6, 1.1], [30, -4, 1.7], [-12.5, 21.4, 1.1]]) { for (let i = 0; i < 5; i++) k.ball(r * rnd(0.45, 0.8), SNOW, { at: [x + rnd(-0.6, 0.6) * r, 0.05, z + rnd(-0.7, 0.7) * r], scale: [1, 0.72, 1], detail: 2, vary: 0.012 }); this.round(x, z, r * 0.95); }
-    for (const [x, z, r] of [[-5.9, 47.5, 1.68], [6.2, 36.5, -1.44], [-5.8, 33, 1.42]]) { k.box([0.5, 0.09, 1.9], PLANK, { at: [x, 0.5, z] }).box([0.09, 0.5, 1.9], PLANK, { at: [x - Math.sign(-x) * 0.25, 0.8, z] }).box([0.46, 0.08, 1.8], SNOW, { at: [x, 0.58, z] }); for (const s of [-0.8, 0.8]) k.box([0.46, 0.5, 0.09], IRON, { at: [x, 0.25, z + s] }); this.block(x, z, 0, 0.32, 1, 1); }
-    // an electric taxi: the only thing with wheels allowed in
-    const T = '#e9c04a';
-    k.box([1.5, 1.15, 3.3], T, { at: [25, 1.0, 58.5], vary: 0.02 }).box([1.44, 0.72, 3.0], '#33424f', { at: [25, 1.9, 58.5], mat: 'metal' }).box([1.54, 0.12, 3.35], T, { at: [25, 2.3, 58.5] }).box([1.5, 0.16, 3.2], SNOW, { at: [25, 2.43, 58.5] });
-    for (const s of [-1, 1]) for (const t of [-1, 1]) k.cyl(0.32, 0.32, 0.22, '#1c1f24', { at: [25 + s * 0.68, 0.32, 58.5 + t * 1.05], rot: [0, 0, Math.PI / 2] }).box([0.09, 0.75, 0.09], T, { at: [25 + s * 0.71, 1.9, 58.5 + t * 1.5] });
-    this.block(25, 58.5, 0, 0.85, 1.75, 2.4);
-    this.group.add(k.build());
-    // hot chocolate stall
-    this.stall();
+    for (const [x, z, u, v] of [[-10, 52, 9.6, 48], [-9.4, 45, 9.4, 41], [-8.6, 36, 9.4, 35], [-8.6, 29.5, 10, 32.5]]) { const n = 16; for (let j = 0; j <= n; j++) { const t = j / n; k.ball(0.075, hues[j % 4], { at: [x + (u - x) * t, 6.1 - 5 * t * (1 - t), z + (v - z) * t], detail: 0, mat: 'glow' }); } k.pipe(Array.from({ length: 9 }, (_, j) => { const t = j / 8; return [x + (u - x) * t, 6.16 - 5 * t * (1 - t), z + (v - z) * t]; }), 0.018, IRON); }
+    for (const [x, z, r] of [[-7.2, 40, 1.2], [-6.6, 26.2, 1.4], [7.4, 43.6, 1.25], [7.6, 30.6, 1.3], [-6.6, 55.6, 1.1], [-12.5, 21.4, 1.1]]) { for (let i = 0; i < 5; i++) k.ball(r * rnd(0.45, 0.8), SNOW, { at: [x + rnd(-0.6, 0.6) * r, 0.05, z + rnd(-0.7, 0.7) * r], scale: [1, 0.72, 1], detail: 2, vary: 0.012 }); this.round(x, z, r * 0.95); }
+    for (const [x, z, r] of [[-5.9, 47.5, 1.68], [6.2, 36.5, -1.44], [-5.8, 33, 1.42], [6.4, 50, -1.66]]) this.prop('bench', x, z, r);
+    for (const [x, z, r] of [[-5.6, 36.6, 1.5], [6.6, 40.6, -1.5], [-6.4, 28.4, 1.4], [6.6, 46.4, -1.6]]) this.prop('menu', x, z, r);
+    for (const [x, z, r] of [[7.2, 33.6, 0.4], [-6.6, 52.4, 1.2], [6.9, 54.4, 2]]) this.prop('gifts', x, z, r);
+    for (const [x, z, r] of [[-6.6, 42.6, 1.6], [-7, 27, 1.4], [8, 44.6, -1.5]]) this.prop('planter', x, z, r);
+    for (const [x, z] of [[8.6, 30.8], [9.5, 31.4], [8.9, 29.7], [-9, 55.8], [-8.2, 56.6]]) this.prop('barrel', x, z);
+    this.here.add(k.build());
   }
   /** The bar out on the snow: a stone and timber counter under its own roof. */
   stall() {
-    const k = new Kit(), w = 6, d = 4.6, L = this.lodgeAt, [X, Z] = Village.from(L.x, L.z, L.rot, 13.5, 23.5), rot = L.rot - 0.45;
+    const k = new Kit(), w = 6, d = 4.6, L = this.inn, [X, Z] = Village.from(L.x, L.z, L.rot, 13.5, 23.5), rot = L.rot - 0.45;
     for (const x of [-1, 1]) for (const z of [-1, 1]) { stones(k, 0.8, 0.8, 1.2, { x: x * w / 2, z: z * d / 2 }); k.box([0.34, 2, 0.34], BEAM, { at: [x * w / 2, 2.1, z * d / 2] }).box([0.18, 0.18, 1.1], BEAM, { at: [x * w / 2, 2.75, z * (d / 2 - 0.4)], rot: [z * 0.8, 0, 0] }); }
     siding(k, w - 0.8, 0.3, 0, 1.1, SIDING2, { z: d / 2 }); siding(k, 0.3, d - 0.8, 0, 1.1, SIDING2, { x: w / 2 }); siding(k, 0.3, d - 0.8, 0, 1.1, SIDING2, { x: -w / 2 }); siding(k, w - 0.8, 0.3, 0, 2.9, SIDING2, { z: -d / 2 });
     k.box([w - 0.4, 0.12, 0.8], PLANK, { at: [0, 1.16, d / 2 + 0.05] }); for (const s of [-1, 1]) k.box([0.8, 0.12, d - 0.4], PLANK, { at: [s * w / 2, 1.16, 0] });
@@ -211,45 +226,19 @@ export class Village {
   }
 
   // ---------------------------------------------------------------- the patio
-  /** A slatted garden chair with a tall fanned back, facing the way of `rot`. */
-  chair(x, z, rot) {
-    const k = new Kit(), c = CHAIR;
-    k.box([0.62, 0.06, 0.66], c, { at: [0, 0.4, 0], rot: [-0.14, 0, 0], vary: 0.05 });
-    for (let i = -2; i <= 2; i++) k.box([0.11, 0.86 - Math.abs(i) * 0.07, 0.04], c, { at: [i * 0.125, 0.8 - Math.abs(i) * 0.03, -0.42], rot: [-0.3, 0, -i * 0.04], vary: 0.06 });
-    for (const t of [-1, 1]) k.box([0.13, 0.04, 0.78], c, { at: [t * 0.38, 0.62, 0.02] }).box([0.06, 0.6, 0.08], c, { at: [t * 0.36, 0.3, 0.32] }).box([0.06, 0.4, 0.08], c, { at: [t * 0.32, 0.2, -0.36] });
-    this.put(k, x, z, rot); this.round(x, z, 0.42);
-  }
   /** Everything standing on the snow in front of the lodge. */
   patio() {
-    const L = this.lodgeAt, k = new Kit(), at = (u, v) => Village.from(L.x, L.z, L.rot, u, v);
+    const L = this.inn, k = new Kit(), at = (u, v) => Village.from(L.x, L.z, L.rot, u, v);
     { const [x, z] = at(0, 21); k.box([15, 0.16, 5.4], '#7c716b', { at: [x, 0.02, z], rot: [0, L.rot, 0], vary: 0.02 }); } // paving by the doors
-    for (const [u, v] of [[-5.6, 21], [-3.4, 23.6], [3.6, 21], [6.6, 22.8]]) { // metal tables
-      const [x, z] = at(u, v); k.cyl(0.55, 0.55, 0.05, CHAIR, { at: [x, 0.76, z] }).cyl(0.05, 0.05, 0.74, IRON, { at: [x, 0.38, z] }); this.round(x, z, 1.05);
-      for (let i = 0; i < 4; i++) { const a = i * 1.571 + u, X = x + Math.cos(a) * 0.95, Z = z + Math.sin(a) * 0.95; k.box([0.42, 0.05, 0.42], CHAIR, { at: [X, 0.47, Z], rot: [0, -a, 0] }).box([0.04, 0.5, 0.42], CHAIR, { at: [X + Math.cos(a) * 0.2, 0.74, Z + Math.sin(a) * 0.2], rot: [0, -a, 0] }); for (const [p, q] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) k.box([0.035, 0.46, 0.035], IRON, { at: [X + p * 0.15, 0.23, Z + q * 0.15] }); }
+    for (const [u, v] of [[-5.6, 21], [-3.0, 24.2], [3.6, 21], [6.6, 23.4], [0.2, 26.4]]) { // metal tables
+      const [x, z] = at(u, v); this.prop('table', x, z); for (let i = 0; i < 4; i++) { const a = i * 1.571 + u; this.prop('seat', x + Math.cos(a) * 1.02, z + Math.sin(a) * 1.02, -a - Math.PI / 2); }
     }
-    // boards standing in rows against A-shaped racks
-    const c = ['#d9693a', '#1f6a6d', '#e9c04a', '#2c6fc4', '#c23f56', '#ece4d4', '#23262c', '#5b8f4e', '#7a5aa6'];
-    for (const [u, v, n, e] of [[4.6, 28.5, 10, 0], [-1, 29.5, 9, 4], [-6.8, 28, 7, 7]]) {
-      const q = new Kit(), w = n * 0.46;
-      for (const s of [-1, 1]) for (const t of [-1, 1]) q.pipe([[s * w / 2, 0, t * 0.55], [s * w / 2, 1.15, 0]], 0.045, IRON);
-      q.pipe([[-w / 2, 1.13, 0], [w / 2, 1.13, 0]], 0.05, IRON);
-      for (const t of [-1, 1]) for (let i = 0; i < n; i++) {
-        const X = -w / 2 + 0.23 + i * 0.46, tilt = rnd(-0.07, 0.07), col = c[(i * 4 + e + (t > 0 ? 3 : 0)) % 9], lean = -t * 0.36, up = (h, out = 0) => [X - tilt * h, 0.05 + h * 0.936 + out * 0.35, t * (0.6 - h * 0.352 + out * 0.936)];
-        if ((i + e) % 4 === 3) { for (const o of [-0.06, 0.06]) { const p = up(0.86); q.box([0.08, 1.72, 0.03], col, { at: [p[0] + o, p[1], p[2]], rot: [lean, 0, tilt] }); } continue; } // skis
-        q.box([0.29, 1.16, 0.035], col, { at: up(0.74), rot: [lean, 0, tilt], vary: 0.02 });
-        for (const h of [0.16, 1.32]) q.cyl(0.145, 0.145, 0.035, col, { at: up(h), rot: [Math.PI / 2 + lean, 0, 0], sides: 10, vary: 0.02 });
-        for (const h of [0.5, 0.98]) q.box([0.24, 0.09, 0.09], IRON, { at: up(h, 0.06), rot: [lean, 0, tilt] });
-        q.box([0.16, 0.2, 0.012], c[(i + 5) % 9], { at: up(0.74, 0.02), rot: [lean, 0, tilt] });
-      }
-      this.put(q, ...at(u, v), L.rot + Math.PI / 2, [w / 2 + 0.1, 0.75, 1.3]);
-    }
-    for (const [u, v, a] of [[9.4, 28.6, 0.25], [10.7, 28.9, 0.05], [12, 28.7, -0.15], [-13.2, 24.5, 0.2], [-14.5, 24.6, 0], [-15.8, 24.2, -0.2]]) this.chair(...at(u, v), L.rot + a);
-    for (const [x, z, a] of [[7.6, -20.6, 3.4], [8.9, -20.3, 3.1], [10.2, -20.5, 2.9]]) this.chair(x, z, a);
-    // where the run ends: slow down
-    for (const x of [-8.2, 8.2]) { const z = -38, s = board('SLOW', 1.0, 0.36, '#e8691f', '#23262c'); for (const u of [-0.45, 0.45]) k.box([0.06, 2.1, 0.06], IRON, { at: [x + u, 1.0, z] }); k.box([0.86, 1.75, 0.09], '#e8691f', { at: [x, 1.05, z], vary: 0.01 }); s.scale.setScalar(1.55); s.rotation.set(0, Math.PI, Math.PI / 2); s.position.set(x, 1.05, z - 0.06); this.group.add(s); this.block(x, z, 0, 0.5, 0.1, 2); }
+    for (const [u, v] of [[5.2, 30], [1.6, 30.4], [-2, 30.2], [-6.6, 28.6], [-10.2, 28.2]]) this.prop('rack', ...at(u, v), L.rot); // boards standing in rows
+    for (const [u, v, a] of [[9.4, 28.6, 0.25], [10.7, 28.9, 0.05], [12, 28.7, -0.15], [-13.2, 24.5, 0.2], [-14.5, 24.6, 0], [-15.8, 24.2, -0.2]]) this.prop('chair', ...at(u, v), L.rot + a);
     // ploughed-up snow
-    for (const [x, z, r] of [[...at(18.5, 24), 1.9], [...at(21.5, 23), 1.4], [-57.5, -27, 1.6], [-29.6, 21.5, 1.2]]) { for (let i = 0; i < 6; i++) k.ball(r * rnd(0.45, 0.85), SNOW, { at: [x + rnd(-0.8, 0.8) * r, 0.1, z + rnd(-0.6, 0.6) * r], scale: [1, 0.55, 1], detail: 2, vary: 0.012 }); this.round(x, z, r); }
-    this.group.add(k.build());
+    for (const [x, z, r] of [[...at(18.5, 24), 1.9], [...at(21.5, 23), 1.4]]) { for (let i = 0; i < 6; i++) k.ball(r * rnd(0.45, 0.85), SNOW, { at: [x + rnd(-0.8, 0.8) * r, 0.1, z + rnd(-0.6, 0.6) * r], scale: [1, 0.55, 1], detail: 2, vary: 0.012 }); this.round(x, z, r); }
+    this.here.add(k.build());
+    this.stall(); // hot chocolate
   }
 
   /** The hot pool beside the lodge: rocks with caps of snow, loungers, and steam. */
@@ -261,41 +250,40 @@ export class Village {
     ring(5.9, 3.9, 0.3, '#a5968a', 0.16, { vary: 0.05 }); ring(5.4, 3.4, 0.05, '#4fb8c4', 0.32, { mat: 'glow', vary: 0.02 }); this.block(X, Z, 0, 4.6, 3.3, 0.5); for (const s of [-1, 1]) this.round(X + s * 3.2, Z, 2.7);
     for (const [x, z, r, h] of [[-7, 2.6, 1.7, 1.5], [-5.2, 4.3, 1.4, 1.0], [-7.6, 0.2, 1.2, 0.9], [5.4, -4.4, 1.3, 0.9]]) { k.cyl(r, r * 0.86, h, '#9c8468', { at: [X + x, h / 2, Z + z], sides: 9, vary: 0.1 }).cyl(r * 0.96, r * 0.8, 0.42, SNOW, { at: [X + x, h + 0.18, Z + z], sides: 14, vary: 0.012 }); this.round(X + x, Z + z, r); }
     for (const u of [-0.35, 0.35]) k.pipe([[X + 5.1, 0.3, Z + u], [X + 5.2, 1.0, Z + u], [X + 5.9, 1.0, Z + u], [X + 6.1, 0.2, Z + u]], 0.03, '#d5d9de', { mat: 'metal' });
-    for (let i = 0; i < 7; i++) { const x = X - 8 + i * 1.7, z = Z - 5.9; k.box([0.66, 0.06, 1.3], '#8f8a7c', { at: [x, 0.42, z + 0.2] }).box([0.66, 0.06, 0.8], '#8f8a7c', { at: [x, 0.68, z - 0.7], rot: [0.7, 0, 0] }).box([0.6, 0.08, 1.2], SNOW, { at: [x, 0.5, z + 0.2], vary: 0.012 }); for (const u of [-0.28, 0.28]) k.box([0.05, 0.42, 0.05], IRON, { at: [x + u, 0.2, z + 0.7] }).box([0.05, 0.42, 0.05], IRON, { at: [x + u, 0.2, z - 0.4] }); }
-    this.block(X - 2.9, Z - 5.9, 0, 5.5, 1.05, 1);
+    for (let i = 0; i < 7; i++) this.prop('lounger', X - 8.6 + i * 1.8, Z - 5.7, 0);
     const fence = (x0, z0, x1, z1) => { const l = Math.hypot(x1 - x0, z1 - z0), n = Math.round(l / 2.6), r = -Math.atan2(z1 - z0, x1 - x0), m = [(x0 + x1) / 2, (z0 + z1) / 2]; for (let i = 0; i <= n; i++) { const x = x0 + (x1 - x0) * i / n, z = z0 + (z1 - z0) * i / n; k.box([0.26, 1.35, 0.26], BEAM, { at: [x, 0.67, z] }).ball(0.24, SNOW, { at: [x, 1.4, z], scale: [1, 0.6, 1] }); } for (const y of [0.2, 1.1]) k.box([l, 0.07, 0.07], IRON, { at: [m[0], y, m[1]], rot: [0, r, 0] }); for (let i = 1; i < l / 0.32; i++) { const t = i * 0.32 / l; k.box([0.035, 0.9, 0.035], IRON, { at: [x0 + (x1 - x0) * t, 0.65, z0 + (z1 - z0) * t], vary: 0 }); } this.block(m[0], m[1], r, l / 2, 0.14, 1.4); };
     fence(X - 11.4, Z - 7.4, X + 7, Z - 7.4); fence(X - 11.4, Z - 7.4, X - 11.4, Z + 7.4); fence(X - 11.4, Z + 7.4, X + 11.4, Z + 7.4); fence(X + 11.4, Z + 7.4, X + 11.4, Z - 2.5);
-    this.group.add(k.build());
-    for (const [x, z] of [[-3, 0.6], [0.6, -1], [3, 1]]) this.chimneys.push(new THREE.Vector3(X + x, 0.2, Z + z)); // steam
+    this.here.add(k.build());
+    for (const [x, z] of [[-3, 0.6], [0.6, -1], [3, 1]]) this.chimneys.push(new THREE.Vector3(this.ox + X + x, this.oy + 0.2, this.oz + Z + z)); // steam
   }
 
   /** What a ski area runs on, along the foot of the slope: tickets, the school, the patrol, gates, snow guns and the shed for the groomer. */
   base() {
-    this.place({ w: 8, d: 5.5, floors: 1, roof: 0.42, wall: SIDING, ground: PLASTER, shop: DARK, sign: { text: 'TICKETS', w: 3, y: 4.0 } }, 40, -13, -2.3);
+    this.place({ w: 8, d: 5.5, floors: 1, roof: 0.42, wall: SIDING, ground: PLASTER, shop: DARK, sign: { text: 'TICKETS', w: 3, y: 4.0 } }, 80, -42, -1.9);
     this.place({ w: 6.5, d: 5, floors: 1, roof: 0.42, wall: SIDING, sign: { text: 'SKI PATROL', w: 3.2, y: 4.0 } }, 27, -45, -0.5);
-    this.place({ w: 7.5, d: 5.5, floors: 1, roof: 0.42, wall: SIDING2, sign: { text: 'SKI SCHOOL', w: 3.4, y: 4.0 } }, 15, -30, 2.75);
+    this.place({ w: 7.5, d: 5.5, floors: 1, roof: 0.42, wall: SIDING2, sign: { text: 'SKI SCHOOL', w: 3.4, y: 4.0 } }, 100, -47, -0.9);
     { // the shed, open at the front
       const k = new Kit(), w = 9, d = 9, h = 4.4;
       for (const s of [-1, 1]) k.box([0.3, h, d], '#59636d', { at: [s * w / 2, h / 2, 0], vary: 0.05 });
       k.box([w, h, 0.3], '#59636d', { at: [0, h / 2, -d / 2], vary: 0.05 }).box([w + 0.4, 0.9, 0.4], '#d9693a', { at: [0, h + 0.1, d / 2], vary: 0.02 }).box([w + 0.8, 0.2, d + 0.8], IRON, { at: [0, h + 0.6, 0], rot: [0.05, 0, 0] }).box([w + 0.9, 0.42, d + 0.9], SNOW, { at: [0, h + 0.9, 0], rot: [0.05, 0, 0] }).box([w - 1, 0.1, 0.2], GLOW, { at: [0, h - 0.5, -1], mat: 'glow' });
-      const [x, z, r] = [54, 0, -1.75]; this.put(k, x, z, r); this.block(x, z, r, 0.3, d / 2, 5, -w / 2); this.block(x, z, r, 0.3, d / 2, 5, w / 2); this.block(x, z, r, w / 2, 0.3, 5, 0, -d / 2);
-      this.groomerAt = [...Village.from(x, z, r, 0, 1.6), r];
+      const [x, z, r] = [-98, -46, 1.1]; this.put(k, x, z, r); this.block(x, z, r, 0.3, d / 2, 5, -w / 2); this.block(x, z, r, 0.3, d / 2, 5, w / 2); this.block(x, z, r, w / 2, 0.3, 5, 0, -d / 2);
+      this.groomer(...Village.from(x, z, r, 0, 1.6), r);
     }
     const k = new Kit();
     // gates that read your pass, at both lifts
     for (const [x0, z, n] of [[-60, -36.5, 5], [47, -45.5, 4]]) for (let i = 0; i < n; i++) { const x = x0 + i * 1.75; k.box([0.34, 1.15, 0.95], IRON, { at: [x, 0.57, z] }).box([0.36, 0.3, 0.5], '#e9c04a', { at: [x, 1.05, z] }).ball(0.07, '#7fe08a', { at: [x, 1.27, z], mat: 'glow', detail: 0 }); if (i) k.box([0.62, 0.07, 0.07], RED, { at: [x - 0.44, 0.85, z] }); this.block(x, z, 0, 0.2, 0.5, 1.2); }
     // snow guns by the finish: a drum on legs with a fan in it
     for (const [x, z, r] of [[-17, -62, -0.5], [17, -62, 0.5], [-26, -57, -0.7]]) { const q = new Kit(); for (const a of [0, 2.1, 4.2]) q.pipe([[0, 1.3, 0], [Math.cos(a) * 0.9, 0, Math.sin(a) * 0.9]], 0.06, IRON); q.cyl(0.5, 0.62, 1.3, '#e9c04a', { at: [0, 1.95, 0], rot: [Math.PI / 2 - 0.35, 0, 0], sides: 12 }).cyl(0.44, 0.54, 1.32, '#23262c', { at: [0, 1.96, 0.01], rot: [Math.PI / 2 - 0.35, 0, 0], sides: 12 }).torus(0.62, 0.07, STONE, { at: [0, 2.17, 0.61], rot: [-0.35, 0, 0] }).box([0.4, 0.5, 0.4], '#2c6fc4', { at: [0.55, 1.3, -0.2] }); this.put(q, x, z, r + Math.PI, [0.7, 0.8, 2.4]); }
-    // flags along the end of the slope
-    this.flags = [];
-    ['#a63d2f', '#e9dfc8', '#1f6a6d', '#e9c04a', '#2c6fc4'].forEach((color, i) => { const x = 12 + i * 3.1, z = -14.5 - i * 0.7; k.cyl(0.07, 0.045, 7.5, '#d5d9de', { at: [x, 3.75, z], sides: 7 }).ball(0.1, '#c4933f', { at: [x, 7.55, z] }); this.round(x, z, 0.14); const geo = new THREE.PlaneGeometry(1.25, 3.2, 5, 1).translate(0.5, 0, 0), m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color, side: THREE.DoubleSide, roughness: 0.9 })); m.position.set(x, 6.1, z); m.rotation.y = -0.6; m.castShadow = true; this.flags.push(m); this.group.add(m); });
-    // the school's nursery course
-    for (let i = 0; i < 6; i++) k.add(new THREE.ConeGeometry(0.17, 0.5, 8), i % 2 ? '#d9693a' : '#2c6fc4', { at: [12 + (i % 2) * 2.4, 0.25, -36 - i * 2.2] });
+    // the school's nursery course, and where the run ends: slow down
+    for (let i = 0; i < 7; i++) for (const j of [0, 1]) this.prop('cone', 84 + i * 3 + j * 1.2, -57 + (i % 2) * 2.4 + j * 1.6);
+    for (const x of [-8.2, 8.2]) { const s = board('SLOW', 1.0, 0.36, '#e8691f', '#23262c'); s.scale.setScalar(1.55); s.rotation.set(0, Math.PI, Math.PI / 2); s.position.set(0, 1.05, -0.06); s.children[0].position.z = -0.08; this.prop('slow', x, -38, 0, s); }
+    for (const [x, z, r] of [[35.6, -36.4, 0.2], [38.4, -36.2, -0.1], [84, -36, 0.3]]) this.prop('bench', x, z, r + Math.PI);
+    for (const [x, z] of [[33, -45], [33.9, -45.7], [31.6, -48], [-88, -40], [-88.9, -41.2], [-87.2, -41.6]]) this.prop('crate', x, z, x);
     // rescue sledge by the patrol
     k.box([0.75, 0.12, 2.1], RED, { at: [22.4, 0.25, -41.5], rot: [0, 0.4, 0] }).pipe([[22.0, 0.3, -42.5], [21.9, 0.95, -43.2]], 0.03, IRON).pipe([[22.5, 0.3, -42.6], [22.5, 0.95, -43.3]], 0.03, IRON).box([0.5, 0.16, 1.2], CREAM, { at: [22.4, 0.38, -41.4], rot: [0, 0.4, 0] });
-    this.group.add(k.build());
+    this.here.add(k.build());
     const g = GONDOLA; this.block(g.x, g.z, 0, g.hw + 0.4, g.hd + 0.3, 7);
-    const l = board('GONDOLA', 4.6, 0.8, '#23262c', '#ffffff'); l.position.set(g.x, 3.75, g.z + g.hd + 1.95); this.group.add(l);
+    const l = board('GONDOLA', 4.6, 0.8, '#23262c', '#ffffff'); l.position.set(g.x, 3.75, g.z + g.hd + 1.95); this.here.add(l);
     this.gondolaSpot = [g.x, g.z + g.hd + 1.6];
   }
 
@@ -312,28 +300,15 @@ export class Village {
       this.block(x, z, r, 1.05, 0.28, 0.6);
     }
     // lamp posts round the plaza with strings of lights between them
-    const posts = [0, 1, 2, 3, 4, 5, 6].map((i) => { const a = -Math.PI / 2 + 0.42 + (i / 7) * Math.PI * 2; return [Math.cos(a) * 11.5, z0 + Math.sin(a) * 11.5]; }), more = [[-4.9, 29.5], [5.2, 40.5], [-5.2, 52.5], [5.4, 26], [30, -22], [44, -30], [-12.5, -14], [-26.9, 4.6], [-33, 18], [34, 24], [-44, -35.5], [-49, 11.5]];
-    for (const [x, z] of [...posts, ...more]) {
-      k.cyl(0.09, 0.06, 4, IRON, { at: [x, 2, z], sides: 8 }).cyl(0.2, 0.14, 0.35, IRON, { at: [x, 0.17, z], sides: 8 }).box([0.3, 0.38, 0.3], GLOW, { at: [x, 4.15, z], mat: 'glow', vary: 0.02 }).add(new THREE.ConeGeometry(0.32, 0.25, 4), IRON, { at: [x, 4.45, z], rot: [0, Math.PI / 4, 0] }).add(new THREE.ConeGeometry(0.3, 0.2, 6), SNOW, { at: [x, 4.55, z] });
-      this.round(x, z, 0.16);
-    }
+    const posts = [0, 1, 2, 3, 4, 5, 6].map((i) => { const a = -Math.PI / 2 + 0.42 + (i / 7) * Math.PI * 2; return [Math.cos(a) * 11.5, z0 + Math.sin(a) * 11.5]; });
+    for (const [x, z] of posts) lamp(k, x, 0, z), this.round(x, z, 0.16);
     const hues = ['#ffd27a', '#ff8a5c', '#7fd6ff', '#ffd27a', '#9be08a'];
     posts.forEach(([x, z], i) => { const [u, v] = posts[(i + 1) % posts.length]; for (let j = 1; j < 14; j++) { const t = j / 14; k.ball(0.065, hues[j % 5], { at: [x + (u - x) * t, 4 - 3.4 * t * (1 - t), z + (v - z) * t], detail: 0, mat: 'glow' }); } k.pipe(Array.from({ length: 8 }, (_, j) => { const t = j / 7; return [x + (u - x) * t, 4.05 - 3.4 * t * (1 - t), z + (v - z) * t]; }), 0.012, IRON, { sides: 4 }); });
-    // racks with skis and boards leaning in them
-    for (const [x, z, r, n] of [[16.4, 13.4, -1.52, 6]]) {
-      const q = new Kit(), w = n * 0.42;
-      for (const s of [-1, 1]) q.box([0.12, 1.15, 0.12], WOOD, { at: [s * w / 2, 0.57, 0] });
-      q.box([w, 0.12, 0.12], WOOD, { at: [0, 1.1, 0] }).box([w, 0.1, 0.3], WOOD, { at: [0, 0.25, 0] });
-      const c = ['#d9693a', '#1f6a6d', '#e9c04a', '#2c6fc4', '#c23f56', '#ece4d4'];
-      for (let i = 0; i < n; i++) { const X = -w / 2 + 0.3 + i * 0.41, tilt = rnd(-0.05, 0.05); if (i % 3 === 1) q.box([0.27, 1.5, 0.035], c[i % 6], { at: [X, 0.86, 0.16], rot: [-0.13, 0, tilt] }); else for (const s of [-0.05, 0.05]) q.box([0.075, 1.75, 0.03], c[(i + 2) % 6], { at: [X + s, 0.95, 0.16], rot: [-0.13, 0, tilt] }); }
-      this.put(q, x, z, r, [w / 2 + 0.1, 0.3, 1.2]);
-    }
-    // a snowman
-    k.ball(0.62, SNOW, { at: [10, 0.5, 17], detail: 2, vary: 0.01 }).ball(0.44, SNOW, { at: [10, 1.3, 17], detail: 2, vary: 0.01 }).ball(0.3, SNOW, { at: [10, 1.88, 17], detail: 2, vary: 0.01 }).add(new THREE.ConeGeometry(0.05, 0.34, 6), '#e0762e', { at: [9.78, 1.88, 16.72], rot: [-Math.PI / 2, 0, 0.65] }).torus(0.27, 0.075, RED, { at: [10, 1.62, 17], rot: [Math.PI / 2, 0, 0] });
-    k.cyl(0.27, 0.27, 0.05, IRON, { at: [10, 2.08, 17] }).cyl(0.18, 0.17, 0.3, IRON, { at: [10, 2.24, 17] }).pipe([[9.6, 1.4, 17], [9.0, 1.75, 16.8]], 0.025, DARK).pipe([[10.4, 1.4, 17], [11, 1.8, 17.1]], 0.025, DARK);
-    for (const [x, z] of [[9.85, 16.74], [10.0, 16.72]]) k.ball(0.035, '#16181c', { at: [x, 1.96, z], detail: 0 });
-    this.round(10, 17, 0.65);
-    this.group.add(k.build());
+    for (const [x, z, r] of [[16.4, 14.6, -1.52], [16.2, 18.2, -1.52]]) this.prop('rack', x, z, r);
+    this.prop('snowman', 10, 17, 2.5);
+    for (const [x, z, a] of [[7.6, -20.6, 3.4], [8.9, -20.3, 3.1], [10.2, -20.5, 2.9], [-13.5, 8, 1.7], [-13.7, 9.6, 1.5]]) this.prop('chair', x, z, a);
+    for (const [x, z, r] of [[-9.4, -8.4, 0.8], [12.6, 6.4, -1.6], [-4.4, 17.8, 3], [4.8, -10.4, 0.2]]) this.prop('bench', x, z, r);
+    this.here.add(k.build());
     { // the big tree, with lights on
       const [x, z] = [8.5, -11], t = new Kit();
       t.cyl(0.4, 0.3, 1.6, DARK, { at: [0, 0.7, 0] }).cyl(1.25, 1.1, 0.6, STONE, { at: [0, 0.25, 0], sides: 10, vary: 0.12 });
@@ -341,11 +316,22 @@ export class Village {
       t.add(new THREE.OctahedronGeometry(0.42), GLOW, { at: [0, 10.6, 0], scale: [1, 1.4, 0.5], mat: 'glow' });
       this.put(t, x, z); this.round(x, z, 1.5);
     }
-    // tables in the sun outside the café
-    { const t = new Kit(); for (const [x, z] of [[-14.2, 9.6], [-13.4, 13.6], [-14.6, 5.8]]) { t.cyl(0.62, 0.62, 0.07, PLANK, { at: [x, 0.76, z] }).cyl(0.06, 0.06, 2.5, IRON, { at: [x, 1.25, z] }).add(new THREE.ConeGeometry(1.45, 0.5, 8), TEAL, { at: [x, 2.6, z] }).add(new THREE.ConeGeometry(1.2, 0.34, 8), SNOW, { at: [x, 2.82, z] }); for (const a of [0.5, 2.6, 4.7]) t.box([0.42, 0.07, 0.42], WOOD, { at: [x + Math.cos(a) * 1.05, 0.46, z + Math.sin(a) * 1.05], rot: [0, -a, 0] }).cyl(0.04, 0.04, 0.45, IRON, { at: [x + Math.cos(a) * 1.05, 0.22, z + Math.sin(a) * 1.05] }).box([0.06, 0.55, 0.42], WOOD, { at: [x + Math.cos(a) * 1.25, 0.76, z + Math.sin(a) * 1.25], rot: [0, -a, 0] }); this.round(x, z, 1.05); } this.group.add(t.build()); }
     // the fire itself
-    this.flames = Array.from({ length: 5 }, (_, i) => { const m = new THREE.Mesh(new THREE.ConeGeometry(0.2 + 0.05 * (i % 3), 0.9, 5), new THREE.MeshBasicMaterial({ color: i % 2 ? new THREE.Color(5, 1.5, 0.25) : new THREE.Color(6, 3, 0.7), transparent: true, opacity: 0.85, depthWrite: false })); m.position.set(Math.cos(i * 1.3) * 0.22 * (i > 0), 0.6, z0 + Math.sin(i * 1.3) * 0.22 * (i > 0)); this.group.add(m); return m; });
-    this.fire = new THREE.PointLight(0xff8a3c, 0, 16, 1.6); this.fire.position.set(0, 1.1, z0); this.group.add(this.fire);
+    this.flames = Array.from({ length: 5 }, (_, i) => { const m = new THREE.Mesh(new THREE.ConeGeometry(0.2 + 0.05 * (i % 3), 0.9, 5), new THREE.MeshBasicMaterial({ color: i % 2 ? new THREE.Color(5, 1.5, 0.25) : new THREE.Color(6, 3, 0.7), transparent: true, opacity: 0.85, depthWrite: false })); m.position.set(Math.cos(i * 1.3) * 0.22 * (i > 0), 0.6, z0 + Math.sin(i * 1.3) * 0.22 * (i > 0)); this.here.add(m); return m; });
+    this.fire = new THREE.PointLight(0xff8a3c, 0, 16, 1.6); this.fire.position.set(0, 1.1, z0); this.here.add(this.fire); this.fireAt = this.out(0, z0);
+  }
+
+  flagpoles() {
+    const k = new Kit();
+    this.flags = [];
+    ['#a63d2f', '#e9dfc8', '#1f6a6d', '#e9c04a', '#2c6fc4'].forEach((color, i) => { const x = 12 + i * 3.1, z = -14.5 - i * 0.7; k.cyl(0.07, 0.045, 7.5, '#d5d9de', { at: [x, 3.75, z], sides: 7 }).ball(0.1, '#c4933f', { at: [x, 7.55, z] }); this.round(x, z, 0.14); const geo = new THREE.PlaneGeometry(1.25, 3.2, 5, 1).translate(0.5, 0, 0), m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color, side: THREE.DoubleSide, roughness: 0.9 })); m.position.set(x, 6.1, z); m.rotation.y = -0.6; m.castShadow = true; this.flags.push(m); this.here.add(m); });
+    this.here.add(k.build());
+  }
+  hire() { this.place({ w: 13, d: 9, floors: 2, roof: 0.42, wall: SIDING, ground: PLASTER, shop: DARK, sign: { text: 'SKI & BOARD HIRE', w: 4.6, y: 4.1, z: 0.2 } }, 34, 8, -1.52); for (const [z, r] of [[1.6, -1.5], [14.4, -1.5]]) this.prop('rack', 27.6, z, r); this.prop('menu', 27, 5.4, -1.4); }
+  cafe() {
+    this.place({ w: 12.5, d: 9, floors: 2, roof: 0.42, wall: SIDING, ground: STONE, shop: DARK, sign: { text: 'CAFÉ', w: 2.3, y: 4.1, z: 0.2 } }, -21.5, 13, 1.32);
+    for (const [x, z] of [[-13.4, 9.6], [-12.6, 14.6], [-13.8, 4.8], [-9.6, 11.8], [-9.2, 6.6]]) { this.prop('parasol', x, z); for (const a of [0.5, 2.6, 4.7]) this.prop('stool', x + Math.cos(a) * 1.1, z + Math.sin(a) * 1.1, -a - Math.PI / 2); } // tables in the sun
+    this.prop('menu', -14.4, 17.8, 1.3); for (const [x, z] of [[-15.4, 1.2], [-15.6, 21.6]]) this.prop('planter', x, z, 1.3);
   }
 
   signs() {
@@ -364,14 +350,13 @@ export class Village {
     const k = new Kit();
     for (const x of [-2.8, 2.8]) k.box([0.24, 4.7, 0.24], DARK, { at: [x, 2.35, -0.14] });
     k.box([5.6, 3.6, 0.1], DARK, { at: [0, 2.75, -0.08] }).box([6.4, 0.12, 1.1], DARK, { at: [0, 4.75, 0] }).box([6.5, 0.28, 1.2], SNOW, { at: [0, 4.94, 0] });
-    const g = this.put(k, 21, -21, -0.75, [2.95, 0.2, 5]); map.position.set(0, 2.75, 0.01); g.add(map);
+    const g = this.put(k, 40, -39, -0.75, [2.95, 0.2, 5]); this.mapAt = [38.8, -37.6]; map.position.set(0, 2.75, 0.01); g.add(map);
     // finger posts, and the arch you come in by
-    const post = (x, z, r, arms) => { const q = new Kit(); q.box([0.16, 3.1, 0.16], DARK, { at: [0, 1.55, 0] }).box([0.26, 0.14, 0.26], SNOW, { at: [0, 3.15, 0] }); const p = this.put(q, x, z, r); arms.forEach(([text, turn, color, side = 1], i) => { const s = board(text, 1.9, 0.36, color, '#fff', true); s.rotation.y = turn; s.position.set(side * Math.cos(turn) * 0.75, 2.75 - i * 0.46, -side * Math.sin(turn) * 0.75 + 0.1); p.add(s); }); this.round(x, z, 0.15); };
-    post(5.5, 20, 0, [['CHAIRLIFT  →', 0.35, '#2c6fc4'], ['←  LODGE', -0.35, '#8a4a2e', -1]]);
+    for (const [x, z, r, text] of [[-10, 24, 0, '←  LODGE'], [12, 30, Math.PI, 'CHAIRLIFT  →'], [-9, 88, 0, 'STREET'], [12, 122, 0, 'POOL  →'], [-22, 124, 0, '←  POOL'], [38, 84, 0, 'HALF-PIPE  →'], [104, 246, Math.PI, 'BACK UP'], [-104, 246, Math.PI, 'BACK UP']]) { const s = board(text, 1.55, 0.5, '#23262c', '#fff', true); s.position.set(0, 1.9, 0.105); s.children[0].position.z = -0.09; this.prop('sign', x, z, r, s); }
     const a = new Kit();
     for (const x of [-4, 4]) a.box([0.5, 4.8, 0.5], WOOD, { at: [x, 2.4, 0], vary: 0.1 }).box([0.9, 0.8, 0.9], STONE, { at: [x, 0.4, 0], vary: 0.14 }).box([0.18, 1.6, 0.18], WOOD, { at: [x * 0.86, 4.1, 0], rot: [0, 0, Math.sign(x) * -0.75] });
     a.box([9.6, 0.42, 0.42], WOOD, { at: [0, 4.75, 0], vary: 0.1 }).box([9.7, 0.26, 0.6], SNOW, { at: [0, 5.08, 0] });
-    const arch = this.put(a, 0, 58, 0); this.block(0, 58, 0, 0.45, 0.45, 5, -4); this.block(0, 58, 0, 0.45, 0.45, 5, 4);
+    const arch = this.put(a, 0, 250, 0); this.block(0, 250, 0, 0.45, 0.45, 5, -4); this.block(0, 250, 0, 0.45, 0.45, 5, 4);
     for (const r of [0, Math.PI]) { const s = board('MOUNTAIN RESORT', 5.6, 0.95, '#23262c', '#f4ecd9'); s.rotation.y = r; s.position.set(0, 3.95, r ? -0.14 : 0.14); arch.add(s); }
   }
 
@@ -383,52 +368,113 @@ export class Village {
     for (let i = 0; i < 23; i++) for (let j = 0; j < 2; j++) if ((i + j) % 2) k.box([0.8, 0.4, 0.34], CREAM, { at: [-8.8 + i * 0.8, 4.45 + j * 0.4 - 0.4, z], vary: 0.01 });
     this.round(-9, z, 0.35); this.round(9, z, 0.35);
     for (const s of [-1, 1]) for (let i = 0; i < 7; i++) { const x = s * (10.5 + i * 3.2); k.cyl(0.05, 0.05, 1.5, '#e9c04a', { at: [x, 0.75, z - 1] }); if (i) { k.box([3.2, 0.9, 0.03], '#d9693a', { at: [x - s * 1.6, 0.85, z - 1], vary: 0.04 }); this.block(x - s * 1.6, z - 1, 0, 1.65, 0.1, 1.4); } }
-    this.group.add(k.build());
-    for (const r of [0, Math.PI]) { const s = board('FINISH', 5, 1.05, '#23262c', '#ffffff'); s.rotation.y = r; s.position.set(0, 5, z + (r ? -0.2 : 0.2)); this.group.add(s); }
+    this.here.add(k.build());
+    for (const r of [0, Math.PI]) { const s = board('FINISH', 5, 1.05, '#23262c', '#ffffff'); s.rotation.y = r; s.position.set(0, 5, z + (r ? -0.2 : 0.2)); this.here.add(s); }
   }
 
   /** Rope fence round the edge, with one gate that is shut. */
   edge() {
-    const k = new Kit(), pts = [];
-    const line = (x0, z0, x1, z1) => { const n = Math.round(Math.hypot(x1 - x0, z1 - z0) / 4); for (let i = 0; i <= n; i++) pts.push([x0 + ((x1 - x0) * i) / n, z0 + ((z1 - z0) * i) / n, i > 0]); };
-    line(5, 63, 65, 63); line(65, 63, 65, -36); line(-5, 63, -61.5, 63); line(-61.5, 63, -61.5, 16); line(-61.5, 8, -61.5, -36);
-    pts.forEach(([x, z, joined], i) => { k.box([0.13, 1.25, 0.13], WOOD, { at: [x, 0.6, z] }).box([0.17, 0.08, 0.17], SNOW, { at: [x, 1.25, z] }); if (joined) for (const y of [0.55, 1.0]) k.pipe([[pts[i - 1][0], y, pts[i - 1][1]], [(pts[i - 1][0] + x) / 2, y - 0.13, (pts[i - 1][1] + z) / 2], [x, y, z]], 0.022, '#d8a24a', { sides: 5 }); });
+    const k = new Kit(), [x0, x1] = LIMITS.x, z1 = LIMITS.z[1] + 0.6, g = 60;
+    const line = (a, b, c, d) => { const n = Math.round(Math.hypot(c - a, d - b) / 6); let was = null; for (let i = 0; i <= n; i++) { const x = a + ((c - a) * i) / n, z = b + ((d - b) * i) / n, y = land(x, z); k.box([0.14, 1.3, 0.14], WOOD, { at: [x, y + 0.6, z] }).box([0.18, 0.08, 0.18], SNOW, { at: [x, y + 1.27, z] }); if (was) for (const h of [0.55, 1.0]) for (const t of [0, 1]) { const mid = [(was[0] + x) / 2, (was[1] + y) / 2 + h - 0.16, (was[2] + z) / 2], end = t ? [x, y + h, z] : [was[0], was[1] + h, was[2]]; k.pipe([end, mid], 0.022, '#d8a24a', { sides: 4 }); } was = [x, y, z]; } };
+    line(5, z1, x1 + 0.6, z1); line(-5, z1, x0 - 0.6, z1); line(x1 + 0.6, z1, x1 + 0.6, -60); line(x0 - 0.6, z1, x0 - 0.6, g + 4); line(x0 - 0.6, g - 4, x0 - 0.6, -60);
     // the gate
-    for (const z of [8, 16]) k.box([0.3, 2.6, 0.3], DARK, { at: [-61.5, 1.3, z] });
-    for (const y of [0.55, 1.15]) for (let i = 0; i < 10; i++) k.box([0.1, 0.24, 0.8], i % 2 ? CREAM : RED, { at: [-61.5, y, 8.4 + i * 0.8], vary: 0.02 });
+    const y = land(x0, g);
+    for (const z of [g - 4, g + 4]) k.box([0.3, 2.6, 0.3], DARK, { at: [x0 - 0.6, y + 1.3, z] });
+    for (const h of [0.55, 1.15]) for (let i = 0; i < 10; i++) k.box([0.1, 0.24, 0.8], i % 2 ? CREAM : RED, { at: [x0 - 0.6, y + h, g - 3.6 + i * 0.8], vary: 0.02 });
     this.group.add(k.build());
-    const s = board('CLOSED  ·  RESORT BOUNDARY', 4.6, 0.62, '#e9c04a', '#23262c'); s.rotation.y = Math.PI / 2; s.position.set(-61.4, 2.15, 12); this.group.add(s);
-    this.gate = [-60.4, 12];
+    const s = board('CLOSED  ·  RESORT BOUNDARY', 4.6, 0.62, '#e9c04a', '#23262c'); s.rotation.y = Math.PI / 2; s.position.set(x0 - 0.5, y + 2.15, g); this.group.add(s);
+    this.gate = [x0 + 1, g];
     const lift = [STATION.x, STATION.z - TERRACE.z];
-    this.walls.boxes.push({ x: lift[0], z: lift[1] + 1.4, hw: 3.6, hd: 0.5, rot: 0, h: 3 }, { x: lift[0] - 5.2, z: lift[1] + 0.95, hw: 1.15, hd: 1.05, rot: 0, h: 3 });
+    this.walls.boxes.push({ x: lift[0], z: lift[1] + 1.4, hw: 3.6, hd: 0.5, rot: 0, h: 3, y: 0 }, { x: lift[0] - 5.2, z: lift[1] + 0.95, hw: 1.15, hd: 1.05, rot: 0, h: 3, y: 0 });
     this.round(lift[0], lift[1], 0.5);
     this.liftSpot = [lift[0] - 1.9, lift[1] - 2.6];
     const l = board('CHAIRLIFT', 4.4, 0.7, '#23262c', '#ffffff'); l.position.set(lift[0], 5.5, lift[1] + 3.1); this.group.add(l);
   }
 
   /** The machine that smooths the runs, parked for the day. */
-  groomer() {
+  groomer(x, z, rot) {
     const k = new Kit(), Y = '#d9693a';
     for (const s of [-1, 1]) { k.box([0.85, 0.62, 4.2], '#23262c', { at: [s * 1.25, 0.42, 0], vary: 0.05 }); for (let i = 0; i < 13; i++) k.box([0.95, 0.07, 0.12], '#59636d', { at: [s * 1.25, 0.76, -1.95 + i * 0.325], mat: 'metal' }); for (let i = 0; i < 5; i++) k.cyl(0.24, 0.24, 0.9, '#59636d', { at: [s * 1.25, 0.32, -1.6 + i * 0.8], rot: [0, 0, Math.PI / 2] }); }
     k.box([1.9, 0.5, 4], Y, { at: [0, 0.95, 0], vary: 0.03 }).box([2.1, 1.25, 1.7], Y, { at: [0, 1.75, 0.55], vary: 0.03 }).box([1.95, 0.8, 0.06], '#a9d3e6', { at: [0, 1.95, 1.42], mat: 'metal' }).box([2.14, 0.7, 1.2], '#a9d3e6', { at: [0, 1.98, 0.55], mat: 'metal' }).box([2.3, 0.16, 1.95], SNOW, { at: [0, 2.46, 0.55] });
     k.box([4.1, 1.05, 0.14], '#59636d', { at: [0, 0.65, 2.9], rot: [-0.18, 0, 0], mat: 'metal' }).box([0.2, 0.2, 1.2], '#23262c', { at: [0.7, 0.55, 2.3] }).box([0.2, 0.2, 1.2], '#23262c', { at: [-0.7, 0.55, 2.3] }).cyl(0.28, 0.28, 3.9, '#59636d', { at: [0, 0.35, -2.75], rot: [0, 0, Math.PI / 2] }).box([3.9, 0.3, 0.6], '#23262c', { at: [0, 0.72, -2.7] }).box([1.7, 0.12, 1.6], SNOW, { at: [0, 1.26, -1.1] });
-    this.put(k, ...this.groomerAt, [2.1, 3.2, 2.6]);
+    this.put(k, x, z, rot, [2.1, 3.2, 2.6]);
   }
 
+  // ---------------------------------------------------------------- further out
+  /** Where people live: up on the sunny steps, and a whole hamlet at the bottom. */
+  homes() {
+    const house = (w, d, floors, wall, x, z, rot, more) => this.place({ w, d, floors, wall, roof: 0.42, balcony: floors > 1, ground: floors > 1 ? PLASTER : STONE, ...more }, x, z, rot), RUST = '#8a4a2e';
+    this.oy = LEVELS[1]; house(9, 8, 2, RUST, 52, 21, -2.2); house(8, 7, 1, SIDING2, 26, 84, 3.0); house(8.5, 7, 2, SIDING, -84, 76, 1.9); house(8, 7, 1, RUST, -80, 14, 0.9);
+    this.oy = LEVELS[2]; this.put(flats(), 78, 162, -1.75, [12.4, 5.4, 13]); this.block(78, 162, -1.75, 12, 2.9, 3.4, 0, 4.7); house(8.5, 7, 2, RUST, -42, 141, 1.2); house(9, 8, 2, SIDING2, -46, 178, 2.3); house(8, 7, 1, SIDING, 33, 146, -1.7); house(8.5, 7, 2, SIDING2, 32, 176, -2.2);
+    this.oy = LEVELS[3]; house(9, 8, 2, SIDING, -84, 236, 2.6); house(8, 7, 1, RUST, -62, 241, 2.9); house(9.5, 8, 2, SIDING2, -47, 226, 1.9); house(8.5, 7, 2, RUST, 50, 234, -2.4); house(8, 7, 1, SIDING2, 68, 241, -2.9); house(9, 8, 2, SIDING, 86, 230, -2.5);
+    for (const [x, w, floors, wall] of [[-78, 9, 2, SIDING2], [-48, 10, 2, RUST], [-20, 9, 1, SIDING], [22, 9, 2, SIDING], [46, 8, 1, SIDING], [74, 10, 2, SIDING2]]) house(w, 6.5, floors, wall, x, 267, Math.PI + (x % 3) * 0.04, { beyond: true }); // beyond the fence
+    { const k = new Kit(), y = LEVELS[3]; // an electric taxi: the only thing with wheels allowed in
+    const T = '#e9c04a';
+    k.box([1.5, 1.15, 3.3], T, { at: [25, y + 1.0, 250.5], vary: 0.02 }).box([1.44, 0.72, 3.0], '#33424f', { at: [25, y + 1.9, 250.5], mat: 'metal' }).box([1.54, 0.12, 3.35], T, { at: [25, y + 2.3, 250.5] }).box([1.5, 0.16, 3.2], SNOW, { at: [25, y + 2.43, 250.5] });
+    for (const s of [-1, 1]) for (const t of [-1, 1]) k.cyl(0.32, 0.32, 0.22, '#1c1f24', { at: [25 + s * 0.68, y + 0.32, 250.5 + t * 1.05], rot: [0, 0, Math.PI / 2] }).box([0.09, 0.75, 0.09], T, { at: [25 + s * 0.71, y + 1.9, 250.5 + t * 1.5] });
+    this.group.add(k.build()); this.block(25, 250.5, 0, 0.85, 1.75, 2.4);
+    }
+    this.oy = null;
+    this.block(MACHINE.x, MACHINE.z - TERRACE.z, 0.95, 3.6, 3.6, 9); // the feet of the snow machine's tower
+  }
+
+  /** Lamps along the ways, each at the height of the snow there. */
+  lamps() {
+    const k = new Kit(), at = [[-6, -36], [22, -40], [46, -36], [66, -38], [-46, -35], [-9, 10], [10, 12], [-9, 88], [11, 92], [-9, 108], [11, 110], [-22, 58], [-24, 30], [-60, 62], [-86, 58], [30, 66], [48, 34], [-9, 128], [12, 134], [-5, 149.5], [5.3, 160.5], [-5.3, 172.5], [5.5, 146], [-28, 150], [-56, 148], [-30, 166], [40, 160], [62, 146], [-9, 182], [9, 184], [-9, 214], [10, 216], [-8, 236], [9, 238], [-30, 240], [34, 240], [-66, 226], [68, 224], [-100, 0], [100, -8], [104, 90], [-104, 100], [104, 184], [-104, 184]];
+    for (const [x, z] of at) { lamp(k, x, land(x, z), z); this.round(x, z, 0.16); }
+    this.group.add(k.build());
+  }
+
+  /** Ramps, half-pipe, slalom gates: everything that is there to be ridden. The snow for it is in land.js. */
+  park() {
+    for (const r of RAMPS) {
+      const { group, walls } = rampKit(r); this.group.add(group);
+      for (const w of walls) this.walls.boxes.push(w);
+      (this.walls.keep ??= []).push({ ...toBox(r), h: 3 });
+    }
+    const k = new Kit(), P = PIPE; // poles to find the pipe by
+    for (const s of [-1, 1]) for (let z = P.z0 + 8; z < P.z1 - 4; z += 7.5) { const x = P.x + s * (P.deck + 0.4), y = land(x, z); k.cyl(0.04, 0.03, 1.9, z % 2 ? '#e9c04a' : '#a63d2f', { at: [x, y + 0.9, z], sides: 6 }); this.round(x, z, 0.06); }
+    { const y = land(HILL.x, HILL.z); k.cyl(0.07, 0.045, 7, '#d5d9de', { at: [HILL.x + 3, y + 3.3, HILL.z - 4], sides: 7 }).box([1.7, 1, 0.04], '#a63d2f', { at: [HILL.x + 3.85, y + 6.2, HILL.z - 4] }); this.round(HILL.x + 3, HILL.z - 4, 0.14); }
+    this.group.add(k.build());
+    // slaloms down the three slopes
+    [[-34, -26], [-30, -18], [-35, -10], [-30, -2], [-35, 6], [18, 96], [23, 103], [18, 110], [23, 117], [18, 124], [-24, 192], [-29, 199], [-24, 206], [40, 190], [45, 197], [40, 204], [45, 211]].forEach(([x, z], i) => this.prop(i % 2 ? 'gate' : 'gateBlue', x, z));
+  }
+
+  /** Things left about, for people to sit on and for her to go through. */
+  scatter() {
+    const heap = (kind, x, z, n, r) => { for (let i = 0; i < n; i++) { const a = i * 2.4; this.prop(kind, x + Math.cos(a) * r * Math.sqrt(i / n) * 1.2, z + Math.sin(a) * r * Math.sqrt(i / n) * 1.2, a); } };
+    for (const r of RAMPS) for (const s of [-1, 1]) { const [x, z] = Village.from(r.x, r.z, r.rot, s * (r.w / 2 + 1.5), 0.6); this.prop('bale', x, z, r.rot); }
+    for (const [x, z, r] of [[-22, 14, 0.5], [40, 8, 2.8], [-10, 72, 0.4], [14, 76, 3], [-70, 122, 0.3], [30, 128, 2.7], [-14, 220, 0.4], [16, 226, 2.7], [-74, 220, 0], [74, 216, 0.3], [90, 44, 3], [-90, 104, 1], [92, 196, 3], [22, 240, 3]]) this.prop('snowman', x, z, r);
+    heap('barrel', -30, 90, 5, 1.6); heap('crate', 24, 70, 5, 1.9); heap('crate', -60, 172, 6, 2.1); heap('barrel', 44, 130, 4, 1.4); heap('crate', 60, 226, 5, 1.8); heap('barrel', -23, 225, 5, 1.6); heap('crate', -92, 134, 4, 1.6); heap('gifts', 9, 128, 3, 1.3); heap('barrel', 96, 112, 4, 1.4);
+    for (const [x, z, r] of [[-12, 128, 1.2], [14, 128, -1.2], [-11, 232, 1.4], [12, 232, -1.4], [-28, 14, 0.4], [40, 74, -0.4], [-70, 86, 0.2], [62, 180, -1.7], [-86, 172, 1.5], [96, 58, 3.6], [84, 46, 0.6]]) this.prop('bench', x, z, r);
+    for (const [x, z, r] of [[-40, 236, 2.4], [-38.6, 237.2, 2.6], [40, 226, -2.4], [38.8, 227.4, -2.6], [92, 53, 0.2], [93.4, 53, -0.1], [87, 54, 0.3]]) this.prop('chair', x, z, r);
+    for (let i = 0; i < 9; i++) for (const s of [-1, 1]) this.prop('cone', ROLLERS[0].x + s * 6.2, ROLLERS[0].z0 + 2 + i * 5);
+    for (const [x, z] of [[-3, 212.5], [3, 212.5]]) this.prop('cone', x, z);
+  }
+
+  /** Is this somewhere she might be riding, or people walking? */
+  busy(x, z) {
+    if (Math.abs(x) < 15 && z < 262 || Math.abs(Math.abs(x) - 112) < 5.5) return true;
+    if (Math.hypot(x - HILL.x, z - HILL.z) < HILL.r + 1 || (Math.abs(x - PIPE.x) < PIPE.foot + 1 && z > PIPE.z0 - 10 && z < PIPE.z1 + 8)) return true;
+    if (ROLLERS.some((r) => Math.abs(x - r.x) < r.half + 3.5 && z > r.z0 - 8 && z < r.z1 + 8)) return true;
+    if (RAMPS.some((r) => { const [u, v] = along(r, x, z); return u > -18 && u < r.run + 30 && Math.abs(v) < r.w / 2 + 3.5; }) || BOOSTS.some((b) => { const [u, v] = along(b, x, z); return u > -8 && u < 16 && Math.abs(v) < 3.6; })) return true;
+    if (z < -30 && ((x > -20 && x < 74) || (x < -46 && x > -70) || (x > 78 && z < -50))) return true;
+    if (this.doors.some((d) => Math.hypot(d.x - x, d.z - z) < 6) || Math.hypot(x - this.gate[0], z - this.gate[1]) < 6) return true;
+    return WAYS.some(([w, ...p]) => p.some(([u, v], i) => { if (!i) return false; const [a, b] = p[i - 1], dx = u - a, dz = v - b, t = Math.min(1, Math.max(0, ((x - a) * dx + (z - b) * dz) / (dx * dx + dz * dz))); return Math.hypot(a + dx * t - x, b + dz * t - z) < w / 2 + 1.4; }));
+  }
   trees() {
-    let seed = 31; const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647, spots = [];
-    const wild = (x, z) => Math.abs(x) > 60 || z > 60 || (z < -40 && x < -22 && x > -58);
-    for (let i = 0; i < 900 && spots.length < 120; i++) {
-      const x = (rand() - 0.5) * 152, z = -74 + rand() * 152;
-      if (!wild(x, z) || (Math.abs(x) < 9 && z > 40) || (x > 44 && x < 66 && z < -28) || (x < -56 && z > -58 && z < -44) || (z < -58 && x > -30) || (x < -46 && z < -30)) continue;
-      if (this.walls.boxes.some((b) => Math.hypot(b.x - x, b.z - z) < Math.max(b.hw, b.hd) + 2.5) || spots.some((s) => Math.hypot(s[0] - x, s[1] - z) < 3)) continue;
+    let seed = 31; const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647, spots = [], beyond = (x, z) => Math.abs(x) > 122.5 || z > 259;
+    const grove = (x, z) => Math.sin(x * 0.085 + 1.3) * Math.cos(z * 0.071 - 0.6) + 0.5 * Math.sin(x * 0.19 - z * 0.15);
+    for (let i = 0; i < 6000 && spots.length < 430; i++) {
+      const x = (rand() - 0.5) * 286, z = -74 + rand() * 352, wild = beyond(x, z);
+      if (wild ? (Math.abs(x) < 9 && z > 250) : grove(x, z) < 0.42 - 0.5 * rand() || this.busy(x, z)) continue;
+      if (this.walls.boxes.some((b) => Math.hypot(b.x - x, b.z - z) < Math.max(b.hw, b.hd) + 2.5) || this.walls.circles.some((c) => Math.hypot(c.x - x, c.z - z) < c.r + 1.8) || this.props.all.some((c) => Math.hypot(c.x - x, c.z - z) < 2.2) || spots.some((s) => Math.hypot(s[0] - x, s[1] - z) < 3)) continue;
       spots.push([x, z, 0.8 + 0.75 * rand()]);
     }
-    for (const s of [[-13, 21, 1.25], [-33, 38, 1.2], [-57, 40, 1.4], [-50, 41, 1.1], [-41, 44, 1.3], [-60, 2, 1.3], [-57, -6, 1.1], [57, -14, 1.2], [56, 36, 1.3], [14, -7, 1.2], [-30, 27, 1.1], [27, 27, 1.3], [32, -8, 1.1], [-48, 28, 1.3], [48, 20, 1.2]]) if (!this.walls.boxes.some((b) => Math.hypot(b.x - s[0], b.z - s[1]) < Math.max(b.hw, b.hd) + 1.6) && !this.walls.circles.some((c) => Math.hypot(c.x - s[0], c.z - s[1]) < c.r + 1.6)) spots.push(s);
     const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: THREE.DoubleSide }), o = new THREE.Object3D();
     [1, 2, 3].forEach((n) => {
       const mine = spots.filter((_, i) => i % 3 === n - 1), mesh = new THREE.InstancedMesh(treeGeometry(n), mat, mine.length);
-      mine.forEach(([x, z, s], i) => { o.position.set(x, Village.height(x, z) - 0.05, z); o.rotation.y = i * 2.4; o.scale.setScalar(s); o.updateMatrix(); mesh.setMatrixAt(i, o.matrix); this.round(x, z, 0.4 * s); });
+      mine.forEach(([x, z, s], i) => { o.position.set(x, sheet(x, z) - 0.05, z); o.rotation.y = i * 2.4; o.scale.setScalar(s); o.updateMatrix(); mesh.setMatrixAt(i, o.matrix); if (!beyond(x, z)) this.round(x, z, 0.4 * s); });
       mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; this.group.add(mesh);
     });
   }
@@ -439,8 +485,9 @@ export class Village {
     this.puffs = this.chimneys.flatMap((at, i) => Array.from({ length: 7 }, (_, j) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, color: 0xd8c8c0, transparent: true, depthWrite: false })); s.userData = { at, t: (j + i * 0.37) / 7 }; this.group.add(s); return s; }));
   }
 
-  update(dt, near) {
-    this.time += dt;
+  /** `her`: where she is, { x, z }, for what gets put up again behind her back. */
+  update(dt, near, her = null) {
+    this.time += dt; this.props.update(dt, her); this.strips.update(dt);
     const t = this.time;
     this.fire.intensity = near ? 34 + 9 * Math.sin(t * 11) + 6 * Math.sin(t * 23.7) : 0;
     if (!near) return;
@@ -449,6 +496,18 @@ export class Village {
     for (const s of this.puffs) { const u = s.userData; u.t = (u.t + dt * 0.11) % 1; s.position.set(u.at.x - 2.6 * u.t * u.t, u.at.y + 5.5 * u.t, u.at.z - 1.2 * u.t); s.scale.setScalar(0.7 + 3 * u.t); s.material.opacity = 0.55 * Math.min(1, u.t * 6) * (1 - u.t); }
   }
 }
+
+/** The ways people wear in the snow: how wide, and from where to where. */
+const WAYS = [
+  [8, [0, -60], [0, -34], [1, 6], [4, 36], [4, 50]], [8, [4, 50], [0, 90], [0, 128], [1.6, 150], [-1.6, 170], [0, 186]], [8, [0, 196], [0, 216], [0, 254]],
+  [5, [0, -42], [-38, -39], [-56, -39]], [5, [0, -42], [30, -37], [50, -43], [74, -39], [94, -42]], [5, [54, -42], [46, -20], [36, 12], [18, 38], [4, 50]],
+  [7, [4, 50], [-12, 34], [-30, 28]], [5, [4, 50], [-14, 66], [-26, 76]], [5, [4, 50], [24, 52], [30, 54]], [4, [-30, 30], [-66, 58], [-92, 62], [-119, 60]], [4, [24, 52], [46, 28], [60, 24]],
+  [5, [0, 132], [-34, 128], [-60, 142], [-68, 150]], [4, [0, 132], [28, 136], [40, 150], [60, 158]], [4, [0, 184], [-34, 172], [-60, 170]], [4, [1, 180], [24, 172]],
+  [5, [0, 226], [-34, 232], [-58, 230], [-80, 228]], [5, [0, 226], [40, 226], [66, 230], [84, 222]], [4, [0, 240], [25, 246]],
+];
+/** The ground a ramp stands on, for people to walk round. */
+const toBox = (r) => { const [x, z] = Village.from(r.x, r.z, r.rot, 0, r.run / 2); return { x, z, hw: r.w / 2 + 0.3, hd: r.run / 2 + 0.3, rot: r.rot, y: land(r.x, r.z) }; };
+function lamp(k, x, y, z) { k.cyl(0.09, 0.06, 4, IRON, { at: [x, y + 2, z], sides: 8 }).cyl(0.2, 0.14, 0.35, IRON, { at: [x, y + 0.17, z], sides: 8 }).box([0.3, 0.38, 0.3], GLOW, { at: [x, y + 4.15, z], mat: 'glow', vary: 0.02 }).add(new THREE.ConeGeometry(0.32, 0.25, 4), IRON, { at: [x, y + 4.45, z], rot: [0, Math.PI / 4, 0] }).add(new THREE.ConeGeometry(0.3, 0.2, 6), SNOW, { at: [x, y + 4.55, z] }); }
 
 /** A painted sign, on both sides. */
 function board(text, w, h, back, ink, arrow = false, reverse = false) {

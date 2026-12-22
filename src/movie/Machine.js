@@ -55,7 +55,7 @@ export class Machine {
   }
   tower() {
     const k = new Kit(), H = MACHINE.high, half = (y) => lerp(3.4, 1.5, y / H);
-    for (const x of [-1, 1]) for (const z of [-1, 1]) k.pipe([[x * half(0), -3, z * half(0)], [x * half(H), H - 0.4, z * half(H)]], 0.2, STEEL, { mat: 'metal' });
+    for (const x of [-1, 1]) for (const z of [-1, 1]) k.pipe([[x * half(0) * 1.05, -8, z * half(0) * 1.05], [x * half(H), H - 0.4, z * half(H)]], 0.2, STEEL, { mat: 'metal' });
     for (let y = 0; y < H - 5; y += 5) { const a = half(y), b = half(y + 5); for (const s of [-1, 1]) for (const f of [-1, 1]) { k.pipe([[-a * f, y, s * a], [b * f, y + 5, s * b]], 0.085, STEEL, { mat: 'metal' }); k.pipe([[s * a, y, -a * f], [s * b, y + 5, b * f]], 0.085, STEEL, { mat: 'metal' }); k.pipe([[-b, y + 5, s * b], [b, y + 5, s * b]], 0.1, STEEL); k.pipe([[s * b, y + 5, -b], [s * b, y + 5, b]], 0.1, STEEL); } }
     k.box([5.4, 0.3, 5.4], IRON, { at: [0, H - 0.3, 0] }).cyl(0.35, 0.35, H, TEAL, { at: [0, H / 2, 0], sides: 8 }); // the platform, and the water up to it
     for (const s of [-1, 1]) for (const f of [-1, 0, 1]) { k.pipe([[s * 2.6, H - 0.2, f * 2.6], [s * 2.6, H + 0.9, f * 2.6]], 0.05, BRASS); k.pipe([[f * 2.6, H - 0.2, s * 2.6], [f * 2.6, H + 0.9, s * 2.6]], 0.05, BRASS); }

@@ -4,17 +4,18 @@ import { HAZE_GLSL } from '../render/Scenery.js';
 
 /**
  * A cheaper snow than the piste's (SnowField): lumps by shading only, no tracks and no traced rays.
+ * `reach` is how far the better snow goes that takes its place: half its width, and from where to where along.
  * `land` takes the terrain texture and bounds, for the hill seen from the village; `trod` a picture of the paths.
  */
-export function snowMaterial({ land = null, trod = null, turn = null, hole = null } = {}) {
+export function snowMaterial({ land = null, trod = null, turn = null, hole = null, reach = [0, 0, 0] } = {}) {
   const mat = new THREE.MeshStandardMaterial({ color: 0xe6e9ee, roughness: 1 });
   const uniforms = { uLumps: { value: lumpTexture() }, uTurn: { value: turn ?? new THREE.Matrix3() }, ...(land ?? {}), ...(hole ? { uHole: hole } : {}), ...(trod ? { uTrod: { value: trod.map }, uTrodSize: { value: trod.size } } : {}) };
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, uniforms);
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vAt; ${hole ? 'uniform float uHole;' : ''}`).replace('#include <begin_vertex>', `#include <begin_vertex>\nvAt = position; ${hole // out of the way of the better snow (Yard.js) while that is shown
-      ? 'transformed.y -= 0.7 * uHole * smoothstep(0.0, 1.5, min(67.0 - abs(position.x), min(position.z + 79.0, 65.5 - position.z)));' : ''}`);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vAt; varying vec2 vSlope; ${hole ? 'uniform float uHole;' : ''}`).replace('#include <begin_vertex>', `#include <begin_vertex>\nvAt = position; vSlope = -normal.xz / max(normal.y, 0.2); ${hole // out of the way of the better snow (Yard.js) while that is shown
+      ? `transformed.y -= 0.7 * uHole * smoothstep(0.0, 1.5, min(${reach[0].toFixed(1)} - abs(position.x), min(position.z - ${reach[1].toFixed(1)}, ${reach[2].toFixed(1)} - position.z)));` : ''}`);
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vAt; uniform mat3 uTurn; ${HAZE_GLSL}${LUMP_GLSL}
+      .replace('#include <common>', `#include <common>\nvarying vec3 vAt; varying vec2 vSlope; uniform mat3 uTurn; ${HAZE_GLSL}${LUMP_GLSL}
         ${land ? 'uniform sampler2D uTerrain; uniform vec4 uBounds; uniform float uGroomed;' : ''} ${trod ? 'uniform sampler2D uTrod; uniform vec2 uTrodSize;' : ''}
         float gH(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
         float gN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(gH(i), gH(i + vec2(1, 0)), f.x), mix(gH(i + vec2(0, 1)), gH(i + vec2(1, 1)), f.x), f.y); }`)
@@ -22,7 +23,7 @@ export function snowMaterial({ land = null, trod = null, turn = null, hole = nul
         float path = 0.0; ${trod ? 'path = texture2D(uTrod, vAt.xz / uTrodSize + 0.5).r; diffuseColor.rgb *= mix(vec3(1.0), vec3(0.80, 0.82, 0.87) * (0.94 + 0.12 * gN(vAt.xz * 5.0)), path);' : ''}`)
       .replace('#include <normal_fragment_maps>', `
         float px = max(length(dFdx(vAt.xz)), length(dFdy(vAt.xz))), e = clamp(px, 0.16, 1.5);
-        vec2 at = vAt.xz ${trod ? '+ 300.0' : ''}; vec2 tip = vec2(0.0); float sun = 1.0, lump = ${trod ? '0.55 * (1.0 - 0.75 * path)' : land ? 'mix(uGroomed, 1.0, 0.5)' : '1.0'};
+        vec2 at = vAt.xz ${trod ? '+ 300.0' : ''}; vec2 tip = ${trod ? 'vSlope' : 'vec2(0.0)'}; float sun = 1.0, lump = ${trod ? '0.55 * (1.0 - 0.75 * path)' : land ? 'mix(uGroomed, 1.0, 0.5)' : '1.0'};
         ${land ? 'vec4 T = texture2D(uTerrain, (vAt.xz - uBounds.xy) / (uBounds.zw - uBounds.xy)); tip = T.gb; sun = clamp(T.a, 0.0, 1.0);' : ''}
         vec2 g = lump * vec2(lumps(at + vec2(e, 0), px) - lumps(at - vec2(e, 0), px), lumps(at + vec2(0, e), px) - lumps(at - vec2(0, e), px)) / (2.0 * e);
         float close = 1.0 - smoothstep(0.02, 0.09, px);

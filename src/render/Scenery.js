@@ -42,11 +42,11 @@ export const HAZE_GLSL = `
 const HILL = `${HILLSIDE_GLSL}
   float boxDist(vec2 q) { return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0); }
   float hillDist(vec2 p) { // from the piste, or from the terrace the resort stands on
-    return min(boxDist(abs(p - vec2(0.0, 300.0)) - vec2(${(SLOPE.width / 2).toFixed(1)}, 620.0)), boxDist(abs(p - vec2(0.0, ${TERRACE.z.toFixed(1)})) - vec2(${TERRACE.half.map((v) => v.toFixed(1)).join(', ')})));
+    return min(boxDist(abs(p - vec2(0.0, 300.0)) - vec2(${(SLOPE.width / 2).toFixed(1)}, 620.0)), boxDist(abs(p - vec2(0.0, ${TERRACE.mid.toFixed(1)})) - vec2(${TERRACE.half.map((v) => v.toFixed(1)).join(', ')})));
   }
   float hillHeight(vec2 p, float d) {
     float out_ = max(d, 0.0);
-    return hillside(p.y) - 0.12 - 1.4 * smoothstep(0.0, -4.0, d) - 0.05 * out_ - 0.0026 * out_ * out_
+    return hillside(p.y) - 0.12 - (1.4 + 1.6 * smoothstep(-4.0, -14.0, d)) * smoothstep(0.0, -4.0, d) - 0.05 * out_ - 0.0026 * out_ * out_
       + smoothstep(4.0, 60.0, d) * (14.0 * (fbm(p / 70.0) - 0.5) + 5.0 * abs(fbm(p / 22.0 + 9.0) - 0.5));
   }`;
 
@@ -211,7 +211,7 @@ export class Scenery {
   }
 
   buildPeaks() {
-    const xs = axis(0, 90, 5, SIZE / 2 - 60, 1.05), zs = axis(CENTER[1], 560, 14, SIZE / 2 - 60, 1.05);
+    const xs = axis(0, 150, 5, SIZE / 2 - 60, 1.05), zs = axis(CENTER[1], 720, 14, SIZE / 2 - 60, 1.05);
     const pos = new Float32Array(xs.length * zs.length * 3), index = [];
     zs.forEach((z, j) => xs.forEach((x, i) => {
       const k = j * xs.length + i;

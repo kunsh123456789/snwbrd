@@ -23,6 +23,8 @@ import { Resort } from './resort/Resort.js';
 import { RUNS, FIRST, TERRACE } from './resort/runs.js';
 import { SEAM } from './resort/Yard.js';
 import { inside } from './resort/walls.js';
+import { BOOSTS } from './resort/land.js';
+import { stripAt } from './resort/park.js';
 import { START, BUMPS } from './config.js';
 import { account } from './core/account.js';
 import { Save } from './core/Save.js';
@@ -35,7 +37,7 @@ import { Locker } from './wardrobe/Locker.js';
 import { tidyLook } from './wardrobe/styles.js';
 import { SnowSound } from './sound/SnowSound.js';
 import { Effects, buttons } from './sound/Effects.js';
-import { RideMoments, FootMoments, CountMoments, Mumble, OtherFeet, banked, chime, pitch, shove, stomp } from './sound/moments.js';
+import { RideMoments, FootMoments, CountMoments, Mumble, OtherFeet, banked, chime, pitch, shove, smash, boost, stomp } from './sound/moments.js';
 import { RunScore } from './run/RunScore.js';
 import { RunSheet } from './run/RunSheet.js';
 import { Music } from './sound/Music.js';
@@ -236,6 +238,31 @@ finale.sound.fx = fx; finale.sound.applause = (loud) => { if (finale.sound.on) v
 cam.blocked = (x, y, z) => place === yard && inside(x, y - TERRACE.y, z, resort.walker.walls);
 reset();
 
+resort.riderAt = () => (place === yard ? { x: rider.state.position.x, z: rider.state.position.z - TERRACE.z } : null); // on her board in the village
+
+/** On her board in the village: what she rides into breaks, and the strips throw her on. Before each step of the physics. */
+let strip = -1, stripRest = 0;
+function villageRide(dt) {
+  const s = rider.state, at = { x: s.position.x, y: s.position.y - TERRACE.y - 0.1, z: s.position.z - TERRACE.z }, keep = resort.village.props.through(at, s.velocity, dt, true);
+  if (keep < 1) rider.applyImpulse(new THREE.Vector3(s.velocity.x, 0, s.velocity.z).multiplyScalar((keep - 1) * s.mass));
+  stripRest -= dt;
+  const i = s.grounded ? stripAt(at.x, at.z) : -1; if (i === strip || (i >= 0 && stripRest > 0)) return;
+  strip = i; if (i < 0 || rider.input.brake) return;
+  const { rot } = BOOSTS[i], way = Math.sin(rot) * s.velocity.x + Math.cos(rot) * s.velocity.z, v = Math.hypot(s.velocity.x, s.velocity.z);
+  if (v > 1 && way < 0.35 * v) return;                  // the wrong way over it, or across
+  stripRest = 0.8; tricks.boost(); rider.rush = Math.max(rider.rush ?? 0, 3.2);
+  resort.village.strips.hit(i); fx.all(boost()); if (!calmly.matches) cam.kick = 1; yard.fx.spray.burst(riderView.group, s, 7);
+}
+/** Somebody will have to pay for that. */
+resort.village.props.on = (o, v, spec) => {
+  const her = resort.active ? resort.walker.position : rider.state.position, speed = Math.hypot(v.x, v.z);
+  fx.all(smash(spec.sound, speed)); heard.ride.quiet = 0.4;
+  if (!resort.active && !calmly.matches) cam.kick = Math.max(cam.kick ?? 0, 0.25);
+  if (resort.people.group.visible) resort.people.talk.broke(o.x, o.z);
+  const { spray, field } = yard.fx, p = new THREE.Vector3(), q = new THREE.Vector3();
+  for (let i = 0; i < 14 + (spec.snow ?? 0) * 2; i++) { const a = Math.random() * 6.283, out = Math.random() * 1.6; spray.spawn(p.set(o.x + Math.sin(a) * 0.4, her.y + Math.random() * spec.h * 0.8, o.z + TERRACE.z + Math.cos(a) * 0.4), q.set(Math.sin(a) * out + v.x * 0.55, 1 + Math.random() * 2.4, Math.cos(a) * out + v.z * 0.55), 0.04 + Math.random() * (spec.sound === 'snow' ? 0.3 : 0.14), 0.4 + Math.random() * 0.6); }
+};
+
 function riding(on) { riderView.group.visible = on; }
 function hopOff() {
   offWanted = false; crossed = false;
@@ -271,7 +298,7 @@ function toVillage(where) {
 
 /** Whatever happens once: she lands a trick, clips in, hits a tree; somebody speaks; a sheet of paper comes out. */
 const heard = { ride: new RideMoments(), foot: new FootMoments(), count: new CountMoments(), lily: new Mumble(), others: new Mumble(), feet: new OtherFeet(), open: false, pips: 1, lesson: '' };
-const FLAGS = { x: 18, z: -16 }, GUNS = [{ x: -17, z: -62 }, { x: 17, z: -62 }, { x: -26, z: -57 }]; // resort/Village.js
+const FLAGS = { x: 22, z: 30 }, GUNS = [{ x: -17, z: -62 }, { x: 17, z: -62 }, { x: -26, z: -57 }]; // resort/Village.js
 const calmly = matchMedia('(prefers-reduced-motion: reduce)');
 let sketchy = false;          // she has just come down badly
 /** The tree or rock beside her, if one is near. */
@@ -314,7 +341,7 @@ function hearVillage() {
   _ear.setFromMatrixColumn(gfx.camera.matrixWorld, 0);
   const walking = foot && !resort.title && resort.mode === 'foot' && !w.busy && !w.seated;
   villageSound.update({
-    at: { x: p.x, z: p.z - TERRACE.z }, right: _ear, spots: { fire: { x: 0, z: 4 }, lift: { x: v.liftSpot[0], z: v.liftSpot[1] }, gondola: { x: gs[0], z: gs[1] }, flags: FLAGS, guns: GUNS }, still: foot ? 1 : 1 - Math.min(1, rider.state.speed / 16), riding: foot && resort.mode === 'lift',
+    at: { x: p.x, z: p.z - TERRACE.z }, right: _ear, spots: { fire: { x: v.fireAt[0], z: v.fireAt[1] }, lift: { x: v.liftSpot[0], z: v.liftSpot[1] }, gondola: { x: gs[0], z: gs[1] }, flags: FLAGS, guns: GUNS }, still: foot ? 1 : 1 - Math.min(1, rider.state.speed / 16), riding: foot && resort.mode === 'lift',
     room: room ? { name: room.name, busy: /lodge|hotel|café/i.test(room.name), fire: hearth ? Math.hypot(p.x - hearth[0], p.z - TERRACE.z - hearth[2]) : undefined } : null,
   }, walking ? { phase: w.phase, speed: Math.hypot(w.velocity.x, w.velocity.z), up: !!w.air } : null);
 }
@@ -389,6 +416,7 @@ const loop = new Loop({
     input.applyTo(rider.input);
     if (offWanted || crossed) { rider.input.brake = true; rider.input.tuck = false; }
     else if (!finale.on) tricks.update(physics.dt, input.tricks());
+    if (place === yard && !finale.on) villageRide(physics.dt);
     physics.step();
     const p = rider.state.position;
     if (place === hill && p.z > SEAM) standOn(yard); else if (place === yard && p.z < SEAM - 1) standOn(hill);
