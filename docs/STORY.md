@@ -13,7 +13,7 @@ The plan for the story. **Nothing here is in the game yet** unless it says so.
 
 ## Who is who
 
-- **You** are Lily's assistant. In the lab you are at the table yourself. On the mountain and in the village you play as Lily. On the ski lift you are yourself again, in the seat next to her.
+- **You** are Lily's assistant. In the lab you are at the table yourself. On the mountain and in the village you steer Lily, and the camera behind her **is** you, running after her with her things. It plays the same as before. On the ski lift you are in the seat next to her.
 - **Lily** built the snow machine. She says there were eight parts.
 - **The old woman** in the garage says Lily is lying. Only the player hears it.
 - **The missing assistant**: somebody Lily lost on the mountain. Why she built the signal.
@@ -33,7 +33,7 @@ The plan for the story. **Nothing here is in the game yet** unless it says so.
 
 *Suggested*
 - One machine part, one small board change (wax, edges, flex, stance), needed on the next slope.
-- The old woman mumbles nonsense to Lily, and speaks clearly into the camera when Lily's back is turned. "Who are you talking to?"
+- The old woman mumbles nonsense to Lily. When Lily's back is turned she looks into the camera, which is him, and speaks clearly. "Who are you talking to?"
 - Lily goes quiet on the backroad, because she knows it. She calls the ninth part scrap: "Leave it."
 - The old woman is the missing assistant's mother or grandmother.
 - Clues on the off-road slopes: huge tracks, scratched trees, a missing sign.
@@ -103,7 +103,7 @@ Why she did it (*suggested*): the last assistant who found out ran straight up t
 *Decided:* taking it down. It used Lily. You pretend to still work for it: stealth and snowboarding missions.
 
 *Suggested*
-- They know Lily. Nobody knows about you.
+- They know Lily. Nobody notices the one who carries her bags, so he can look and listen where she can't.
 - Skids and hard landings are loud, carving is quiet; powder hides sound, ice gives you away. Broken things raise suspicion. Being seen starts a chase, not a restart.
 - Missions of three to five minutes: first day back, the delivery (it moves), the night run, the fake hunt, the breakout with the yeti on your side.
 - A boss who is nice to her, and gives her everything she wants to hear.
@@ -583,7 +583,9 @@ One chat per ride up, so the lift has a purpose. **First person**, from the seat
 
 Short scenes between Lily and the player, for between the runs. **First person:** the player is never seen. What he does shows as what the camera and his hands do, or Lily says it out loud. The camera often moves before the player has chosen anything. **L** is Lily, **Y** is you.
 
-The lift rides are first person too. *Suggested:* the café and village scenes below as well, and on the slopes and in the village the camera behind Lily **is** him, running after her. That is why the old woman can look straight into it.
+The lift rides are first person too. So is the camera behind Lily, on the slopes and in the village: it is him, running after her. The café and village scenes below are seen from there.
+
+*Suggested:* after a big crash he is heard panting behind her: "Wait... for... me..."
 
 ### In charge
 
