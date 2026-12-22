@@ -27,14 +27,13 @@ The plan for the story. **Nothing here is in the game yet** unless it says so.
 2. Seven or eight slopes, each harder than the last, the last three off-road. Each ends with a part of the machine.
 3. In between: side quests in the village, for cosmetics, village favour, building things.
 4. With all the parts found, Lily sends you to the back of the village for the keys to her old snowmobile.
-5. In the garage a deranged old woman says that Lily is lying and not to trust her, and has you go down a creepy backroad.
+5. In the garage a deranged old woman says that Lily is lying and not to trust her, and gives you an old board. Lily forbids the old road. You go down it anyway, alone, in first person for the first time.
 6. At the bottom: a ninth part. It looks dangerous, as if Lily had planned something bad with it.
 7. You take it to the lab and ask her.
 
 *Suggested*
 - One machine part, one small board change (wax, edges, flex, stance), needed on the next slope.
 - The old woman mumbles nonsense to Lily. When Lily's back is turned she looks into the camera, which is him, and speaks clearly. "Who are you talking to?"
-- Lily goes quiet on the backroad, because she knows it. She calls the ninth part scrap: "Leave it."
 - The old woman is the missing assistant's mother or grandmother.
 - Clues on the off-road slopes: huge tracks, scratched trees, a missing sign.
 - The corporation's logo is about from the start: on the lift, on crates, tiny on the ninth part. It may own the resort, and have shut the upper lift.
@@ -57,7 +56,7 @@ Planning only: do not build yet.
 | 6. Past the Rope (off-road) | rock gaps, split boulder, snowballs | deep powder; needs weight on the tail. Clue: scratches far too high up the trees | pump | shape, flat or curved |
 | 7. The Throat (off-road) | giant pipe, icicles | ice canyon into a tunnel. Clue: something else breathing | long pipe | headlamp |
 | 8. The Quiet Side (off-road) | the avalanche, at night | night, fog, no music. Clue: huge footprints beside yours, then in front | engine core, set down on a rock: the yeti was giving it back | |
-| The Backroad (after the garage) | none | short, silent; the lamp cuts out | the ninth part | |
+| The Backroad (after the garage) | his own bad riding | first person, alone, forbidden; the lamp cuts out | the ninth part | |
 
 ### Obstacles
 Already in the game: jumps, bumps, drops, trees, rocks, and (from another session) grind rails, logs, points for close shaves, combos.
@@ -78,7 +77,7 @@ Lily is the star. He is behind her with the bags.
 3. **The Leash meter.** Fills when he obeys, drops when he talks back. High: she is sweeter and gives better parts. Low: more freedom, secret areas, ruder lines. Neither is wrong.
 4. **While she's distracted.** Lily keeps people busy by being Lily. You sneak behind them as him: keys, notes, the drawer she said not to open.
 5. **Don't tell Lily.** Show her what you find, or hide it in the bag. In the basement she goes through the bag, and what she says depends on what is in it.
-6. **The swap.** Once, in Act 2, Lily is hurt and he has to ride the board, badly, with her on his back shouting orders. "If you drop me, I'll haunt you."
+6. **The swap.** In Act 2 Lily is hurt and he has to ride the board, with her on his back shouting orders. "If you drop me, I'll haunt you." He has done it once before: "Since when can you *ride*?" "...Since the road."
 7. **Eyes up, piggy.** She notices what the camera is looking at, and for how long. The camera never zooms in or lingers by itself, and she is dressed as always: the joke is that he gets caught.
 
 | Looking at | First time | Again | Still |
@@ -108,11 +107,64 @@ The last row is what the joke is for: by then the player knows that she likes be
 - After the basement she lifts her boot out of habit, stops, and puts it down.
 - The end of Act 3: "Down." He goes down. She kneels as well, and wipes his face clean.
 
+## The garage and the Backroad (decided; planning only)
+
+The first time he really disobeys her, and the first time he is without her. It starts as funny as ever, and then the jokes stop.
+
+**1. Outside the garage.** The far back of the village at dusk. No lamps, no music. Lily has all eight parts and is in a great mood.
+- **L:** "Keys to my old snowmobile. You'll love it. You straddle it, hold on tight and it shakes the whole way."
+- **A** "How old is it?" → "Older than your *confidence*."
+- **B** "Can I hold on to you?" → "You can hold on to the *exhaust*."
+
+**2. Searching.** The last funny part.
+- A fluffy cuff: "So *that's* where the other one went."
+- A riding crop: "Horses." → "You don't have a horse." → "*Horses*, piggy."
+- A second helmet, small and dusty, a name scratched off. She takes it out of your hands. "That's nothing. Keep looking."
+- One of the dust sheets is breathing.
+
+**3. The old woman.** She sits up. Lily jumps, and grabs your arm.
+- **Old woman:** "Soup's on the roof. Soup's on the roof." / **L:** "Oh, bless her. She's completely gone. Ask her about the keys, I'll check the back."
+- *(Lily walks off, humming. The rocking stops. A hand closes on your wrist.)* **Old woman:** "How many did she say? How many parts?"
+- **A** "Eight." → "There were *nine*."
+- **B** "Who are you?" → "Somebody who knew the last one."
+- *(If there is a bootprint on the screen, she touches it.)* "They had that mark too. They thought it was funny."
+- **A** "What happened to them?" → "Ask her why she never says their *name*."
+- **B** "She's not like that." → "That's what they said. In that same voice."
+- "She's lying to you." *(She pulls away a dust sheet: an old snowboard, a name scratched off.)* "There were nine parts. Bottom of the old road. She'll tell you not to go."
+- *(The humming stops.)* **L:** "Who are you talking to?" / **Old woman:** "Soup's on the roof!"
+
+**4. She forbids it.** Lily comes back with the keys.
+- **Y:** "What's down that road?" *(Her smile goes.)* / **L:** "Nothing. You don't go down there."
+- **A** "Why not?" → "Because I *said*."
+- **B** "Is it dangerous?" → "Piggy. Look at me. *Not that road.*"
+- **L:** "I'll start the snowmobile. Wait here. That's not a joke one."
+
+**5. Going anyway.** She goes round the corner. The engine coughs and fails.
+- He can wait as long as he likes. The engine keeps failing, the old woman looks at him, and nothing else happens until he goes.
+- Pick up the board: his hands do up the straps, shaking, wrong the first time.
+- At the gate, far behind: "Piggy? ...*Piggy?*" Then he drops in.
+
+**6. The Backroad, first person.**
+- He is bad at it: his own knees, arms waving, the tip of the board. The view wobbles and the turns come late.
+- Wind, the edge scraping, his own breathing. No music.
+- When he nearly falls he remembers her lessons: "*Bend your knees. Loosen up.*" They were dirty jokes before. Now they keep him alive.
+- He gets better on the way down. Halfway the turns are clean, and for ten seconds it is beautiful.
+- Then the lamp cuts out. When it comes back there is a second track beside his, and it is not from a board.
+- He can look behind him, but only by taking his eyes off the road.
+
+**7. The ninth part.** An abandoned camp at the bottom. The part hums in the snow, black and smooth, with the tiny logo from the lift. Next to it a frozen glove, the same kind Lily gave him. He picks the part up. High above, the snowmobile starts at last, and its light sweeps through the trees, looking for him.
+
+**8. Back to the lab.** The road comes out behind the village. The lab is dark and he is there first. He puts the part on her table and waits. The door opens: "I looked for you for an *hour*." Then she sees the table.
+
+*Why it matters later:* she was scared for him, not only caught out. She thought she had lost another one. That is only clear once she tells the backstory.
+
+*Suggested:* the old woman is the last assistant's grandmother, which stays secret until Act 2. The board and the glove were the last assistant's.
+
 ## From Act 1 to Act 2
 
 *Decided:* the confrontation, the choking, waking tied up by the skier, the escape and the taser, the metal restraints, "please just listen", her backstory, both skier jokes, and that he stays for all of it. *Suggested:* the details, and steps 9 to 11.
 
-1. The ninth part on her table. She looks angry, then confused. "...Who told you to look for that?"
+1. The ninth part on her table. The door opens: "I looked for you for an *hour*." Then she sees it. She looks angry, then confused. "...Who told you to look for that?"
 2. You fight back: mash the buttons, nearly win. She chokes you. "We both know I'm stronger, [name]." You, passing out: "...yes, mommy." Black.
 3. You wake cuffed next to the skier, who faces the wall. She is at a computer: "Wait, I'll explain."
 4. The cushion joke, then the safe word joke (below).
