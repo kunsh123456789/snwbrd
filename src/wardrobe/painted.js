@@ -11,6 +11,7 @@ export const painted = { on: { value: 1 }, lines: new Set(), set(on) { this.on.v
 const KINDS = { // cell: m, one square of paint; low, high: how far it goes darker and lighter; tint: how much the colour wanders
   cloth: { cell: 0.0125, low: 0.42, high: 1.1, tint: 0.5, tall: 1 }, hair: { cell: 0.010, low: 0.5, high: 0.8, tint: 0.35, tall: 3.2 },
   folk: { cell: 0.0135, low: 0.55, high: 0.75, tint: 0.3, tall: 1 }, crowd: { cell: 0.0165, low: 0.6, high: 0.6, tint: 0.25, tall: 1 }, // everybody else: a plainer hand than hers
+  linen: { cell: 0.0125, low: 0.6, high: 0.9, tint: 0.22, tall: 1 }, // her lab coat: cloth that moves by itself, so its paint goes by where it was cut (`cut`), not where it is
   leather: { cell: 0.0105, low: 0.4, high: 1.1, tint: 0.6, tall: 1 }, skin: { cell: 0.0095, low: 0.9, high: 0.1, tint: 0.1, tall: 1 }, board: { cell: 0.0135, low: 0.72, high: 0.3, tint: 0.25, tall: 1 },
 };
 /** Loose cloth in the wind: pressed flat on the side it comes from, standing off on the other, with folds running along it. The same for the cloth and the line round it, and only ever outward. */
@@ -38,8 +39,9 @@ function brush(material, kind) {
   const k = KINDS[kind], before = material.onBeforeCompile, f = (n) => n.toFixed(4);
   material.onBeforeCompile = (sh, gl) => {
     before?.call(material, sh, gl); sh.uniforms.uPainted = painted.on;
+    if (kind === 'linen') sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 cut;');
     if (kind === 'cloth') { sh.uniforms.uFlap = FLAP; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 smoothed; uniform vec4 uFlap;').replace(...LOOSE); }
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vPaintP, vPaintN; varying vec2 vPaintWho; ${kind === 'folk' ? 'attribute vec2 paintWho;' : ''}`).replace('#include <begin_vertex>', '#include <begin_vertex>\nvPaintP = position; vPaintN = normal; vPaintWho = ' + ({ folk: 'paintWho', crowd: 'vec2(0.0, float(gl_InstanceID) * 3.0)' }[kind] ?? 'vec2(0.0)') + ';');
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vPaintP, vPaintN; varying vec2 vPaintWho; ${kind === 'folk' ? 'attribute vec2 paintWho;' : ''}`).replace('#include <begin_vertex>', '#include <begin_vertex>\nvPaintP = ' + (kind === 'linen' ? 'cut' : 'position') + '; vPaintN = normal; vPaintWho = ' + ({ folk: 'paintWho', crowd: 'vec2(0.0, float(gl_InstanceID) * 3.0)' }[kind] ?? 'vec2(0.0)') + ';');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
       varying vec3 vPaintP, vPaintN; varying vec2 vPaintWho; uniform float uPainted;
       float pHash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
@@ -48,6 +50,7 @@ function brush(material, kind) {
       if (uPainted > 0.5) {
         vec3 pn = normalize(vPaintN), pa = abs(pn);
         vec2 puv = pa.y > max(pa.x, pa.z) ? vPaintP.xz + 3.0 : pa.x > pa.z ? vPaintP.zy + 7.0 : vPaintP.xy + 11.0;
+        ${kind === 'linen' ? 'puv = vPaintP.xy;' : ''}
         puv = floor(vPaintWho.y + 0.5) * 17.0 + puv / vec2(${f(k.cell)}, ${f(k.cell * k.tall)});
         float fine = 1.0 - smoothstep(0.45, 1.3, max(length(dFdx(puv)), length(dFdy(puv)))); // too far off to see the squares: only the big patches stay
         vec2 cell = floor(puv), soft = mix(puv, cell, fine);

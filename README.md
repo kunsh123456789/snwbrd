@@ -162,6 +162,7 @@ into the ride yet.
   the weight, balance point and swing weight from those, and the stand really tips toward the heavy end. Some parts
   have a socket on top, so they stack (up to three). Positions use the same frame as `Attachment`.
 - **Board** choices are length, flex and edges. Only length and weight affect the test sheet's numbers so far.
+- **Her lab coat** (`lab/Coat.js`, `lab/Cloth.js`) is real cloth. `tools/lab_coat.py` cuts and sews it in Blender and drops it on her as she sits (`assets/models/lily_coat.json`: where it lies, how it was cut, what is sewn on); in the game it hangs from her upper arms and cuffs, lies on whatever she sits on (`on` in `stances.js`), rides up her arms when it has to, and its back always stays behind her. After a change to her model or how she sits: `python3 tools/build_rider_sheet.py lab`, then `python3 tools/lab_coat.py`.
 - **Lily** (`LabGuide.js`) is `assets/models/lily_lab.glb`: the rider's head and rig with a lab coat
   (`tools/lab_outfit.py`) and clips of her sat on a stool (`tools/lab_clips.py`; `SEATED` there and in `LabGuide.js` puts her back on her feet). Rebuild with `python tools/build_rider_sheet.py lab`.
 - **Dialogue** is all in `lines.js`, as `[text, expression, body clip]`. She is arrogant and a little put-upon, but she likes the player,
