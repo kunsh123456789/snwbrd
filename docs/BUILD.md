@@ -23,4 +23,6 @@ The story itself is in STORY.md. Each step ends with something to play, and the 
 
 **Hardest:** step 2 (there are no first-person hands yet), the half-pipe and the giant pipe (the snow is one height per spot, so it cannot fold over itself: a pipe to ride upside down in needs its own way of riding), and riding in first person without making people sick.
 
+**The village, lived in (done):** 27 more people with things to do (`people/crowd.js`: guards on their rounds, a watchman, market sellers, a band, skaters, chess players, children with snowballs), who sit down, sip and warm their hands (`People.js`, `gear.js`), dogs, cats and pigeons (`Life.js`), and a market, a rink, baskets of coals, log piles and washing (`cosy.js`). The new people have no lines yet: they wave.
+
 **To settle on the way:** flex and edges: a new game earns them (toothed edges for the gauge, flex for the fan blade), and somebody who had a saved board keeps them. *(done)*

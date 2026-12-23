@@ -706,7 +706,7 @@ function hearVillage() {
   _ear.setFromMatrixColumn(gfx.camera.matrixWorld, 0);
   const walking = foot && !resort.title && resort.mode === 'foot' && !w.busy && !w.seated;
   villageSound.update({
-    at: { x: p.x, z: p.z - TERRACE.z }, right: _ear, spots: { fire: { x: v.fireAt[0], z: v.fireAt[1] }, lift: { x: v.liftSpot[0], z: v.liftSpot[1] }, gondola: { x: gs[0], z: gs[1] }, flags: FLAGS, guns: GUNS }, still: foot ? 1 : 1 - Math.min(1, rider.state.speed / 16), riding: foot && resort.mode === 'lift', gale: gfx.weather.state.gale * gfx.weather.gust,
+    at: { x: p.x, z: p.z - TERRACE.z }, right: _ear, spots: { fire: [{ x: v.fireAt[0], z: v.fireAt[1] }, ...v.cosy.fires].sort((a, b) => Math.hypot(a.x - p.x, a.z + TERRACE.z - p.z) - Math.hypot(b.x - p.x, b.z + TERRACE.z - p.z))[0], lift: { x: v.liftSpot[0], z: v.liftSpot[1] }, gondola: { x: gs[0], z: gs[1] }, flags: FLAGS, guns: GUNS }, still: foot ? 1 : 1 - Math.min(1, rider.state.speed / 16), riding: foot && resort.mode === 'lift', gale: gfx.weather.state.gale * gfx.weather.gust,
     room: room ? { name: room.name, busy: /lodge|hotel|café/i.test(room.name), fire: hearth ? Math.hypot(p.x - hearth[0], p.z - TERRACE.z - hearth[2]) : undefined } : null,
   }, walking ? { phase: w.phase, speed: Math.hypot(w.velocity.x, w.velocity.z), up: !!w.air } : null);
 }
@@ -756,6 +756,10 @@ const bagBox = new ChoiceBox((i) => { const f = lying.now; bagBox.show(null); if
 const lying = new Lying(resort, FINDS, (id) => !story.state.bag[id]);
 resort.onFind = (spot) => { lying.now = spot.find; resort.held = spot.find.name; fx.play({ name: 'paper', gain: 0.6 }); look.free(); bagBox.show(WHAT); };
 const herBoot = new Stomp(resort.walker, stamp, () => resort.his.eye());
+resort.people.life.on = (what, x, z, rate = 1) => { // the dogs, the birds, and a snowball that hits
+  if (!resort.people.group.visible || resort.room || resort.title) return; const c = gfx.camera.position, d = Math.hypot(x - c.x, z - (c.z - TERRACE.z)), k = Math.max(0, 1 - d / 34) ** 2; if (k < 0.02) return;
+  if (what === 'bark') fx.all([0, 0.24].map((delay) => ({ name: 'bark', gain: 0.13 * k, rate, delay }))); else if (what === 'flap') fx.all([0, 0.09, 0.17, 0.26, 0.34].map((delay, i) => ({ name: 'cloth', gain: 0.4 * k * (1 - i * 0.14), rate: 1.7 + 0.15 * i, delay }))); else fx.play({ name: 'snow', gain: 0.4 * k, rate: 1.2 });
+};
 resort.people.talk.printed = () => stamp.prints > 0; stamp.show(story.state.prints);
 /** On foot in the village, once a frame. */
 function herAndHim(dt) {

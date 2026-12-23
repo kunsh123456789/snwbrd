@@ -14,6 +14,7 @@ import { ResortUI } from './ResortUI.js';
 import { RUNS, TERRACE } from './runs.js';
 import { Yard, SEAM } from './Yard.js';
 import { People } from './people/People.js';
+import { TALK } from './people/lines.js';
 import { Rooms } from './rooms/Rooms.js';
 import { PLANS } from './rooms/plans.js';
 import { TitleShot } from '../title/TitleShot.js';
@@ -370,7 +371,7 @@ export class Resort {
       this.near = this.room ? (this.out.at.distanceTo(w.position) < 1.7 ? this.out : undefined) : this.spots.filter((p) => p.at.distanceTo(w.position) < REACH).sort((p, q) => p.at.distanceTo(w.position) - q.at.distanceTo(w.position))[0];
       const { talk } = this.people, person = !this.room && !this.near?.text && !opening && talk.near(w.position.x, w.position.z - TERRACE.z);
       const task = !opening && !w.air && !(this.room && this.near) && this.task?.offer(w.position.x, w.position.z - TERRACE.z, this.room);
-      if (task) this.near = { ...(this.room ? null : this.near), ...task }; else if (person) this.near = { ...this.near, id: 'person', text: 'Talk', person };
+      if (task) this.near = { ...(this.room ? null : this.near), ...task }; else if (person) this.near = { ...this.near, id: 'person', text: person.who.id in TALK || person === talk.suitor ? 'Talk' : 'Say hello', person };
       ui.offer(can && !w.busy && this.near?.text);
       ui.say(this.held ? this.held : this.room ? this.room.name : this.near?.note ?? (w.position.z < SEAM - 30 ? 'Q: put the board on and ride down' : this.peeked || this.seenLab === false ? '' : 'Hold Z or the right mouse button: look with his own eyes'));
       const g = this.spots.find((p) => p.id === this.goal).at;
