@@ -52,7 +52,7 @@ export class TitleMenu {
     const mine = this.nameBox(row('Your name'));
     mine.addEventListener('input', () => { save.set('name', tidy(mine.value)); onSetting('name', save.settings.name); });
     (this.marks ??= []).push(() => { if (document.activeElement !== mine) mine.value = save.settings.name ?? ''; }); mine.value = save.settings.name ?? '';
-    choice('Weather', 'weather', [['auto', 'Auto'], ['sunset', 'Sunset'], ['snow', 'Snow'], ['night', 'Night'], ['day', 'Day']]);
+    choice('Weather', 'weather', [['auto', 'Auto'], ['sunset', 'Sunset'], ['dusk', 'Dusk'], ['snow', 'Snow'], ['night', 'Night'], ['day', 'Day']]);
     choice('Camera', 'camera', [['held', 'Handheld'], ['steady', 'Steady']]);
     choice('Her boot print', 'print', [['full', 'Full'], ['faint', 'Faint']]);
     choice('Picture', 'picture', [['auto', 'Auto'], ['sharp', 'Sharp'], ['fast', 'Fast']]);

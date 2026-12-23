@@ -55,6 +55,7 @@ export class CloudSea {
         vec3 sun = ${V3(SUN_COLOR.toArray())} * uAir[3].rgb, c = vec3(0.36, 0.40, 0.56) * uAir[4].rgb * (1.05 - 0.45 * k);
         c += sun * (0.10 + 0.55 * pow(to, 3.0) + 1.6 * pow(to, 12.0)) * mix(1.0, 0.30, k) + uAir[1].rgb * 0.12; // thin at the edges, and there the light comes through
         c = mix(c, hazeColor(dir), 1.0 - exp(-t * uAir[0].a / 3800.0));
+        float clear_ = SEA + 34.0 - heightAt(p); k *= smoothstep(2.0, 95.0, clear_); // no edge where it meets a peak
         seen_ = vec4(c, k * 0.86 * uUnder * smoothstep(0.012, 0.075, dir.y)); far_ = vec4(t);
       }
       void main() {

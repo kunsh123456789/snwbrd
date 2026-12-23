@@ -7,6 +7,7 @@ import { Around } from './Around.js';
 import { outdoors, roomful } from '../resort/skins.js';
 import { TERRACE } from '../resort/runs.js';
 import { Weather } from './Weather.js';
+import { NightSky } from './NightSky.js';
 
 export const VILLAGE_SUN = new THREE.Vector3(0.58, 0.28, 0.75).setLength(95); // about as low as the disc you see
 const PORTRAIT_SUN = new THREE.Vector3(0.58, 0.36, 0.75).setLength(95);        // a little higher for the title, where it is on her face
@@ -32,6 +33,7 @@ export class SceneRenderer {
 
     this.camera = new THREE.PerspectiveCamera(65, 1, 0.3, 14000);
 
+    this.night = new NightSky(); // northern lights and shooting stars
     this.weather = new Weather();                       // what the light, the sky and the wind are like
     this.scene.add(this.dome = new THREE.HemisphereLight(new THREE.Color(0.40, 0.56, 0.95), new THREE.Color(0.66, 0.62, 0.68), 1.4));
     const sun = new THREE.DirectionalLight(SUN_COLOR, 6.6);
@@ -80,12 +82,13 @@ export class SceneRenderer {
 
   /** Lights, sky and all that hangs on the weather. */
   tone() {
-    const w = this.weather, s = w.state, { air } = s; w.cloud = s.sea * within(this.camera.position.y); w.write(); this.scenery.sky(w.was, w.kind, w.k);
-    const c = w.cloud; this.scenery.look.uCloud.value = Math.min(1, c * 1.3);
+    const w = this.weather, s = w.state, { air } = s; w.cloud = s.sea * within(this.camera.position.y); w.write(); if (w.turns) this.scenery.sky('sunset', 'dusk', w.over); else this.scenery.sky(w.was, w.kind, w.k);
+    this.scenery.night(this.night);
+    const c = w.cloud, g = w.glow; this.dome.color.setRGB(s.dome[0] + g[0], s.dome[1] + g[1], s.dome[2] + g[2]); this.scenery.look.uCloud.value = Math.min(1, c * 1.3);
     if (this.toned === s && this.clouded === c) return; this.toned = s; this.clouded = c;
     this.sun.color.setRGB(SUN_COLOR.r * air.sun[0], SUN_COLOR.g * air.sun[1], SUN_COLOR.b * air.sun[2]);
     this.sun.intensity = 6.6 * (1 - 0.5 * c); this.dome.intensity = 1.4 * (1 + 0.5 * c);
-    this.dome.color.setRGB(...s.dome); this.dome.groundColor.setRGB(...s.ground); this.fill.color.setRGB(...s.fill).lerp(_warm, this.close); this.fill.intensity = (2.6 + 2 * this.close) * (1 + 0.6 * air.night);
+    this.dome.groundColor.setRGB(...s.ground); this.fill.color.setRGB(...s.fill).lerp(_warm, this.close); this.fill.intensity = (2.6 + 2 * this.close) * (1 + 0.6 * air.night);
     this.scene.fog.color.setRGB(...air.away).lerp(_fog, 1 - Math.min(1, Math.abs(air.thick - 1) + air.night)); const thick = air.thick + (34 - air.thick) * c * c; this.scene.fog.near = 90 / thick; this.scene.fog.far = 1900 / thick;
     this.scenery.look.uDisc.value.set(...s.disc); this.scenery.look.uHalo.value = s.halo; this.post.weather(s);
   }
