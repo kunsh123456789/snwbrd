@@ -1,3 +1,4 @@
+import { isTouch } from '../touch/device.js';
 import * as THREE from 'three';
 import { Crowd } from './Crowd.js';
 import { Machine, MACHINE } from './Machine.js';
@@ -39,7 +40,7 @@ export class Finale {
     this.shots = this.script();
     this.length = this.shots.reduce((n, s) => n + s.secs, 0);
     const bars = document.createElement('div'); bars.id = 'bars';
-    bars.innerHTML = '<i></i><i></i><small>Enter skips the scene</small>';
+    bars.innerHTML = '<i></i><i></i><small>Enter skips the scene</small>'; const skip = bars.querySelector('small'); if (isTouch) { skip.textContent = 'Tap here to skip the scene'; skip.style.pointerEvents = 'auto'; skip.addEventListener('click', () => { if (this.on) this.skip(); }); }
     document.body.append(bars);
   }
 
