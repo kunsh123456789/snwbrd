@@ -19,6 +19,9 @@ const BUILDS = {
 const cutAt = (cut, y) => { if (y <= cut[0][0]) return cut[0]; for (let i = 1; i < cut.length; i++) if (y <= cut[i][0]) { const k = (y - cut[i - 1][0]) / (cut[i][0] - cut[i - 1][0]); return cut[i].map((v, n) => lerp(cut[i - 1][n], v, k)); } return cut.at(-1); };
 const armLine = (x) => { const p = [[0, 1.40], [0.16, 1.385], [0.423, 1.346], [0.685, 1.318], [0.9, 1.221]]; for (let i = 1; i < 5; i++) if (x <= p[i][0]) return lerp(p[i - 1][1], p[i][1], (x - p[i - 1][0]) / (p[i][0] - p[i - 1][0])); return 1.22; };
 
+/** The middle of a facet, or of the two that make a square (`userData.quads`: whole squares of one colour, so stripes have straight edges). */
+const _mean = (p, i, n) => { let x = 0, y = 0, z = 0; for (let k = i; k < i + n; k++) { x += p.getX(k); y += p.getY(k); z += p.getZ(k); } return [y / n, x / n, z / n]; };
+
 export class Tailor {
   /** `parts`: her meshes by name; `bones`: the names of the skeleton's bones, in order. */
   constructor(parts, bones, seed = 11) { this.parts = parts; this.bone = Object.fromEntries(bones.map((n, i) => [n, i])); this.seed = seed; }
@@ -74,11 +77,11 @@ export class Tailor {
   /** Something new. `hold` is the bone it hangs on, or a function giving [bone, share] pairs for a point. */
   add(geo, color, hold = 'head', vary = 0.12) {
     if (typeof hold === 'object') { const h = hold; hold = () => h; }
-    const g = geo.index ? geo.toNonIndexed() : geo, n = g.attributes.position.count, p = g.attributes.position, col = new Float32Array(n * 3), si = new Uint16Array(n * 4), sw = new Float32Array(n * 4), c = new THREE.Color();
+    const each = geo.userData.quads ? 6 : 3, g = geo.index ? geo.toNonIndexed() : geo, n = g.attributes.position.count, p = g.attributes.position, col = new Float32Array(n * 3), si = new Uint16Array(n * 4), sw = new Float32Array(n * 4), c = new THREE.Color();
     for (const a of Object.keys(g.attributes)) if (a !== 'position' && a !== 'normal') g.deleteAttribute(a);
     if (!g.attributes.normal) g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
     for (let i = 0; i < n; i++) {
-      if (i % 3 === 0) c.copy(typeof color === 'function' ? color((p.getY(i) + p.getY(i + 1) + p.getY(i + 2)) / 3, (p.getX(i) + p.getX(i + 1) + p.getX(i + 2)) / 3, (p.getZ(i) + p.getZ(i + 1) + p.getZ(i + 2)) / 3) : color.isColor ? color : (this.dye ?? D)(color)).multiplyScalar(1 + (this.rand() * 2 - 1) * vary);
+      if (i % each === 0) c.copy(typeof color === 'function' ? color(..._mean(p, i, each)) : color.isColor ? color : (this.dye ?? D)(color)).multiplyScalar(1 + (this.rand() * 2 - 1) * vary);
       col.set([c.r, c.g, c.b], i * 3);
       const w = typeof hold === 'string' ? [[hold, 1]] : hold(p.getX(i), p.getY(i), p.getZ(i)); w.forEach(([b, k], j) => { si[i * 4 + j] = this.bone[b]; sw[i * 4 + j] = k; });
     }
@@ -107,10 +110,10 @@ export class Tailor {
     return { x: lerp(0.153, 0.094, clamp((y - 0.05) / 0.85, 0, 1)), z: lerp(p.z, q.z, k), w: top.map(([b, v]) => [b, v / sum]) };
   }
   /** Both legs of a pair of trousers (or socks): [height, half width, half depth] from the top down. `paint(y, way)`: way is 1 on the outside of the leg, -1 inside. */
-  trouser(rings, paint, { sides = 10, fold = 0.05, vary = 0.1 } = {}) {
+  trouser(rings, paint, { sides = 10, fold = 0.05, vary = 0.1, quads = false } = {}) {
     for (const s of [1, -1]) {
       const rows = rings.map(([y, w, d], j) => { const m = this.leg(y); return Array.from({ length: sides }, (_, i) => { const a = (i / sides) * 6.2832, k = 1 + (this.rand() * 2 - 1) * fold * (j ? 1 : 0); return new THREE.Vector3(s * Math.max(0.002, m.x + Math.cos(a) * w * k), y, m.z - s * Math.sin(a) * d * k); }); });
-      this.add(skinOf(rows, true), (y, x, z) => { const m = this.leg(y); return paint(y, (Math.abs(x) - m.x) / Math.hypot(Math.abs(x) - m.x, z - m.z || 1e-4), z - m.z); }, (x, y) => this.leg(y).w.map(([b, v]) => [s < 0 ? b.replace(/L$/, 'R') : b, v]), vary);
+      const g = skinOf(rows, true); g.userData.quads = quads; this.add(g, (y, x, z) => { const m = this.leg(y); return paint(y, (Math.abs(x) - m.x) / Math.hypot(Math.abs(x) - m.x, z - m.z || 1e-4), z - m.z); }, (x, y) => this.leg(y).w.map(([b, v]) => [s < 0 ? b.replace(/L$/, 'R') : b, v]), vary);
     }
   }
   /** A garment that goes round: rings [y, half width, half depth, z] from the top down. Open in front by `gap` radians. */

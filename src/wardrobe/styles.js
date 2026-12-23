@@ -24,7 +24,7 @@ export const TABS = [
   { name: 'Board', view: 'board', rows: [
     { key: 'board', name: 'Design', options: [['peaks', 'Peaks'], ['sunset', 'Sunset'], ['checker', 'Checkerboard'], ['flames', 'Flames'], ['berry', 'Strawberry'], ['aurora', 'Northern lights'], ['piggy', 'Piggy']] }] },
   { name: 'Costumes', view: 'all', rows: [
-    { key: 'costume', name: 'The whole thing', options: [['none', 'No costume'], ['magik', 'Magik'], ['gwenpool', 'Gwenpool'], ...Object.entries(EGGS).map(([id, e]) => [id, e.name])] },
+    { key: 'costume', name: 'The whole thing', options: [['none', 'No costume'], ['magik', 'Magik (winter)'], ['gwenpool', 'Gwenpool (winter)'], ...Object.entries(EGGS).map(([id, e]) => [id, e.name])] },
     { key: 'mask', name: 'Mask', options: [['on', 'Mask on'], ['off', 'Mask off']], when: (l) => l.costume === 'nightsilk' }] },
   { name: 'Poses', view: 'all', rows: [], poses: true }, // filled from poses.js; not part of the look, and not saved
 ];
@@ -51,12 +51,12 @@ export const SAYS = {
   magik: [['Queen of Limbo. The horns stay on. Everything else is a conversation.', 'wink'], ['Big sword. I know how to use it. Do you?', 'smug']],
   gwenpool: [['Wait. Who\'s been moving me with the arrow keys?', 'joy'], ['I can see the edge of the panel from here. Hi, piggy.', 'wink']],
   locked: [['That one\'s a secret. There\'s an empty page on the wall behind you. Start there.', 'wink'], ['Patience. Ask the spider, the moon, the clock and the heart.', 'smug']],
-  nightsilk: [['Hood up, thread out. Nobody knows it\'s me. Apart from the hips.', 'wink'], ['Four eyes in the mask, and all four are on you.', 'smug']],
-  ember: [['Careful. I\'m hot. I mean that as a *warning*.', 'smug'], ['The snow\'s melting. Not my fault. A bit my fault.', 'wink']],
-  playertwo: [['One heart left. It\'s on my chest. Don\'t drop it.', 'wink'], ['You\'re Player One, obviously. I\'m the one who\'s *good*.', 'smug']],
-  astronaut: [['Thirteen pockets, and every one has a snack in it. That\'s science.', 'happy'], ['In space nobody can hear you scream. Up here everybody can. Ask the skiers.', 'wink']],
-  foxbow: [['Ears up. I can hear you staring.', 'smug'], ['I never miss. I miss *people*, sometimes. Don\'t tell anyone.', 'content']],
-  tidecaller: [['Snow\'s only the sea having a lie-down. Up you get, sea.', 'smug'], ['Pearls on a mountain. Too much? Correct.', 'wink']],
+  nightsilk: [['Hood up, web out. Nobody knows it\'s me. Apart from the hips.', 'wink'], ['Big white eyes, and you can\'t tell where I\'m looking. It\'s you.', 'smug']],
+  ember: [['Four horns. One for every time you were late.', 'smug'], ['The spikes are on one side. Hug me from the other one.', 'wink']],
+  playertwo: [['Nine pouches. Eight are snacks. The ninth\'s a secret. ...It\'s snacks.', 'wink'], ['I know I\'m in a game. You know I\'m in a game. Let\'s not make it weird.', 'smug']],
+  astronaut: [['Glasses, cardigan, half a spacesuit. Class is in session, piggy.', 'happy'], ['In space nobody can hear you scream. Up here everybody can. Ask the skiers.', 'wink']],
+  foxbow: [['It\'s not a phase. It\'s *purple*.', 'smug'], ['I never miss. I miss *people*, sometimes. Don\'t tell anyone.', 'content']],
+  tidecaller: [['Snow\'s only water having a lie-down. Up you get, water.', 'smug'], ['I could freeze your boots to the floor. I won\'t. Today.', 'wink']],
   suit: [['Let\'s circle back to how good I look.', 'smug'], ['You\'re hired. The hours are terrible. The boss is gorgeous.', 'wink']],
   president: [['My first law: longer lifts. With you in them.', 'smug'], ['No comment. ...Fine, one comment. I look *electable*.', 'wink']],
   bikini: [['It\'s minus eight, and I regret nothing. Hurry up, though.', 'grimace'], ['Boots stay on. I\'m wild, not stupid.', 'smug']],

@@ -15,6 +15,10 @@ const LEG = [[0.90, 0.078, 0.092], [0.85, 0.080, 0.092], [0.78, 0.078, 0.088], [
 const row = (list, at) => { const up = list[0][0] < list.at(-1)[0], f = list.findIndex((r) => (up ? r[0] >= at : r[0] <= at)), i = f < 0 ? list.length - 1 : Math.max(1, f), a = list[i - 1], b = list[i], k = THREE.MathUtils.clamp((at - a[0]) / (b[0] - a[0]), 0, 1); return [at, ...a.slice(1).map((v, n) => lerp(v, b[n + 1], k))]; };
 /** The rows from one place to another, those two included. */
 const between = (list, from, to) => [row(list, from), ...list.filter((r) => (r[0] - from) * (r[0] - to) < -1e-9).sort((a, b) => (a[0] - b[0]) * (to - from)), row(list, to)];
+/** The same with more of them, `step` metres apart, for a pattern with clean edges. */
+const fine = (list, from, to, step) => (step ? Array.from({ length: Math.ceil(Math.abs(to - from) / step) + 1 }, (_, i, n = Math.ceil(Math.abs(to - from) / step)) => row(list, lerp(from, to, i / n))) : between(list, from, to));
+/** How far out her side is there. */
+export const widest = (y) => row(TORSO, y)[1];
 const armY = (x) => (x < 0.16 ? lerp(1.40, 1.385, x / 0.16) : x < 0.423 ? lerp(1.385, 1.346, (x - 0.16) / 0.263) : lerp(1.346, 1.318, (x - 0.423) / 0.262));
 
 export const onBody = (x, y) => {
@@ -32,22 +36,22 @@ export const onSkirt = (x, y) => { const k = (1 - smoothstep(y, 0.70, 0.98)) * 0
 export function sheet(rows, closed = false) {
   const p = [], tri = (...v) => { for (const q of v) p.push(...q); }, n = rows[0].length;
   for (let j = 0; j < rows.length - 1; j++) for (let i = 0; i < (closed ? n : n - 1); i++) { const a = rows[j][i], b = rows[j][(i + 1) % n], c = rows[j + 1][(i + 1) % n], d = rows[j + 1][i]; if ((i + j) % 2) { tri(a, d, b); tri(b, d, c); } else { tri(a, d, c); tri(a, c, b); } }
-  return new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+  const g = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.userData.quads = true; return g;
 }
 const round = (c, k) => Math.sign(c) * Math.abs(c) ** (2 / k);
 
 /** Her body from `from` up to `to`, `out` metres outside the skin. */
-export function torso(t, paint, { from = 0.79, to = 1.49, out = 0, vary = 0.03, sides = 22 } = {}) {
-  const rows = between(TORSO, to, from).map(([y, w, f, b]) => Array.from({ length: sides }, (_, i) => { const a = (i / sides) * 6.28319, s = Math.sin(a), c = Math.cos(a); return [round(s, 2.3) * (w + out), y, round(c, 2.3) * ((c > 0 ? f : b) + out)]; }));
+export function torso(t, paint, { from = 0.79, to = 1.49, out = 0, vary = 0.03, sides = 22, step = 0 } = {}) {
+  const rows = fine(TORSO, to, from, step).map(([y, w, f, b]) => Array.from({ length: sides }, (_, i) => { const a = (i / sides) * 6.28319, s = Math.sin(a), c = Math.cos(a); return [round(s, 2.3) * (w + out), y, round(c, 2.3) * ((c > 0 ? f : b) + out)]; }));
   t.add(sheet(rows, true), paint, onBody, vary);
 }
 /** Both arms, from `from` to `to` along them. */
-export function arms(t, paint, { from = 0.07, to = 0.70, out = 0, vary = 0.03, sides = 12, flare = 0 } = {}) {
-  for (const s of [-1, 1]) t.add(sheet(between(ARM, from, to).map(([x, r]) => { const k = r + out + flare * smoothstep(x, lerp(from, to, 0.5), to); return Array.from({ length: sides }, (_, i) => { const a = -s * (i / sides) * 6.28319; return [s * x, armY(x) + Math.cos(a) * k, Math.sin(a) * k]; }); }), true), paint, onArm, vary);
+export function arms(t, paint, { from = 0.07, to = 0.70, out = 0, vary = 0.03, sides = 12, flare = 0, step = 0 } = {}) {
+  for (const s of [-1, 1]) t.add(sheet(fine(ARM, from, to, step).map(([x, r]) => { const k = r + out + flare * smoothstep(x, lerp(from, to, 0.5), to); return Array.from({ length: sides }, (_, i) => { const a = -s * (i / sides) * 6.28319; return [s * x, armY(x) + Math.cos(a) * k, Math.sin(a) * k]; }); }), true), paint, onArm, vary);
 }
 /** Both legs. `paint(y, way, z)`: way is 1 on the outside, -1 inside. */
-export function legs(t, paint, { from = 0.90, to = 0.14, out = 0, vary = 0.03, sides = 14, flare = 0 } = {}) {
-  t.trouser(between(LEG, from, to).map(([y, w, d]) => { const k = out + flare * (1 - smoothstep(y, to, lerp(from, to, 0.4))); return [y, w + k, d + k]; }), typeof paint === 'function' ? paint : () => paint, { sides, fold: 0, vary });
+export function legs(t, paint, { from = 0.90, to = 0.14, out = 0, vary = 0.03, sides = 14, flare = 0, step = 0 } = {}) {
+  t.trouser(fine(LEG, from, to, step).map(([y, w, d]) => { const k = out + flare * (1 - smoothstep(y, to, lerp(from, to, 0.4))); return [y, w + k, d + k]; }), typeof paint === 'function' ? paint : () => paint, { sides, fold: 0, vary, quads: true });
 }
 /** How far in front of her middle her skin is there (negative `side`: behind). */
 export const front = (y, x = 0, side = 1) => { const [, w, f, b] = row(TORSO, y); return side * (side > 0 ? f : b) * (1 - Math.min(0.98, Math.abs(x) / w) ** 2.3) ** (1 / 2.3); };

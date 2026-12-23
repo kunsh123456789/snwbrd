@@ -57,7 +57,7 @@ export class Wardrobe {
     const art = deck(whole && k.board === 'peaks' ? whole.deck : k.board); if (!l.hairOnly) for (const { m, map, color } of l.deckMat) { m.map = art ?? map; if (art) m.color.set('#ffffff'); else m.color.copy(color); m.needsUpdate = true; }
     if (l.hairOnly) return;
     this.dye(l, 'GLOVES', whole?.gloves ? () => whole.gloves : null); this.dye(l, 'BOOTS', whole?.boots ? () => whole.boots : null);
-    for (const n of WINTER) this.show(l, n, !whole?.body);
+    for (const n of WINTER) this.show(l, n, !whole?.body); this.show(l, 'HAIR', !whole?.bald?.(k)); // all of it is under a mask
     if (whole?.body) { this.sew(l, null, whole); return; }
     if (whole) {
       this.dye(l, 'JACKET', whole.jacket); this.dye(l, 'SLEEVES', whole.sleeves); this.dye(l, 'HOOD', whole.hood); this.dye(l, 'PANTS_hips', whole.hips); this.dye(l, 'PANTS_legs', whole.legs);
