@@ -36,6 +36,8 @@ export class CameraRig {
     this.stepping = 0;             // m/s, how fast it does
     this.above = 0;                // 0 to 1: she is high in the air, so it looks down to where she will land
     this.vista = this.viewing = 0; // 0 to 1: how much of a big view there is here, and how far it has drawn back to show it
+    this.hero = 0;                 // 0 to 1: a big jump, so it hangs back, off to one side and higher up, to show how far down it goes (HeroAir.js)
+    this.heroSide = 1;
     this._q = new THREE.Quaternion(); this._side = new THREE.Vector3();
     this.snap();
   }
@@ -85,11 +87,11 @@ export class CameraRig {
       this.heading.lerp(this._dir, snap ? 1 : 1 - Math.exp(-4 * dt)).normalize();
     }
 
-    this.viewing += (this.vista - this.viewing) * (snap ? 1 : 1 - Math.exp(-2.2 * dt)); const wide = this.viewing;
-    this._desired.copy(pos).addScaledVector(this.heading, -this.distance - 1.1 * this.kick - 1.7 * wide).addScaledVector(UP, this.height + 1.7 * wide);
+    this.viewing += (this.vista - this.viewing) * (snap ? 1 : 1 - Math.exp(-2.2 * dt)); const wide = this.viewing, far = this.hero * (1 - this.frontMix);
+    this._desired.copy(pos).addScaledVector(this.heading, -this.distance - 1.1 * this.kick - 1.7 * wide - 5.5 * far).addScaledVector(UP, this.height + 1.7 * wide + 2.6 * far);
     const k = snap ? 1 : 1 - Math.exp(-6 * dt);
     this.camera.position.copy(this.at.lerp(this._desired, k));
-    this.target.copy(pos).addScaledVector(this.heading, this.lookAhead).addScaledVector(UP, 0.8);
+    this.target.copy(pos).addScaledVector(this.heading, this.lookAhead + 5 * far).addScaledVector(UP, 0.8 - 0.8 * far);
     // In front: off the leading end of the board, round on the side her chest faces, and close.
     this.frontMix += ((this.front ? 1 : 0) - this.frontMix) * (snap ? 1 : 1 - Math.exp(-7 * dt));
     if (this.frontMix > 0.001) {
@@ -106,7 +108,7 @@ export class CameraRig {
     this.yaw = Math.atan2(Math.sin(this.yaw), Math.cos(this.yaw));
     if (this.idle > 1.6 && rider.state.speed > 2) { const back = Math.exp(-1.6 * dt); this.yaw *= back; this.pitch *= back; }
     this.showMix += (this.show - this.showMix) * (snap ? 1 : 1 - Math.exp(-3.5 * dt));
-    const swing = this.yaw + this.showMix;
+    const swing = this.yaw + this.showMix + 0.42 * far * this.heroSide * (1 - clamp(Math.abs(this.yaw) * 2, 0, 1));
     if (Math.abs(swing) > 1e-4 || this.pitch) {
       for (const p of [this.camera.position, this.target]) {
         p.sub(pos).applyQuaternion(this._q.setFromAxisAngle(UP, swing));
@@ -126,13 +128,13 @@ export class CameraRig {
     }
     if (this.shake > 0.002) { const t = this.shakeAt = (this.shakeAt ?? 0) + dt * 47, k = this.shake; this.camera.position.y += k * Math.sin(t); this.target.y += 0.6 * k * Math.sin(t * 1.31 + 1); this.target.x += 0.5 * k * Math.sin(t * 0.83); this.shake *= Math.exp(-7 * dt); }
     this.camera.lookAt(this.target);
-    this.camera.rotateX(this.tilt * (1 - 0.55 * this.above) * (1 - this.frontMix) * (1 - clamp(Math.abs(this.pitch) * 2, 0, 1)));
+    this.camera.rotateX(this.tilt * (1 - 0.55 * this.above) * (1 - 0.55 * far) * (1 - this.frontMix) * (1 - clamp(Math.abs(this.pitch) * 2, 0, 1)));
 
     // Bank slightly into the lean and widen with speed.
     const s = rider.state;
     this.roll += (-(0.07 + 0.075 * (this.dig ?? 0)) * (s.grounded ? s.lean : 0) - this.roll) * (snap ? 1 : 1 - Math.exp(-5 * dt));
     this.camera.rotateZ(this.roll);
-    const fov = this.baseFov + 13 * THREE.MathUtils.smoothstep(s.speed, 6, 26) + 5 * THREE.MathUtils.smoothstep(s.speed, 17, 29) + 9 * this.kick + 4 * wide; this.kick = snap ? 0 : this.kick * Math.exp(-2.6 * dt); if (snap) this.shake = 0;
+    const fov = this.baseFov + 13 * THREE.MathUtils.smoothstep(s.speed, 6, 26) + 5 * THREE.MathUtils.smoothstep(s.speed, 17, 29) + 9 * this.kick + 4 * wide + 7 * far; this.kick = snap ? 0 : this.kick * Math.exp(-2.6 * dt); if (snap) this.shake = 0;
     this.camera.fov += (fov - this.camera.fov) * (snap ? 1 : 1 - Math.exp(-(3 + 7 * this.kick) * dt));
     this.camera.updateProjectionMatrix();
   }

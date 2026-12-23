@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { Kit } from './Kit.js';
 import { hillside, TERRACE } from './runs.js';
 import { calm } from './calm.js';
+import { Swings } from './LiftBodies.js';
 
 const X = -56, BOTTOM = 785, TOP = 8, HALF = 2.3, EVERY = 70, SPEED = 4.5, GAP = 33;  // world metres, as in Lift.js
 const LOW = 3.55, HIGH = 10.6;                          // the rope over the snow: in the stations, and out on the line
@@ -16,8 +17,11 @@ export const GONDOLA = { x: X, z: BOTTOM - TERRACE.z + 1, hw: 5.6, hd: 8 };
 export class Gondola {
   constructor(scene) {
     this.group = new THREE.Group(); scene.add(this.group);
-    this.offset = 0; this.o = new THREE.Object3D();
+    this.offset = 0; this.o = new THREE.Object3D(); this.o.rotation.order = 'YXZ'; this.x = X; this.pace = SPEED; this.swings = new Swings(3.1);
     this.towers = []; for (let z = BOTTOM - 34; z > TOP + 25; z -= EVERY) this.towers.push(z);
+    const { hw, hd } = GONDOLA, top = ground(TOP);
+    this.solid = { name: 'cabin', give: 0.3, parts: [{ at: [0, -3.05, 0], half: [0.88, 1.16, 1.0] }],
+      fixed: [...this.towers.map((z) => ({ x: X, y: ground(z) + HIGH / 2, z, half: HIGH / 2 + 0.3, r: 0.42 })), ...this.towers.map((z) => ({ x: X, y: ground(z) + 0.1, z, half: 0.45, r: 0.9 })), ...[-1, 1].map((s) => ({ x: X + s * hw, y: top + 1.6, z: TOP - 1, half: [0.2, 1.6, hd] })), { x: X, y: top + 1.6, z: TOP - 1 - hd, half: [hw, 1.6, 0.3] }] };
     this.line(); this.station(BOTTOM, 1); this.station(TOP, -1); this.cabins();
     calm(this.group); this.update(0);
   }
@@ -72,9 +76,11 @@ export class Gondola {
     out.position.set(X + x, this.rope(clamp(z, TOP, BOTTOM)), z); out.rotation.set(0, face, 0);
     return out;
   }
+  along(i) { return (this.offset + i * this.pitch) % LOOP; }
   update(dt) {
+    this.swings.update(dt);
     this.offset = (this.offset + SPEED * dt) % LOOP;
-    for (let i = 0; i < this.count; i++) { this.at(this.offset + i * this.pitch).updateMatrix(); for (const m of this.meshes) m.setMatrixAt(i, this.o.matrix); }
+    for (let i = 0; i < this.count; i++) { this.swings.turn(i, this.at(this.offset + i * this.pitch)).updateMatrix(); for (const m of this.meshes) m.setMatrixAt(i, this.o.matrix); }
     for (const m of this.meshes) m.instanceMatrix.needsUpdate = true;
   }
 }

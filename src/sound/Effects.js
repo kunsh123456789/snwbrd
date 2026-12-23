@@ -1,5 +1,5 @@
 // Every file in files/ that is heard once at a time. A name with a number belongs to a set, of which one is picked. Where they came from: files/CREDITS.md
-const FILES = import.meta.glob('./files/{pop,catch,whoosh*,wild,clip*,wood*,ratchet,branch*,rock,thud,fence,cloth*,zip,click,tick,paper,cheer,boom,crack,metal,slap,needle,jukebox,snow*,land*}.mp3', { query: '?base64', import: 'default', eager: true });
+const FILES = import.meta.glob('./files/{pop,catch,whoosh*,wild,clip*,wood*,ratchet,branch*,rock,thud,fence,cloth*,zip,click,tick,paper,cheer,boom,crack,metal,slap,needle,jukebox,snow*,land*,flock*}.mp3', { query: '?base64', import: 'default', eager: true });
 const SAME = { step: 'snow', drop: 'land', scrape: 'land' }, NOTE = 523.25;
 
 /** Plays single sounds through the board's output (`base`, a SnowSound). */
@@ -24,11 +24,17 @@ export class Effects {
       s = c.createOscillator(); const f = hz ?? (name === 'buzz' ? 92 : NOTE) * rate, long = name === 'note' ? 0.42 : name === 'buzz' ? 0.34 : 0.06; s.type = name === 'buzz' ? 'sawtooth' : 'triangle';
       s.frequency.setValueAtTime(f, t); if (name === 'voice') s.frequency.exponentialRampToValueAtTime(f * 0.9, t + long);
       g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(gain, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + long); stop = t + long + 0.02;
+    } else if (name === 'bark') {                                                   // a grown man
+      s = c.createOscillator(); s.type = 'sawtooth'; const f = 210 * rate, low = c.createBiquadFilter(); low.type = 'lowpass'; low.frequency.value = 1100; low.Q.value = 3; s.frequency.setValueAtTime(f * 0.8, t); s.frequency.exponentialRampToValueAtTime(f * 1.7, t + 0.05); s.frequency.exponentialRampToValueAtTime(f * 0.6, t + 0.17);
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(gain, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.2); stop = t + 0.22; s.connect(low); s = Object.assign(s, { from: low });
+    } else if (name === 'scratch') {                                                // claws, through a wall
+      const long = 0.7 / rate, b = c.createBuffer(1, Math.ceil(c.sampleRate * long), c.sampleRate), d = b.getChannelData(0); let grit = 0; for (let i = 0; i < d.length; i++) { if (i % 90 === 0) grit = Math.random() ** 3; const u = i / d.length; d[i] = (Math.random() * 2 - 1) * (0.2 + grit) * Math.sin(Math.PI * u) ** 0.6; }
+      s = c.createBufferSource(); s.buffer = b; const band = c.createBiquadFilter(); band.type = 'bandpass'; band.Q.value = 1.3; band.frequency.setValueAtTime(2100 * rate, t); band.frequency.exponentialRampToValueAtTime(700 * rate, t + long); g.gain.value = gain; s.connect(band); s = Object.assign(s, { from: band });
     } else {
       const set = this.sets[SAME[name] ?? name]; let i = Math.floor(Math.random() * set.length); if (set.length > 1 && i === this.prev[name]) i = (i + 1) % set.length; this.prev[name] = i;
       s = c.createBufferSource(); s.buffer = set[i]; s.playbackRate.value = rate * (0.95 + 0.1 * Math.random()); g.gain.value = gain;
     }
-    let end = s.connect(g); if (pan) { const p = c.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan)); end = end.connect(p); } end.connect(this.out);
+    let end = (s.from ?? s).connect(g); if (pan) { const p = c.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan)); end = end.connect(p); } end.connect(this.out);
     this.live++; s.onended = () => { this.live--; }; s.start(t); if (stop) s.stop(stop);
   }
   /** A small bright bell: a few pure tones that are not quite in step, the high ones gone first. */
