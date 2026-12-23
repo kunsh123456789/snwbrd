@@ -404,7 +404,7 @@ const setting = {
   mouse: (v) => { look.speed = v; }, picture: (v) => gfx.setPicture(v), sound: (v) => { lab?.setSound(v); finale.sound.on = v; snowSound.set(v); },
   volume: (v) => { music.set(v); jukebox.set(v); snowSound.blast(v); }, name: (v) => naming.set(v), painted: (v) => painted.set(v),
   folded: (v) => lab?.ui.fold(v), records: (v) => jukebox.shelf.recall(v), bop: (v) => { bop.on = v; }, muffle: (v) => { aloft.on = v; },
-  bumps: (v) => { wild.bumps.on = yard.bumps.on = bumps.on = v; }, weather: (v) => { gfx.weather.choose(v); blow(0); }, sky: (v) => { if (v) gfx.weather.hold(v); else gfx.weather.let(); }, sussy: (v) => { story.sussy = v; if (!v) { owed = null; stamp.stop(); stamp.show(0); if (errands.on) errands.stop(); } lab?.ui.setJobs(story.jobs); }, ghost: (v) => { haunt.on = v; resort.ui.haunt(v); }, print: (v) => stamp.set(v), camera: (v) => { hold.steady = v === 'steady' || calmly.matches; },
+  bumps: (v) => { wild.bumps.on = yard.bumps.on = bumps.on = v; }, weather: (v) => { gfx.weather.choose(v); blow(0); }, sky: (v) => { if (v) gfx.weather.hold(v); else gfx.weather.let(); }, sus: (v) => { story.sussy = v; if (!v) { owed = null; stamp.stop(); stamp.show(0); if (errands.on) errands.stop(); } lab?.ui.setJobs(story.jobs); }, ghost: (v) => { haunt.on = v; resort.ui.haunt(v); }, print: (v) => stamp.set(v), camera: (v) => { hold.steady = v === 'steady' || calmly.matches; },
 };
 const aloft = new Aloft(), bop = new Bop(), _right = new THREE.Vector3(); // the firs and the screen, to the beat
 jukebox.shelf.onChange = () => save.set('records', jukebox.shelf.kept);

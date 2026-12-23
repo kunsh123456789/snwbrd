@@ -76,4 +76,4 @@ Y, or the button beside the time under the map: `src/hud/LilyTime.js`, a ring to
 
 ## Sussy
 
-A setting, off to begin with (`sussy`). Off: no boot in his face and no print of it (`story/Stamp.js`), and the lab's list of side missions is empty (`Story.jobs`: all of `missions.js` and `errands.js`). The main story does not need any of them.
+A setting, on to begin with (`sus`). Off: no boot in his face and no print of it (`story/Stamp.js`), and the lab's list of side missions is empty (`Story.jobs`: all of `missions.js` and `errands.js`). The main story does not need any of them.

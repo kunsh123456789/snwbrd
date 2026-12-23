@@ -56,7 +56,7 @@ export class TitleMenu {
     (this.marks ??= []).push(() => { if (document.activeElement !== mine) mine.value = save.settings.name ?? ''; }); mine.value = save.settings.name ?? '';
     choice('Weather', 'weather', [['auto', 'Auto'], ['sunset', 'Sunset'], ['dusk', 'Dusk'], ['snow', 'Snow'], ['night', 'Night'], ['day', 'Day']]);
     choice('Camera', 'camera', [['held', 'Handheld'], ['steady', 'Steady']]);
-    choice('Sussy', 'sussy', [[true, 'On'], [false, 'Off']]); // the boot in the face, and the side missions
+    choice('Sussy', 'sus', [[true, 'On'], [false, 'Off']]); // the boot in the face, and the side missions
     choice('Her boot print', 'print', [['full', 'Full'], ['faint', 'Faint']]);
     choice('Picture', 'picture', [['auto', 'Auto'], ['sharp', 'Sharp'], ['fast', 'Fast']]);
     choice('Painted characters', 'painted', [[true, 'On'], [false, 'Off']]);
