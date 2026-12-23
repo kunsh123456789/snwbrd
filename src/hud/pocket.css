@@ -1,0 +1,10 @@
+/* Her points while she walks about: a crooked dark block, as everywhere else */
+#pocket { position: fixed; right: 22px; top: 18px; z-index: 1; display: none; align-items: baseline; gap: 9px; margin: 0; padding: 10px 17px 12px 15px; color: #fff; background: #23151a; clip-path: polygon(0 5px, 100% 0, calc(100% - 5px) 100%, 4px calc(100% - 4px)); font: 500 12px/1.2 Unbounded, "Arial Black", sans-serif; letter-spacing: -.03em; white-space: nowrap; pointer-events: none; }
+#pocket.on { display: flex; }
+#pocket b { font-size: 19px; line-height: 1.1; font-weight: 800; letter-spacing: -.04em; color: #ffd76b; font-variant-numeric: tabular-nums; }
+#pocket b.new { animation: pocket-new .45s cubic-bezier(.2, 1.7, .4, 1); }
+@keyframes pocket-new { from { scale: 1.35; } }
+:is(.at-title, .in-lab, .opening, .in-movie, .at-results, .paused, .show-info, .lift-talk) #pocket { display: none; }
+:is(.sky-in-hand, .racing-toys, .at-ipod) #pocket { visibility: hidden; }
+@media (max-width: 700px), (max-height: 560px) { #pocket { right: 12px; top: 12px; padding: 8px 13px 10px 11px; font-size: 11px; } #pocket b { font-size: 16px; } }
+@media (prefers-reduced-motion: reduce) { #pocket b.new { animation: none; } }
