@@ -63,3 +63,5 @@ H held for a moment (a tap is the next song), or the pause menu. `src/hud/IPod.j
 ## Bopping to the beat
 
 `src/hud/Bop.js` makes the firs (`BOP`, a uniform of the shader in `render/Trees.js`) and the blocks on the screen bop to whatever is heard: the jukebox or iPod, or the mountain's own music (`Music.js` listens for its beat too, with `Beat.js`). The switch is on the iPod's screen, saved as the setting `bop`. With reduced motion nothing bops and the switch is hidden. Blocks are centred with `translate`, not `transform`, so that `scale` keeps them in place. `tests/bop.test.js`.
+
+Records: the live page may hold 256 MiB in all, so the very long ones (nanaiendo, c417) are stored at 96 kbps; the rest are as they came.
