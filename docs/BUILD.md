@@ -77,3 +77,9 @@ Y, or the button beside the time under the map: `src/hud/LilyTime.js`, a ring to
 ## Sussy
 
 A setting, on to begin with (`sus`). Off: no boot in his face and no print of it (`story/Stamp.js`), and the lab's list of side missions is empty (`Story.jobs`: all of `missions.js` and `errands.js`). The main story does not need any of them.
+
+## By the village fire, and two things for the closet
+
+- The four logs round the village fire can be sat on (E, two places on each): `src/resort/Fireside.js`. She holds her hands out to it with her board stuck in the snow, until he moves, jumps, presses E or Q. Nobody else stands in front of a log.
+- Christmas hat: `hat: 'santa'` in `styles.js`, sewn in `Wardrobe.js`. It starts red and can be dyed.
+- Old Lily (`retro`): her first model, worn as a hidden outfit on the bones she has now (`src/wardrobe/old.js`). Found by pressing the photographs and both mirrors in the lab. O no longer swaps models.

@@ -73,7 +73,7 @@ export class Stroll {
     let best = null;
     for (let i = 0; i < 14; i++) {
       const a = this.random() * 6.283, r = p.r * (p.look ? 0.85 + 0.35 * this.random() : Math.sqrt(this.random())), q = this.paths.at(this.paths.near(p.x + Math.sin(a) * r, p.z + Math.cos(a) * r));
-      const crowd = taken.reduce((n, o) => n + (Math.hypot((o.goal ?? o).x - q.x, (o.goal ?? o).z - q.z) < 1.1 ? 3 : 0), 0) + Math.hypot(q.x - p.x, q.z - p.z) * 0.05;
+      const crowd = taken.reduce((n, o) => n + (Math.hypot((o.goal ?? o).x - q.x, (o.goal ?? o).z - q.z) < 1.1 ? 3 : 0), 0) + Math.hypot(q.x - p.x, q.z - p.z) * 0.05 + (p.clear?.some((l) => Math.hypot(l.x - q.x, l.z - q.z) < 1.55) ? 5 : 0); // `clear`: the logs by the fire, which are to be sat on
       if (!best || crowd < best.crowd) best = { ...q, crowd };
     }
     return { x: best.x, z: best.z, look: p.look ? { x: p.x, z: p.z } : null };

@@ -14,7 +14,7 @@ export const TABS = [
     { key: 'legs', name: 'Style', options: [['cargo', 'Cargo'], ['baggy', 'Baggy'], ['snow', 'Snow pants'], ['puffer', 'Puffer'], ['jogger', 'Joggers'], ['jeans', 'Rolled jeans'], ['check', 'Checked']] },
     { key: 'pants', name: 'Colour', dyes: DYES }] },
   { name: 'Hat', view: 'head', rows: [
-    { key: 'hat', name: 'Style', options: [['none', 'No hat'], ['beanie', 'Beanie'], ['pom', 'Bobble hat'], ['cat', 'Cat ears'], ['goggles', 'Goggles'], ['headband', 'Ear warmer'], ['headphones', 'Headphones'], ['cap', 'Cap'], ['beret', 'Beret'], ['flaps', 'Hat with flaps'], ['longcap', 'Sleeping cap'], ['pig', 'Pig hat']] },
+    { key: 'hat', name: 'Style', options: [['none', 'No hat'], ['beanie', 'Beanie'], ['pom', 'Bobble hat'], ['cat', 'Cat ears'], ['goggles', 'Goggles'], ['headband', 'Ear warmer'], ['headphones', 'Headphones'], ['cap', 'Cap'], ['beret', 'Beret'], ['flaps', 'Hat with flaps'], ['longcap', 'Sleeping cap'], ['pig', 'Pig hat'], ['santa', 'Christmas hat']] },
     { key: 'hatdye', name: 'Colour', dyes: DYES, when: (l) => l.hat !== 'none' }] },
   { name: 'Extras', view: 'head', rows: [
     { key: 'extra', name: 'Wear', options: [['none', 'Nothing'], ['scarf', 'Scarf'], ['shades', 'Sunglasses'], ['both', 'Both'], ['stripes', 'Striped scarf'], ['cowl', 'Chunky cowl']] },
@@ -66,6 +66,8 @@ export const SAYS = {
   suit: [['Let\'s circle back to how good I look.', 'smug'], ['You\'re hired. The hours are terrible. The boss is gorgeous.', 'wink']],
   president: [['My first law: longer lifts. With you in them.', 'smug'], ['No comment. ...Fine, one comment. I look *electable*.', 'wink']],
   bikini: [['It\'s minus eight, and I regret nothing. Hurry up, though.', 'grimace'], ['Sandals, on a snowboard. Don\'t tell my professors.', 'smug']],
+  retro: [['Ew. I needed that glow up.', 'grimace'], ['Ew. I needed that glow up. You used to do this to me with one *button*.', 'eyeroll']],
+  santa: [['Ho ho ho. That\'s three things you can call me.', 'wink'], ['You can sit on *my* lap this year. Tell me what you want.', 'smug'], ['I checked the list. You\'re naughty. Good.', 'wink']],
   dinosaur: [['Rawr. ...That\'s all I\'ve got. Rawr.', 'joy'], ['I can\'t see my feet. I can\'t reach my face. Ten out of ten.', 'happy']],
   mask: [['Mystery on, mystery off. Which do you like better? Wrong. Both.', 'smug'], ['Hi. Yes. It was me all along. Gasp.', 'wink']],
   piggy: [['Is that a pig? Is that... you?', 'joy'], ['You put yourself on my board. Bold.', 'smug']],

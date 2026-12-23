@@ -18,7 +18,7 @@ const _q = new THREE.Quaternion(), _p = new THREE.Quaternion(), _v = new THREE.V
 
 /** The places they go to, in the village's axes; `look` ones are stood round, facing the middle. */
 export function placesIn(v) {
-  const out = { fire: { x: 4, z: 50, r: 2.7, look: true }, tree: { x: 12.5, z: 35, r: 4.6, look: true }, snowman: { x: 14, z: 63, r: 1.9, look: true }, square: { x: 4, z: 46, r: 17 }, racks: { x: 18, z: 61, r: 1.8 }, patio: { x: -38, z: 34, r: 5 }, pool: { x: -70, z: 154, r: 4 }, street: { x: 0, z: 158, r: 9 }, hamlet: { x: -56, z: 232, r: 8 }, entrance: { x: 0, z: 243, r: 5 }, finish: { x: 0, z: -44, r: 8 }, base: { x: 40, z: -38, r: 6 }, map: { x: v.mapAt[0], z: v.mapAt[1], r: 1.8 }, pipe: { x: 40, z: 98, r: 4 } };
+  const out = { fire: { x: 4, z: 50, r: 2.7, look: true, clear: v.logs }, tree: { x: 12.5, z: 35, r: 4.6, look: true }, snowman: { x: 14, z: 63, r: 1.9, look: true }, square: { x: 4, z: 46, r: 17 }, racks: { x: 18, z: 61, r: 1.8 }, patio: { x: -38, z: 34, r: 5 }, pool: { x: -70, z: 154, r: 4 }, street: { x: 0, z: 158, r: 9 }, hamlet: { x: -56, z: 232, r: 8 }, entrance: { x: 0, z: 243, r: 5 }, finish: { x: 0, z: -44, r: 8 }, base: { x: 40, z: -38, r: 6 }, map: { x: v.mapAt[0], z: v.mapAt[1], r: 1.8 }, pipe: { x: 40, z: 98, r: 4 } };
   for (const d of v.doors) { const p = { x: d.x + Math.sin(d.rot) * 1.6, z: d.z + Math.cos(d.rot) * 1.6, r: 2.4 }; if (d.id) out[d.id] = p; else out.house ??= p; }
   for (const [n, [x, z]] of Object.entries({ gate: v.gate, lift: v.liftSpot, gondola: v.gondolaSpot })) out[n] = { x, z, r: 3 };
   { const [x, z] = [v.lodgeAt.x, v.lodgeAt.z], r = v.lodgeAt.rot; out.stall = { x: x + 13.5 * Math.cos(r) + 28 * Math.sin(r), z: z - 13.5 * Math.sin(r) + 28 * Math.cos(r), r: 2.2 }; }

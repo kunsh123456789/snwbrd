@@ -4,8 +4,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 // Inlined (base64) so the game is a single bundle with no separate model file to serve.
 import sheetB64 from '../../assets/models/rider_sheet.glb?base64';
-import pufferB64 from '../../assets/models/rider_puffer.glb?base64';
-import { BOARD, RIDER, RIDER_MODEL } from '../config.js';
+import { BOARD, RIDER } from '../config.js';
 import { RiderPose } from './RiderPose.js';
 import { RiderAnimator } from './RiderAnimator.js';
 import { RiderFace } from './RiderFace.js';
@@ -13,8 +12,6 @@ import { TrickPose } from '../tricks/TrickPose.js';
 import { RiderHair } from './RiderHair.js';
 import { flutter } from './air.js';
 import { wardrobe } from '../wardrobe/Wardrobe.js';
-
-const MODELS = { sheet: sheetB64, puffer: pufferB64 };
 
 const POWDER_LIFT = 0.07; // rad it planes up at speed in powder
 const NOSE_LIFT = 0.08; // rad the board's nose comes up at full brake (small: the board is sideways and on its edge)
@@ -72,23 +69,14 @@ export class RiderView {
     this._rot = new THREE.Quaternion();
     this._lastTime = null;
 
-    this.modelName = MODELS[RIDER_MODEL] ? RIDER_MODEL : 'sheet';
-    this.loadModel();
-  }
-
-  /** Swap between the available rider models. */
-  nextModel() {
-    const names = Object.keys(MODELS);
-    this.modelName = names[(names.indexOf(this.modelName) + 1) % names.length];
     this.loadModel();
   }
 
   loadModel() {
-    const name = this.modelName;
     const fail = (err) => console.warn('Rider model failed to load; keeping the placeholder.', err);
     try {
-      const bytes = Uint8Array.from(atob(MODELS[name]), (c) => c.charCodeAt(0));
-      new GLTFLoader().parse(bytes.buffer, '', (gltf) => { if (name === this.modelName) this.onModelLoaded(gltf); }, fail);
+      const bytes = Uint8Array.from(atob(sheetB64), (c) => c.charCodeAt(0));
+      new GLTFLoader().parse(bytes.buffer, '', (gltf) => this.onModelLoaded(gltf), fail);
     } catch (err) {
       fail(err);
     }
@@ -96,8 +84,6 @@ export class RiderView {
 
   onModelLoaded(gltf) {
     const model = gltf.scene;
-    if (this.tilt) this.frame.remove(this.tilt); // swapping: drop the previous rider
-    this.face?.dispose();
     this.mixer = this.pose = this.anim = this.face = this.hair = this.trickPose = null;
     this.frame.position.set(0, 0, 0); this.frame.quaternion.identity();
     // The file was exported with Blender's studio lights in it; they'd light the whole hill and turn with her.

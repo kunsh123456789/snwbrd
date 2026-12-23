@@ -41,7 +41,7 @@ import { OUT, NO_WALK, FAR, BACK, MET, ALL_MET, DROPPED, ON_ICE } from './wild/l
 import { Input } from './core/Input.js';
 import { Loop } from './core/Loop.js';
 import { Look } from './core/Look.js';
-import { Chatter, ChatterBox, WEATHER, SUNHAND, ANYTIME } from './core/Chatter.js';
+import { Chatter, ChatterBox, WEATHER, SUNHAND, FIRESIDE, ANYTIME } from './core/Chatter.js';
 import { Naming } from './core/naming.js';
 import { SceneRenderer, VILLAGE_SUN } from './render/Scene.js';
 import { RiderView } from './render/RiderView.js';
@@ -91,6 +91,7 @@ import { Intro } from './intro/Intro.js';
 import { Bubbles } from './resort/people/Bubbles.js';
 import { wardrobe } from './wardrobe/Wardrobe.js';
 import { painted } from './wardrobe/painted.js';
+import { oldSelf } from './wardrobe/old.js';
 import { Closet } from './wardrobe/Closet.js';
 import { tidyLook } from './wardrobe/styles.js';
 import { SnowSound } from './sound/SnowSound.js';
@@ -364,7 +365,7 @@ const signedIn = account(), ghosts = new Ghosts({ open: signedIn.then((a) => a?.
 const haunt = { on: true, race: null, rec: null, t: 0 };
 const hillName = () => nameOf(run.seed, run.style, save.era);
 function switchGhost() { setting.ghost(!haunt.on); save.set('ghost', haunt.on); ghostTag.switched(); fx.play({ name: 'click', gain: 0.5 }); }
-const dressGhost = () => ghostView.dress(JSON.stringify([riderView.modelName, wardrobe.look, riderView.gear?.key]));
+const dressGhost = () => ghostView.dress(JSON.stringify([!!wardrobe.old, wardrobe.look, riderView.gear?.key]));
 /** At the top of a run. */
 function raise() {
   haunt.t = 0; haunt.rec = run ? new Tape() : null; haunt.race = run ? ghosts.peek(run.id, hillName()) : null; ghostTag.start();
@@ -435,7 +436,7 @@ function pressed(item) {
 }
 const purse = new Purse(save), snaps = new Snaps({ open: signedIn.then((a) => a?.ghosts ?? null), onNews: () => atHome() }); snaps.join();
 const closet = new Closet({ look: tidyLook(save.settings.look), say: (text, face) => lab?.aside([text, face, 'Talk']), bought: (it) => purse.has(it), found: (id) => (id === 'gwenpool' ? !!save.progress.secret : eggs.has(id)), onLook: (l) => { dressed(l); wardrobe.wear(l); save.set('look', l); } });
-wardrobe.wear(save.settings.look);
+wardrobe.fetchOld = oldSelf; wardrobe.wear(save.settings.look);
 let press = null;
 gfx.renderer.domElement.addEventListener('pointerdown', (e) => { press = resort.title && !menu.sheetOpen ? [e.clientX, e.clientY] : null; });
 window.addEventListener('pointerup', (e) => { if (press && resort.title && Math.hypot(e.clientX - press[0], e.clientY - press[1]) < 10 && resort.shot.hit(e.clientX, e.clientY)) resort.shot.poke(); press = null; });
@@ -607,6 +608,9 @@ const resort = new Resort({
     input.pressed.clear(); if (resort.offSoon) stepOff.ask(); resort.offSoon = false;
   },
 });
+resort.onSit = () => { fx.all([{ name: 'cloth', gain: 0.4 }, { name: 'snow', gain: 0.35, rate: 0.8, delay: 0.55 }]); toasty = 0; if (!resort.people.talk.busy) lily(chatter.pick(FIRESIDE.sit)); };
+/** She has sat there a while. */
+let toasty = 0; const byTheFire = (dt) => { const f = resort.fireside; if (!resort.active || !f.on || f.up) return; const was = toasty; toasty += dt; if (was < 24 && toasty >= 24 && !chatter.line && !resort.people.talk.busy) lily(chatter.pick(FIRESIDE.warm)); };
 gfx.forests.push(resort.village.forest); lamplight(resort.village.group);
 yard = resort.yard;
 yard.fx = new SnowFX(gfx.scene, riderView, yard.slope, gfx.renderer, VILLAGE_SUN, yard.map, yard.bumps, resort.trod);
@@ -1213,7 +1217,7 @@ const loop = new Loop({
     if (input.consume('KeyP') && !results.on && !resort.opening && !resort.ui.fading && !finale.on) { if (resort.title) { menu.close(); resort.enter('lab'); } if (lab?.active) closeLab(); else openLab(); }
     if (lab?.active && errands.on) errands.stop();
     if (lab?.active) { film(0, { still: true }); bubbles.update(gfx.camera, false); lab.update(frameTime); lab.render(); return; }
-    if (finale.on) { if (input.consume('Enter')) finale.skip(); look.take(); finale.update(frameTime); } else resort.update(frameTime);
+    if (finale.on) { if (input.consume('Enter')) finale.skip(); look.take(); finale.update(frameTime); } else { resort.update(frameTime); byTheFire(frameTime); }
     if (intro.on && input.consume('Enter')) intro.skip();
     if (intro.on && input.consume('KeyX')) skipSlope();
     if (intro.on) finale.await(frameTime, riderView.group.position.z);
@@ -1246,7 +1250,6 @@ const loop = new Loop({
     if (input.consume('KeyF')) forces.toggle();
     if (input.consume('KeyT')) { const mode = SNOW_MODES[(SNOW_MODES.indexOf(snowMap.mode) + 1) % SNOW_MODES.length]; snowMap.setMode(mode); yard.map.setMode(mode); wild.map.setMode(mode); place.fx.clear(); }
     if (input.consume('KeyB')) { setting.bumps(!bumps.on); save.set('bumps', bumps.on); }
-    if (input.consume('KeyO')) riderView.nextModel();
 
     riderView.update(alpha); flourish(Math.min(frameTime, 0.05));
     cam.front = input.has('KeyC') && !tow.held;

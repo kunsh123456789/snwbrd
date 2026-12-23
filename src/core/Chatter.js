@@ -64,6 +64,11 @@ export const WEATHER = {
   night: [['Night riding! I do my best work in the dark.', 'wink'], ['Just you, me and the moon, piggy. The moon can watch.', 'smug'], ['Look up. Stars. ...Okay, that\'s enough, look at me again.', 'happy'], ['Everyone sensible is in bed by now. Lucky for you, I\'m not sensible.', 'wink']],
   day: [['Blue sky! I might have to take something off. My gloves, piggy. Breathe.', 'smug'], ['Not a cloud. Everyone can see everything. Good.', 'wink'], ['Sun\'s out! Now you\'ve no excuse for hitting trees.', 'happy']],
 };
+/** Sat down on a log by the village fire (resort/Fireside.js), and after a while there. */
+export const FIRESIDE = {
+  sit: [['Budge up. That log\'s not big enough for you, me and my ego.', 'smug'], ['Ooh. Hot. No, the *fire*. ...Fine, also me.', 'wink'], ['My hands are freezing. Yours are full of my bags. Shame.', 'smug'], ['Nice wood. Don\'t look at me like that, I\'m *sitting* on it.', 'wink']],
+  warm: [['Mmm. Toasty. Another minute. Or ten.', 'content'], ['Okay, I can feel my fingers again. They\'ve got ideas.', 'wink'], ['I could stay here all night. You\'d have to keep it up, though. The fire.', 'smug']],
+};
 /** After he has had the sun in his hand (hud/LilyTime.js). */
 export const SUNHAND = {
   day: [['You moved the sun for me? Most people start with flowers.', 'smug'], ['I built that out of a clock, a magnet and spite. You\'re welcome.', 'wink'], ['Somewhere an astronomer just fell off a chair.', 'happy']],

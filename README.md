@@ -9,7 +9,7 @@ npm run dev        # play at http://localhost:5173
 npm run test:sim   # headless physics checks
 ```
 
-**Controls:** A/D or ←/→ lean and turn · W tuck (pushes with one foot on the flat) · Q board off / on · click to look with the mouse, Esc to free it · S skid / stop (with steer: powerslide) · Space ollie (with steer: spin; a 180 lands switch), W in the air grabs the board · hold C to see her face · T cycles the snow (mixed, all packed, all powder, all ice) · B bumps on/off · R reset · N new hill · F show forces · O swap rider model · M map · P lab · V back to the village · Tab all the keys
+**Controls:** A/D or ←/→ lean and turn · W tuck (pushes with one foot on the flat) · Q board off / on · click to look with the mouse, Esc to free it · S skid / stop (with steer: powerslide) · Space ollie (with steer: spin; a 180 lands switch), W in the air grabs the board · hold C to see her face · T cycles the snow (mixed, all packed, all powder, all ice) · B bumps on/off · R reset · N new hill · F show forces · M map · P lab · V back to the village · Tab all the keys
 
 ## How the physics works
 
@@ -104,10 +104,10 @@ rider.mount(new Fin());
 `src/attachments/examples/Thruster.js` is a worked example. It isn't mounted; uncomment
 the two lines in `src/main.js` to try it (hold E).
 
-## Rider models
+## Rider model
 
-`RIDER_MODEL` in `src/config.js` picks the rider: `sheet` (built from the character sheet) or
-`puffer` (the earlier one, untouched). Both share one skeleton, so either works with every pose.
+The rider is `rider_sheet.glb`, built from the character sheet. The earlier one, `rider_puffer.glb`, shares its
+skeleton and is a hidden outfit now (`src/wardrobe/old.js`).
 `tools/build_rider_sheet.py` rebuilds the `sheet` model.
 
 Her hidden costumes are modelled in Blender too: `python tools/costumes.py [name ...]` (`pip install bpy`) sculpts one body for them all, cuts the cloth to it, lets the skirts hang, and writes `assets/models/costumes.json`, which `src/wardrobe/sewn.js` reads. What they are made with is in `tools/costume_kit.py`.

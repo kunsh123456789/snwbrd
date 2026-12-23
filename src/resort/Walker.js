@@ -43,6 +43,7 @@ export class Walker {
     this.lean = this.pitch = 0;                         // rad, into a turn and into speeding up
     this.air = null;                                    // off the ground: { name, up } with `up` in m/s
     this.over = null;                                   // moves her body on top of all that: { undo(), pose() } (src/story/Stomp.js)
+    this.perch = null;                                  // the same, for sitting by the fire (Fireside.js)
     this.landed = 9;                                    // s since she came down
     this.asked = 0;                                     // s for which a press of jump is still good
     this.shot = null;                                   // getting on or off the board: { name, t, heading }
@@ -239,7 +240,7 @@ export class Walker {
     if (this.seated || this.shot) this.lean = this.pitch = 0;
     this.model.rotation.set(this.pitch, 0, this.lean);
     const speed = Math.hypot(this.velocity.x, this.velocity.z), go = smoothstep(speed, 0.1, 0.9), run = smoothstep(speed, 2.2, 4.8), sprint = smoothstep(speed, 5, 8);
-    this.still = speed > 0.3 || this.shot || this.seated || this.titling || this.part || this.air ? 0 : this.still + dt;
+    this.still = speed > 0.3 || this.shot || this.seated || this.titling || this.part || this.air || this.perch?.on ? 0 : this.still + dt;
     const want = {}; for (const n in this.w) want[n] = 0;
     const hop = this.air?.name ?? (this.last === 'Jump' && this.landed < 0.24 && speed < 3 ? 'Jump' : this.last === 'Bound' && this.landed < 0.07 ? 'Bound' : null); // still coming down through her knees
     if (this.part) { want[this.part.name] = 1; this.part.t += dt; }
@@ -263,7 +264,7 @@ export class Walker {
       else if (n === 'Stand' && this.w.Stand < 0.02) a.time = 0;                                                  // she has to stand a while before she sighs
       a.setEffectiveTimeScale(n === 'Stand' || n === 'Rest' || n === 'Sit' || n === 'Title' ? 1 : 0);
     }
-    this.clean?.forEach((q, i) => this.loose[i].quaternion.copy(q)); this.over?.undo(); this.mixer.update(dt); // the mixer only writes what changes
+    this.perch?.undo(); this.clean?.forEach((q, i) => this.loose[i].quaternion.copy(q)); this.over?.undo(); this.mixer.update(dt); // the mixer only writes what changes
     const g = this.glance, turned = this.turned ??= { yaw: 0, pitch: 0 }, slow = 1 - Math.exp(-5 * dt); turned.yaw += ((g?.yaw ?? 0) - turned.yaw) * slow; turned.pitch += ((g?.pitch ?? 0) - turned.pitch) * slow; // `glance`: she looks aside, over whatever she is doing
     if (this.head && Math.abs(turned.yaw) > 0.01) for (const [bone, share] of [[this.chest, 0.2]]) {
       bone.parent.updateWorldMatrix(true, false); bone.parent.getWorldQuaternion(_q); _r.setFromAxisAngle(UP, turned.yaw * share);
@@ -271,7 +272,7 @@ export class Walker {
       this.head.parent.updateWorldMatrix(true, false); this.head.parent.getWorldQuaternion(_q).invert(); // and her head all the way, whatever it was doing
       this.head.quaternion.slerp(_q.multiply(_r.setFromEuler(_e.set(turned.pitch, this.heading + turned.yaw, 0, 'YXZ'))), 0.9 * Math.min(1, Math.abs(turned.yaw) * 2));
     }
-    this.group.updateWorldMatrix(true, true); this.sway(dt); this.over?.pose();
+    this.group.updateWorldMatrix(true, true); this.sway(dt); this.perch?.pose(); this.over?.pose();
     if (this.shot) this.poseBoard();
     flutter(dt, this.velocity); this.hair.update(dt, this.velocity);
     const f = this.face;
@@ -282,7 +283,7 @@ export class Walker {
 
   /** Her weight carries on when she stops, starts, turns and lands; her head stays level and looks where she is turning. */
   sway(dt) {
-    const free = this.seated || this.shot || this.titling || this.part ? 0 : 1; this.freed = (this.freed ?? 0) + (free - (this.freed ?? 0)) * (1 - Math.exp(-8 * dt));
+    const free = this.perch?.on || this.seated || this.shot || this.titling || this.part ? 0 : 1; this.freed = (this.freed ?? 0) + (free - (this.freed ?? 0)) * (1 - Math.exp(-8 * dt));
     const g = this.give, [spine, chest, head, armL, armR] = this.loose; this.clean = this.loose.map((b) => b.quaternion.clone());
     g.update(dt, _v.set(this.velocity.x, this.air?.up ?? 0, this.velocity.z), UP, { air: this.air ? 1 : 0, weight: 0.8 * this.freed }); if (!g.out) return;
     const turn = (bone, q) => { if (!bone) return; bone.parent.getWorldQuaternion(_r); bone.quaternion.premultiply(_q.copy(_r).invert().multiply(q).multiply(_r)); bone.updateWorldMatrix(false, true); }, w = new THREE.Quaternion();

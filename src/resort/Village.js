@@ -307,7 +307,7 @@ export class Village {
     for (const a of [0.6, 1.9, 3.4, 5.1]) { // log benches
       const x = Math.cos(a) * 3.6, z = z0 + Math.sin(a) * 3.6, r = -a + Math.PI / 2;
       k.cyl(0.27, 0.25, 2.1, WOOD, { at: [x, 0.3, z], rot: [0, r, Math.PI / 2], sides: 16, skin: 'bark' }).box([1.9, 0.09, 0.4], SNOW, { at: [x, 0.57, z], rot: [0, r, 0] });
-      this.block(x, z, r, 1.05, 0.28, 0.6);
+      this.block(x, z, r, 1.05, 0.28, 0.6); const [X, Z] = this.out(x, z); (this.logs ??= []).push({ x: X, z: Z, y: this.oy, along: [Math.cos(r), -Math.sin(r)] }); // to sit on: Fireside.js
     }
     // lamp posts round the plaza with strings of lights between them
     const posts = [0, 1, 2, 3, 4, 5, 6].map((i) => { const a = -Math.PI / 2 + 0.42 + (i / 7) * Math.PI * 2; return [Math.cos(a) * 11.5, z0 + Math.sin(a) * 11.5]; });

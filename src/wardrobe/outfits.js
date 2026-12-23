@@ -36,6 +36,9 @@ export const OUTFITS = {
   // ---- the beach, in the snow
   bikini: { hair: '#2b2024', deck: 'surf', body: true, bald: true, made: () => 'bikini' },
 
+  // ---- herself, before the glow-up: the first model there was of her (old.js)
+  retro: { hair: null, deck: 'peaks', body: true, bald: true, old: true, earless: () => true },
+
   // ---- full of air
   dinosaur: { hair: null, deck: 'fossils', body: true, gloves: q('#5fae4b'), boots: q('#4b9440'), tuck: 'tuck',
     sew(t) {

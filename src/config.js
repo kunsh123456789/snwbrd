@@ -117,9 +117,6 @@ export const CONTROL = {
   butterRate: 5.2,            // rad/s she spins on one end of the board
 };
 
-// Which rider to show: 'sheet' (built from the character sheet) or 'puffer' (the earlier one). M swaps in game.
-export const RIDER_MODEL = 'sheet';
-
 // Lily's face: 'pixel' (big-eyed pixel art) or 'painted' (the earlier smooth one).
 export const FACE_STYLE = 'pixel';
 
