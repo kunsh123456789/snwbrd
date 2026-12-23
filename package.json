@@ -24,6 +24,7 @@
     "test:story": "node tests/story.test.js",
     "test:snowdrop": "node tests/snowdrop.test.js",
     "test:her": "node tests/her.test.js",
+    "test:ghost": "node tests/ghost.test.js",
     "test:slopes": "node tests/slopes.test.js",
     "test:rides": "node tests/rides.test.js",
     "test:tow": "node tests/tow.test.js"

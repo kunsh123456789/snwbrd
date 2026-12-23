@@ -13,7 +13,7 @@ const QUESTS = {
     { text: 'Ride the lift up Snowdrop', to: 'lift', done: (n) => n.has('crank') || n.on === 'green' },
     { text: 'Find the crank handle', to: 'crank', done: (n) => n.has('crank') },
     { text: 'Bring it to Lily in the lab', to: 'lab', done: (n) => n.told('crank') !== undefined },
-    { text: 'Wax the board', to: 'lab', done: (n) => n.has('wax') },
+    { text: 'Wax the board at the workbench', to: 'lab', done: (n) => n.has('wax') },
   ],
   shadow: [
     { text: 'Ride the lift up Long Shadow', to: 'lift', done: (n) => n.has('gauge') || n.on === 'blue' },

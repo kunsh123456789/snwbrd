@@ -105,6 +105,37 @@
 .telling :is(.lab-sheet, .lab-bar, .lab-hint, .lab-tag, .lab-areas) { visibility: hidden; }
 
 .lab-choice[hidden] { display: none !important; }
-.waxing .lab-hint { display: block !important; }
+
 .lab-new { display: block; width: fit-content; margin: 1px 0 2px; padding: 1px 6px 2px; background: #e0702c; color: #fff; font: 700 11px/1.3 Unbounded, "Arial Black", sans-serif; font-style: normal; clip-path: polygon(3px 0, 100% 2px, calc(100% - 3px) 100%, 0 calc(100% - 2px)); }
 .lab-new[hidden] { display: none; }
+
+/* waxing: the board sheet makes room for what to do */
+.waxing .lab-sheet { translate: -120% 0; visibility: hidden; }
+.waxing .lab-hint { display: none; }
+.lab-wax { position: fixed; left: 18px; top: 18px; width: 316px; box-sizing: border-box; padding: 18px 22px 20px; color: #fff; isolation: isolate; filter: drop-shadow(0 0 1px rgba(248,241,234,.95)); }
+.lab-wax[hidden], .lab-ask[hidden], .telling .lab-ask { display: none !important; }
+.lab-wax::before { content: ""; position: absolute; z-index: -1; inset: 0; background: #23151a; clip-path: polygon(7px 0, 100% 8px, calc(100% - 5px) calc(100% - 3px), 0 100%); }
+.lab-wax::after, .lab-ask::after { content: ""; position: absolute; left: calc(100% + 5px); top: 50%; width: 19px; height: min(100%, 62px); translate: 0 -50%; background: #23151a; clip-path: polygon(0 34%, 74% 0, 100% 0, 100% 41%, 8% 41%, 0 34%, 0 64%, 100% 64%, 80% 100%, 32% 70%, 0 64%); }
+.lab-wax h2 { margin: 0 0 8px; font: 800 20px/1.15 Unbounded, "Arial Black", sans-serif; letter-spacing: -.03em; }
+.lab-wax p { margin: 0 0 14px; min-height: 63px; font-size: 15px; line-height: 1.4; }
+.lab-wax-ends { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 5px; font-size: 13px; color: #e6d8cb; }
+.lab-wax-ends b { color: #fff; font: 800 17px/1 Unbounded, "Arial Black", sans-serif; font-variant-numeric: tabular-nums; }
+.lab-wax-cells { display: flex; gap: 3px; height: 30px; }
+.lab-wax-cells span { flex: 1; background: #54444a; overflow: hidden; }
+.lab-wax-cells span:first-child { border-radius: 15px 0 0 15px; }
+.lab-wax-cells span:last-child { border-radius: 0 15px 15px 0; }
+.lab-wax-cells i { display: block; height: 100%; background: #ffd76b; transform: scaleY(0); transform-origin: 0 100%; }
+.lab-wax-cells .full i { background: #fff; }
+.lab-wax-row { display: flex; gap: 10px; margin-top: 16px; }
+#lab .lab-wax-row button { padding: 9px 14px; min-height: 40px; border: 0; background: #f8f1ea; color: #23151a; font: 500 14px/1.2 Unbounded, "Arial Black", sans-serif; letter-spacing: -.02em; clip-path: polygon(3px 0, 100% 3px, calc(100% - 3px) 100%, 0 calc(100% - 3px)); }
+#lab .lab-wax-row button:last-child { background: #54444a; color: #fff; }
+#lab .lab-wax-row button:hover { background: #ffd76b; color: #23151a; }
+#lab .lab-wax-row button[hidden] { display: none; }
+#lab .lab-ask { position: fixed; z-index: 2; padding: 12px 18px; min-height: 44px; border: 0; background: none; color: #fff; font: 500 15px/1.2 Unbounded, "Arial Black", sans-serif; letter-spacing: -.02em; isolation: isolate; filter: drop-shadow(0 0 1px rgba(248,241,234,.95)); transition: transform .2s cubic-bezier(.2,1.7,.4,1); }
+.lab-ask::before { content: ""; position: absolute; z-index: -1; inset: 0; background: #23151a; clip-path: polygon(5px 0, 100% 6px, calc(100% - 3px) calc(100% - 4px), 0 100%); }
+#lab .lab-ask:hover { transform: scale(1.05) rotate(-1.2deg); }
+.narrow .lab-wax { left: 12px; right: 36px; top: auto; bottom: 154px; width: auto; padding: 12px 16px 14px; }
+.narrow .lab-wax p { min-height: 0; margin-bottom: 8px; font-size: 14px; }
+.narrow.waxing .lab-sheet { translate: 0 130%; }
+.slapping .lab-ask { display: none; }
+@media (prefers-reduced-motion: reduce) { #lab .lab-ask { transition: none; } }

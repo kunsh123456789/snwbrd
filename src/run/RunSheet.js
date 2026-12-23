@@ -21,6 +21,7 @@ export class RunSheet {
     this.grade.textContent = r.rank; this.grade.dataset.rank = r.rank; this.word.replaceChildren(`“${r.word}”`); if (r.next) el('small', null, this.word, `${num(r.next.short)} more for ${/^[AS]/.test(r.next.rank) ? 'an' : 'a'} ${r.next.rank}`);
     const rows = [['Trick points', num(r.points)], ['Time bonus', num(r.bonus)], ['Time', clock(r.time) + (r.newTime ? ', fastest yet' : '')], ['Top speed', `${Math.round(r.top * 3.6)} km/h`], ['Tricks landed', num(r.tricks)], ['Longest multiplier', `× ${r.times}`], ['Golden pig', r.pig ? 'Caught' : 'Still up there'], ['Best combo', r.best ? num(r.best) : 'None', r.bestName]];
     if (r.part) rows.splice(7, 0, [r.part.name, r.part.got ? 'Found' : 'Still up there']);
+    if (r.ghost) rows.push(['Ghost', r.ghost]);
     if (r.before && !r.newBest) rows.push(['Your best', num(r.before.points)]);
     this.list.replaceChildren(...rows.map(([k, v, more]) => { const d = el('div'); el('dt', null, d, k); const x = el('dd', null, d, v); if (more) el('small', null, x, more); return d; }));
     this.still = matchMedia('(prefers-reduced-motion: reduce)').matches; this.root.classList.add('on'); this.update(0); this.first.focus({ preventScroll: true });

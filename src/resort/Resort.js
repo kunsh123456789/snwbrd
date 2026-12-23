@@ -296,6 +296,7 @@ export class Resort {
 
     if (ui.choosing) {
       RUNS.forEach((r, i) => { if (input.consume(`Digit${i + 1}`)) this.pick(r); });
+      if (input.consume('KeyX')) ui.onGhost();
       if (input.consume('Escape')) ui.choose(false);
     }
     if (input.consume('KeyQ') && !document.body.classList.contains('at-results')) this.hopOn();

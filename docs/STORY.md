@@ -94,7 +94,7 @@ The last row is what the joke is for: by then the player knows that she likes be
 
 ### Her trademark: The Stamp (decided)
 
-"Down." The camera drops, the sole of her boot comes, *thump*. The bootprint stays on the screen for the whole of the next run. "Wear it. It suits you."
+"Down." The camera drops, the sole of her boot comes, *thump*. The bootprint stays on the screen for about 40 seconds and then fades, or until the next run is over. "Wear it. It suits you."
 
 *Suggested*
 - For: talking back too often, crashing her board, staring too long, breaking her things.

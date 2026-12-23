@@ -1,0 +1,14 @@
+/* Her fastest ride: the switch at the top of a run, then how far before or behind it she is. On the same crooked block as her speed, to the right of it */
+#ghost { position: fixed; left: calc(50% + 140px); top: 20px; z-index: 1; display: none; align-items: center; gap: 9px; box-sizing: border-box; min-height: 36px; padding: 6px 18px 8px 14px; border: 0; color: #f8f1ea; background: #23151a; clip-path: polygon(5px 0, 100% 4px, calc(100% - 5px) 100%, 0 calc(100% - 4px)); font: 500 13px/1.1 Unbounded, "Arial Black", sans-serif; letter-spacing: -.02em; white-space: nowrap; font-variant-numeric: tabular-nums; cursor: pointer; }
+#ghost.on { display: flex; }
+#ghost kbd { display: none; padding: 3px 7px; color: #23151a; background: #f8f1ea; font: 800 12px/1 Unbounded, "Arial Black", sans-serif; }
+#ghost.asks kbd { display: inline; }
+#ghost b { font-weight: 800; color: #a9dcff; }
+#ghost b:empty { display: none; }
+#ghost.off span { color: #cdbcb2; }
+#ghost.good b { color: #a9dcff; }
+#ghost.bad b { color: #ffb27d; }
+#ghost:focus-visible { outline: 3px solid #ffb45e; outline-offset: -3px; }
+:is(.at-title, .in-lab, .in-resort, .opening, .in-movie, .at-results) #ghost { display: none; }
+@media (max-width: 900px) { #ghost { left: 50%; top: 88px; transform: translateX(-50%); } }
+@media (max-height: 560px) { #ghost { min-height: 30px; font-size: 12px; } }

@@ -113,7 +113,7 @@ export const CHOICES = {
     options: [{ label: 'Nose', brass: 1 }, { label: 'None', brass: 0 }, { label: 'Tail', brass: -1 }],
   },
   /** It has to be rubbed on, see Lab.rubIn(). */
-  wax: { name: 'Wax', start: 0, earned: true, options: [{ label: 'Bare' }, { label: 'Waxed', rub: true }] },
+  wax: { name: 'Wax', start: 0, earned: true, options: [{ label: 'Bare' }, { label: 'Waxed', todo: 'Wax it', rub: true }] },
 };
 
 /** By the light of the workbench, in their own true colours: what is made of brass or painted orange has to look it. */
