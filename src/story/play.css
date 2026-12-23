@@ -47,3 +47,6 @@
 .telling .lab-jobs { display: none; }
 @media (max-width: 760px) { #play { padding: 12px 18px 16px; } #play h2 { font-size: 16px; margin-bottom: 8px; } }
 @media (prefers-reduced-motion: reduce) { #play, #play * { transition: none !important; animation: none !important; } }
+
+/* what he reaches for has to stay in sight */
+@media (min-aspect-ratio: 1/1) { #play[data-kind="sneak"] { left: max(16px, env(safe-area-inset-left)); right: auto; translate: none; margin-inline: 0; width: min(38vw, 380px); } }

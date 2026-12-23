@@ -59,3 +59,8 @@ STANCES.mid = reach([0.05, -0.55, 0.9], [0.15, -0.35, 1], { chest: [0.16, 0, 0],
 STANCES.low = reach([0.05, -0.62, 0.8], [0.1, -0.5, 0.9], { spine: [0.3, 0, 0], chest: [0.5, 0, 0], neck: [0.45, 0, 0], head: [0.5, 0, 0.05] }, { hips: [0, 0.83, -0.06], aim: { 'thigh.L': [0.1, -0.9, 0.42], 'thigh.R': [-0.1, -0.9, 0.42], 'shin.L': [0.02, -0.92, -0.36], 'shin.R': [-0.02, -0.92, -0.36] } });
 // the same with a record on: eyes shut, in it
 STANCES.bopping = { ...STANCES.warming, still: true, mood: 'joy' };
+
+// somebody's message: on her phone, on her watch, and then down at her own boots
+STANCES.phone = { ...STANCES.sip, carry: 'phone', turn: { ...STANCES.sip.turn, head: [0.26, -0.1, 0.06] } };
+STANCES.watch = { ...STANCES.notes, carry: 'watch', turn: { ...STANCES.notes.turn, neck: [0.16, 0.1, 0], head: [0.2, 0.2, 0.08] }, aim: { ...STANCES.notes.aim, 'upper_arm.L': [0.42, -0.86, 0.3], 'forearm.L': [-0.62, 0.62, 0.5], 'hand.L': [-0.7, 0.55, 0.45], 'upper_arm.R': [-0.74, -0.66, -0.3], 'forearm.R': [0.66, -0.72, 0.1], 'hand.R': [0.35, -0.3, 0.85] } };
+STANCES.peek = { ...STANCES.over, turn: { ...STANCES.over.turn, neck: [0.42, 0, 0], head: [0.55, 0.1, 0.16] } };

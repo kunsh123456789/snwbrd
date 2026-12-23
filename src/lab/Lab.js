@@ -78,7 +78,7 @@ export class Lab {
     this.sound = new LabSound(); this.sound.fx = fx;
     this.slap = new Slap(this); this.show = new Show(this);
     this.body = new Body(this.sound); this.body.onSlam = () => this.slam(); this.body.guide = this.guide; this.body.onTread = (hard) => { this.sound.rec('crack', hard ? 0.7 : 0.45, hard ? 0.7 : 1.2); this.sound.rec('snow', 0.5, 0.6); if (hard) { this.sound.rec('thud', 1, 0.6); this.sound.rec('wood', 0.5, 0.6); this.bang = 0; } }; this.scream = new YellBox(); this.desk = new Desk(this.sound, this.body.hands); this.desk.guide = this.guide; this.glass = new Glass(); this.turned = { x: 0, y: 0, tx: 0, ty: 0 };
-    this.playing = new PlayBox({ word: (word) => this.story?.put({ word }), wet: () => this.squirt(), glance: (x, y) => { this.turned.tx = x; this.turned.ty = y; }, tick: (kind, how, y) => { if (kind === 'says') { if (how === 'new') this.sound.voice(); else if (how === 'yes') this.sound.tone(700, 1050, 0.12, 0.06, 'triangle'); } else this.desk.tick(kind, how, y); } });
+    this.playing = new PlayBox({ word: (word) => this.story?.put({ word }), wet: () => this.squirt(), glance: (x, y) => { this.turned.tx = x; this.turned.ty = y; }, tick: (kind, how, y) => { if (kind === 'says') { if (how === 'new') this.sound.voice(); else if (how === 'yes') this.sound.tone(700, 1050, 0.12, 0.06, 'triangle'); } else if (kind === 'sneak') { if (this.guide.staying && how !== 'seen') Object.assign(this.guide.staying, { away: { turn: 1.25, stance: 'notes' }, turn: { turn: 0.6, stance: 'notes' }, look: { turn: 0, stance: 'over' } }[how]); this.desk.tick(kind, how); } else this.desk.tick(kind, how, y); } });
     this.oil = new Lamp(0.55, BENCH_TOP, 0); this.scene.add(this.oil.group, this.oil.bits);
     this.quests = quests; this.onRide = onRide;
     this.choices = new ChoiceBox((i) => { this.sound.clunk(0.5); this.tale?.pick(i); });
@@ -266,7 +266,7 @@ export class Lab {
   /** Part of the way (`zoom`) from where the camera is to that. */
   mirror() {
     const cam = this.camera, c = this.close, u = this.zoom * this.zoom * (3 - 2 * this.zoom); if (!c) return;
-    const was = _q.copy(cam.quaternion); cam.position.lerp(c.from, u); _m.lookAt(c.from, c.at, cam.up); cam.quaternion.setFromRotationMatrix(_m); cam.quaternion.slerpQuaternions(was, cam.quaternion.clone(), u); if (this.roll && this.eye && !this.calm) cam.rotateZ(this.roll * u);
+    const was = _q.copy(cam.quaternion); cam.position.lerp(c.from, u); _m.lookAt(c.from, c.at, cam.up); cam.quaternion.setFromRotationMatrix(_m); cam.quaternion.slerpQuaternions(was, cam.quaternion.clone(), u); if (this.roll && this.eye && !this.calm) cam.rotateZ(this.roll * u); if (this.desk.rattle > 0 && this.eye && !this.calm) { const a = this.desk.rattle * u, t = this.desk.shaken; cam.position.x += a * Math.sin(t * 61); cam.position.y += a * Math.sin(t * 73 + 1); cam.rotateZ(0.9 * a * Math.sin(t * 47)); }
     cam.fov = THREE.MathUtils.lerp(this.fov, c.fov ?? 40, u); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
   }
   get atBench() { return this.pan.at === BENCH && !this.below; }
@@ -823,7 +823,7 @@ export class Lab {
     }
 
     if (this.slap.on) this.slap.update(dt); else if (this.tale) { this.quiet = 0; this.tale.update(dt); } else if (!this.show.on) this.stare(dt); this.show.update(dt); if (this.asking > 0 && (this.asking -= dt) <= 0) this.ask(false);
-    this.scream.update(dt); this.body.update(dt, this.camera); this.desk.update(dt, this.camera); if (this.tale) { const m = this.playing.game; if (m && this.playing.kind === 'mash') this.desk.u = m.u; if (m && this.playing.kind === 'beat') this.desk.shine = m.shine; this.desk.note = m && this.playing.kind === 'hold' ? m : null; if (m && this.playing.kind === 'tap') this.desk.press(this.playing.part, m.u); this.dash = m && this.playing.kind === 'run' ? m.u : 0; if (m && this.playing.kind === 'still') { this.turned.x = this.turned.tx = 0.22 * m.x; this.roll = 0.16 * m.x; } else this.roll = 0; this.playing.update(dt); } if (this.buzzing > 0 && (this.buzzing -= dt) > 0 && (this.buzzed -= dt) <= 0) { this.buzzed = 0.42; this.sound.tone(92, 96, 0.34, 0.09, 'sawtooth'); this.sound.tone(184, 190, 0.34, 0.03, 'square'); } this.glass.update(dt); if (this.oil.update(dt, this.time)) this.sound.glass();
+    this.scream.update(dt); this.body.update(dt, this.camera); this.desk.update(dt, this.camera); if (this.tale) { const m = this.playing.game; if (m && this.playing.kind === 'mash') this.desk.u = m.u; if (m && this.playing.kind === 'beat') this.desk.shine = m.shine; this.desk.note = m && (this.playing.kind === 'hold' || this.playing.kind === 'sneak') ? m : null; if (m && this.playing.kind === 'tap') this.desk.press(this.playing.part, m.u); this.dash = m && this.playing.kind === 'run' ? m.u : 0; if (m && this.playing.kind === 'still') { this.turned.x = this.turned.tx = 0.22 * m.x; this.roll = 0.16 * m.x; } else this.roll = 0; this.playing.update(dt); } if (this.buzzing > 0 && (this.buzzing -= dt) > 0 && (this.buzzed -= dt) <= 0) { this.buzzed = 0.42; this.sound.tone(92, 96, 0.34, 0.09, 'sawtooth'); this.sound.tone(184, 190, 0.34, 0.03, 'square'); } this.glass.update(dt); if (this.oil.update(dt, this.time)) this.sound.glass();
     this.guide.update(dt);
     this.speak(dt);
     const face = this.screen(this.guide.headPoint(_w));
