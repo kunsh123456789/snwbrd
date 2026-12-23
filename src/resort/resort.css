@@ -55,6 +55,7 @@
 .resort-trail p { margin: 11px 16px 0; font-size: 15px; line-height: 1.35; }
 .resort-trail dl { margin: 9px 16px 0; font-size: 14px; } .resort-trail dl div { display: flex; justify-content: space-between; gap: 12px; padding: 2px 0; } .resort-trail dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
 .resort-trail small { display: block; margin: 7px 16px 0; font-size: 13px; color: #6b525b; } .resort-trail small:empty { display: none; }
+@media (min-width: 701px) and (max-height: 760px) { .resort-trail { left: auto; right: 24px; } } /* no room under the list */
 @media (max-width: 700px), (max-height: 560px) { .resort-trail { left: 12px; bottom: 76px; } .resort-trail p { display: none; } }
 @media (prefers-reduced-motion: reduce) { .resort-trail { translate: 0 0; transition: none; } }
 .at-trails :is(#chatter, #waypoint, .resort-trail) { display: none; }
