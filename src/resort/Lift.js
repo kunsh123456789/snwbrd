@@ -8,8 +8,11 @@ const X = 57, BOTTOM = 786, TOP = 4, HALF = 1.9;         // world: where the lin
 const EVERY = 48, GAP = 17, SPEED = 5;
 const RIDE_HIGH = 3.75;                                // rope above the ground at the stations, so a seat passes at sitting height
 const LENGTH = BOTTOM - TOP, LOOP = 2 * LENGTH + 2 * Math.PI * HALF;
-const ground = (z) => hillside(z) - 0.1;
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+/** How far to the side a lift has gone where the run beside it is another than its own: `off` m in the end, over the shoulder of the hill and out of sight. */
+export const aside = (off, z) => off * (1 - smooth(330, 660, z));
+export const sunk = (off, z) => { const d = Math.abs(aside(off, z)); return d * (0.05 + 0.0026 * d); };
+const ground = (z) => hillside(z) - 0.1;
 export const STATION = { x: X, z: BOTTOM };
 
 /** The chairlift: a loop of chairs that never stops, up one side and down the other. */
@@ -21,37 +24,41 @@ export class Lift {
     this.towers = [];
     for (let z = BOTTOM - 26; z > TOP + 20; z -= EVERY) this.towers.push(z);
     this.x = X; this.pace = SPEED; this.swings = new Swings(2.2);
-    const back = (z, way) => [...[-1, 1].map((s) => ({ x: X + s * 3.3, y: ground(z) + 2.2, z: z + way * 2.48, half: 2.2, r: 0.25 })), { x: X, y: ground(z) + 2.2, z, half: 2.2, r: 0.32 }, { x: X - 5.2, y: ground(z) + 1.3, z: z + way * 0.93, half: [1.05, 1.3, 0.95] }];
+    this.off = 0; const back = (z, way) => [...[-1, 1].map((s) => ({ x: X + s * 3.3, y: ground(z) + 2.2, z: z + way * 2.48, half: 2.2, r: 0.25 })), { x: X, y: ground(z) + 2.2, z, half: 2.2, r: 0.32 }, { x: X - 5.2, y: ground(z) + 1.3, z: z + way * 0.93, half: [1.05, 1.3, 0.95] }];
     this.solid = { name: 'chair', give: 0.5, parts: [{ at: [0, -2.5, -0.1], half: [0.64, 0.05, 0.24] }, { at: [0, -2.05, -0.36], half: [0.66, 0.5, 0.08] }, { at: [0, -2.2, -0.12], half: [0.66, 0.36, 0.3] }], // the last is what a walker goes by
       fixed: [...this.towers.map((z) => ({ x: X, y: ground(z) + 4.3, z, half: 4.8, r: 0.24 })), ...this.towers.map((z) => ({ x: X, y: ground(z) + 0.1, z, half: 0.35, r: 0.52 })), ...back(BOTTOM, 1), ...back(TOP, -1)] };
     this.buildTowers(); this.buildRope(); this.buildStation(BOTTOM, 1); this.buildStation(TOP, -1); this.buildChairs();
-    calm(this.group);
+    this.lean(0); calm(this.group);
   }
 
   /** Height of the rope: up over the towers, hanging a little between them, and low at the stations. */
   rope(z) {
     const near = Math.min(BOTTOM - z, z - TOP), high = RIDE_HIGH + 5.2 * smooth(5, 26, near), t = ((BOTTOM - 26 - z) / EVERY) % 1;
-    return ground(z) + high - (near > 26 ? 2.6 * t * (1 - t) : 0);
+    return ground(z) - sunk(this.off, z) + high - (near > 26 ? 2.6 * t * (1 - t) : 0);
   }
 
   buildTowers() {
     const k = new Kit(), steel = '#4a5663';
-    k.cyl(0.24, 0.17, 9.6, steel, { at: [0, 4.3, 0], sides: 10, mat: 'metal' }).box([2 * HALF + 0.9, 0.2, 0.26], steel, { at: [0, 8.95, 0], mat: 'metal' });
+    k.cyl(0.24, 0.17, 9.6, steel, { at: [0, 4.3, 0], sides: 10, mat: 'metal' }).cyl(0.24, 0.24, 7, steel, { at: [0, -3.9, 0], sides: 10, mat: 'metal' }).box([2 * HALF + 0.9, 0.2, 0.26], steel, { at: [0, 8.95, 0], mat: 'metal' });
     for (const s of [-1, 1]) k.box([0.16, 0.16, 1.7], '#2c343d', { at: [s * HALF, 8.78, 0], mat: 'metal' });
     for (let y = 0.6; y < 8; y += 0.42) k.box([0.34, 0.03, 0.03], '#8a949e', { at: [0, y, -0.25] });
     k.cyl(0.55, 0.45, 0.7, '#8d8f94', { at: [0, 0.1, 0], sides: 8 }).box([0.5, 0.14, 0.5], '#eef2f6', { at: [0, 9.12, 0] }).box([2 * HALF + 0.8, 0.09, 0.32], '#eef2f6', { at: [0, 9.09, 0] });
-    for (const m of k.build().children) {
-      const mesh = new THREE.InstancedMesh(m.geometry, m.material, this.towers.length), o = new THREE.Object3D();
-      this.towers.forEach((z, i) => { o.position.set(X, ground(z), z); o.updateMatrix(); mesh.setMatrixAt(i, o.matrix); });
+    this.masts = []; for (const m of k.build().children) {
+      const mesh = new THREE.InstancedMesh(m.geometry, m.material, this.towers.length); this.masts.push(mesh);
       mesh.castShadow = true; mesh.frustumCulled = false; this.group.add(mesh);
     }
   }
 
   buildRope() {
-    const pts = [];
-    for (const s of [-1, 1]) for (let z = TOP; z < BOTTOM; z += 4) { const b = Math.min(BOTTOM, z + 4); pts.push(X + s * HALF, this.rope(z), z, X + s * HALF, this.rope(b), b); }
-    const geo = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
-    this.group.add(new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: 0x1c222a })));
+    this.cable = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0x1c222a })); this.cable.frustumCulled = false; this.group.add(this.cable);
+  }
+  /** Where the line runs: straight up beside its own run, or away over the shoulder of the hill, `off` m to the side at the top. */
+  lean(off) {
+    this.off = off; const pts = [], o = new THREE.Object3D(), x = (z) => X + aside(off, z);
+    for (const s of [-1, 1]) for (let z = TOP; z < BOTTOM; z += 4) { const b = Math.min(BOTTOM, z + 4); pts.push(x(z) + s * HALF, this.rope(z), z, x(b) + s * HALF, this.rope(b), b); }
+    this.cable.geometry.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+    for (const m of this.masts) { this.towers.forEach((z, i) => { o.position.set(x(z), ground(z) - sunk(off, z), z); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }); m.instanceMatrix.needsUpdate = true; }
+    if (this.top) this.top.visible = !off;
   }
 
   buildStation(z, way) {
@@ -71,7 +78,7 @@ export class Lift {
     const g = k.build();
     g.position.set(X, ground(z) + 0.1, z);
     this.group.add(g);
-    if (way > 0) this.wheel = g;
+    if (way > 0) this.wheel = g; else this.top = g;
   }
 
   buildChairs() {
@@ -96,7 +103,7 @@ export class Lift {
     else if ((d -= LENGTH) < bend) { const a = d / HALF; x = -HALF * Math.cos(a); z = TOP - HALF * Math.sin(a); face = Math.PI - a; }
     else if ((d -= bend) < LENGTH) { x = HALF; z = TOP + d; face = 0; }
     else { const a = (d - LENGTH) / HALF; x = HALF * Math.cos(a); z = BOTTOM + HALF * Math.sin(a); face = -a; }
-    out.position.set(X + x, this.rope(Math.min(BOTTOM, Math.max(TOP, z))), z);
+    out.position.set(X + x + aside(this.off, Math.min(BOTTOM, Math.max(TOP, z))), this.rope(Math.min(BOTTOM, Math.max(TOP, z))), z);
     out.rotation.set(0, face, 0);
     return out;
   }

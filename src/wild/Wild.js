@@ -120,5 +120,5 @@ export class Wild {
 /** Has she left the village, or come back to it? `was`: 'yard' or 'wild'. */
 export function border(was, x, z) {
   if (was === 'yard') return Math.abs(x) > BOX.x - 1 || z > BOX.z1 - 1 || (z < BOX.z0 + 1 && Math.abs(x) > 57) ? 'wild' : 'yard';
-  if (inVillage(x, z, 2)) return 'yard'; return Math.abs(x) < 53 && z < BOX.z0 && z > 20 ? 'hill' : 'wild';
+  if (inVillage(x, z, 2)) return 'yard'; return Math.abs(x) < 53 && z < BOX.z0 && z > 1 ? 'hill' : 'wild';
 }

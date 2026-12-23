@@ -1,6 +1,7 @@
 import { HALF, PX, FOOT, FALL, drawHill, drawTown } from './MiniMap.js';
 import { LIMITS } from '../resort/land.js';
-import { TERRACE } from '../resort/runs.js';
+import { TERRACE, RUNS } from '../resort/runs.js';
+import { drawMountain, pathOf, PEAK } from '../resort/trails.js';
 import './fullmap.css';
 
 const SIDE = 50, WIDER = 1.8;                           // m of the hill to either side of its middle, drawn that much wider than it is
@@ -14,7 +15,8 @@ export class FullMap {
     Object.assign(this, { terrain, park, village, walls, onClose }); this.on = false;
     const root = this.root = el('section', null, document.body); root.id = 'full-map'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', 'Map'); root.inert = true;
     const page = el('div', 'page', root), head = el('header', null, page); el('h2', null, head, 'Map'); this.goal = el('p', null, head);
-    const maps = el('div', 'maps', page), panel = (cls, area, wide) => { const f = el('figure', cls, maps), title = el('figcaption', null, f), box = el('div', null, f), c = el('canvas', null, box); box.style.setProperty('--shape', ((area.x[1] - area.x[0]) * wide / (area.z[1] - area.z[0])).toFixed(4)); return { area, title, box, c }; };
+    const maps = el('div', 'maps', page), panel = (cls, area, wide) => { const f = el('figure', cls, maps), title = el('figcaption', null, f), box = el('div', null, f), c = el('canvas', null, box); box.style.setProperty('--shape', ((area.x[1] - area.x[0]) * wide / (area.z[1] - area.z[0])).toFixed(4)); return { f, area, title, box, c }; };
+    this.all = panel('all', { x: [0, 1], z: [0, 1] }, 0.86); this.all.title.textContent = 'The mountain'; this.dot = el('i', 'her small'); // all eight ways down, and how far she is on hers
     this.hill = panel('hill', HILL, WIDER); this.town = panel('town', TOWN, 1); this.town.title.textContent = 'Village';
     this.places = places.map((p) => { const name = p.name.replace(/^The /, ''), e = el('span', 'place', this.town.box, name[0].toUpperCase() + name.slice(1)); this.pin(this.town, e, p.at); return { e, name: p.name }; });
     this.way = el('b', 'way'); this.wayName = el('span', null, this.way); el('i', null, this.way); this.her = el('i', 'her');
@@ -35,14 +37,16 @@ export class FullMap {
   panelOf(at) { return at.z < FOOT ? this.hill : this.town; }
 
   /** `at`, `way`: where she is and which way she goes. `run`: the name of the hill. `point`: { name, at } to go to, or null. `todo`: what for. */
-  open({ at, way, run, point, todo }) {
+  open({ at, way, run, id = null, up = false, point, todo }) {
     if (this.on) return; this.on = true; this.from = document.activeElement; const { hill, town } = this;
     if (this.version !== this.terrain.version) { this.version = this.terrain.version; const from = this.drawn = drawHill(this.terrain, this.park, this.drawn), c = hill.c; c.width = SIDE * 2 * PX * WIDER; c.height = from.height; c.getContext('2d').drawImage(from, (HALF - SIDE) * PX, 0, SIDE * 2 * PX, from.height, 0, 0, c.width, c.height); }
     if (!town.done) { town.done = true; const from = drawTown(this.village, this.walls); town.c.width = from.width; town.c.height = from.height; town.c.getContext('2d').drawImage(from, 0, 0); }
+    { const c = this.all.c, on = !up && at.z < FOOT && id ? id : null, key = `${on}`; if (this.mountain !== key) { this.mountain = key; c.width = 1032; c.height = 1200; drawMountain(c.getContext('2d'), c.width, c.height, { on }); }
+      const r = RUNS.find((q) => q.id === id), way = r && pathOf(r), k = Math.min(1, Math.max(0, at.z / FOOT)) * 40, [x, z] = up ? PEAK : at.z > FOOT ? [0.5, 0.95] : way ? way[Math.round(k)] : [0.5, 0.5]; this.pin(this.all, this.dot, { x, z }); this.hill.f.hidden = up; }
     hill.title.textContent = run; this.goal.textContent = todo ?? ''; this.goal.hidden = !todo;
-    this.pin(this.panelOf(at), this.her, at); this.her.style.rotate = `${Math.PI - way}rad`;       // up the page is up the hill, -z
-    if (point) { this.wayName.textContent = point.name; this.pin(this.panelOf(point.at), this.way, point.at); this.way.classList.toggle('left', point.at.x > 60); } else this.way.remove();
-    this.spread(point?.name); this.root.inert = false; this.root.classList.add('on'); this.close_.focus({ preventScroll: true });
+    this.her.hidden = up; if (!up) this.pin(this.panelOf(at), this.her, at); this.her.style.rotate = `${Math.PI - way}rad`;       // up the page is up the hill, -z
+    if (point && !up) { this.wayName.textContent = point.name; this.pin(this.panelOf(point.at), this.way, point.at); this.way.classList.toggle('left', point.at.x > 60); } else this.way.remove();
+    this.spread(up ? undefined : point?.name); this.root.inert = false; this.root.classList.add('on'); this.close_.focus({ preventScroll: true });
   }
   close(click = false) { if (!this.on) return; this.on = false; this.root.inert = true; this.root.classList.remove('on'); document.activeElement?.blur(); this.onClose(click); }
 }

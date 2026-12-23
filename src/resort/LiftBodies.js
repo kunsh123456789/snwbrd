@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { RAPIER } from '../physics/PhysicsWorld.js';
+import { aside, sunk } from './Lift.js';
 
 const NEAR = 16, AWAY = -900;          // m from her at which a chair is made solid, and where the spare bodies wait
 const G = 9.8, STILL = 0.7, FAR = 1.15; // how soon a chair hangs still again (1/s), and the most it swings, rad
@@ -28,17 +29,23 @@ export class LiftBodies {
   /** `lifts`: Lift and Gondola, each with `solid`: { parts: [{ at, half }], fixed: [{ x, y, z, half, r }] }. `on(what, hard, foot)`: something has hit her. */
   constructor(physics, lifts, on = () => {}) {
     this.on = on; this.quiet = 0; this.boxes = [];
-    const { world } = physics, slick = (c) => c.setFriction(0.1).setFrictionCombineRule(RAPIER.CoefficientCombineRule.Min), fixed = world.createRigidBody(RAPIER.RigidBodyDesc.fixed());
-    this.lines = lifts.map((lift) => {
-      for (const f of lift.solid.fixed) world.createCollider(slick(f.r ? RAPIER.ColliderDesc.cylinder(f.half, f.r) : RAPIER.ColliderDesc.cuboid(...f.half)).setTranslation(f.x, f.y, f.z), fixed);
+    const { world } = physics, slick = (c) => c.setFriction(0.1).setFrictionCombineRule(RAPIER.CoefficientCombineRule.Min); this.world = world; this.slick = slick; this.lines = lifts.map((lift) => {
       const spare = Array.from({ length: 3 }, () => { const body = world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(0, AWAY, 0)); for (const { at, half } of lift.solid.parts) world.createCollider(slick(RAPIER.ColliderDesc.cuboid(...half)).setTranslation(...at), body); return { body, i: -1 }; });
       const wall = Array.from({ length: 2 }, () => ({ x: 0, z: 0, hw: 0, hd: 0, rot: 0, top: 1e9, prop: { down: true } })); this.boxes.push(...wall); // for whoever walks: Walker.js goes by these
       return { lift, spare, wall, lead: 0 };
-    });
+    }); this.stand();
+  }
+  /** The towers, where they stand now: again whenever a line has been moved (Lift.lean). */
+  stand() {
+    if (this.fixed) this.world.removeRigidBody(this.fixed); this.fixed = this.world.createRigidBody(RAPIER.RigidBodyDesc.fixed());
+    for (const { lift } of this.lines) for (const f of lift.solid.fixed) {
+      const x = f.x + aside(lift.off, f.z), y = f.y - sunk(lift.off, f.z); if (lift.off && f.z < 40) continue; // the station up there is out of sight
+      this.world.createCollider(this.slick(f.r ? RAPIER.ColliderDesc.cylinder(f.half, f.r) : RAPIER.ColliderDesc.cuboid(...f.half)).setTranslation(x, y, f.z), this.fixed);
+    }
   }
   /** The ones near `p`, nearest first: which, and how far. */
   near(line, p) {
-    const { lift, lead } = line, out = []; if (Math.abs(p.x - lift.x) > NEAR + 3) return out;
+    const { lift, lead } = line, out = []; if (Math.abs(p.x - lift.x - aside(lift.off, p.z)) > NEAR + 3) return out;
     for (let i = 0; i < lift.count; i++) { const d = lift.at(lift.along(i) + lead, _o).position.distanceTo(p); if (d < NEAR) out.push({ i, d }); }
     return out.sort((a, b) => a.d - b.d);
   }
