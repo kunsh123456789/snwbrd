@@ -35,7 +35,7 @@ export class MiniMap {
   put(e, text) { if (e.textContent !== text) e.textContent = text; }
 
   /** `on`: whether there is anything to show. `map`: false where she is inside. `yaw`: the way the camera looks, or null to leave it. `goal`: { name, at } to go to, or null. `ran`: s on this run, or null. */
-  update(dt, { on, map = true, p, yaw = null, way = 0, speed = 0, foot = false, goal = null, ran = null, sky = 'sunset' }) {
+  update(dt, { on, map = true, p, yaw = null, way = 0, speed = 0, foot = false, goal = null, ran = null, sky = 'sunset', ghost = null }) {
     this.day.update(dt, sky); this.root.classList.toggle('on', on); if (!on) { this.fresh = true; return; }
     this.root.classList.toggle('inside', !map); this.sky.className = sky;
     this.put(this.hour, written(this.day.now, this.twelve)); this.put(this.ran, ran === null ? '' : clock(ran).slice(0, -1));
@@ -43,9 +43,9 @@ export class MiniMap {
     const k = this.fresh ? 1 : 1 - Math.exp(-6 * dt), wide = foot ? ON_FOOT : NEAR + (FAR - NEAR) * Math.min(1, speed / FASTEST);
     if (yaw !== null) this.yaw += turnTo(this.yaw, yaw) * k; this.reach += (wide - this.reach) * (this.fresh ? 1 : 1 - Math.exp(-1.2 * dt)); this.low += ((foot ? 0 : 1) - this.low) * k; this.t += dt;
     if ((this.wait -= dt) > 0 && !this.fresh) return; this.wait = OFTEN; this.fresh = false;
-    this.draw(p, way, goal);
+    this.draw(p, way, goal, ghost);
   }
-  draw(p, way, goal) {
+  draw(p, way, goal, ghost = null) {
     const c = this.canvas, g = this.g, css = c.clientWidth || 168, dpr = Math.min(2, window.devicePixelRatio || 1), n = Math.round(css * dpr); if (c.width !== n) c.width = c.height = n;
     if (this.version !== this.terrain.version) { this.version = this.terrain.version; this.hill = drawHill(this.terrain, this.park, this.hill); }
     this.town ??= drawTown(this.village, this.walls);
@@ -60,6 +60,7 @@ export class MiniMap {
       g.font = `700 ${12 * dpr}px Unbounded, "Arial Black", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; const long = g.measureText(s.name).width / 2 + 5 * dpr, x1 = Math.min(n - long - 5 * dpr, Math.max(long + 5 * dpr, x));
       g.fillStyle = w ? ORANGE : INK; g.fillRect(x1 - long, y - 9 * dpr, long * 2, 18 * dpr); g.fillStyle = w ? INK : SNOW; g.fillText(s.name, x1, y + dpr);
     }
+    if (ghost) { const [u, v] = place(ghost.x, ghost.z); g.beginPath(); g.arc(u, v, 5.5 * dpr, 0, 7); g.lineWidth = 3 * dpr; g.strokeStyle = INK; g.stroke(); g.fillStyle = '#a9dcff'; g.fill(); }
     // --- herself, pointing the way she goes
     g.translate(cx, cy); g.rotate(-turnTo(this.yaw, way)); g.scale(dpr, dpr);
     g.beginPath(); g.moveTo(0, -10); g.lineTo(7.5, 8); g.lineTo(0, 4); g.lineTo(-7.5, 8); g.closePath(); g.lineJoin = 'round'; g.lineWidth = 5; g.strokeStyle = INK; g.stroke(); g.fillStyle = ORANGE; g.fill();

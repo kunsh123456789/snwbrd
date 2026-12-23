@@ -1,5 +1,6 @@
 import fire from './files/fire.mp3?base64';
 import { SONGS, hear } from './songs.js';
+import { airway } from './aloft.js';
 import { Beat } from './Beat.js';
 
 const LOUD = 0.95;
@@ -13,7 +14,7 @@ export class Jukebox {
   async build(ctx, out) {
     const audio = this.audio = new Audio(), g = this.g = ctx.createGain(), all = this.all = ctx.createGain(), f = this.f = ctx.createBiquadFilter(), ear = this.ear = ctx.createAnalyser(); this.ctx = ctx;
     audio.preload = 'auto'; g.gain.value = 0; all.gain.value = this.strength; f.type = 'lowpass'; f.Q.value = 0.4; ear.fftSize = 512; ear.smoothingTimeConstant = 0.55; this.bins = new Uint8Array(ear.frequencyBinCount);
-    const src = ctx.createMediaElementSource(audio); src.connect(ear); src.connect(g).connect(all).connect(f).connect(out);
+    const src = ctx.createMediaElementSource(audio); src.connect(ear); src.connect(g).connect(all).connect(f); this.way = airway(ctx); f.connect(this.way.in); this.way.out.connect(out);
     audio.addEventListener('ended', () => { if (this.song.parts[this.part + 1]) { this.load(this.part + 1); this.start(); } else this.step(1); });
     audio.addEventListener('loadedmetadata', () => { if (this.goTo) audio.currentTime = this.goTo; this.goTo = 0; });
     audio.addEventListener('error', () => this.fetched(this.song?.parts[this.part]).catch(() => { if (this.wanted) { this.broken = this.song?.id; this.pause(); } }));
@@ -22,6 +23,7 @@ export class Jukebox {
     this.place = null; if (this.song) { this.load(this.part); follow(); }
     const loop = this.base.voice(ctx, await this.base.decode(ctx, fire), 10, 'lowpass', out); loop.f.frequency.value = 6500; this.fire = loop.g;
   }
+  air(how) { this.way?.set(how); }
   start() { this.audio.play().catch(() => {}); }
   /** Some pages will not let a sound be played straight from its file: then it is fetched whole first. */
   async fetched(part) {
