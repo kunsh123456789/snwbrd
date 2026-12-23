@@ -81,7 +81,7 @@ Y, or the button beside the time under the map: `src/hud/LilyTime.js`, a ring to
 `src/story/errands.js` has the words and the steps, `src/resort/Errands.js` runs them; those that are more than going to people have a file of their own (`errands-yes.js`, `errands-room.js`, `errands-bet.js`, `errands-auction.js`). Children are kept well away.
 
 - Loser's Bet: against the racer from the finish line down through the village to a red gate. She keeps close (`Racer.update`: a little quicker behind, slower in front). `stroll.day` remembers until the page is closed who lost, and the loser says it whenever Lily and the racer talk.
-- The Auction: seen with his own eyes (`HisEyes`, `staged`). Three things to try, and the bids go 10, 6, 3, 1. The receipt sticks out of the drawer of her desk in the study from then on.
+- The Auction: seen with his own eyes (`HisEyes`, `staged`). Three things to try, and the bids go 10, 6, 3, 1. The receipt sticks out of the little drawer of her desk in the study from then on.
 
 ## Sussy
 
