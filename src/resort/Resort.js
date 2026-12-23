@@ -360,8 +360,8 @@ export class Resort {
     } else {
       this.lift.update(dt); if (!this.room && !opening && !w.busy) this.ropes.walk(dt, w);
       const can = !ui.choosing && !ui.fading && !document.body.classList.contains('at-results') && !this.held && !this.task?.talking, his = this.his;
-      if (can && !opening && !this.room && !w.busy && (this.kneeling || input.has('KeyZ', 'Mouse2'))) { if (!his.on && his.start(this.kneeling ? w.heading + Math.PI : this.yaw)) this.peeked = true; } else if (his.on) { his.stop(); this.yaw = his.yaw; this.pitch = 0.16; this.dragged = 1.5; }
-      his.update(dt, this.kneeling ? 1 : 0);
+      if (this.task?.staged) this.peeked = true; else if (can && !opening && !this.room && !w.busy && (this.kneeling || input.has('KeyZ', 'Mouse2'))) { if (!his.on && his.start(this.kneeling ? w.heading + Math.PI : this.yaw)) this.peeked = true; } else if (his.on) { his.stop(); this.yaw = his.yaw; this.pitch = 0.16; this.dragged = 1.5; }
+      if (!this.task?.staged) his.update(dt, this.kneeling ? 1 : 0);
       let x = 0, z = 0;
       if (can) {
         x = input.has('KeyD', 'ArrowRight') - input.has('KeyA', 'ArrowLeft'); z = input.has('KeyW', 'ArrowUp') - input.has('KeyS', 'ArrowDown');

@@ -38,8 +38,8 @@ export class Tailor {
     this.cloth('PANTS_hips', D(w.pants), trim); (LEGS[w.legs] ?? LEGS.cargo).call(this, D(w.pants), w.stripe ? D(w.stripe) : null, trim); this.cloth('BOOTS', D(w.boots ?? '#33302f'), D(w.boots ?? '#33302f')); this.cloth('GLOVES', (w.gloves === who.skin ? C : D)(w.gloves ?? '#2b2b31'), trim);
     this.cloth('SKIN', C(who.skin), null); this.cloth('EARS', C(who.skin), null);
     (HAIR[who.hair[0]] ?? (() => {})).call(this, C(who.hair[1]));
-    for (const [name, ...how] of who.has ?? []) THINGS[name].call(this, ...how);
-    const g = mergeGeometries(this.list); g.computeVertexNormals();
+    let bare = 0; for (const [name, ...how] of who.has ?? []) { if (name === 'skis') bare = this.list.reduce((n, o) => n + o.attributes.position.count, 0); THINGS[name].call(this, ...how); }
+    const g = mergeGeometries(this.list); g.computeVertexNormals(); g.userData.bare = who.has?.at(-1)[0] === 'skis' ? bare : 0; // how much of it is left without the skis on their back
     return g;
   }
 

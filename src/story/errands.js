@@ -27,6 +27,20 @@ export const ROOM12 = {
   behind: [{ game: { kind: 'tap', need: 14, slips: 1.2, head: 'Push the wardrobe away', text: 'Push', then: { done: [{ rest: 1 }, { do: 'claw', rest: 1.1 }, { do: 'claw', rest: 1.0 }, { do: 'claw', rest: 1.5 }, { do: 'run', rest: 2.8 }] } } }],
 };
 
+/** Loser's Bet: before it, and what the loser says. */
+export const BET = {
+  start: [{ do: 'nod', rest: 1.3 }, { laugh: true, rest: 0.9 }],
+  won: [{ do: 'glum', rest: 0.8 }, says('racer', 'Yes, mommy.'), { laugh: true, rest: 1.8 }],
+  lost: [{ say: ['I\'d rather *die*. ...Yes, mommy.', 'eyeroll'] }, { do: 'chuckle', rest: 1.8 }],
+};
+
+/** The Auction. Who is there, what they bid (`by`: which of them), and what he can do about it, which never helps. */
+export const BIDDERS = ['porter', 'pink', 'baker', 'orange', 'teal'], BIDS = [{ coins: 10, by: 1 }, { coins: 6, by: 3 }, { coins: 3, by: 0 }, { coins: 1, by: 2 }];
+export const MANNERS = { stand: 'Stand up straight', smile: 'Smile', turn: 'Turn around once' };
+export const bidding = (left = Object.keys(MANNERS), n = 0) => [{ do: `bid${n}`, rest: 1.9 }, ...(left.length
+  ? [{ ask: left.map((id) => ({ text: MANNERS[id], act: true, then: [{ do: id, rest: id === 'turn' ? 2.3 : 1.4 }, { do: 'lower', laugh: n === 1, rest: 1.5 }, ...bidding(left.filter((o) => o !== id), n + 1)] })) }]
+  : [{ do: 'lower', rest: 1.6 }, { do: 'nobody', rest: 2.4 }, { do: 'himself', rest: 3.2 }, { do: 'refuse', rest: 2.2 }, { do: 'coins', rest: 2.6 }, { do: 'hers', rest: 0.7 }, { say: ['Overpaid. Get in the lab.', 'smug'] }])];
+
 export const ERRANDS = [
   {
     id: 'special', name: 'Special Delivery', village: true, from: 3, needs: 'mword', start: 'post', posts: { post: 'entrance', grandma: 'BAKERY' },
@@ -62,6 +76,14 @@ export const ERRANDS = [
   { // resort/errands-room.js
     id: 'room12', name: 'Room 12', village: true, from: 3, needs: 'mword', start: 'lab', posts: { porter: 'HOTEL' },
     steps: [{ text: 'Go up to room 12 in the hotel', who: ['porter'], offer: 'Room 12' }], meet: { porter: [...ROOM12.door, ...ROOM12.knocked, ...ROOM12.barged, ...ROOM12.behind] },
+  },
+  { // resort/errands-bet.js
+    id: 'bet', name: 'Loser\'s Bet', village: true, from: 3, needs: 'mword', start: 'lab', posts: { racer: 'finish' },
+    steps: [{ text: 'Race the racer', who: ['racer'], offer: 'Race the racer' }], meet: { racer: [...BET.start, ...BET.won, ...BET.lost] },
+  },
+  { // resort/errands-auction.js
+    id: 'auction', name: 'The Auction', village: true, from: 3, needs: 'mword', start: 'lab', posts: Object.fromEntries(BIDDERS.map((id) => [id, 'square'])),
+    steps: [{ text: 'Take him to the square', who: ['teal'], offer: 'Start the auction' }], meet: { teal: bidding() },
   },
 ];
 
