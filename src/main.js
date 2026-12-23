@@ -135,7 +135,7 @@ import { PAY } from './shop/race.js';
 import { CookieBox } from './shop/CookieBox.js';
 import { tidyCookie } from './shop/cookie.js';
 import { Snaps, crop } from './shop/Snaps.js';
-import { BOUGHT, SOLD_WITH } from './resort/people/lines.js';
+import { BOUGHT, COOKIE, SOLD_WITH } from './resort/people/lines.js';
 import { SHOPS, SNACKS } from './shop/goods.js';
 import { BUMPED, FLOWN, FLUSHED, GOOD, WILD_LANDED, SKETCHY, SHAVED, SHAVED_FIVE, SMASHED, ONCE, LAST_SECOND, GRINDING, ON_FIRE, PIGGED, BUMPY, BOWLED } from './tricks/lines.js';
 import { Finale } from './movie/Finale.js';
@@ -795,7 +795,7 @@ resort.village.props.on = (o, v, spec) => {
 
 /** In the village she sits on a sledge instead, if he has bought one and she has picked it (Closet, Board): no tricks and none of the board's parts, but it slides and jumps as well. */
 const sledging = { on: false }, NO_TRICKS = { grab: false, flip: false, whirl: false, wild: false, holding: false, whirling: false };
-function sledge(on) { on = !!on && save.settings.look?.ride === 'sledge' && purse.has('ride.sledge'); if (on === sledging.on) return; sledging.on = on; document.body.classList.toggle('sledging', on); riderView.sit(on); if (on) rider.gear.fit(null); else bolted(); }
+function sledge(on) { on = !!on && save.settings.look?.ride === 'sledge' && purse.has('ride.sledge'); if (on === sledging.on) return; sledging.on = on; document.body.classList.toggle('sledging', on); riderView.sit(on); if (on) { rider.gear.fit(null); if (!bag.sledge) remark('sledge'); } else bolted(); }
 function riding(on) { if (!on) sledge(false); riderView.group.visible = on; if (!on) ghostView.group.visible = false; }
 function hopOff() {
   stepOff.clear(); crossed = false; tow.let();
@@ -1035,7 +1035,7 @@ const shopBox = new ShopBox({
   onBuy: (g, paid) => {
     if (!paid) { fx.play({ name: 'wood', gain: 0.4, rate: 0.8 }); return; }
     if (paid === 'down') { fx.play({ name: 'paper', gain: 0.5 }); return; }
-    fx.all(COINS); if (g.kind === 'print' || g.kind === 'toy') return;
+    fx.all(COINS); if (g.kind === 'print') remark('print'); if (g.kind === 'print' || g.kind === 'toy') return;
     if (g.kind === 'bake') { shopBox.close(); resort.held = g.name; look.free(); cookieBox.open(); return; }
     if (g.id === 'ride.sledge') { const l = tidyLook({ ...save.settings.look, ride: 'sledge' }); save.set('look', l); closet.look = l; return; }
     remark(g.id === 'punch' ? 'punch' : g.kind === 'snack' ? 'snack' : g.kind === 'wear' ? 'bags' : '', g.id);
@@ -1047,12 +1047,12 @@ const shopBox = new ShopBox({
 function openShop(id, word) { look.free(); resort.held = SHOPS[id].name; shopBox.open(id, word); }
 resort.onShop = (id) => { const p = seller(id); openShop(id); fx.play({ name: 'wood', gain: 0.4, rate: 1.2 }); if (p && !(resort.village.time - p.greeted < 90)) { p.greeted = resort.village.time; resort.people.talk.start(p); } };
 /** The gingerbread stall: hung up it goes into the save, and onto the wall in the living room. */
-const cookieBox = new CookieBox({ fx, onDone: (what, c) => { if (what === 'hang') { save.note({ cookie: c }); atHome(); } openShop('ginger', what === 'hang' ? 'She hangs in the living room now.' : 'All gone.'); } });
+const cookieBox = new CookieBox({ fx, onRate: (score) => { remarks.length = 0; chatter.say(...COOKIE.find(([n]) => score >= n)[1]); }, onDone: (what, c) => { if (what === 'hang') { save.note({ cookie: c }); atHome(); } openShop('ginger', what === 'hang' ? 'She hangs in the living room now.' : 'All gone.'); if (what === 'eat') remark('ate'); } });
 /** The toy race: he goes with the toy, she stays at the stall. */
-const toStall = (word) => resort.ui.fade(() => { toyRace.stop(); resort.follow(1, true); openShop('toys', word); });
+const toStall = (word, said) => resort.ui.fade(() => { toyRace.stop(); resort.follow(1, true); openShop('toys', word); if (said) remark(said); });
 const toyRace = new ToyRace({
   scene: gfx.scene, camera: gfx.camera, input, fx, calm: () => calmly.matches, ground: (x, z) => resort.groundAt(x, z).y, people: () => resort.people.stroll.people,
-  onQuit: () => toStall(''), onOver: (place) => { const p = PAY[place - 1]; if (p) purse.earn(p); toStall(p ? `${NTH[place - 1]} place: ${num(p)} points.` : 'Last. Have another go.'); },
+  onQuit: () => toStall(''), onOver: (place) => { const p = PAY[place - 1]; if (p) purse.earn(p); toStall(p ? `${NTH[place - 1]} place: ${num(p)} points.` : 'Last. Have another go.', place === 1 ? 'won' : place === PAY.length ? 'last' : null); },
 });
 /** What he has hung up, on the wall of the living room. */
 function atHome() { if (!lab) return; lab.lounge.showPrints(snaps.prints); lab.lounge.showCookie(tidyCookie(save.progress.cookie)); }

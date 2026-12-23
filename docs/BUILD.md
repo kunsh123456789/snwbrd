@@ -44,7 +44,7 @@ Points from the runs are the money: every finished run pays its total (`src/shop
 - Gingerbread: ice a gingerbread Lily (`cookie.js` the shape and the marks, `bake.js` the drawing, `CookieBox.js` the table). Out of ten, for eyes, smile, hair, clothes and tidiness. It can hang in the living room of the lab.
 - Photo booth: a picture is taken in the air of any trick that lands for 900 points or more (`Snaps.js`), and the best six are kept. A print is 3,000 points; four hang in the living room, and follow the player's account.
 
-The dealer, the Woollens seller, Lily and he have their lines (`TALK`, `SOLD_WITH` and `BOUGHT` in `src/resort/people/lines.js`). No lines yet: the toymaker, the gingerbread seller, and Lily about the race, the sledge, her cookie and the pictures.
+The sellers, Lily and he have their lines (`TALK`, `SOLD_WITH`, `BOUGHT` and `COOKIE` in `src/resort/people/lines.js`).
 
 ## How loud the music is (done)
 

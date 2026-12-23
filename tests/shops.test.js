@@ -13,7 +13,7 @@ const { merge } = await import('../src/core/merge.js');
 const { Purse } = await import('../src/shop/Purse.js');
 const { SHOPS, GOODS, SNACKS } = await import('../src/shop/goods.js');
 const { WOOLLENS, TABS, anyLook, tidyLook } = await import('../src/wardrobe/styles.js');
-const { TALK, SOLD_WITH, BOUGHT } = await import('../src/resort/people/lines.js');
+const { TALK, SOLD_WITH, BOUGHT, COOKIE } = await import('../src/resort/people/lines.js');
 const { CROWD } = await import('../src/resort/people/crowd.js');
 const { Race, TRACK, KINDS, PAY, SWEET } = await import('../src/shop/race.js');
 const { rate, tidyCookie, EYES, MOUTH, HEAD, BUN, TIPS, TALL, coatHalf, hairline } = await import('../src/shop/cookie.js');
@@ -125,4 +125,5 @@ const E = (from = 0.5) => (q, t) => { if (t > from && t < from + 0.1) q.input.ke
 check('her new lines are there', ['rocket', 'chute', 'balloon', 'wing', 'magnet', 'bell', 'heater', 'plough'].every((id) => Array.isArray(SAY.ON_SNAP[id])) && SAY.ON_SNAP.balloon[0] === 'Aw. You made a self-portrait.');
 check('and the four in the village', ['guard', 'watchman', 'chestnut', 'santa'].every((id) => TALK[id]?.length === 1) && TALK.santa[0][0] === 'You\'re on a list. Not the good one.');
 check('what the sellers and Lily say about it', TALK.dealer.length === 2 && TALK.wool[0][0] === 'All hand-knitted. Mostly by my husband. He\'s not allowed out.' && SOLD_WITH.party === 'Point it away from your face. Either end.' && SOLD_WITH['hat.pig'] && BOUGHT.bags[2][0][2] === 'You' && SAY.ON_SNAP.rusty[0].endsWith('I\'ll call it Piggy.') && /fart cushion/.test(SAY.ON_SNAP.whoopee[0]));
+check('and about the toys, the sledge, the cookie and the pictures', TALK.toymaker.length === 2 && TALK.ginger.length === 2 && ['won', 'last', 'sledge', 'ate', 'print'].every((k) => BOUGHT[k]?.length) && BOUGHT.print[1][0][2] === 'You' && [0, 4, 5, 8, 9, 10].map((n) => COOKIE.findIndex(([m]) => n >= m)).join() === '2,2,1,1,0,0');
 process.exit(failed ? 1 : 0);

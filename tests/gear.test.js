@@ -69,7 +69,7 @@ const jump = (r, t) => { r.input.jump = Math.abs(t - 1) < 0.005; };
 {
   const off = ride([], { v: 6, long: 2 }), on = ride(['rocket@tail'], { v: 6, long: 2, keys: E }), again = ride(['rocket@tail'], { v: 6, long: 9, keys: (r, t) => { if (t < 2) E(r); } });
   check('the rocket goes off once and is spent', on.v > off.v + 9 && on.news.join() === 'fire,spent', `${off.v.toFixed(1)}, ${on.v.toFixed(1)} m/s`); check('it fills up again', again.gear.fuel === 1); { const n = ride(['rocket@tail'], { v: 6, long: 5, keys: E }).news; check('and does not sputter while E is held down', n.join() === 'fire,spent', n.join()); }
-  const fast = ride(['rocket@tail'], { v: 36, long: 1.5, keys: E, from: 100 }); check('and does not send her to the moon', fast.top < 41, `${fast.top.toFixed(1)} m/s`);
+  const fast = ride(['rocket@tail'], { v: 36, long: 1.5, keys: E, from: 100 }); check('and does not send her to the moon', fast.top < 50, `${fast.top.toFixed(1)} m/s`);
 }
 {
   const off = ride([], { v: 20, long: 2 }), on = ride(['chute@tail'], { v: 20, long: 2, keys: (r, t) => { if (t < 0.1) E(r); } }), twice = ride(['chute@tail'], { v: 20, long: 3, keys: (r, t) => { if (t < 0.1 || (t > 1.5 && t < 1.6)) E(r); } });

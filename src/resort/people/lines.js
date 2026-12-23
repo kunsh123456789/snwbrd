@@ -6,6 +6,8 @@ export const TALK = {
   // --- the shops
   dealer: [['Fell off a lift. Don\'t ask who was on it.'], ['No refunds. No receipts. No witnesses.']],
   wool: [['All hand-knitted. Mostly by my husband. He\'s not allowed out.']],
+  toymaker: [['Wind it gently. The last fellow lost a thumb. We never found it. Check your stocking.'], ['The yeti\'s my best seller. Doesn\'t steer, doesn\'t stop. Reminds me of my wife.']],
+  ginger: [['She\'s still warm. Don\'t make it weird.'], ['People always bite the head first. You look like a feet man.']],
   patrol: [['Helmet? No? Of course not.', ['And hide this hair? Be serious.', 'smug']]],
   patrol2: [['Slow zone. That means you.', ['I am slow. This is me being slow.', 'eyeroll']]],
   instructor: [['Want a lesson? First one\'s free.', ['Want one from me? They\'re not free. They\'re worth it.', 'smug']]],
@@ -112,5 +114,12 @@ export const BOUGHT = {
   snack: [[['Half is mine. The other half is also mine, I\'m just being nice.', 'smug']], [['Open. Good piggy. That one fell on the floor.', 'wink']]],
   punch: [[['You warm the cup, I drink it. Teamwork!', 'joy']]],
   bags: [[['Carry them higher. They cost more than you.', 'smug']], [['Look at you, all loaded up. My little donkey piggy.', 'happy']], [['My arms have gone numb.', null, 'You'], ['Good. Then they don\'t hurt.', 'smug']]],
+  won: [[['You beat three toys. I\'m almost aroused. Good job, piggy.', 'joy']]], // the toy race, first and last
+  last: [[['You lost to a tin pig. It\'s not even the best pig I own.', 'smug']]],
+  sledge: [[['I sit, it goes, I do nothing. Finally, something built like you.', 'smug']]],
+  ate: [[['You started with the boots. Of course you did.', 'smug']]],
+  print: [[['Hang it lower. You\'ll be on the floor anyway.', 'smug']], [['Can I keep one under my pillow?', null, 'You'], ['You already do. I counted. Wash it.', 'eyeroll']]],
   'hat.pig': [[['You bought me your own face to wear? ...I love it.', 'joy']]],
 };
+/** What she says about herself in gingerbread: from this many points out of ten on. */
+export const COOKIE = [[9, ['She\'s gorgeous. Obviously. You may lick the spoon.', 'joy']], [5, ['Close. My chest is better. You\'d know, you never look anywhere else.', 'smug']], [0, ['Is that me or a crime scene? Eat it. On your knees. No hands.', 'grimace']]];
