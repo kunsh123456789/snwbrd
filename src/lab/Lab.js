@@ -23,7 +23,12 @@ import { JukeboxUI } from './JukeboxUI.js';
 import { turnTo } from '../resort/Walker.js';
 import { Telling } from '../story/Telling.js';
 import { SCENES } from '../story/scenes.js';
+import { about } from '../sound/songs.js';
 import { Body, BRINGS, Lamp } from '../story/Body.js';
+import { Desk } from '../story/Desk.js';
+import { PlayBox } from '../story/PlayBox.js';
+import { Glass } from '../story/Glass.js';
+import { MISSIONS } from '../story/missions.js';
 import { YellBox } from '../story/YellBox.js';
 import { ChoiceBox } from '../story/ChoiceBox.js';
 import { Show } from './Show.js';
@@ -72,7 +77,9 @@ export class Lab {
     this.scene.add(this.guide.group);
     this.sound = new LabSound(); this.sound.fx = fx;
     this.slap = new Slap(this); this.show = new Show(this);
-    this.body = new Body(this.sound); this.body.onSlam = () => this.slam(); this.body.guide = this.guide; this.body.onTread = (hard) => { this.sound.rec('crack', hard ? 0.7 : 0.45, hard ? 0.7 : 1.2); this.sound.rec('snow', 0.5, 0.6); if (hard) { this.sound.rec('thud', 1, 0.6); this.sound.rec('wood', 0.5, 0.6); this.bang = 0; } }; this.scream = new YellBox(); this.oil = new Lamp(0.55, BENCH_TOP, 0); this.scene.add(this.oil.group, this.oil.bits);
+    this.body = new Body(this.sound); this.body.onSlam = () => this.slam(); this.body.guide = this.guide; this.body.onTread = (hard) => { this.sound.rec('crack', hard ? 0.7 : 0.45, hard ? 0.7 : 1.2); this.sound.rec('snow', 0.5, 0.6); if (hard) { this.sound.rec('thud', 1, 0.6); this.sound.rec('wood', 0.5, 0.6); this.bang = 0; } }; this.scream = new YellBox(); this.desk = new Desk(this.sound, this.body.hands); this.desk.guide = this.guide; this.glass = new Glass(); this.turned = { x: 0, y: 0, tx: 0, ty: 0 };
+    this.playing = new PlayBox({ word: (word) => this.story?.put({ word }), wet: () => this.squirt(), glance: (x, y) => { this.turned.tx = x; this.turned.ty = y; }, tick: (kind, how) => { if (kind === 'says') { if (how === 'new') this.sound.voice(); else if (how === 'yes') this.sound.tone(700, 1050, 0.12, 0.06, 'triangle'); } else this.desk.tick(kind, how); } });
+    this.oil = new Lamp(0.55, BENCH_TOP, 0); this.scene.add(this.oil.group, this.oil.bits);
     this.quests = quests; this.onRide = onRide;
     this.choices = new ChoiceBox((i) => { this.sound.clunk(0.5); this.tale?.pick(i); });
     this.ui = new LabUI({
@@ -84,14 +91,14 @@ export class Lab {
       onRide,
       onSound: () => { this.setSound(!this.sound.on); onSound(this.sound.on); return this.sound.on; },
       onBubble: () => this.next(),
-      areas: AREAS, onHelp: () => this.help(), onStopWax: () => this.stopWaxing(),
+      areas: AREAS, onJob: (id) => { const m = MISSIONS.find((o) => o.id === id); if (m && !this.tale) this.wanted = m; }, onHelp: () => this.help(), onStopWax: () => this.stopWaxing(),
       onDress: () => { this.dress(); this.aside(this.turn('thing curtain', SAY.THINGS.curtain)); },
       onArea: (i) => this.go(i),
       onTune: () => this.tune(),
     });
     if (jukebox) {
       this.tuner = new JukeboxUI(jukebox, { onRest: (yes) => { if (this.tuned) this.tuned.rest = yes; }, onClose: () => { this.tuned = null; }, onPress: () => this.sound.clunk(0.5) });
-      jukebox.onSong = (song) => { if (this.active) { this.sound.rec('needle', 0.5); this.sound.rec('jukebox', 0.35); } if (this.active && !this.slap.on && !this.tale && !this.tuned?.rest && !(this.heardOf ??= new Set()).has(song.id)) { this.heardOf.add(song.id); this.aside(song.hers ?? this.turn('own', SAY.OWN_SONG)); } };
+      jukebox.onSong = (song) => { if (this.active) { this.sound.rec('needle', 0.5); this.sound.rec('jukebox', 0.35); } if (this.active && !this.slap.on && !this.tale && !this.tuned?.rest && ((this.heardOf ??= {})[song.id] ?? 0) < (about(song)?.length ?? 1)) { const n = this.heardOf[song.id] ?? 0; this.heardOf[song.id] = n + 1; this.aside(about(song)?.[n] ?? this.turn('own', SAY.OWN_SONG)); } };
     }
     this.ui.setArea(BENCH, true);
     this.seen = new Set();               // areas she has said something about
@@ -376,7 +383,7 @@ export class Lab {
   earned() {
     const { story } = this, tools = story?.tools ?? { wax: false, edges: true, flex: true }, has = (id) => story?.told(id) !== undefined, c = this.board.choice; this.body.keep(BRINGS.filter(has), this.scene);
     if (has('gauge') && c.edges && !story.has('teeth')) story.find('teeth'); if (has('blade') && c.flex !== 1 && !story.has('bend')) story.find('bend'); // had them already
-    this.sign(!!story?.fresh.has('mword')); this.ui.earn(tools, has('pipe') && !story.has('beam') ? 'lamp' : has('pump') && !story.has('bow') ? 'shape' : has('nozzle') && !story.has('brass') ? 'weight' : has('spring') && !story.has('feet') ? 'stance' : has('mword') && !story.has('bend') ? 'flex' : has('gauge') && !story.has('teeth') ? 'edges' : null);
+    this.sign(!!story?.fresh.has('mword')); this.ui.setJobs(story?.jobs ?? []); this.ui.earn(tools, has('pipe') && !story.has('beam') ? 'lamp' : has('pump') && !story.has('bow') ? 'shape' : has('nozzle') && !story.has('brass') ? 'weight' : has('spring') && !story.has('feet') ? 'stance' : has('mword') && !story.has('bend') ? 'flex' : has('gauge') && !story.has('teeth') ? 'edges' : null);
   }
   /** What she writes down that day, she signs with one letter. */
   sign(yes) {
@@ -464,28 +471,30 @@ export class Lab {
     const i = AREAS.findIndex((a) => a.id === scene.where), after = this.waiting; this.below = false; this.depth = 0;
     if (this.pan.at !== i || this.pan.moving) { this.pan.jump(i); this.arrive(); this.follow(); }
     this.seen.add(scene.where); this.queue = []; this.hush(); this.guide.stay(scene.her ? { ...scene.her } : true); this.stage = this.bays.find((b) => b.id === scene.where); this.stage?.pause?.(true); this.ui.root.classList.add('telling'); const lab = this;
-    if (BRINGS.includes(scene.id)) this.body.bringing = scene.id; this.body.enter(this.bays.find((b) => b.id === scene.where)?.scene ?? this.scene, AREAS[i].x); if (scene.id === 'punished') this.oil.whole(true);
+    if (BRINGS.includes(scene.id)) this.body.bringing = scene.id; this.body.enter(this.bays.find((b) => b.id === scene.where)?.scene ?? this.scene, AREAS[i].x); if (scene.id === 'punished') this.oil.whole(true); this.desk.enter(this.stage?.scene ?? this.scene, AREAS[i].x); this.desk.sign = this.call('[@]');
     const words = (l) => (scene.fill && this.story ? [scene.fill(l[0], this.story.save.progress), ...l.slice(1)] : l);
     this.tale = new Telling(scene, {
-      get line() { return lab.line; }, say: (line) => this.say([words(line)]), act: (name) => this.body.act(name), pose: (s) => { this.guide.staying.stance = s; }, music: (on) => { this.silent = !on; if (!on) this.sound.rec('needle', 0.8, 1.6); }, below: (text) => { this.scream.show(text, 0); this.sound.mmf(); }, hum: () => this.sound.hum(), pat: () => { this.patted = 0; for (const d of [0.15, 0.55, 0.95]) this.sound.rec('cloth', 0.45, 1.3, d); },
-      yell: (text, loud) => { if (loud) this.hush(); this.scream.show(text, loud); this.sound.yell(loud); if (loud) this.body.pain = 0.55 + 0.25 * loud; }, ask: (o) => { if (o) this.scream.hide(); else this.hush(); this.choices.show(o); },
+      get line() { return lab.line; }, say: (line) => this.say([words(line)]), act: (name) => { if (MISSIONS.includes(scene)) this.desk.act(name); else this.body.act(name); }, game: (spec, done) => { if (spec) this.playing.start(spec, done); else this.playing.stop(); }, wet: () => this.squirt(), ice: () => this.glass.ice(), tap: () => { this.patted = 1.08; this.sound.rec('clip', 0.7, 1.5); this.sound.rec('metal', 0.25, 2.1); }, tongue: () => { this.story?.put({ tongue: true }); this.sound.rec('pop', 0.8, 0.8); }, laugh: () => { this.guide.mood = 'joy'; [420, 455, 400, 365].forEach((hz, n) => this.sound.tone(hz, hz * 0.9, 0.1, 0.07, 'triangle', 0.09 + 0.13 * n)); }, pose: (s) => { this.guide.staying.stance = s; }, music: (on) => { this.silent = !on; if (!on) this.sound.rec('needle', 0.8, 1.6); }, below: (text) => { this.scream.show(text, 0); this.sound.mmf(); }, hum: () => this.sound.hum(), pat: () => { this.patted = 0; for (const d of [0.15, 0.55, 0.95]) this.sound.rec('cloth', 0.45, 1.3, d); },
+      yell: (text, loud) => { if (loud) this.hush(); this.scream.show(text, loud); this.sound.yell(loud); if (loud) this.body.pain = 0.55 + 0.25 * loud; }, ask: (o) => { if (o) this.scream.hide(); else this.hush(); this.choices.show(o?.length === 1 && this.story?.state.tongue ? [{ ...o[0], text: 'Thowwy, Lily.' }] : o); },
       eye: (name, fall, fast) => { this.eye = name ? { ...scene.shots[name], x: AREAS[i].x, fall, fast, t: 0 } : null; if (fall) { this.sound.rec('cloth', 0.3, 1.2); this.sound.rec('thud', 0.8, 0.8); } },
     }, (picked) => { this.story?.tell(scene.id, picked); this.curtain(); this.earned(); if (scene.id === 'crank') { this.onChange(this.saved); this.rubIn(); } else if (BRINGS.includes(scene.id)) this.onChange(this.saved); else if (after.length) this.say(after); });
   }
-  curtain() { this.silent = false; this.body.act(null); this.scream.hide(); this.stage?.pause?.(false); this.stage = null; this.patted = undefined; for (const p of this.parts) if (p.nudge) { p.nudge = null; if (!p.socket) this.glide(p); } if (this.story?.told('punished') === undefined) this.oil.whole(true); this.tale = null; this.eye = null; this.guide.stay(false); this.ui.root.classList.remove('telling'); }
+  curtain() { this.silent = false; this.playing.stop(); this.desk.act(null); this.turned.tx = this.turned.ty = 0; this.body.act(null); this.scream.hide(); this.stage?.pause?.(false); this.stage = null; this.patted = undefined; for (const p of this.parts) if (p.nudge) { p.nudge = null; if (!p.socket) this.glide(p); } if (this.story?.told('punished') === undefined) this.oil.whole(true); this.tale = null; this.eye = null; this.guide.stay(false); this.ui.root.classList.remove('telling'); }
   /** His hands come down on the bench: what lies there jumps, and the lamp has had it. */
   slam() {
     this.sound.slap(); this.sound.rec('wood', 0.8, 0.7); this.sound.rec('thud', 0.8, 0.75); this.oil.smash(); this.bang = 0;
     for (const p of this.parts) if (!p.socket && p !== this.held) { p.nudge = Math.abs(p.model.position.x - AREAS[BENCH].x - 0.5) < 0.42 ? (p.model.position.x < AREAS[BENCH].x + 0.4 ? [-0.07, -0.08] : [0.05, -0.09]) : null; this.glide(p); }
   }
   /** She is left in the middle of it: it will be there again next time. */
-  breakOff() { this.wanted = null; if (!this.tale) return; this.tale.stop(); this.curtain(); this.body.leave(); this.queue = []; this.hush(); this.zoom = 0; this.close = null; }
+  breakOff() { this.wanted = null; if (!this.tale) return; this.tale.stop(); this.curtain(); this.body.leave(); this.desk.leave(); this.glass.clear(); this.queue = []; this.hush(); this.zoom = 0; this.close = null; }
+  /** The water bottle. */
+  squirt() { this.glass.wet(); this.sound.rec('snow', 0.6, 1.8); this.sound.tone(1900, 500, 0.16, 0.05, 'sawtooth'); this.sound.rec('slap', 0.25, 1.6, 0.05); }
   /** Through his eyes. */
   see(dt) {
     const e = this.eye, tall = this.camera.aspect < 1, rate = this.calm ? 30 : e.fall || e.fast ? 13 : 5, k = 1 - Math.exp(-rate * dt); e.t += dt; this.zoom += (1 - this.zoom) * k;
     const dip = e.fall && !this.calm ? 0.07 * Math.exp(-7 * e.t) * Math.sin(24 * e.t) : this.bang !== undefined && !this.calm ? 0.02 * Math.exp(-8 * (this.bang += dt)) * Math.sin(55 * this.bang) : 0; // his knees hit the tiles, or his hands the bench
     if (this.patted < 1.3) { this.patted += dt; this.nod = this.calm ? 0 : -0.045 * Math.max(0, Math.sin(this.patted * 15.7)); } else this.nod = 0; const ow = this.calm ? 0 : 0.011 * this.body.pain, jx = ow * Math.sin(e.t * 71), jy = ow * Math.sin(e.t * 59 + 1) + this.nod;
-    const own = tall && e.tall, at = (own || e).at, to = (own || e).to; _v.set(e.x + at[0] + jx, at[1] + dip + jy, at[2] + (tall && !own ? 0.7 : 0)); _w.set(e.x + to[0] - jx, to[1] + dip + 0.6 * jy, to[2]);
+    const own = tall && e.tall, at = (own || e).at, to = (own || e).to; _v.set(e.x + at[0] + jx, at[1] + dip + jy, at[2] + (tall && !own ? 0.7 : 0)); const l = this.turned, lk = 1 - Math.exp(-14 * dt); l.x += (l.tx - l.x) * lk; l.y += (l.ty - l.y) * lk; _w.set(e.x + to[0] - jx + 0.95 * l.x, to[1] + dip + 0.6 * jy + 0.7 * l.y, to[2]);
     if (!this.close) this.close = { from: _v.clone(), at: _w.clone() }; else { this.close.from.lerp(_v, k); this.close.at.lerp(_w, k); }
     this.close.fov = own?.fov ?? (tall ? 62 : 50);
   }
@@ -813,7 +822,7 @@ export class Lab {
     }
 
     if (this.slap.on) this.slap.update(dt); else if (this.tale) { this.quiet = 0; this.tale.update(dt); } else if (!this.show.on) this.stare(dt); this.show.update(dt); if (this.asking > 0 && (this.asking -= dt) <= 0) this.ask(false);
-    this.scream.update(dt); this.body.update(dt, this.camera); if (this.oil.update(dt, this.time)) this.sound.glass();
+    this.scream.update(dt); this.body.update(dt, this.camera); this.desk.update(dt, this.camera); if (this.tale) { const m = this.playing.game; if (m && this.playing.kind === 'mash') this.desk.u = m.u; if (m && this.playing.kind === 'beat') this.desk.shine = m.shine; this.playing.update(dt); } this.glass.update(dt); if (this.oil.update(dt, this.time)) this.sound.glass();
     this.guide.update(dt);
     this.speak(dt);
     const face = this.screen(this.guide.headPoint(_w));

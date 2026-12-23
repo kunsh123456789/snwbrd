@@ -130,7 +130,7 @@ export class LabGuide {
     const hop = s === this.bench || s.act || s.stance === 'tub' ? 0 : 0.16 * Math.exp(-7 * this.landed) * Math.cos(13 * this.landed), at = s.chair?.position ?? s, stand = this.staying?.at;
     this.group.position.set(at.x, (s.y ?? 0) + Math.max(0, hop), at.z);
     if (stand || this.moved > 0.004) { // got up from wherever she was, to stand there
-      this.moved = (this.moved ?? 0) + ((stand ? 1 : 0) - (this.moved ?? 0)) * (1 - Math.exp(-9 * dt)); if (stand) this.stood = stand; this.group.position.lerp(_v.set(this.stood[0], 0, this.stood[1]), this.moved);
+      this.moved = (this.moved ?? 0) + ((stand ? 1 : 0) - (this.moved ?? 0)) * (1 - Math.exp(-9 * dt)); if (stand) this.stood = stand; this.group.position.lerp(_v.set(this.stood[0], this.stood[2] ?? 0, this.stood[1]), this.moved);
     } else this.moved = 0; this.group.rotation.y = s.chair?.rotation.y ?? s.turn;
     const to = this.staying && this.staying.turn !== undefined ? this.staying : null; // turned round to him, and back again when it is over
     if (to || this.facing !== undefined) { const own = s.chair?.rotation.y ?? s.turn; this.facing ??= own; const d = turnTo(this.facing, to?.turn ?? own); this.facing += d * (1 - Math.exp(-7 * dt)); this.group.rotation.y = this.facing; if (!to && Math.abs(d) < 0.01) this.facing = undefined; }

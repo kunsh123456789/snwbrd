@@ -2,7 +2,7 @@ const el = (tag, cls, parent, text) => { const e = document.createElement(tag); 
 
 /** The paper on top of the workshop: Lily's speech bubble, the test sheet and a few buttons. */
 export class LabUI {
-  constructor({ choices, choice, onChoose, onStrip, onRide, onSound, onBubble, areas, onArea, onDress, onTune, onHelp, onStopWax, folded = false, onFold = () => {}, onQuest = () => {} }) {
+  constructor({ choices, choice, onChoose, onStrip, onRide, onSound, onBubble, areas, onArea, onDress, onTune, onHelp, onJob, onStopWax, folded = false, onFold = () => {}, onQuest = () => {} }) {
     const root = (this.root = el('div', null, document.body));
     root.id = 'lab'; el('div', 'lab-warm', root); // the light of the fire, over the room and under the paper
 
@@ -49,6 +49,9 @@ export class LabUI {
     const strip = this.strip = el('button', null, bar, 'Clear board'); strip.type = 'button'; strip.addEventListener('click', onStrip);
     const dress = this.dress = el('button', null, bar, 'Change clothes'); dress.type = 'button'; dress.style.display = 'none'; dress.addEventListener('click', onDress);
     const tune = this.tune = el('button', null, bar, 'Jukebox'); tune.type = 'button'; tune.style.display = 'none'; tune.addEventListener('click', onTune);
+    const list = this.jobsKey = el('button', null, bar, 'Side missions'); list.type = 'button'; list.style.display = 'none'; list.addEventListener('click', () => { list.blur(); this.openJobs(this.jobs.hidden); });
+    const jobs = this.jobs = el('section', 'lab-jobs', root); jobs.hidden = true; jobs.setAttribute('role', 'dialog'); jobs.setAttribute('aria-label', 'Side missions'); el('h2', null, jobs, 'Side missions'); this.jobList = el('ul', null, jobs); const shut = el('button', 'close', jobs, 'Close'); shut.type = 'button'; shut.addEventListener('click', () => this.openJobs(false)); this.onJob = onJob;
+    window.addEventListener('keydown', (e) => { if (!jobs.hidden && e.code === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); this.openJobs(false); } }, true);
     const sound = this.sound = el('button', null, bar, 'Sound on'); sound.type = 'button'; sound.addEventListener('click', () => { this.setSound(onSound()); });
     const ride = el('button', null, bar, 'Leave the lab'); ride.type = 'button'; ride.addEventListener('click', () => { ride.blur(); onRide(); });
 
@@ -78,6 +81,13 @@ export class LabUI {
   choose(key, i) { this.rows[key].querySelectorAll('button')[i].click(); }
   /** This is the choice it is about. */
   point(key) { this.fold(false); const r = this.rows[key]; r.classList.remove('here'); void r.offsetWidth; r.classList.add('here'); r.querySelector('button').focus({ preventScroll: true }); }
+  /** The side missions she has for him, from Story. None: no list. */
+  setJobs(all) {
+    const open = all.some((j) => j.open); this.jobsKey.style.display = open ? '' : 'none'; const left = all.filter((j) => j.open && !j.done).length; this.jobsKey.textContent = left ? `Side missions (${left})` : 'Side missions'; this.jobList.replaceChildren();
+    for (const j of all) { const b = el('button', null, el('li', null, this.jobList)); b.type = 'button'; b.disabled = !j.open; el('span', null, b, j.name); el('small', null, b, !j.open ? `After ${j.after ?? 'the story goes on'}` : j.done ? 'Done. Play again' : 'New'); b.addEventListener('click', () => { this.openJobs(false); this.onJob(j.id); }); }
+    if (!open) this.jobs.hidden = true;
+  }
+  openJobs(yes) { this.jobs.hidden = !yes; if (yes) this.jobList.querySelector('button:not(:disabled)')?.focus(); }
 
   /** Which part of the lab is in front of you. The test sheet belongs to the bench. */
   setArea(n, bench, extra = null, hint = null) {

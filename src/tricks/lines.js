@@ -42,6 +42,12 @@ export const ONCE = {
   pipe: ['Up, down, up, down. *Finally*, somebody with rhythm. Me.', 'happy'],
   roofs: ['Four roofs, and nobody asked me in. Rude.', 'smug'],
   offroad: ['No signs, no lights, nobody can hear us. This is how my last three dates started.', 'smug'],
+  flattened: ['Flattened by a ball. And not even one of *mine*.', 'eyeroll'],
+  overball: ['Big, round and coming right at me. I\'ve had worse dates.', 'smug'],
+  topside: ['Upside down and still on top. Take notes.', 'smug'],
+  hushnow: ['Shh! You\'re *always* so loud, and it\'s always over so fast.', 'angry'],
+  outran: ['...Are you there? Say something. ...Good. I wasn\'t worried. *Shut up*.', 'whoa'],
+  buried: ['Dig, piggy. With your face. You\'ve *trained* for this.', 'smug'],
   tunnel: ['It\'s tight, it\'s dark, and you\'re going in too fast. Typical.', 'smug'],
 };
 export const GRINDING = [

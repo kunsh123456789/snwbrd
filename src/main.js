@@ -169,21 +169,21 @@ const balls = new Snowballs(terrain, (what, b) => {
   const p = bumps.point(b.x, b.at), v = slope.downhill.clone().multiplyScalar(b.v);
   if (what === 'start') { fx.all([{ name: 'thud', gain: 0.45, rate: 0.7 }, { name: 'snow', gain: 0.5, rate: 0.5, delay: 0.1 }]); hint('ball', 'Something is rolling after you. Jump it'); }
   else if (what === 'near') { fx.play({ name: 'whoosh', gain: 0.7, rate: 0.5 }); trickHud.shout('Jump!', 'small', 2, 0.5); }
-  else if (what === 'over') tricks.overBall(); else if (what === 'hit') { burstSnow(p, v, { h: 1.2, sound: 'snow' }); struck(0.5, [{ name: 'thud', gain: 0.9, rate: 0.8 }]); } else if (what === 'burst' && Math.abs(p.z - rider.state.position.z) < 60) burstSnow(p, v, { h: 1.2, sound: 'snow' });
+  else if (what === 'over') { tricks.overBall(); once('overball'); } else if (what === 'hit') { once('flattened'); burstSnow(p, v, { h: 1.2, sound: 'snow' }); struck(0.5, [{ name: 'thud', gain: 0.9, rate: 0.8 }]); } else if (what === 'burst' && Math.abs(p.z - rider.state.position.z) < 60) burstSnow(p, v, { h: 1.2, sound: 'snow' });
 });
 const icicles = new Icicles(terrain, (what, i) => {
-  if (what === 'crack') { fx.all([{ name: 'crack', gain: 0.7, rate: 1.2 }, { name: 'crack', gain: 0.4, rate: 0.8, delay: 0.18 }]); hint('ice', 'Too loud. Skidding brings the icicles down'); }
+  if (what === 'crack') { fx.all([{ name: 'crack', gain: 0.7, rate: 1.2 }, { name: 'crack', gain: 0.4, rate: 0.8, delay: 0.18 }]); hint('ice', 'Too loud. Skidding brings the icicles down'); once('hushnow'); }
   else if (what === 'fall') { fx.all([{ name: 'needle', gain: 0.3, rate: 1.5 }, { name: 'crack', gain: 0.3, rate: 1.6 }]); const p = bumps.point(i.x, i.s); for (let n = 0; n < 12; n++) hill.fx.spray.spawn(p, new THREE.Vector3(3 * (Math.random() - 0.5), 1 + 2 * Math.random(), 3 * (Math.random() - 0.5)), 0.03 + 0.12 * Math.random(), 0.5); }
   else if (what === 'hit') { sparks.burst(bumps.point(i.x, i.s).add(new THREE.Vector3(0, 0.8, 0)), rider.state.velocity, 60, 6, SNOWY, { size: 0.12 }); struck(0.35, [{ name: 'crack', gain: 0.9, rate: 1.4 }, { name: 'thud', gain: 0.6 }]); } else if (what === 'quiet') tricks.hushed();
 });
 const slide = new Avalanche(terrain, (what) => {
   if (what === 'start') { fx.all([{ name: 'boom', gain: 1, rate: 0.6 }, { name: 'crack', gain: 0.8, rate: 0.5 }, { name: 'boom', gain: 0.7, rate: 0.45, delay: 0.5 }]); shake(0.3); trickHud.shout('Avalanche', 'praise', 5, 1.8); hint('slide', 'Get down. Don\'t stop'); }
-  else if (what === 'out') { if (score.on) tricks.outran(); } else if (what === 'caught' && !resort.ui.fading) { score.fell(); tricks.reset(); fx.all([{ name: 'thud', gain: 1, rate: 0.6 }, { name: 'snow', gain: 1, rate: 0.5 }]); resort.ui.fade(dugOut, true); }
+  else if (what === 'out') { if (score.on) tricks.outran(); once('outran'); } else if (what === 'caught' && !resort.ui.fading) { score.fell(); tricks.reset(); fx.all([{ name: 'thud', gain: 1, rate: 0.6 }, { name: 'snow', gain: 1, rate: 0.5 }]); resort.ui.fade(dugOut, true); }
 });
 /** Out from under it: she is back above where it began, and so is the snow. */
-function dugOut() { const s = terrain.slide.from - 34, x = terrain.lane(0, s); slide.reset(); tow.let(); rider.setOff(bumps.point(x, s).addScaledVector(slope.normal, 0.3), 0, slope.normal, 9); riderView.update(1); cam.snap(); hill.fx.clear(); }
+function dugOut() { const s = terrain.slide.from - 34, x = terrain.lane(0, s); slide.reset(); tow.let(); rider.setOff(bumps.point(x, s).addScaledVector(slope.normal, 0.3), 0, slope.normal, 9); riderView.update(1); cam.snap(); hill.fx.clear(); once('buried'); }
 const tube = rider.tube = new Tube(rider, (what, n) => {
-  if (what === 'in') { fx.play({ name: 'whoosh', gain: 0.7, rate: 0.55 }); tow.let(); once('tunnel'); } else if (what === 'over') tricks.overhead(); else if (what === 'loop') { tricks.looped(n); if (!calmly.matches) cam.kick = Math.max(cam.kick, 0.3); } else if (what === 'fell') fx.play({ name: 'whoosh', gain: 0.5, rate: 0.8 });
+  if (what === 'in') { fx.play({ name: 'whoosh', gain: 0.7, rate: 0.55 }); tow.let(); once('tunnel'); } else if (what === 'over') tricks.overhead(); else if (what === 'loop') { tricks.looped(n); once('topside'); if (!calmly.matches) cam.kick = Math.max(cam.kick, 0.3); } else if (what === 'fell') fx.play({ name: 'whoosh', gain: 0.5, rate: 0.8 });
 });
 const wildsView = new WildsView(gfx.scene, { slope, terrain, ground: bumps, balls, icicles, slide, tube, spray: (p, v, size, span) => hill.fx.spray.spawn(p, v, size, span), still: () => calmly.matches }), headlamp = new Headlamp(gfx.scene);
 /** The human tow rope: he is on the other end of it. */
@@ -468,10 +468,10 @@ cam.trunks = (p) => { const out = [], z0 = p.z - 3, z1 = p.z + 12; if (place ===
 cam.blocked = (x, y, z) => place === yard && inside(x, y - TERRACE.y, z, resort.walker.walls);
 reset();
 
-resort.waiting = (r) => { story.climb(r.id); lie(); return story.lift(r.id); };
+resort.waiting = (r) => { story.climb(r.id); if (story.state.tongue) story.put({ tongue: false }); lie(); return story.lift(r.id); };
 resort.onTold = (scene, picked) => story.tell(scene.id, picked);
 /** The story's steps as they stand now, for the list under the map and for the arrow over the place to go. */
-const quests = () => todo({ at: story.state.at, seenLab: resort.seenLab || !!lab?.active, told: (id) => story.told(id), has: (p) => story.has(p), on: (resort.active ? !resort.title && resort.mode === 'foot' && resort.walker.position.z < SEAM : place === hill) ? run?.id : null });
+const quests = () => ({ ...todo({ at: story.state.at, seenLab: resort.seenLab || !!lab?.active, told: (id) => story.told(id), has: (p) => story.has(p), on: (resort.active ? !resort.title && resort.mode === 'foot' && resort.walker.position.z < SEAM : place === hill) ? run?.id : null }), jobs: story.jobs.filter((j) => j.open && !j.done).length });
 resort.errand = () => quests().next?.to ?? null;
 waxed();
 

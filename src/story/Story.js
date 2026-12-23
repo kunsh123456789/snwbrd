@@ -1,5 +1,6 @@
 import { SCENES } from './scenes.js';
 import { LIFTS } from './lifts.js';
+import { MISSIONS, jobs } from './missions.js';
 
 /** The story in order. `ready`: there is something to play in it. The rest is still only in docs/STORY.md. */
 export const CHAPTERS = [
@@ -11,7 +12,7 @@ export const CHAPTERS = [
 ];
 /** The chapter that a run is for. */
 export const CLIMB = { green: 1, blue: 2, black: 3, harold: 4, washboard: 5, rope: 6, throat: 7, quiet: 8 };
-const NEW = { at: 0, told: {}, got: {}, bag: {}, prints: 0, turn: 0 }; // `got`: the parts of the machine that have been found; the chapter, which scenes have been and what was picked in them, and how often it has been jumped about in
+const NEW = { at: 0, told: {}, got: {}, bag: {}, prints: 0, turn: 0 }; // `word`: his safe word; `tongue`: it froze to a buckle, until the next run; `got`: the parts of the machine that have been found; the chapter, which scenes have been and what was picked in them, and how often it has been jumped about in
 
 /** How far the story is, kept with the rest of the game. */
 export class Story {
@@ -37,8 +38,10 @@ export class Story {
   get tools() { const { kept, told } = this.state; return { wax: told.crank !== undefined, edges: !!kept || told.gauge !== undefined, flex: !!kept || told.blade !== undefined, stance: told.spring !== undefined, weight: told.nozzle !== undefined, shape: told.pump !== undefined, lamp: told.pipe !== undefined }; }
   reach(n) { if (n > this.state.at) this.put({ at: n }); }
   /** To a chapter, back or on. What belongs to it and to later ones has not happened yet. */
-  jump(n) { const { told, got, turn } = this.state, parts = CHAPTERS.slice(0, n).map((c) => c.part), before = new Set([...SCENES, ...LIFTS].filter((s) => s.from < n).map((s) => s.id)); this.put({ at: n, turn: turn + 1, prints: 0, bag: n ? this.state.bag : {}, told: Object.fromEntries(Object.entries(told).filter(([id]) => before.has(id))), got: Object.fromEntries(Object.entries(got).filter(([id]) => parts.includes(id))) }); }
+  jump(n) { const { told, got, turn } = this.state, parts = CHAPTERS.slice(0, n).map((c) => c.part), before = new Set([...SCENES, ...LIFTS, ...MISSIONS].filter((s) => s.from < n).map((s) => s.id)); this.put({ at: n, turn: turn + 1, prints: 0, bag: n ? this.state.bag : {}, told: Object.fromEntries(Object.entries(told).filter(([id]) => before.has(id))), got: Object.fromEntries(Object.entries(got).filter(([id]) => parts.includes(id))) }); }
   visit() { this.fresh.clear(); }
+  /** The side missions, once there are any. */
+  get jobs() { return jobs((id) => this.told(id)); }
   /** The next scene waiting to happen in a part of the lab. */
   waiting(where) { const { at, told } = this.state; return SCENES.find((s) => s.where === where && s.from <= at && told[s.id] === undefined && (!s.when || s.when(this.save.progress)) && (!s.after || (told[s.after] !== undefined && !this.fresh.has(s.after)))) ?? null; }
 }
