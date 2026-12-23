@@ -749,7 +749,7 @@ function startErrand(id) { resort.ui.fade(() => { closet.close(); if (lab?.activ
 function errand(dt) {
   if (errands.on && (lab?.active || resort.title || intro.on || finale.on || resort.mode === 'lift' && resort.active)) errands.stop();
   const foot = resort.active, clear = !resort.room && !resort.title && !results.on && !resort.his.mix && !stamp.on && !lying.now;
-  errands.place = riderView.group.position; errands.update(dt, foot ? resort.walker.position : errands.place, foot ? null : rider.state.velocity, foot && !resort.room && !resort.ui.fading);
+  errands.place = riderView.group.position; errands.update(dt, foot ? resort.walker.position : errands.place, foot ? null : rider.state.velocity, foot && (!resort.room || errands.inside) && !resort.ui.fading);
   carry.see(dt, gfx.camera, errands.on && clear, calmly.matches);
 }
 const bagBox = new ChoiceBox((i) => { const f = lying.now; bagBox.show(null); if (!f) return; story.keep(f.id, i ? 'hidden' : 'shown'); lying.now = resort.held = null; lying.rebuild(); fx.play({ name: i ? 'cloth' : 'paper', gain: 0.6 }); look.lock(); if (!i) lily(f.says); });
@@ -898,7 +898,7 @@ const loop = new Loop({
     intro.update(frameTime, resort.active ? resort.walker.position.z > SEAM : place === yard, !resort.active);
     if (resort.active && !finale.on) { const w = resort.walker, v = Math.hypot(w.velocity.x, w.velocity.z), free = !resort.title && !resort.opening && resort.mode !== 'lift'; film(frameTime, { speed: v, foot: free ? w.phase : 0, still: !free, indoors: !!resort.room }, free ? 0.75 * resort.beside : 0, w.position); }
     if (finale.on) film(0, { still: true });
-    if (resort.active && resort.room) { resort.people.talk.stop(); bubbles.update(gfx.camera, false); gfx.render(frameTime); input.pressed.clear(); return; }
+    if (resort.active && resort.room) { if (!errands.inside) resort.people.talk.stop(); errand(Math.min(frameTime, 0.05)); bubbles.update(gfx.camera, errands.inside, true); gfx.render(frameTime); input.pressed.clear(); return; }
     if (resort.active) {
       gfx.followSun(resort.walker.position); headlamp.update(frameTime, false, null, null, 0, 0);
       if (resort.title) menu.slide(resort.shot.at.x, resort.shot.at.y);

@@ -88,6 +88,8 @@ export class Stroll {
   update(dt, her = null) {
     this.time += dt; let plans = 1;                      // one new way a frame is plenty
     for (const p of this.people) {
+      if (p.spot) { p.talking = !!p.saying && p.saying.shown < p.saying.text.length; p.mood = p.talking ? 'talk' : p.hold ? 'smile' : 'calm'; continue; } // in a room: People.inside
+      if (p.follow) this.heel(p, her, dt);
       const { x: x0, z: z0 } = p; let wx = 0, wz = 0, face = null;
       const dx = her ? her.x - p.x : 99, dz = her ? her.z - p.z : 99, far = Math.hypot(dx, dz), quick = her ? Math.hypot(her.vx, her.vz) : 0;
       if (p.cross > this.time && her) { p.chat = null; face = Math.atan2(dx, dz); } // she has broken something, and they saw
@@ -96,7 +98,7 @@ export class Stroll {
       else if (p.wait > 0) {
         p.wait -= dt; if (p.wait <= 0) { if (plans-- > 0) this.leave(p); else p.wait = 0.05; }
         const o = p.chat; if (o && (o.wait <= 0 || Math.hypot(o.x - p.x, o.z - p.z) > 2.6)) p.chat = null;
-        if (!p.chat && p.speed < 0.1) { p.chat = this.people.find((q) => q !== p && !q.hold && !q.posted && q.wait > 2 && !q.chat && q.speed < 0.1 && Math.hypot(q.x - p.x, q.z - p.z) < 2.3) ?? null; if (p.chat) { p.chat.chat = p; p.wait = p.chat.wait = Math.max(p.wait, 7 + this.random() * 9); } }
+        if (!p.chat && !p.follow && p.speed < 0.1) { p.chat = this.people.find((q) => q !== p && !q.hold && !q.posted && !q.follow && q.wait > 2 && !q.chat && q.speed < 0.1 && Math.hypot(q.x - p.x, q.z - p.z) < 2.3) ?? null; if (p.chat) { p.chat.chat = p; p.wait = p.chat.wait = Math.max(p.wait, 7 + this.random() * 9); } }
         const to = p.chat ?? p.look; if (to) face = Math.atan2(to.x - p.x, to.z - p.z);
         if (far < 2.4 && !p.chat) face = Math.atan2(dx, dz);
       } else if (p.way.length) {
@@ -108,14 +110,14 @@ export class Stroll {
       // out of Lily's way: she is not going to go round
       if (her && !p.hold && !p.come && !(p.cross > this.time && far > 2) && far < 1.4 + quick * 0.55 && quick > 0.6) { const ahead = (-dx * her.vx - dz * her.vz) / quick, side = (-dx * her.vz + dz * her.vx) / quick; if (ahead > -0.3 && Math.abs(side) < 1.3) { const s = side < 0 ? -1 : 1, k = quick > 4 ? 2.4 : 1; wx += (her.vz / quick) * s * k; wz += (-her.vx / quick) * s * k; p.aside = 0.5; } }
       p.aside -= dt;
-      const w = Math.hypot(wx, wz), top = p.pace * (p.come ? 1.35 : p.haste > this.time ? 1.9 : 1) * (p.aside > 0 && quick > 4 ? 2.2 : 1); let v = 0;
+      const w = Math.hypot(wx, wz), top = p.pace * (p.follow ? p.follow.pace : p.come ? 1.35 : p.haste > this.time ? 1.9 : 1) * (p.aside > 0 && quick > 4 ? 2.2 : 1); let v = 0;
       if (w > 0.05) { const to = Math.atan2(wx, wz), off = turn(p.heading, to); p.heading += clamp(off, -5 * dt, 5 * dt); v = top * Math.max(0.12, Math.cos(off)) * Math.min(1, w); face = null; if (p.aside > 0 && quick > 4) { p.vx = wx / w * top; p.vz = wz / w * top; v = -1; } }
       if (v >= 0) { const k = 1 - Math.exp(-6 * dt); p.vx += (Math.sin(p.heading) * v - p.vx) * k; p.vz += (Math.cos(p.heading) * v - p.vz) * k; }
       if (face !== null) p.heading += clamp(turn(p.heading, face) * 3, -2.2, 2.2) * dt;
       p.x += p.vx * dt; p.z += p.vz * dt; this.keepOut(p);
       p.moved = Math.hypot(p.x - x0, p.z - z0);
       if (dt > 0) p.speed += (p.moved / dt - p.speed) * (1 - Math.exp(-10 * dt));
-      if (p.way.length && p.wait <= 0 && !p.hold) { p.stuck = p.speed < 0.25 ? p.stuck + dt : 0; if (p.stuck > 2 && plans-- > 0) { this.leave(p); /* never mind, then: somewhere else */ } }
+      if (p.way.length && p.wait <= 0 && !p.hold && !p.follow) { p.stuck = p.speed < 0.25 ? p.stuck + dt : 0; if (p.stuck > 2 && plans-- > 0) { this.leave(p); /* never mind, then: somewhere else */ } }
       // heads turn when Lily comes by
       const seen = far < 5.5 && Math.abs(turn(p.heading, Math.atan2(dx, dz))) < 1.75; p.glance = seen ? p.glance + dt : 0;
       const to = seen ? Math.atan2(dx, dz) : p.chat ? Math.atan2(p.chat.x - p.x, p.chat.z - p.z) : null, idle = p.wait > 0 && to === null ? 0.5 * Math.sin(this.time * 0.37 + p.pace * 40) * Math.sin(this.time * 0.13 + p.pace * 90) : 0;
@@ -126,8 +128,16 @@ export class Stroll {
     }
     this.part(dt);
   }
+  /** Wherever she goes, a step behind and to one side: out of the picture's middle. */
+  heel(p, her, dt) {
+    const f = p.follow; p.chat = null; f.t = (f.t ?? 0) - dt; if (!her || p.hold) return; const quick = Math.hypot(her.vx, her.vz); if (quick > 0.4) { f.ux = her.vx / quick; f.uz = her.vz / quick; }
+    const ux = f.ux ?? 0, uz = f.uz ?? 1, to = { x: her.x + uz * 2.1 - ux * 0.2, z: her.z - ux * 2.1 - uz * 0.2 }, d = Math.hypot(her.x - p.x, her.z - p.z); f.far = d; f.pace = d > 6 ? 3.6 : d > 3.2 ? 2.2 : 1.2;
+    if (d < 2.4 && quick < 0.4) { p.way = []; p.wait = 1; return; } p.wait = 0; if (f.t > 0 && p.way.length) return; f.t = 0.45; const at = this.free(to) ? to : this.paths.at(this.paths.near(to.x, to.z)); p.way = Math.hypot(at.x - p.x, at.z - p.z) < 0.4 ? [] : this.paths.find(p, at); if (!p.way.length) p.wait = 0.5;
+  }
+  free(q) { return !!this.paths.free[this.paths.cell(q.x, q.z)]; }
   /** Out of the walls. Only those within a few steps are looked at, and which they are is worked out again every few steps. */
   keepOut(p) {
+    if (p.spot) return;
     const c = p.close, all = this.walls;
     if (!c || Math.abs(c.x - p.x) > 1.5 || Math.abs(c.z - p.z) > 1.5) p.close = { x: p.x, z: p.z, limits: all.limits, boxes: all.boxes.filter((b) => Math.hypot(b.x - p.x, b.z - p.z) < Math.hypot(b.hw, b.hd) + 4), circles: all.circles.filter((b) => Math.hypot(b.x - p.x, b.z - p.z) < b.r + 4) };
     pushOut(p, p.close, GIRTH);

@@ -56,7 +56,7 @@ export class Talk {
   end() {
     const n = this.now; if (!n) return;
     n.p.hold = false; this.now = null; this.gap = between(this.random, 8, 15);
-    if (n.p === this.suitor && n.stay) { n.p.wait = 0; this.stroll.leave(n.p); }     // off he goes
+    if (n.p === this.suitor && n.stay && !n.kept) { n.p.wait = 0; this.stroll.leave(n.p); }     // off he goes
   }
   stop() { this.end(); for (const p of this.stroll.people) { p.saying = null; p.come = null; } }
 
@@ -92,11 +92,11 @@ export class Talk {
   /** `her`: { x, z, vx, vz } if she is about on foot or on her board, else null. `free`: she is standing on her own feet with nothing else to do. */
   update(dt, her, free = true) {
     for (const p of this.stroll.people) { const s = p.saying; if (!s) continue; s.shown = Math.min(s.text.length, s.shown + dt / PER_LETTER); if (s.shown >= s.text.length && (s.left -= dt) < 0) p.saying = null; }
+    if (this.now?.kept) return;
     if (!her && this.now?.loud && (this.lost += dt) < 2) { if ((this.now.wait -= dt) <= 0) this.next(); return; } // only in the air
     if (!her) { if (this.now) this.stop(); if (this.suitor) this.suitor.come = null; return; }
     this.time += dt; this.gap -= dt; this.pause -= dt;
     const far = (p) => Math.hypot(p.x - her.x, p.z - her.z), speed = Math.hypot(her.vx, her.vz);
-    if (this.now?.kept) return;
     if (this.now) {
       this.lost = 0; if (far(this.now.p) > (this.now.loud ? EARSHOT : LEFT)) this.end();
       else if ((this.now.wait -= dt) <= 0) this.next();

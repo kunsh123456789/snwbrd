@@ -299,8 +299,8 @@ In the lab you do them yourself. In the village you do them as Lily. People who 
 
 ### Village
 4. **Yes, Mommy.** The flirt begs for lessons and does exactly as he is told: teach him, make him carry everyone's skis, or make him bark. He has never been happier.
-5. **Lost Property.** Find the owners of a fluffy cuff, a riding crop and some tiny leather shorts. Everyone denies it. Grandma: "Oh, lovely, there they are."
-6. **Special Delivery.** Carry Grandma's parcel across the village without crashing. It buzzes, louder over bumps. "It's for my *back*, dear." Peek: "...That is *not* for her back."
+5. **Lost Property.** Find the owners of a fluffy cuff, a riding crop and some tiny leather shorts. Everyone denies it. Porter, about the cuff: "Not mine. Mine are *leather*." Racer, about the crop: "That's not mine. Mine's *longer*." Barista, about the shorts: "Wrong size. ...I mean, *no*." Lift tech, about any of them: "I fix lifts. I don't ask questions." Grandma: "Oh, lovely, there they are."
+6. **Special Delivery.** Carry Grandma's parcel across the village without crashing. It buzzes, louder over bumps. "It's for my *back*, dear." Peek: "...That is *not* for her back." Broken: "You broke Grandma's *toy*, piggy. *You* tell her."
 7. **Room 12.** The hotel has complaints about banging at night. Knock, listen or barge in: it is the porter, building a wardrobe. Then something scratches behind the wall, and that is not him. The first clue to the yeti.
 8. **Loser's Bet.** Race the racer; the loser says "yes, mommy" all day. If Lily loses: "I'd rather *die*. ...Yes, mommy."
 
@@ -324,7 +324,7 @@ In the lab you do them yourself. In the village you do them as Lily. People who 
 25. **The Bell.** Run every time she rings. A pen, another pen, then nothing: "I just like how you run." *Hide it:* she whistles, and you run. "Oh, that's *worse* for you." *Trip over your own feet* (added): "Two legs, piggy. Use *both*."
 26. **Permission.** Ask before everything, all day. "May I sit?" "No." "May I breathe?" "Through your nose. Quietly." *Forget:* "Start again. From 'good morning, mommy'." *Ask to stop asking:* "That was very clever. No."
 27. **Human Coat Rack.** Hold the coats through her meeting. "Is that... a person?" "Barely." *Sneeze:* "It does that. I'm getting it fixed." *Hold it in* (added): "Good rack. *Very* good rack."
-28. **Introduce Yourself** (village). She wrote the speech. "Hello. I'm Lily's piggy. I'm not very good, but I'm *grateful*." Grandma: "Lovely posture, dear. Harold used to slouch."
+28. **Introduce Yourself** (village). She wrote the speech. "Hello. I'm Lily's piggy. I'm not very good, but I'm *grateful*." Mumbled: "Louder. They should hear how *grateful* you are." Baker: "Does he do weddings?" Grandma: "Lovely posture, dear. Harold used to slouch." Lily: "Good boy. I might get you *business cards*."
 29. **The Auction** (village). She auctions you for a day; the bids go down, and the flirt offers himself. She buys you back for two coins. "Overpaid. Get in the lab." She keeps the receipt in her desk.
 30. **The Promotion.** "You want a title?" "Yes." "Yes *what*?" "...Yes, mommy." The badge says HEAD PIGGY. *Wear it:* "Look at you. You're *glowing*. It's a bit sad." *Throw it away:* there are 49 more in the drawer. "I know you. I ordered *fifty*."
 

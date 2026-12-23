@@ -74,16 +74,23 @@ export class People {
     this.talk.update(Math.min(dt, 0.1), her && Math.abs(her.position.y - TERRACE.y - land(l.x, l.z)) < 1.8 ? l : null, free);
     this.stroll.update(Math.min(dt, 0.1), l); this.frame++;
     this.views.forEach((v, i) => {
-      const far = Math.hypot(camera.position.x - v.p.x, camera.position.z - TERRACE.z - v.p.z); v.g.visible = far < SEEN; v.late += dt;
+      const far = Math.hypot(camera.position.x - v.p.x, camera.position.z - TERRACE.z - v.p.z); if (v.p.spot) return; v.g.visible = far < SEEN; v.late += dt;
       for (const m of v.meshes) { m.castShadow = far < 55; m.ink.visible = far < 40 && painted.on.value > 0.5; }
       if (!v.g.visible || (far > NEAR && (this.frame + i) % 3)) return;
       this.pose(v, Math.min(v.late, 0.2)); v.late = 0;
     });
   }
 
+  /** Somebody comes into one of the rooms, to `spot`, { x, z, heading }; `spot` null: back out into the village. */
+  bring(p, root, spot) {
+    const v = this.views?.find((o) => o.p === p); if (!v) return; (spot ? root : this.group).add(v.g); v.g.visible = true; p.spot = spot; if (spot) { Object.assign(p, { x: 0, z: -9999, vx: 0, vz: 0, speed: 0, way: [], chat: null, come: null, turnBy: 0, heading: spot.heading ?? 0 }); for (const m of v.meshes) { m.castShadow = true; m.ink.visible = painted.on.value > 0.5; } }
+  }
+  /** And whoever is in there. */
+  inside(dt) { for (const v of this.views ?? []) if (v.p.spot && v.g.visible) this.pose(v, Math.min(dt, 0.1)); }
+
   pose(v, dt) {
     const { p, g, at, walk, rest } = v, { who } = p, t = this.stroll.time;
-    g.position.set(p.x, land(p.x, p.z), p.z); g.rotation.y = p.heading;
+    const s = p.spot ?? p, flat = p.flat ?? 0; g.position.set(s.x, (p.spot ? 0 : land(p.x, p.z)) + (p.up ?? 0) + 0.14 * flat, s.z); g.rotation.order = 'YXZ'; g.rotation.y = p.heading; g.rotation.x = -1.5 * flat; // flat on his back
     v.go += (smoothstep(p.speed, 0.08, 0.6) - v.go) * (1 - Math.exp(-9 * dt)); v.phase = (v.phase + (p.speed * dt) / (STEP * who.size)) % 1;
     walk.setEffectiveWeight(v.go); rest.setEffectiveWeight(1 - v.go); walk.time = v.phase * walk.getClip().duration;
     for (const b of v.moved) b.quaternion.copy(b.userData.clean); // the mixer only writes what has changed: take our own additions off first
@@ -101,6 +108,7 @@ export class People {
     }
     const sign = p.sign?.until > t ? p.sign.what : null; v.sign = (v.sign ?? 0) + ((sign ? 1 : 0) - (v.sign ?? 0)) * (1 - Math.exp(-9 * dt)); if (sign) v.signed = sign; // no, yes, or a good laugh, without a word
     if (v.sign > 0.02) { if (v.signed === 'no') at.head.quaternion.multiply(_q.setFromAxisAngle(UP, 0.5 * v.sign * Math.sin(t * 11))); else { const n = v.signed === 'yes' ? 0.2 + 0.24 * Math.sin(t * 9) : -0.3 + 0.07 * Math.sin(t * 24); at.head.quaternion.multiply(_q.setFromAxisAngle(_v.set(1, 0, 0), n * v.sign)); if (v.signed === 'laugh') at.spine.quaternion.multiply(_q.setFromAxisAngle(_v, (-0.1 + 0.03 * Math.sin(t * 24)) * v.sign)); } }
+    this.antics(v, dt, t);
     v.fury += ((p.cross > t ? 1 : 0) - v.fury) * (1 - Math.exp(-7 * dt));
     if (v.fury > 0.02) { // a fist shaken at her, or both arms thrown up at the state of it
       g.updateWorldMatrix(true, true); const a = Math.sin(t * 15 + v.seed), b = Math.sin(t * 3.1 + v.seed);
@@ -116,6 +124,24 @@ export class People {
     const look = v.blink < 0.13 ? 'blink' : p.mood === 'talk' ? (Math.sin(t * 17 + v.seed) + 0.6 * Math.sin(t * 29) > 0 ? 'talk' : 'calm') : p.mood === 'cross' && p.talking ? (Math.sin(t * 17 + v.seed) + 0.6 * Math.sin(t * 29) > 0 ? 'shout' : 'cross') : p.mood;
     v.map.offset.x = LOOKS.indexOf(look) / LOOKS.length;
   }
+  /** What only story/errands.js asks of anybody: `p.doing` is beg, bark, hammer, yikes or hold. */
+  antics(v, dt, t) {
+    const { p, g, at } = v, doing = p.load ? 'hold' : p.doing ?? null; v.act = (v.act ?? 0) + ((doing ? 1 : 0) - (v.act ?? 0)) * (1 - Math.exp(-10 * dt)); if (doing) v.acted = doing; const k = v.act; if (v.tool) v.tool.visible = p.doing === 'hammer' || !!p.tool; if (v.load) v.load.visible = !!p.load; if (k < 0.02) return;
+    g.updateWorldMatrix(true, true); const what = v.acted, arms = (R, r, L, l) => { this.aim(at, 'R', R, r, k, g); this.aim(at, 'L', L, l, k, g); }, nod = (a) => at.head.quaternion.multiply(_q.setFromAxisAngle(_v.set(1, 0, 0), a * k));
+    if (what === 'beg') { const b = 0.12 * Math.sin(t * 9); arms([-0.25, -0.75, 0.6 + b], [0.42, 0.75, 0.5], [0.25, -0.75, 0.6 + b], [-0.42, 0.75, 0.5]); nod(-0.18 + 0.05 * Math.sin(t * 9)); }
+    if (what === 'bark') { const b = Math.exp(-7 * Math.max(0, t - (p.barked ?? -9))); arms([-0.22, -0.85, 0.42], [-0.02, 0.35 + 0.4 * b, 0.9], [0.22, -0.85, 0.42], [0.02, 0.35 + 0.4 * b, 0.9]); nod(0.12 - 0.6 * b); }
+    if (what === 'yikes') { arms([-0.75, 0.1, 0.3], [-0.1, 1, 0.1 + 0.1 * Math.sin(t * 30)], [0.75, 0.1, 0.3], [0.1, 1, 0.1 - 0.1 * Math.sin(t * 30)]); nod(-0.15); }
+    if (what === 'hammer') { const u = p.strike ? Math.min(1, (t - p.strike) / 0.3) : 0, b = p.strike ? 1 - Math.sin(Math.min(1, u) * Math.PI) * 1.0 : 1; this.aim(at, 'R', [-0.3, -0.35 + 0.5 * (1 - b), 0.75], [0.15, 1.2 * (1 - b) - 0.1, 0.9], k, g); this.aim(at, 'L', [0.35, -0.5, 0.7], [-0.15, 0.35, 0.95], k, g); }
+    if (what === 'hold') { arms([-0.16, -0.92, 0.32], [-0.08, 0.06, 1], [0.16, -0.92, 0.32], [0.08, 0.06, 1]); nod(-0.12); }
+    if (p.load) {
+      v.load ??= (() => { const l = new THREE.Group(); g.add(l); return l; })(); while (v.load.children.length < p.load) v.load.add(skis(p.skis?.[v.load.children.length], v.load.children.length)); v.load.children.forEach((o, i) => { o.visible = i < p.load; }); v.load.visible = true;
+      _w.set(0, 0, 0); for (const s of 'LR') { at[`hand${s}`].getWorldPosition(_v); _w.addScaledVector(_v, 0.5); } g.worldToLocal(_w); v.load.position.set(0, _w.y + 0.07 + 0.012 * Math.sin(v.phase * 12.6) * v.go, _w.z - 0.05);
+    }
+    if (p.doing === 'hammer' || p.tool) {
+      v.tool ??= (() => { const h = new THREE.Group(), add = (geo, c, y) => { const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: c, roughness: 0.6 })); m.position.y = y; m.castShadow = true; h.add(m); }; add(new THREE.CylinderGeometry(0.013, 0.015, 0.3, 8), '#8a5a34', 0.1); add(new THREE.BoxGeometry(0.05, 0.05, 0.13), '#4a5058', 0.25); g.add(h); return h; })();
+      v.tool.visible = true; at.handR.getWorldPosition(_v); at.fingersR.getWorldPosition(_w); _w.sub(_v).normalize(); g.getWorldQuaternion(_p).invert(); _w.applyQuaternion(_p); const up = new THREE.Vector3(0, 1, 0).addScaledVector(_w, -_w.y).normalize(); at.fingersR.getWorldPosition(_v); g.worldToLocal(_v); v.tool.position.copy(_v); v.tool.quaternion.setFromUnitVectors(UP, up);
+    }
+  }
   /** Point an upper arm and a forearm somewhere, in the person's own axes: +z ahead, +x their left. `k` is how much. */
   aim(at, side, upper, fore, k, g) {
     for (const [name, next, dir] of [[`upper_arm${side}`, `forearm${side}`, upper], [`forearm${side}`, `hand${side}`, fore]]) {
@@ -125,6 +151,12 @@ export class People {
     }
     at[`hand${side}`].updateWorldMatrix(true, true);
   }
+}
+/** A pair of skis lying across somebody's arms, or stuck in the snow (story/errands.js). */
+export function skis(color = '#c23a3a', i = 0) {
+  const g = new THREE.Group(), m = new THREE.MeshStandardMaterial({ color, roughness: 0.5 }), dark = new THREE.MeshStandardMaterial({ color: '#23262c', roughness: 0.6 });
+  for (const s of [-1, 1]) { const add = (geo, mat, x, y, rz = 0) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, s * 0.055); o.rotation.z = rz; o.castShadow = true; g.add(o); }; add(new THREE.BoxGeometry(1.5, 0.018, 0.09), m, 0, 0); add(new THREE.BoxGeometry(0.16, 0.016, 0.085), m, 0.81, 0.035, 0.45); add(new THREE.BoxGeometry(0.26, 0.05, 0.06), dark, -0.06, 0.03); }
+  g.position.y = i * 0.1; g.rotation.y = [0.05, -0.16, 0.13][i % 3]; g.rotation.z = [0.02, -0.05, 0.05][i % 3]; return g;
 }
 /** Less sway: every key of the track drawn toward its middle. */
 function calmer(track) {

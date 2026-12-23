@@ -198,17 +198,18 @@ export class Resort {
   }
 
   /** Through a door into a building. The windows get the view she has just turned her back on. */
-  goIn(door) {
+  /** `o`: another way in than from the village: { start, heading, out, go }, where she comes in and where the door leads. */
+  goIn(door, o = {}) {
     const w = this.walker;
     w.group.visible = this.marker.visible = false;
-    const r = this.room = this.rooms.enter(door), at = (x, z) => new THREE.Vector3(x, TERRACE.y, z + TERRACE.z);
+    const wasIn = this.room, r = this.room = this.rooms.enter(door), at = (x, z) => new THREE.Vector3(x, TERRACE.y, z + TERRACE.z);
     this.rooms.look(this.gfx.renderer, this.scene); this.gfx.roomLook(r, this.rooms.scene, [w.group]);
     w.group.visible = true; this.rooms.scene.add(w.group); this.gfx.room = this.rooms.scene;
-    this.door = door; this.away = this.distance; this.beside = 0; this.people.talk.stop();
+    if (!wasIn) { this.door = door; this.away = this.distance; } this.beside = 0; this.people.talk.stop();
     w.walls = { boxes: r.walls.boxes.map((b) => ({ ...b, z: b.z + TERRACE.z })), circles: r.walls.circles.map((c) => ({ ...c, z: c.z + TERRACE.z })), ceiling: r.walls.ceiling }; w.top = INDOORS;
-    this.out = { id: 'out', at: at(...r.exit), text: 'Go outside' };
-    const p = at(...r.start); w.place(p.x, p.y, p.z, Math.PI);
-    this.yaw = Math.PI; this.pitch = 0.24; this.distance = 3.3; this.dragged = 0; this.near = null;
+    this.out = { id: 'out', at: at(...r.exit), text: o.out ?? 'Go outside', go: o.go };
+    const p = at(...(o.start ?? r.start)), h = o.heading ?? Math.PI; w.place(p.x, p.y, p.z, h);
+    this.yaw = h; this.pitch = 0.24; this.distance = 3.3; this.dragged = 0; this.near = null;
     this.input.pressed.clear(); this.follow(1, true);
   }
   /** Back into the village, wherever she is going next. */
@@ -237,7 +238,7 @@ export class Resort {
     if (s.id === 'task') return s.go();
     if (s.id === 'person') return this.people.talk.start(s.person);
     if (s.id === 'door') this.ui.fade(() => this.goIn(s.door));
-    else if (s.id === 'out') this.ui.fade(() => this.stepOut());
+    else if (s.id === 'out') this.ui.fade(() => (s.go ? s.go() : this.stepOut()));
     else if (s.id === 'lab') this.ui.fade(() => { this.seenLab = true; this.onLab(); });
     else { this.look.free(); this.ui.choose(true); }
   }
@@ -358,7 +359,7 @@ export class Resort {
       this.dragged -= dt;
       if (this.dragged < 0 && z >= 0 && Math.hypot(w.velocity.x, w.velocity.z) > 0.5) this.yaw += turnTo(this.yaw, w.heading) * (1 - Math.exp(-(x ? 0.9 : 1.6) * dt));
       // somebody talks to her: she turns to them, and the camera comes round until it sees them both
-      const other = this.people.talk.now?.stay && !w.busy && !x && !z ? this.people.talk.now.p : null;
+      const other = this.people.talk.now?.stay && !w.busy && !x && !z ? this.people.talk.now.p.spot ?? this.people.talk.now.p : null;
       if (other) {
         const to = Math.atan2(other.x - w.position.x, other.z + TERRACE.z - w.position.z), off = turnTo(to, this.yaw), k = 1 - Math.exp(-3 * dt);
         w.heading += turnTo(w.heading, to) * (1 - Math.exp(-7 * dt));
@@ -368,8 +369,8 @@ export class Resort {
       this.rooms.update(dt);
       this.near = this.room ? (this.out.at.distanceTo(w.position) < 1.7 ? this.out : undefined) : this.spots.filter((p) => p.at.distanceTo(w.position) < REACH).sort((p, q) => p.at.distanceTo(w.position) - q.at.distanceTo(w.position))[0];
       const { talk } = this.people, person = !this.room && !this.near?.text && !opening && talk.near(w.position.x, w.position.z - TERRACE.z);
-      const task = !this.room && !opening && !w.air && this.task?.offer(w.position.x, w.position.z - TERRACE.z);
-      if (task) this.near = { ...this.near, ...task }; else if (person) this.near = { ...this.near, id: 'person', text: 'Talk', person };
+      const task = !opening && !w.air && !(this.room && this.near) && this.task?.offer(w.position.x, w.position.z - TERRACE.z, this.room);
+      if (task) this.near = { ...(this.room ? null : this.near), ...task }; else if (person) this.near = { ...this.near, id: 'person', text: 'Talk', person };
       ui.offer(can && !w.busy && this.near?.text);
       ui.say(this.held ? this.held : this.room ? this.room.name : this.near?.note ?? (w.position.z < SEAM - 30 ? 'Q: put the board on and ride down' : this.peeked || this.seenLab === false ? '' : 'Hold Z or the right mouse button: look with his own eyes'));
       const g = this.spots.find((p) => p.id === this.goal).at;
