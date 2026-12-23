@@ -171,7 +171,7 @@ export class Resort {
     this.follow(0, true);
   }
 
-  leave() { this.his.stop(); this.his.mix = 0; this.cut = this.held = null; this.kneeling = false; this.talk?.stop(); this.goOut(); this.opening = null; document.body.classList.remove('opening'); this.active = this.title = false; this.glide = null; this.lamp = 0; this.walker.titling = false; this.walker.mood = null; this.walker.hideBoard(false); document.body.classList.remove('at-title'); this.walker.group.visible = false; this.show(false); }
+  leave() { this.onSoon = 0; this.his.stop(); this.his.mix = 0; this.cut = this.held = null; this.kneeling = false; this.talk?.stop(); this.goOut(); this.opening = null; document.body.classList.remove('opening'); this.active = this.title = false; this.glide = null; this.lamp = 0; this.walker.titling = false; this.walker.mood = null; this.walker.hideBoard(false); document.body.classList.remove('at-title'); this.walker.group.visible = false; this.show(false); }
 
   /** Off the board, wherever she has stopped. `heading` is where its leading end points. */
   hopOff(position, heading, yaw) {
@@ -299,7 +299,8 @@ export class Resort {
       if (input.consume('KeyX')) ui.onGhost();
       if (input.consume('Escape')) ui.choose(false);
     }
-    if (input.consume('KeyQ') && !document.body.classList.contains('at-results')) this.hopOn();
+    if (input.consume('KeyQ') && !document.body.classList.contains('at-results')) { if (w.busy && w.shot.name !== 'Stow') this.offSoon = !this.offSoon; else this.onSoon = 1.5; } // pressed while she is still at it: next, then
+    if (this.onSoon > 0) { this.onSoon -= dt; this.hopOn(); if (w.busy && w.shot.name !== 'Stow') this.onSoon = 0; }
     if (w.busy) input.consume('KeyE');
     if (input.consume('KeyE') || (riding && input.consume('Space'))) { if (ui.choosing) ui.choose(false); else this.use(); }
 
