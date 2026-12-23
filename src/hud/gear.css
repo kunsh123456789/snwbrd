@@ -19,3 +19,4 @@
 :is(.at-title, .opening, .in-movie, .paused) #new-part { visibility: hidden; }
 @media (max-width: 700px) { #new-part { bottom: 150px; width: max-content; max-width: 86vw; box-sizing: border-box; } }
 @media (prefers-reduced-motion: reduce) { #new-part { transition: none; } }
+.in-resort #new-part { bottom: 34px; } /* under what E does there */

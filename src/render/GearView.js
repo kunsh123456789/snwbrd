@@ -4,7 +4,7 @@ import { CHOICES, buildPart, hand } from '../lab/parts.js';
 import { skin } from '../resort/skins.js';
 import { softenSun } from './RiderView.js';
 
-const PINK = '#f2a0b8', _v = new THREE.Vector3(), _w = new THREE.Vector3(), _d = new THREE.Vector3(), _q = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), BACK = new THREE.Vector3(0, 0, 1);
+const PARTY = [[4, 0.5, 1.4], [0.6, 2.2, 4], [4, 2.8, 0.4], [0.8, 3.4, 1]], ROUND = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI), PINK = '#f2a0b8', _v = new THREE.Vector3(), _w = new THREE.Vector3(), _d = new THREE.Vector3(), _q = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), BACK = new THREE.Vector3(0, 0, 1);
 
 const RISE = { wing: 0.42, outrigger: 0.3, claw: 0.45, bell: 0.3 };    // the edge of the board lies in a groove: what sticks out of its side has to clear the snow beside it
 
@@ -87,11 +87,11 @@ export class GearTrail {
   update(dt, view, gear, s, show, sparks = null) {
     if (!show || !gear.parts.length) { if (!this.fresh) this.hide(); return; }
     const m = view.moving, t = (this.time = (this.time ?? 0) + dt), v = _d.copy(s.velocity), speed = v.length(); this.fresh = false;
-    const fire = this.fire.visible = !!(gear.firing && m['rocket at']);
+    const party = gear.blast > 0 && !!m['party at'], fire = this.fire.visible = party || !!(gear.firing && m['rocket at']);
     if (fire) {
-      const o = m['rocket at']; o.updateWorldMatrix(true, false); this.fire.position.set(0, 0.075, -0.135).applyMatrix4(o.matrixWorld); o.matrixWorld.decompose(_w, this.fire.quaternion, _v);
+      const o = m[party ? 'party at' : 'rocket at']; o.updateWorldMatrix(true, false); this.fire.position.set(0, 0.075, -0.135).applyMatrix4(o.matrixWorld); o.matrixWorld.decompose(_w, this.fire.quaternion, _v); if (party && gear.way < 0) { this.fire.position.set(0, 0.066, 0.2).applyMatrix4(o.matrixWorld); this.fire.quaternion.multiply(ROUND); }
       this.fire.children.forEach((c, i) => c.scale.set(1 + 0.15 * Math.sin(t * 71 + i), 1 + 0.15 * Math.sin(t * 83), 0.8 + 0.3 * Math.random()));
-      if (sparks) { _v.set(0, 0, -9).applyQuaternion(this.fire.quaternion).add(s.velocity); for (let i = 0; i < 2; i++) sparks.spawn(this.fire.position.x, this.fire.position.y, this.fire.position.z, _v.x + 2 * Math.random() - 1, _v.y + 1.5 * Math.random(), _v.z + 2 * Math.random() - 1, 0.1 + 0.08 * Math.random(), 0.35, [4, 1.1, 0.22], 1); }
+      if (sparks) { _v.set(0, 0, -9).applyQuaternion(this.fire.quaternion).add(s.velocity); for (let i = 0; i < (party ? 6 : 2); i++) sparks.spawn(this.fire.position.x, this.fire.position.y, this.fire.position.z, _v.x + 2 * Math.random() - 1, _v.y + 1.5 * Math.random(), _v.z + 2 * Math.random() - 1, 0.1 + 0.08 * Math.random(), party ? 0.8 : 0.35, party ? PARTY[Math.floor(Math.random() * 4)] : [4, 1.1, 0.22], 1); }
     }
     const open = gear.open, out = this.chute.visible = this.cords.visible = open > 0.03 && !!m['chute at'];
     if (out) {

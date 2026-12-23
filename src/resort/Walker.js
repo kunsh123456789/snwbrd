@@ -113,6 +113,8 @@ export class Walker {
   }
 
   /** Throw the board down ahead of her and jump on; at a run it is one leap, and she keeps all her speed. `board` is told where it lands: { position, normal }. */
+  /** Where what she eats goes in, in the world. */
+  mouth(out) { return this.head ? this.head.localToWorld(out.set(0, 0.06, 0.1)) : out.copy(this.position).setY(this.position.y + 1.6); }
   mount(board) { this.begin(Math.hypot(this.velocity.x, this.velocity.z) > RUNNING ? 'Leap' : 'Mount', this.heading, board); }
   /** Off the board, which points along `heading`, and sling it on her back. */
   stow(board, heading) { this.begin('Stow', heading, board); this.shot.turned = true; this.w.Stow = 1; this.w.Stand = this.w.Rest = 0; }

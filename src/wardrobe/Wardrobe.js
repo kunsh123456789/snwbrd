@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Tailor } from '../resort/people/bodies.js';
+import { Tailor, armLine } from '../resort/people/bodies.js';
 import { USUAL, colorOf, tidyLook } from './styles.js';
 import { deck } from './deck.js';
 import { COSTUMES } from './costumes.js';
@@ -8,7 +8,7 @@ import { paint, brush, outline, erase, painted } from './painted.js';
 const { clamp, smoothstep, lerp } = THREE.MathUtils;
 const CLOTH = { JACKET: 0.045, HOOD: 0.048, SLEEVES: 0.047, PANTS_hips: 0.038, PANTS_legs: 0.04, GLOVES: 0.022, BOOTS: 0.024 }; // how light her own black is
 const WINTER = ['JACKET', 'SLEEVES', 'HOOD', 'PANTS_hips', 'PANTS_legs'];                              // what a whole outfit takes the place of
-const COVERS = new Set(['beanie', 'pom', 'cat', 'cap', 'beret']);  // hats her hair has to go under
+const COVERS = new Set(['beanie', 'pom', 'cat', 'cap', 'beret', 'flaps', 'longcap', 'pig']);  // hats her hair has to go under
 const HERS = { arms: 1, out: 0, cut: [[0, 1, 1, 1], [2, 1, 1, 1]] };                                // her own shape, nothing let out
 const INK = new THREE.Color('#1b1b20');
 const hex = (c) => new THREE.Color(c ?? '#24242a');
@@ -56,7 +56,7 @@ export class Wardrobe {
     const k = this.look, whole = COSTUMES[k.costume]; this.hair(l, whole?.hair ?? colorOf('hair', k), !l.hairOnly && (whole ? (whole.under || whole.tuck) : COVERS.has(k.hat)), whole?.tip);
     const art = deck(whole && k.board === 'peaks' ? whole.deck : k.board); if (!l.hairOnly) for (const { m, map, color } of l.deckMat) { m.map = art ?? map; if (art) m.color.set('#ffffff'); else m.color.copy(color); m.needsUpdate = true; }
     if (l.hairOnly) return;
-    this.dye(l, 'GLOVES', whole?.gloves ? () => whole.gloves : null); this.dye(l, 'BOOTS', whole?.boots ? () => whole.boots : null);
+    this.dye(l, 'GLOVES', whole ? (whole.gloves ? () => whole.gloves : null) : mitts(k)); this.dye(l, 'BOOTS', whole?.boots ? () => whole.boots : null);
     for (const n of WINTER) this.show(l, n, !whole?.body); this.show(l, 'HAIR', !whole?.bald?.(k)); // all of it is under a mask
     if (whole?.body) { this.sew(l, null, whole); return; }
     if (whole) {
@@ -120,6 +120,13 @@ export class Wardrobe {
     if (k.hat === 'cat') { t.thing('beanie', hc, dark); for (const s of [-1, 1]) { t.add(new THREE.ConeGeometry(0.042, 0.075, 4).rotateY(0.785).scale(1, 1, 0.5).rotateZ(-s * 0.36).translate(s * 0.066, 1.885, 0.004), hc); t.add(new THREE.ConeGeometry(0.024, 0.048, 4).rotateY(0.785).scale(1, 1, 0.5).rotateZ(-s * 0.36).translate(s * 0.065, 1.876, 0.018), '#f0a3b8'); } }
     if (k.hat === 'cap') t.thing('cap', hc, dark);
     if (k.hat === 'beret') t.thing('beret', hc);
+    if (k.hat === 'flaps') t.thing('bobble', hc, '#f1ece2');
+    if (k.hat === 'longcap') t.thing('longcap', hc, '#f1ece2');
+    if (k.hat === 'pig') { // knitted: ears that flop, and a snout over her forehead
+      t.thing('beanie', hc, dark); const nose = `#${hex(hc).lerp(_w, 0.3).getHexString()}`;
+      t.add(new THREE.CylinderGeometry(0.031, 0.037, 0.046, 14).rotateX(1.32).scale(1.15, 1, 1).translate(0, 1.838, 0.106), nose, 'head', 0.05); for (const s of [-1, 1]) t.ball(0.0075, [s * 0.0125, 1.845, 0.1295], '#3a1c26', 'head', [0.8, 1.3, 0.5]);
+      for (const s of [-1, 1]) { t.add(new THREE.ConeGeometry(0.044, 0.078, 4).rotateY(0.785).scale(1, 1, 0.42).rotateX(0.75).rotateZ(-s * 0.55).translate(s * 0.077, 1.885, 0.03), hc); t.add(new THREE.ConeGeometry(0.026, 0.05, 4).rotateY(0.785).scale(1, 1, 0.42).rotateX(0.75).rotateZ(-s * 0.55).translate(s * 0.078, 1.876, 0.043), nose); }
+    }
     if (k.hat === 'headband') t.shell(new THREE.Color(hc), (a) => 1.782 - 0.02 * a, { thick: 0.043, top: 0.66, rings: 2, jitter: 0 });
     if (k.hat === 'headphones') t.thing('headphones', hc);
     if (k.hat === 'goggles') { const at = (r, h, a) => new THREE.CylinderGeometry(r, r, h, 16, 1, true, -a, 2 * a).scale(0.95, 1, 1.12).translate(0, 1.812, 0.002); t.shell(new THREE.Color('#1d1d22'), () => 1.794, { thick: 0.036, top: 0.62, rings: 1, jitter: 0, from: 0.8, to: 6.2832 - 0.8 }); t.add(at(0.124, 0.08, 0.95), '#1d1d22', 'head', 0).add(at(0.127, 0.056, 0.88), hc, 'head', 0.12); }
@@ -127,7 +134,15 @@ export class Wardrobe {
     // her hair is thicker than anybody's: everything on her head is a size up
     _m.makeScale(1.13, 1.12, 1.13).setPosition(0, -0.12 * 1.745, 0.001); for (const g of t.list.slice(from)) g.applyMatrix4(_m);
     if (whole) { /* nothing over it */ } else {
+    if (k.gloves === 'fluffy') for (const [s, side] of [[1, 'L'], [-1, 'R']]) for (let i = 0; i < 11; i++) { const a = i * 0.571; t.ball(0.021 + 0.003 * (i % 2), [s * (0.706 + 0.005 * (i % 3)), armLine(0.706) + 0.047 * Math.cos(a), 0.047 * Math.sin(a)], '#f1ece2', `hand.${side}`, [0.95, 1, 1], 2); }
     if (k.extra === 'scarf' || k.extra === 'both') t.thing('scarf', sc);
+    if (k.extra === 'stripes') { // long, its two ends down her front
+      const pale = '#f1ece2'; t.thing('scarf', sc); t.list.pop();
+      for (const [x, z, n, a] of [[0.055, 0.142, 7, -0.05], [-0.035, 0.15, 5, 0.05]]) { for (let i = 0; i < n; i++) t.box([0.07, 0.047, 0.024], [x + a * i * 0.045, 1.475 - i * 0.046, z + 0.004 * Math.min(i, 3)], i % 2 ? pale : sc, 'chest', [-0.06, 0, a]); for (let i = 0; i < 4; i++) t.box([0.009, 0.034, 0.012], [x + a * n * 0.045 + (i - 1.5) * 0.018, 1.475 - n * 0.046 + 0.008, z + 0.012], n % 2 ? pale : sc, 'chest'); }
+    }
+    if (k.extra === 'cowl') { // rolls of thick wool, one on the other
+      const deep = `#${hex(sc).multiplyScalar(0.8).getHexString()}`; for (const [y, r, w, c] of [[1.485, 0.1, 0.036, sc], [1.535, 0.092, 0.036, deep], [1.583, 0.084, 0.032, sc]]) t.add(new THREE.TorusGeometry(r, w, 8, 26).rotateX(Math.PI / 2).scale(1, 0.86, 1.04).translate(0, y, 0.006), c, 'neck', 0.06);
+    }
     if (k.extra === 'shades' || k.extra === 'both') { for (const s of [-1, 1]) { t.add(new THREE.CylinderGeometry(0.034, 0.034, 0.012, 14).scale(1.14, 1, 1.05).rotateX(Math.PI / 2).rotateY(s * 0.42).translate(s * 0.043, 1.708, 0.103), '#15151a', 'head', 0.05); t.box([0.006, 0.008, 0.115], [s * 0.093, 1.722, 0.04], '#2a2a30', 'head'); } t.box([0.03, 0.008, 0.008], [0, 1.722, 0.116], '#2a2a30', 'head'); }
     }
     if (l.extra) { erase(l.extra); l.extra.removeFromParent(); l.extra.geometry.dispose(); l.extra = null; }
@@ -136,6 +151,9 @@ export class Wardrobe {
     m.position.copy(from2.position); m.quaternion.copy(from2.quaternion); m.scale.copy(from2.scale); m.bind(from2.skeleton, from2.bindMatrix); from2.parent.add(m); outline(m);
   }
 }
+/** Gloves from Woollens: white fingers, or fluff at the wrist. */
+const WRIST = 0.722, FINGERS = 0.764, GLOVE = { fingers: (a, b) => (x) => (Math.abs(x) > FINGERS ? b : a), fluffy: (a, b) => (x) => (Math.abs(x) < WRIST ? b : a) };
+function mitts(k) { return GLOVE[k.gloves]?.(new THREE.Color(colorOf('glovedye', k) ?? '#24242a'), new THREE.Color('#f1ece2')) ?? null; }
 const _c = new THREE.Color(), _w = new THREE.Color(1, 1, 1), _m = new THREE.Matrix4(), lum2 = (c) => 0.3 * c.r + 0.59 * c.g + 0.11 * c.b;
 /** The one there is. Her models find it by themselves as they load. */
 export const wardrobe = new Wardrobe();

@@ -26,6 +26,10 @@ export const TALK = {
   teen: [['...what? Oh. Hey.', ['Wow. Don\'t strain yourself.', 'eyeroll']]],
   girl: [['Are you famous?', ['Obviously.', 'smug'], 'I KNEW it!', ['Good taste, that one.', 'joy']]],
   painter: [['Hold still. The light\'s perfect.', ['It\'s me. I\'m perfect.', 'smug']]],
+  guard: [['I saw that. I see everything. Mostly I see you falling.']],
+  watchman: [['All\'s well. Except your landing.']],
+  chestnut: [['Hot nuts! ...I\'ve heard all the jokes.']],
+  santa: [['You\'re on a list. Not the good one.']],
 };
 
 /** Something is not right up there. Rare, and not at first. */

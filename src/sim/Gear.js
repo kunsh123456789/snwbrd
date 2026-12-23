@@ -10,15 +10,17 @@ const CANOPY = 2.4, FOLDS = 3, REPACK = 1;                            // m^2 of 
 const FAN = 2.6, FAN_TOP = 15;                                        // m/s^2 at a standstill, m/s where it no longer pushes
 const WIND = 6, WOUND = 7, RELEASE = 0.7;                             // m/s of speed scrubbed off that wind the wheel up; what it gives back, and in how long
 const REACH = 4, TUG = 9;                                             // m, m/s^2: the magnet
+const PARTY = { long: 0.55, kick: 30, wrong: 0.2, back: 16, fill: 9 };          // s it burns, m/s^2, how often it goes off backwards and how hard, s until there is another
+const RUDE = 0.2, JAMS = 0.22;                                       // how often the cushion throws her back up, and the rusty spring sticks
 const LIFT = { wing: 0.2, balloon: 0.14, chute: 0.25 };               // most of her weight each of them carries in the air
 
 /**
  * What is bolted to her board, on the hill. Each part is a real weight at its real place, so the balance and the turning of the body change by
  * themselves; what that does to the feel of her riding (`feel`, `steer`, `spin`) is worked out from the same numbers as the sheet in the lab
- * shows. Besides that some parts push, pull or hold. E sets off those that wait for it. `on(what, k)` is told: fire, spent, open, fold, whirr, wound, bell.
+ * shows. Besides that some parts push, pull or hold. E sets off those that wait for it. `on(what, k)` is told: fire, spent, open, fold, whirr, wound, bell, party, rude, jam, squeak.
  */
 export class Gear {
-  constructor(rider, on = () => {}) { this.rider = rider; this.name = 'gear'; this.on = on; this.solid = []; this.touch = false; this.fit(null); }
+  constructor(rider, on = () => {}) { this.rider = rider; this.name = 'gear'; this.on = on; this.solid = []; this.touch = false; this.luck = Math.random; this.fit(null); }
 
   /** `saved`: the board from the lab. `can(id)`: whether that part is his. */
   fit(saved, can) {
@@ -36,16 +38,16 @@ export class Gear {
     this.claw = at('claw')?.socket ?? null;
     this.spoiler = at('spoiler') ? (at('spoiler').socket === 'middle' ? 0.5 : 1) : 0;
     this.wings = { right: edge('wing', 'right'), left: edge('wing', 'left') };
-    this.runners = n('runner'); this.springs = n('spring'); this.smash = !!at('plough'); this.pull = !!at('magnet'); this.hot = !!at('heater');
+    this.runners = n('runner'); this.springs = n('spring'); this.smash = !!at('plough'); this.pull = !!at('magnet'); this.hot = !!at('heater'); this.rusty = !!at('rusty'); this.trolley = !!at('trolley'); this.whoopee = !!at('whoopee');
     const gyro = !!at('gyro'), rigs = n('outrigger');
-    this.mercy = (gyro ? 1.35 : 1) * (1 + 0.15 * rigs) * (1 - 0.2 * this.top) * (1 - 0.06 * this.springs);
+    this.mercy = (gyro ? 1.35 : 1) * (1 + 0.15 * rigs) * (1 - 0.2 * this.top) * (1 - 0.06 * this.springs) * (this.whoopee ? 1.35 : 1) * (this.rusty ? 0.94 : 1);
     this.smooth = (gyro ? 0.35 : 1) * 0.75 ** rigs;
     this.spin = this.quick * (gyro ? 0.85 : 1);
     this.uses = parts.filter((p) => p.def.use).map((p) => p.id);
     this.reset(); if (this.rider) this.bolt();
   }
   /** Set down somewhere else: full tank, chute folded, wheel at rest. */
-  reset() { this.fuel = 1; this.firing = this.empty = false; this.open = 0; this.out = false; this.pack = 0; this.wound = 0; this.giving = 0; this.slosh = { x: 0, v: 0 }; this.was = false; this.airborne = 0; this.lift = 0; this.tug = 0; }
+  reset() { this.fuel = 1; this.firing = this.empty = false; this.open = 0; this.out = false; this.pack = 0; this.wound = 0; this.giving = 0; this.slosh = { x: 0, v: 0 }; this.was = false; this.airborne = 0; this.lift = 0; this.tug = 0; this.charge = 1; this.blast = 0; this.way = 1; this.sprung = 1.6; this.thrown = false; this.wander = 0; this.drift = 0; this.turnIn = 1; }
 
   /** Everything on it as weights on the one body. */
   bolt() {
@@ -72,6 +74,8 @@ export class Gear {
     }
     if (this.runners) { const n = this.runners; k.bite += 0.25 * n * ice; k.grip += 0.3 * n * ice; k.wash -= 0.35 * n * ice; k.drag += 0.3 * n * p; k.suck += 0.03 * n * p; k.turn *= 1 - 0.02 * n; }
     if (this.springs) { k.pop *= 1 + 0.17 * this.springs; k.grip *= 1 - 0.04 * this.springs; k.wash *= 1 + 0.1 * this.springs; }
+    if (this.rusty) { k.pop *= this.sprung; k.grip *= 0.95; }
+    if (this.trolley) { k.grip *= 0.94; k.wash *= 1.1; }
     if (this.smash) { k.suck *= 1 - 0.6 * p; if (k.drag > 0) k.drag *= 1 - 0.6 * p; }
     if (this.hot) { k.suck *= 1 - 0.85 * p; if (k.drag > 0) k.drag *= 1 - 0.85 * p; k.lean += 0.12 * p; k.grip *= 1 - 0.2 * ice; k.wash *= 1 + 0.3 * ice; }
     if (this.n.balloon) k.grip *= 0.92;
@@ -80,7 +84,7 @@ export class Gear {
   /** What comes of the steering: a lopsided board pulls to its heavy side, water swings it on, an outrigger only lets her lean so far. + is right. */
   steer(x) {
     const st = this.rider.state.stance, right = st > 0 ? this.rein.right : this.rein.left, left = st > 0 ? this.rein.left : this.rein.right;
-    return clamp(clamp(x, -left, right) * 0.8 ** this.fin.nose + this.lop * st + clamp(this.slosh.x, -0.3, 0.3), -1, 1);
+    return clamp(clamp(x, -left, right) * 0.8 ** this.fin.nose + this.lop * st + clamp(this.slosh.x, -0.3, 0.3) + this.wander * st, -1, 1);
   }
 
   // ------------------------------------------------------------ every step
@@ -91,11 +95,19 @@ export class Gear {
     const s = r.state, inp = r.input, rail = !!r.grind.on, air = !s.grounded && !rail, held = !!(inp.keys?.has('KeyE') || this.touch) && !r.calm, hit = held && !this.was; this.was = held;
     if (!this.parts.length) return;
     const v = s.speed; this.lift = 0;
-    if (air) this.airborne += dt; else { if (this.airborne > 0.35 && this.n.bell) this.on('bell', clamp(this.airborne / 1.5, 0.25, 1)); this.airborne = 0; }
+    if (air) { if (this.rusty && !this.airborne && this.sprung < 1) this.on('jam'); this.airborne += dt; } else { this.landed(r, s, rail); if (this.airborne > 0.35 && this.n.bell) this.on('bell', clamp(this.airborne / 1.5, 0.25, 1)); this.airborne = 0; }
     if (this.n.tank) { // the water is thrown to the outside of a turn, and comes back late
       const w = this.slosh, to = s.grounded ? clamp(s.pathRate * v / 9, -1, 1) * 0.35 : 0; w.v += ((to - w.x) * 30 - w.v * 3) * dt; w.x += w.v * dt;
     }
     if (rail) { this.firing = false; return; }
+    if (this.n.party) {
+      if (hit && this.charge === 1) { this.charge = 0; this.blast = PARTY.long; this.way = this.luck() < PARTY.wrong ? -1 : 1; this.on('party', this.way); }
+      if (this.blast > 0) { this.blast -= dt; if (this.way > 0) this.push(s.lead, PARTY.kick * (1 - smoothstep(v, ...ROCKET_TOP))); else if (v > 2) this.push(s.lead, -PARTY.back); } else if (!air) this.charge = Math.min(1, this.charge + dt / PARTY.fill);
+    }
+    if (this.trolley) {
+      if ((this.turnIn -= dt) <= 0) { this.turnIn = 1.5 + 2.5 * this.luck(); this.drift = (this.luck() - 0.5) * 0.36; if (!air && v > 5) this.on('squeak', Math.abs(this.drift) / 0.18); }
+      this.wander += ((v > 3 && !air ? this.drift : 0) - this.wander) * (1 - Math.exp(-3 * dt)); if (!air && !inp.brake && v > 2) this.push(s.lead, 0.7 * (1 - smoothstep(v, 30, 40)) * (1 - 0.8 * s.snow.powder));
+    }
     if (this.n.rocket) {
       if (!held) this.empty = false; const go = held && this.fuel > 0 && !inp.brake && !this.empty && (this.firing || this.fuel > 0.12); // once empty it wants a new press
       if (go) { if (!this.firing) this.on('fire'); this.fuel = Math.max(0, this.fuel - dt / BURN); this.push(s.lead, THRUST * (1 - smoothstep(v, ...ROCKET_TOP))); if (!this.fuel) { this.empty = true; this.on('spent'); } }
@@ -126,6 +138,12 @@ export class Gear {
     if (this.pull) this.reach(r, s);
   }
 
+  /** Down again, on what the dealer sold him. */
+  landed(r, s, rail) {
+    const flew = this.airborne; if (flew <= 0.3) return; if (this.rusty) this.sprung = this.luck() < JAMS ? 0.5 : 1.6;
+    if (this.whoopee && !rail) { this.thrown = !this.thrown && flew > 0.5 && this.luck() < RUDE; this.on('rude', this.thrown ? 1 : clamp(flew / 2, 0.2, 0.8)); if (this.thrown) r.applyImpulse(_f.set(0, 4.6 * s.mass, 0)); else r.applyImpulse(_f.copy(s.lead).multiplyScalar(1.6 * s.mass)); }
+  }
+
   /** The magnet: over the nearest metal rail she is about to come down beside, she is drawn to it. */
   reach(r, s) {
     this.tug = 0; const { park, slope } = r.physics; if (!park || s.velocity.y > 1.5) return; const p = s.position, d = slope.distanceAlong(p); let best = REACH;
@@ -144,7 +162,7 @@ export class Gear {
   get dials() {
     return this.uses.map((id) => {
       const name = this.parts.find((p) => p.id === id).def.use;
-      return id === 'rocket' ? { id, name, full: this.fuel, on: this.firing, ready: this.fuel > 0.12 } : id === 'chute' ? { id, name, full: this.out ? 1 : 1 - this.pack / REPACK, on: this.out, ready: !this.pack } : { id, name, full: this.wound, on: this.giving > 0, ready: this.wound > 0.15 };
+      return id === 'rocket' ? { id, name, full: this.fuel, on: this.firing, ready: this.fuel > 0.12 } : id === 'chute' ? { id, name, full: this.out ? 1 : 1 - this.pack / REPACK, on: this.out, ready: !this.pack } : id === 'party' ? { id, name, full: this.blast > 0 ? Math.max(0, this.blast / PARTY.long) : this.charge, on: this.blast > 0, ready: this.charge === 1 } : { id, name, full: this.wound, on: this.giving > 0, ready: this.wound > 0.15 };
     });
   }
 

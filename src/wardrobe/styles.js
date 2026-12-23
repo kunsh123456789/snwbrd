@@ -14,11 +14,13 @@ export const TABS = [
     { key: 'legs', name: 'Style', options: [['cargo', 'Cargo'], ['baggy', 'Baggy'], ['snow', 'Snow pants'], ['puffer', 'Puffer'], ['jogger', 'Joggers'], ['jeans', 'Rolled jeans'], ['check', 'Checked']] },
     { key: 'pants', name: 'Colour', dyes: DYES }] },
   { name: 'Hat', view: 'head', rows: [
-    { key: 'hat', name: 'Style', options: [['none', 'No hat'], ['beanie', 'Beanie'], ['pom', 'Bobble hat'], ['cat', 'Cat ears'], ['goggles', 'Goggles'], ['headband', 'Ear warmer'], ['headphones', 'Headphones'], ['cap', 'Cap'], ['beret', 'Beret']] },
+    { key: 'hat', name: 'Style', options: [['none', 'No hat'], ['beanie', 'Beanie'], ['pom', 'Bobble hat'], ['cat', 'Cat ears'], ['goggles', 'Goggles'], ['headband', 'Ear warmer'], ['headphones', 'Headphones'], ['cap', 'Cap'], ['beret', 'Beret'], ['flaps', 'Hat with flaps'], ['longcap', 'Sleeping cap'], ['pig', 'Pig hat']] },
     { key: 'hatdye', name: 'Colour', dyes: DYES, when: (l) => l.hat !== 'none' }] },
   { name: 'Extras', view: 'head', rows: [
-    { key: 'extra', name: 'Wear', options: [['none', 'Nothing'], ['scarf', 'Scarf'], ['shades', 'Sunglasses'], ['both', 'Both']] },
-    { key: 'extradye', name: 'Scarf colour', dyes: DYES, when: (l) => l.extra === 'scarf' || l.extra === 'both' }] },
+    { key: 'extra', name: 'Wear', options: [['none', 'Nothing'], ['scarf', 'Scarf'], ['shades', 'Sunglasses'], ['both', 'Both'], ['stripes', 'Striped scarf'], ['cowl', 'Chunky cowl']] },
+    { key: 'extradye', name: 'Scarf colour', dyes: DYES, when: (l) => l.extra !== 'none' && l.extra !== 'shades' },
+    { key: 'gloves', name: 'Gloves', options: [['none', 'Her own'], ['fingers', 'Two-tone gloves'], ['fluffy', 'Fluffy gloves']] },
+    { key: 'glovedye', name: 'Glove colour', dyes: DYES, when: (l) => l.gloves !== 'none' }] },
   { name: 'Hair', view: 'head', rows: [
     { key: 'hair', name: 'Colour', dyes: [['brown', 'Brown', null], ['black', 'Black', '#17141a'], ['blonde', 'Blonde', '#b88a48'], ['copper', 'Copper', '#7f3514'], ['silver', 'Silver', '#8c909c'], ['pink', 'Pink', '#c4557f'], ['blue', 'Blue', '#3a68c4'], ['mint', 'Mint', '#62b79c'], ['violet', 'Violet', '#7647b0']] }] },
   { name: 'Board', view: 'board', rows: [
@@ -30,13 +32,15 @@ export const TABS = [
 ];
 /** What has to be found first, and what a costume leaves alone: picking anything else takes it off. */
 export const SECRET = 'gwenpool', LOCKED = new Set([SECRET, ...Object.keys(EGGS)]), UNDER = new Set(['costume', 'board', 'mask']);
+/** What Woollens in the village sells (shop/goods.js): `key.id` of it. */
+export const WOOLLENS = new Set(['hat.flaps', 'hat.longcap', 'hat.pig', 'extra.stripes', 'extra.cowl', 'gloves.fingers', 'gloves.fluffy']);
 const ROWS = TABS.flatMap((t) => t.rows), listOf = (r) => r.options ?? r.dyes;
 export const USUAL = Object.fromEntries(ROWS.map((r) => [r.key, listOf(r)[0][0]]));
-Object.assign(USUAL, { hatdye: 'cherry', extradye: 'cherry' });
+Object.assign(USUAL, { hatdye: 'cherry', extradye: 'cherry', glovedye: 'cherry' });
 /** Whatever was saved, made into something she can wear. */
 export const tidyLook = (look) => Object.fromEntries(ROWS.map((r) => [r.key, listOf(r).some(([id]) => id === look?.[r.key]) ? look[r.key] : USUAL[r.key]]));
 export const colorOf = (key, look) => ROWS.find((r) => r.key === key).dyes.find(([id]) => id === look[key])[2];
-export const anyLook = (random = Math.random) => Object.fromEntries(ROWS.map((r) => { const l = listOf(r); return [r.key, r.key === 'costume' ? 'none' : l[Math.floor(random() * l.length)][0]]; }));
+export const anyLook = (random = Math.random, has = () => false) => Object.fromEntries(ROWS.map((r) => { const l = listOf(r).filter(([id]) => !WOOLLENS.has(`${r.key}.${id}`) || has(`${r.key}.${id}`)); return [r.key, r.key === 'costume' ? 'none' : l[Math.floor(random() * l.length)][0]]; }));
 
 /** What she says about it, now and then: [words, face]. */
 export const SAYS = {

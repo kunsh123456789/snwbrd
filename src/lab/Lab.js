@@ -710,7 +710,8 @@ export class Lab {
     const before = this.verdict;
     this.changed();
     const list = SAY.ON_SNAP[part.id];
-    const line = Array.isArray(list) ? list : list?.[socket.id];
+    const second = part.id === 'wing' && this.parts.filter((p) => p.id === 'wing' && p.socket).length === 2;
+    const line = second ? null : Array.isArray(list) ? list : list?.[socket.id];
     const twin = part.id === 'outrigger' && this.parts.filter((p) => p.id === 'outrigger' && p.socket).length === 2;
     const lines = [];
     if (!this.snapped) { this.snapped = true; lines.push(...SAY.FIRST_SNAP); }

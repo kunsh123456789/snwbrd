@@ -17,7 +17,7 @@ const BUILDS = {
   stout: { arms: 1.14, out: 0.022, cut: [[0.80, 1.05, 1.1, 1.05], [0.862, 1.08, 1.25, 1.1], [0.955, 1.22, 1.5, 1.15], [1.03, 1.55, 1.75, 1.3], [1.135, 1.6, 1.8, 1.32], [1.235, 1.45, 1.4, 1.22], [1.285, 1.3, 1.16, 1.15], [1.325, 1.22, 1.08, 1.1], [1.415, 1.15, 1.08, 1.06], [1.485, 1.05, 1, 1]] },
 };
 const cutAt = (cut, y) => { if (y <= cut[0][0]) return cut[0]; for (let i = 1; i < cut.length; i++) if (y <= cut[i][0]) { const k = (y - cut[i - 1][0]) / (cut[i][0] - cut[i - 1][0]); return cut[i].map((v, n) => lerp(cut[i - 1][n], v, k)); } return cut.at(-1); };
-const armLine = (x) => { const p = [[0, 1.40], [0.16, 1.385], [0.423, 1.346], [0.685, 1.318], [0.9, 1.221]]; for (let i = 1; i < 5; i++) if (x <= p[i][0]) return lerp(p[i - 1][1], p[i][1], (x - p[i - 1][0]) / (p[i][0] - p[i - 1][0])); return 1.22; };
+export const armLine = (x) => { const p = [[0, 1.40], [0.16, 1.385], [0.423, 1.346], [0.685, 1.318], [0.9, 1.221]]; for (let i = 1; i < 5; i++) if (x <= p[i][0]) return lerp(p[i - 1][1], p[i][1], (x - p[i - 1][0]) / (p[i][0] - p[i - 1][0])); return 1.22; };
 
 /** The middle of a facet, or of the two that make a square (`userData.quads`: whole squares of one colour, so stripes have straight edges). */
 const _mean = (p, i, n) => { let x = 0, y = 0, z = 0; for (let k = i; k < i + n; k++) { x += p.getX(k); y += p.getY(k); z += p.getZ(k); } return [y / n, x / n, z / n]; };

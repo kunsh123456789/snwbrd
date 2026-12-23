@@ -31,4 +31,14 @@ The story itself is in STORY.md. Each step ends with something to play, and the 
 
 Snap them on at the workbench; they weigh what they weigh and work on every hill and in the village. `src/lab/parts.js` holds each part, `src/lab/deeds.js` how it is earned, `src/sim/Gear.js` what it does, `src/render/GearView.js` how it looks out there, `tests/gear.test.js` checks all of it. New parts go at the END of `PARTS`: a saved board remembers them by their number.
 
-Lily has no lines of her own yet for the thirteen new ones; she says what she says of any part.
+Lily has a line of her own for eight of the newer ones (`ON_SNAP` in `src/lab/lines.js`); for the rest she says what she says of any part.
+
+## The shops (done)
+
+Points from the runs are the money: every finished run pays its total (`src/shop/Purse.js`, kept in the save as `earned`, `spent`, `bought`, `snack`). What is sold and for how much is in `src/shop/goods.js`, the counter on the page in `src/shop/ShopBox.js`, the stalls in `src/resort/cosy.js`, what he carries home in `src/resort/Carry.js`. `tests/shops.test.js` checks all of it.
+
+- Chestnuts: one snack at a time, for one run. Grabs worth half as much again, a full meter, or softer landings. Lily eats half.
+- Woollens: three hats, two scarves and two pairs of gloves for her closet. He carries the bags.
+- Used parts, behind the Woollens stall: party rocket, whoopee cushion, rusty spring, trolley wheel. Better than the good ones, until they are not.
+
+The dealer, the Woollens seller and Lily have no lines about the shops yet. Not built: Toys, Gingerbread, Photo booth.
