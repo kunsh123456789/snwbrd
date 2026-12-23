@@ -20,8 +20,8 @@ export class Effects {
       const up = name === 'rise', long = up ? 0.45 : 0.32, f = up ? 180 * rate : 150 * rate; s = c.createOscillator(); s.type = up ? 'triangle' : 'sine';
       s.frequency.setValueAtTime(f, t); s.frequency.exponentialRampToValueAtTime(up ? f * 6 : f * 0.28, t + long * (up ? 1 : 0.5));
       g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(gain, t + (up ? long * 0.8 : 0.004)); g.gain.exponentialRampToValueAtTime(0.0001, t + long); stop = t + long + 0.02;
-    } else if (name === 'note' || name === 'voice') {
-      s = c.createOscillator(); const f = hz ?? NOTE * rate, long = name === 'note' ? 0.42 : 0.06; s.type = 'triangle';
+    } else if (name === 'note' || name === 'voice' || name === 'buzz') { // `buzz`: something in a box, against its sides
+      s = c.createOscillator(); const f = hz ?? (name === 'buzz' ? 92 : NOTE) * rate, long = name === 'note' ? 0.42 : name === 'buzz' ? 0.34 : 0.06; s.type = name === 'buzz' ? 'sawtooth' : 'triangle';
       s.frequency.setValueAtTime(f, t); if (name === 'voice') s.frequency.exponentialRampToValueAtTime(f * 0.9, t + long);
       g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(gain, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + long); stop = t + long + 0.02;
     } else {

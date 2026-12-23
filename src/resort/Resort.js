@@ -124,7 +124,7 @@ export class Resort {
   /** Both feet down again after a jump, `hard` m/s: their marks, and the snow they throw up. */
   touch(hard) {
     if (!hard || this.room) return;
-    const w = this.walker; this.people.talk.landed(w.position.x, w.position.z - TERRACE.z, w.last);
+    const w = this.walker; this.task?.knock((hard - 3) * 0.05); this.people.talk.landed(w.position.x, w.position.z - TERRACE.z, w.last);
     const { fx } = w.position.z > SEAM ? this.yard : this.hill, sin = Math.sin(w.heading), cos = Math.cos(w.heading), two = Math.hypot(w.velocity.x, w.velocity.z) < 3;
     for (const s of two ? [-1, 1] : [1]) fx.field.step(_v.set(w.position.x + cos * 0.11 * s + sin * 0.05, w.position.y, w.position.z - sin * 0.11 * s + cos * 0.05), w.heading + 0.1 * s);
     for (let i = 0; i < 26; i++) { const a = Math.random() * 6.283, out = 0.5 + Math.random() * 1.1; fx.spray.spawn(_v.set(w.position.x + Math.sin(a) * 0.16, w.position.y + 0.04, w.position.z + Math.cos(a) * 0.16), _q.set(Math.sin(a) * out + w.velocity.x * 0.3, 0.5 + Math.random() * 1.1, Math.cos(a) * out + w.velocity.z * 0.3), 0.05 + Math.random() * 0.08, 0.35 + Math.random() * 0.3); }
@@ -188,7 +188,7 @@ export class Resort {
   }
   hopOn() {
     const w = this.walker;
-    if (w.busy || (w.air && Math.hypot(w.velocity.x, w.velocity.z) < 4) || this.room || this.mode !== 'foot' || this.ui.choosing || this.ui.fading) return;
+    if (w.busy || (w.air && Math.hypot(w.velocity.x, w.velocity.z) < 4) || this.room || this.task?.talking || this.mode !== 'foot' || this.ui.choosing || this.ui.fading) return;
     w.mount(this.boardAt(w.position, w.heading));
   }
 
@@ -234,6 +234,7 @@ export class Resort {
     const s = this.near;
     if (!s?.text) return this.people.talk.hurry();
     if (s.id === 'find') return this.onFind(s);
+    if (s.id === 'task') return s.go();
     if (s.id === 'person') return this.people.talk.start(s.person);
     if (s.id === 'door') this.ui.fade(() => this.goIn(s.door));
     else if (s.id === 'out') this.ui.fade(() => this.stepOut());
@@ -301,6 +302,7 @@ export class Resort {
     }
     if (input.consume('KeyQ') && !document.body.classList.contains('at-results')) { if (w.busy && w.shot.name !== 'Stow') this.offSoon = !this.offSoon; else this.onSoon = 1.5; } // pressed while she is still at it: next, then
     if (this.onSoon > 0) { this.onSoon -= dt; this.hopOn(); if (w.busy && w.shot.name !== 'Stow') this.onSoon = 0; }
+    if (this.task?.talking) { if (['Space', 'KeyE', 'Mouse0'].map((k) => input.consume(k)).some(Boolean)) this.task.hurry(); }
     if (w.busy) input.consume('KeyE');
     if (input.consume('KeyE') || (riding && input.consume('Space'))) { if (ui.choosing) ui.choose(false); else this.use(); }
 
@@ -315,7 +317,7 @@ export class Resort {
       ui.offer('Skip the ride'); ui.say(`${this.run.sign} ${this.run.name}`);
     } else {
       this.lift.update(dt);
-      const can = !ui.choosing && !ui.fading && !document.body.classList.contains('at-results') && !this.held, his = this.his;
+      const can = !ui.choosing && !ui.fading && !document.body.classList.contains('at-results') && !this.held && !this.task?.talking, his = this.his;
       if (can && !opening && !this.room && !w.busy && (this.kneeling || input.has('KeyZ', 'Mouse2'))) { if (!his.on && his.start(this.kneeling ? w.heading + Math.PI : this.yaw)) this.peeked = true; } else if (his.on) { his.stop(); this.yaw = his.yaw; this.pitch = 0.16; this.dragged = 1.5; }
       his.update(dt, this.kneeling ? 1 : 0);
       let x = 0, z = 0;
@@ -348,7 +350,7 @@ export class Resort {
       const cut = this.cut; if (cut && !w.busy) { // between him and whoever he is looking at
         const dx = cut.x - w.position.x, dz = cut.z - w.position.z, d = Math.hypot(dx, dz); cut.t += dt; if (cut.t > 3.5 || !his.on) this.cut = null; if (d > 0.25 && cut.t < 2) w.move(dt, { x: dx / d, z: dz / d }, false); else { w.move(dt, { x: 0, z: 0 }, false); w.heading += turnTo(w.heading, Math.atan2(his.x - w.position.x, his.z - w.position.z)) * (1 - Math.exp(-7 * dt)); }
       } else if (!w.busy) w.move(dt, { x: (s * z - c * x) / n, z: (c * z + s * x) / n }, opening ? opening.t > 1.25 : input.has('ShiftLeft', 'ShiftRight'));
-      if (!this.room && w.position.z > SEAM) { const p = _q.set(w.position.x, 0, w.position.z - TERRACE.z); const hit = this.people.stroll.bump(p); if (hit && !w.air) this.people.talk.bumped(hit, Math.hypot(w.velocity.x, w.velocity.z)); w.position.x = p.x; w.position.z = p.z + TERRACE.z; }
+      if (!this.room && w.position.z > SEAM) { const p = _q.set(w.position.x, 0, w.position.z - TERRACE.z); const hit = this.people.stroll.bump(p); if (hit && !w.air && !hit.posted) this.task?.knock(0.03 * Math.hypot(w.velocity.x, w.velocity.z) - 0.05); if (hit && !w.air) this.people.talk.bumped(hit, Math.hypot(w.velocity.x, w.velocity.z)); w.position.x = p.x; w.position.z = p.z + TERRACE.z; }
       if (!(w.busy && (w.shot.name === 'Leap' || (w.shot.name === 'Mount' && w.shot.t > 0.45)))) this.touch(w.stand(dt, this.groundAt(w.position.x, w.position.z).y));
       if (w.shot?.name !== 'Leap' && !this.room && !w.air) this.print();
       if (!this.room && !w.busy && w.position.z > SEAM) { const keep = this.village.props.through({ x: w.position.x, y: w.position.y - TERRACE.y, z: w.position.z - TERRACE.z }, w.velocity, dt, false); if (keep < 1) w.velocity.multiplyScalar(keep); }
@@ -366,11 +368,12 @@ export class Resort {
       this.rooms.update(dt);
       this.near = this.room ? (this.out.at.distanceTo(w.position) < 1.7 ? this.out : undefined) : this.spots.filter((p) => p.at.distanceTo(w.position) < REACH).sort((p, q) => p.at.distanceTo(w.position) - q.at.distanceTo(w.position))[0];
       const { talk } = this.people, person = !this.room && !this.near?.text && !opening && talk.near(w.position.x, w.position.z - TERRACE.z);
-      if (person) this.near = { ...this.near, id: 'person', text: 'Talk', person };
+      const task = !this.room && !opening && !w.air && this.task?.offer(w.position.x, w.position.z - TERRACE.z);
+      if (task) this.near = { ...this.near, ...task }; else if (person) this.near = { ...this.near, id: 'person', text: 'Talk', person };
       ui.offer(can && !w.busy && this.near?.text);
       ui.say(this.held ? this.held : this.room ? this.room.name : this.near?.note ?? (w.position.z < SEAM - 30 ? 'Q: put the board on and ride down' : this.peeked || this.seenLab === false ? '' : 'Hold Z or the right mouse button: look with his own eyes'));
       const g = this.spots.find((p) => p.id === this.goal).at;
-      this.marker.visible = !this.room && !opening;
+      this.marker.visible = !this.room && !opening && !this.task?.on;
       this.marker.position.set(g.x, g.y + 3.1 + 0.12 * Math.sin(this.village.time * 2.5), g.z); this.marker.rotation.y = this.village.time * 1.5;
     }
     this.marker.visible &&= !riding;

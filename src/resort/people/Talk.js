@@ -49,8 +49,10 @@ export class Talk {
     if (n.i % 2) { this.say(...line); n.wait = 0.9 + line[0].length * 0.05; } // time to read it
     else { n.p.saying = { text: line, shown: 0, left: 2.2 + line.length * 0.03, loud: n.loud }; n.wait = n.loud ? 0.7 + line.length * 0.03 : 0.8 + line.length * (PER_LETTER + 0.018); }
   }
+  /** Held for one of story/errands.js, by somebody or by Lily alone (null): nobody else speaks up until it is over. */
+  keep(p) { if (this.now) this.end(); if (p) { this.now = { p, lines: [], i: 0, wait: Infinity, stay: true, kept: true }; p.hold = true; p.come = null; p.saying = null; } else this.gap = Math.max(this.gap, 12); }
   /** Get on with it. */
-  hurry() { if (this.now) this.now.wait = 0; }
+  hurry() { if (this.now && !this.now.kept) this.now.wait = 0; }
   end() {
     const n = this.now; if (!n) return;
     n.p.hold = false; this.now = null; this.gap = between(this.random, 8, 15);
@@ -94,6 +96,7 @@ export class Talk {
     if (!her) { if (this.now) this.stop(); if (this.suitor) this.suitor.come = null; return; }
     this.time += dt; this.gap -= dt; this.pause -= dt;
     const far = (p) => Math.hypot(p.x - her.x, p.z - her.z), speed = Math.hypot(her.vx, her.vz);
+    if (this.now?.kept) return;
     if (this.now) {
       this.lost = 0; if (far(this.now.p) > (this.now.loud ? EARSHOT : LEFT)) this.end();
       else if ((this.now.wait -= dt) <= 0) this.next();

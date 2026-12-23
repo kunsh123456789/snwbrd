@@ -47,4 +47,15 @@ check('safe words', rate('red') === 'short' && rate('Harder!') === 'harder' && r
   d.leave(); d.enter(room, 0); d.act('poster'); go(1); d.act('clap'); go(1); const wide = d.hands.left.palm.position.distanceTo(d.hands.right.palm.position); d.tick('tap', 'clap'); go(1 / 60); check('clapping', d.hands.left.palm.position.distanceTo(d.hands.right.palm.position) < 0.06 && wide > 0.2);
   d.leave(); d.enter(room, 0); d.act('badge'); go(1); d.act('throw'); go(2); check('thrown away', !d.things.badge.visible); d.act('more'); go(1); check('49 more', d.things.tray.visible && d.things.tray.userData.all.count === 49 && Math.abs(d.things.tray.position.y - 0.74) < 0.01);
   d.act(null); go(1); check('and everything is put away', !d.group.visible && !d.hands.group.visible); }
+{ // out in the village
+  const { ERRANDS, NAMES, SPEECH, Parcel } = await import('../src/story/errands.js'), { CAST } = await import('../src/resort/people/cast.js'), { CHILDREN } = await import('../src/resort/people/lines.js'), { Beat: B } = await import('../src/story/PlayBox.js');
+  const steps = (l, seen = new Set()) => l.flatMap((p) => { if (p.game) { if (seen.has(p.game)) return [p]; seen.add(p.game); } return [p, ...(p.ask ?? []).flatMap((o) => steps(o.then, seen)), ...Object.values(p.game?.then ?? {}).flatMap((x) => steps(x, seen))]; });
+  for (const e of ERRANDS) {
+    const all = [...Object.values(e.meet), e.peek ?? []].flatMap((l) => steps(l)), who = e.steps.flatMap((s) => s.who), odd = all.map((p) => p.say?.[0]).filter((l) => l && !part.includes(plain(l).replace(/\.$/, '')));
+    check(`${e.name}: every word is in the story file`, !odd.length, odd.join(' | ')); check('everybody is in the village, waits somewhere, has a name and is grown up', who.every((w) => CAST.some((c) => c.id === w) && e.posts[w] && NAMES[w] && !CHILDREN.includes(w) && (e.meet[w] || e.meet.any)));
+  }
+  check('the speech as she wrote it', part.includes(plain(SPEECH.join(' ')))); check('mumbling is not good enough', (() => { const g = new B({ beats: SPEECH.length, gap: 1 }); let r; while (!(r = g.update(1 / 60))); return r; })() === 'poor');
+  const v = (x, y = 0) => ({ x, y, z: 0 }), ride = (f, s = 10) => { const q = new Parcel(); for (let i = 0; i < s * 60; i++) q.update(1 / 60, f(i / 60)); return q; };
+  const calm = ride((t) => v(12 + 2 * Math.sin(t))), rough = ride((t) => v(12, 0.6 * Math.sin(t * 25))), tree = ride((t) => v(t < 5 ? 14 : 0)), jump = ride((t) => v(12, t < 5 ? 0 : t < 5.7 ? 3 - 9.8 * (t - 5) : 0));
+  check('a smooth ride does the parcel no harm, bumps only make it louder', calm.whole === 1 && rough.whole === 1 && rough.buzz > calm.buzz + 0.1, `${calm.buzz.toFixed(2)}, ${rough.buzz.toFixed(2)}`); check('a crash costs half of it, a jump a little, two crashes all', tree.whole <= 0.5 && !tree.broken && jump.whole < 1 && jump.whole > 0.7, `${tree.whole.toFixed(2)}, ${jump.whole.toFixed(2)}`); tree.knock(0.8); check('and then it is broken', tree.broken); }
 console.log(failed ? `${failed} failed` : 'all passed'); process.exit(failed ? 1 : 0);

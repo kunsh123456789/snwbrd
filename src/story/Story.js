@@ -1,6 +1,7 @@
 import { SCENES } from './scenes.js';
 import { LIFTS } from './lifts.js';
 import { MISSIONS, jobs } from './missions.js';
+import { ERRANDS } from './errands.js';
 
 /** The story in order. `ready`: there is something to play in it. The rest is still only in docs/STORY.md. */
 export const CHAPTERS = [
@@ -38,7 +39,7 @@ export class Story {
   get tools() { const { kept, told } = this.state; return { wax: told.crank !== undefined, edges: !!kept || told.gauge !== undefined, flex: !!kept || told.blade !== undefined, stance: told.spring !== undefined, weight: told.nozzle !== undefined, shape: told.pump !== undefined, lamp: told.pipe !== undefined }; }
   reach(n) { if (n > this.state.at) this.put({ at: n }); }
   /** To a chapter, back or on. What belongs to it and to later ones has not happened yet. */
-  jump(n) { const { told, got, turn } = this.state, parts = CHAPTERS.slice(0, n).map((c) => c.part), before = new Set([...SCENES, ...LIFTS, ...MISSIONS].filter((s) => s.from < n).map((s) => s.id)); this.put({ at: n, turn: turn + 1, prints: 0, bag: n ? this.state.bag : {}, told: Object.fromEntries(Object.entries(told).filter(([id]) => before.has(id))), got: Object.fromEntries(Object.entries(got).filter(([id]) => parts.includes(id))) }); }
+  jump(n) { const { told, got, turn } = this.state, parts = CHAPTERS.slice(0, n).map((c) => c.part), before = new Set([...SCENES, ...LIFTS, ...MISSIONS, ...ERRANDS].filter((s) => s.from < n).map((s) => s.id)); this.put({ at: n, turn: turn + 1, prints: 0, bag: n ? this.state.bag : {}, told: Object.fromEntries(Object.entries(told).filter(([id]) => before.has(id))), got: Object.fromEntries(Object.entries(got).filter(([id]) => parts.includes(id))) }); }
   visit() { this.fresh.clear(); }
   /** The side missions, once there are any. */
   get jobs() { return jobs((id) => this.told(id)); }

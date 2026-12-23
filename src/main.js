@@ -1,3 +1,5 @@
+import { Carry } from './resort/Carry.js';
+import { Errands } from './resort/Errands.js';
 import { StepOff } from './hud/StepOff.js';
 import { OffBoard } from './hud/OffBoard.js';
 import * as THREE from 'three';
@@ -415,7 +417,7 @@ function newHill(seed = 1 + Math.floor(Math.random() * 9999), marked = null) {
 // The workshop is its own scene; the slope waits, frozen, while it is open.
 let lab = null;
 function openLab() {
-  lab ??= new Lab(gfx.renderer, { quests, folded: save.settings.folded, onFold: (v) => save.set('folded', v), post: gfx.post, fx, jukebox, call: (text) => naming.say(text), story, onRide: closeLab, onDress: (how) => closet.open(how), saved: save.progress.board, secret: () => !!save.progress.secret, onSecret: () => save.note({ secret: true }), sound: save.settings.sound, onChange: (board) => { save.note({ board }); waxed(); }, onSound: (on) => { save.set('sound', on); setting.sound(on); } });
+  lab ??= new Lab(gfx.renderer, { quests, folded: save.settings.folded, onFold: (v) => save.set('folded', v), post: gfx.post, fx, jukebox, call: (text) => naming.say(text), story, onRide: closeLab, onErrand: startErrand, onDress: (how) => closet.open(how), saved: save.progress.board, secret: () => !!save.progress.secret, onSecret: () => save.note({ secret: true }), sound: save.settings.sound, onChange: (board) => { save.note({ board }); waxed(); }, onSound: (on) => { save.set('sound', on); setting.sound(on); } });
   look.free();
   lab.enter();
   document.body.classList.remove('in-resort');
@@ -474,7 +476,7 @@ reset();
 resort.waiting = (r) => { story.climb(r.id); if (story.state.tongue) story.put({ tongue: false }); lie(); return story.lift(r.id); };
 resort.onTold = (scene, picked) => story.tell(scene.id, picked);
 /** The story's steps as they stand now, for the list under the map and for the arrow over the place to go. */
-const quests = () => ({ ...todo({ at: story.state.at, seenLab: resort.seenLab || !!lab?.active, told: (id) => story.told(id), has: (p) => story.has(p), on: (resort.active ? !resort.title && resort.mode === 'foot' && resort.walker.position.z < SEAM : place === hill) ? run?.id : null }), jobs: story.jobs.filter((j) => j.open && !j.done).length });
+const quests = () => errands.list ?? ({ ...todo({ at: story.state.at, seenLab: resort.seenLab || !!lab?.active, told: (id) => story.told(id), has: (p) => story.has(p), on: (resort.active ? !resort.title && resort.mode === 'foot' && resort.walker.position.z < SEAM : place === hill) ? run?.id : null }), jobs: story.jobs.filter((j) => j.open && !j.done).length });
 resort.errand = () => quests().next?.to ?? null;
 waxed();
 
@@ -570,6 +572,7 @@ resort.village.props.on = (o, v, spec) => {
   const her = resort.active ? resort.walker.position : rider.state.position, speed = Math.hypot(v.x, v.z);
   fx.all(smash(spec.sound, speed)); heard.ride.quiet = 0.4;
   if (!resort.active && !calmly.matches) cam.kick = Math.max(cam.kick ?? 0, 0.25);
+  errands.knock(0.2);
   if (resort.people.group.visible) resort.people.talk.broke(o.x, o.z, o.kind, v);
   const { spray, field } = yard.fx, p = new THREE.Vector3(), q = new THREE.Vector3();
   for (let i = 0; i < 14 + (spec.snow ?? 0) * 2; i++) { const a = Math.random() * 6.283, out = Math.random() * 1.6; spray.spawn(p.set(o.x + Math.sin(a) * 0.4, her.y + Math.random() * spec.h * 0.8, o.z + TERRACE.z + Math.cos(a) * 0.4), q.set(Math.sin(a) * out + v.x * 0.55, 1 + Math.random() * 2.4, Math.cos(a) * out + v.z * 0.55), 0.04 + Math.random() * (spec.sound === 'snow' ? 0.3 : 0.14), 0.4 + Math.random() * 0.6); }
@@ -726,6 +729,16 @@ function scenery(dt, p) {
 const chatter = new Chatter((text) => naming.say(text)), chatterBox = new ChatterBox(), bubbles = new Bubbles(resort.people.stroll.people);
 resort.talk = new LiftTalk({ camera: gfx.camera, scene: gfx.scene, walker: resort.walker, chatter, fx, still: () => calmly.matches });
 resort.say = (text, face) => chatter.say(text, face);
+/** The side missions out here. */
+const carry = new Carry(gfx.scene), errands = resort.task = new Errands({ resort, carry, chatter, fx, look, onDone: (id) => story.tell(id, '') });
+function startErrand(id) { resort.ui.fade(() => { closet.close(); if (lab?.active) lab.leave(); toVillage('lab'); errands.begin(id); }); }
+/** After the camera: his hands, and whether it can go on. */
+function errand(dt) {
+  if (errands.on && (lab?.active || resort.title || intro.on || finale.on || resort.mode === 'lift' && resort.active)) errands.stop();
+  const foot = resort.active, clear = !resort.room && !resort.title && !results.on && !resort.his.mix && !stamp.on && !lying.now;
+  errands.place = riderView.group.position; errands.update(dt, foot ? resort.walker.position : errands.place, foot ? null : rider.state.velocity, foot && !resort.room && !resort.ui.fading);
+  carry.see(dt, gfx.camera, errands.on && clear, calmly.matches);
+}
 const bagBox = new ChoiceBox((i) => { const f = lying.now; bagBox.show(null); if (!f) return; story.keep(f.id, i ? 'hidden' : 'shown'); lying.now = resort.held = null; lying.rebuild(); fx.play({ name: i ? 'cloth' : 'paper', gain: 0.6 }); look.lock(); if (!i) lily(f.says); });
 const lying = new Lying(resort, FINDS, (id) => !story.state.bag[id]);
 resort.onFind = (spot) => { lying.now = spot.find; resort.held = spot.find.name; fx.play({ name: 'paper', gain: 0.6 }); look.free(); bagBox.show(WHAT); };
@@ -800,6 +813,7 @@ const waypoint = new Waypoint(gfx.scene), fullMap = new FullMap({
 let hadLook = false;
 /** Where the story wants him to go, if that is somewhere: on both maps and out in the world. */
 function whereTo() {
+  if (errands.on) return errands.list.point ?? null;
   const to = quests().next?.to; if (!to) return null; if (!(to in PLACES)) return partView.id === to ? { name: run.part.name, at: partView.group.position, lit: true } : null;
   return { name: PLACES[to], at: resort.spots.find((s) => s.id === to).at };
 }
@@ -859,8 +873,9 @@ const loop = new Loop({
     if (!resort.active && !lab?.active && (tricks.busy || !rider.state.grounded)) for (const k of ['KeyP', 'KeyE']) input.consume(k); // a finger beside the trick keys must not end the run. Q is remembered until she is down
     if (jukebox.worn && jukebox.playing && !finale.on && input.consume('KeyH')) jukebox.step(1);
     if (input.consume('KeyM')) openMap();
-    if (resort.talk.on || stamp.on || lying.now) input.consume('KeyP');
+    if (resort.talk.on || stamp.on || lying.now || errands.talking) input.consume('KeyP');
     if (input.consume('KeyP') && !results.on && !resort.opening && !resort.ui.fading && !finale.on) { if (resort.title) { menu.close(); resort.enter('lab'); } if (lab?.active) closeLab(); else openLab(); }
+    if (lab?.active && errands.on) errands.stop();
     if (lab?.active) { film(0, { still: true }); bubbles.update(gfx.camera, false); lab.update(frameTime); lab.render(); return; }
     if (finale.on) { if (input.consume('Enter')) finale.skip(); look.take(); finale.update(frameTime); } else resort.update(frameTime);
     if (intro.on && input.consume('Enter')) intro.skip();
@@ -878,7 +893,7 @@ const loop = new Loop({
       scenery(frameTime, resort.walker.position);
       snow.snowfall.setPx(gfx.camera, gfx.renderer.domElement.height);
       snow.snowfall.update(frameTime, gfx.camera);
-      rails.update(frameTime);
+      rails.update(frameTime); errand(Math.min(frameTime, 0.05));
       gfx.render(frameTime);
       input.pressed.clear();
       return;
@@ -912,7 +927,7 @@ const loop = new Loop({
     rails.update(frameTime); parkView.update(frameTime, gfx.camera.position); ridesView.update(frameTime * loop.rate); wildsView.update(Math.min(frameTime, 0.05) * loop.rate, place === hill ? { x: rider.state.position.x, s: slope.distanceAlong(rider.state.position) } : null, gfx.renderer.domElement.height, inLight(gfx.weather.state, [1.15, 1.1, 1.05], _ash2)); { const a = gfx.weather.state.air, inside = tube.sunk || tube.at ? 1 : 0; headlamp.update(frameTime, headlamp.on, riderView.group.getObjectByName('head'), rider.state.velocity, Math.max(a.night, 0.75 * inside), a.thick); }partView.update(frameTime); sparks.update(Math.min(frameTime, 0.05) * loop.rate, gfx.camera, gfx.renderer.domElement.height);
     ghostly(Math.min(frameTime, 0.05));
     gfx.followSun(riderView.group.position);
-    forces.update();
+    forces.update(); errand(Math.min(frameTime, 0.05));
     gfx.render(frameTime);
 
     fps += (1 / Math.max(frameTime, 1e-3) - fps) * 0.05;
@@ -938,4 +953,4 @@ const seen = (n) => new Promise((done) => { const look_ = () => (resort.walker.m
 Promise.all([within(seen(4), 25000), within(music.fetched, 8000)]).then(() => loading.ready());
 
 // Handy for poking at the sim from the browser console.
-window.snwbrd = { goto: (id) => { const r = RUNS.find((o) => o.id === id); newHill(r.seed, r); riding(true); reset(); }, loading, tube, balls, icicles, slide, gaps, wildsView, headlamp, wildView, roam, wild, ghosts, ghostView, haunt, aloft, pipe, lips, groomer, ridesView, tow, bridge, banks, SCENES, LIFTS, quests, gaze, orders, dodge, stamp, lying, fullMap, openMap, whereTo, owe: (why) => { owed = why; spared = -1; }, pump, snowmen, partView, minimap, shaken, shed, story, park, things, terrain, parkView, sparks, loop, music, jukebox, fx, heard, score, results, snowSound, villageSound, save, closet, wardrobe, finale, intro, firstSlope, menu, toTitle, gfx, cam, hold, physics, slope, snowMap, bumps, terrain, newHill, resort, toVillage, RUNS, input, look, chatter, get place() { return place === wild ? 'wild' : place === yard ? 'yard' : 'hill'; }, yard, hill, hopOff, rider, riderView, reset, tricks, trickHud, MOVES, camera: gfx.camera, get lab() { return lab; } };
+window.snwbrd = { errands, carry, startErrand, goto: (id) => { const r = RUNS.find((o) => o.id === id); newHill(r.seed, r); riding(true); reset(); }, loading, tube, balls, icicles, slide, gaps, wildsView, headlamp, wildView, roam, wild, ghosts, ghostView, haunt, aloft, pipe, lips, groomer, ridesView, tow, bridge, banks, SCENES, LIFTS, quests, gaze, orders, dodge, stamp, lying, fullMap, openMap, whereTo, owe: (why) => { owed = why; spared = -1; }, pump, snowmen, partView, minimap, shaken, shed, story, park, things, terrain, parkView, sparks, loop, music, jukebox, fx, heard, score, results, snowSound, villageSound, save, closet, wardrobe, finale, intro, firstSlope, menu, toTitle, gfx, cam, hold, physics, slope, snowMap, bumps, terrain, newHill, resort, toVillage, RUNS, input, look, chatter, get place() { return place === wild ? 'wild' : place === yard ? 'yard' : 'hill'; }, yard, hill, hopOff, rider, riderView, reset, tricks, trickHud, MOVES, camera: gfx.camera, get lab() { return lab; } };

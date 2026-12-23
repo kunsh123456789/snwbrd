@@ -92,10 +92,11 @@ export class Stroll {
       const dx = her ? her.x - p.x : 99, dz = her ? her.z - p.z : 99, far = Math.hypot(dx, dz), quick = her ? Math.hypot(her.vx, her.vz) : 0;
       if (p.cross > this.time && her) { p.chat = null; face = Math.atan2(dx, dz); } // she has broken something, and they saw
       else if (p.hold) { p.chat = null; face = Math.atan2(dx, dz); }  // talking to Lily
+      else if (p.posted) { if (far < 7) face = Math.atan2(dx, dz); else if (p.look) face = Math.atan2(p.look.x - p.x, p.look.z - p.z); } // waiting there for her: resort/Errands.js
       else if (p.wait > 0) {
         p.wait -= dt; if (p.wait <= 0) { if (plans-- > 0) this.leave(p); else p.wait = 0.05; }
         const o = p.chat; if (o && (o.wait <= 0 || Math.hypot(o.x - p.x, o.z - p.z) > 2.6)) p.chat = null;
-        if (!p.chat && p.speed < 0.1) { p.chat = this.people.find((q) => q !== p && !q.hold && q.wait > 2 && !q.chat && q.speed < 0.1 && Math.hypot(q.x - p.x, q.z - p.z) < 2.3) ?? null; if (p.chat) { p.chat.chat = p; p.wait = p.chat.wait = Math.max(p.wait, 7 + this.random() * 9); } }
+        if (!p.chat && p.speed < 0.1) { p.chat = this.people.find((q) => q !== p && !q.hold && !q.posted && q.wait > 2 && !q.chat && q.speed < 0.1 && Math.hypot(q.x - p.x, q.z - p.z) < 2.3) ?? null; if (p.chat) { p.chat.chat = p; p.wait = p.chat.wait = Math.max(p.wait, 7 + this.random() * 9); } }
         const to = p.chat ?? p.look; if (to) face = Math.atan2(to.x - p.x, to.z - p.z);
         if (far < 2.4 && !p.chat) face = Math.atan2(dx, dz);
       } else if (p.way.length) {
@@ -107,7 +108,7 @@ export class Stroll {
       // out of Lily's way: she is not going to go round
       if (her && !p.hold && !p.come && !(p.cross > this.time && far > 2) && far < 1.4 + quick * 0.55 && quick > 0.6) { const ahead = (-dx * her.vx - dz * her.vz) / quick, side = (-dx * her.vz + dz * her.vx) / quick; if (ahead > -0.3 && Math.abs(side) < 1.3) { const s = side < 0 ? -1 : 1, k = quick > 4 ? 2.4 : 1; wx += (her.vz / quick) * s * k; wz += (-her.vx / quick) * s * k; p.aside = 0.5; } }
       p.aside -= dt;
-      const w = Math.hypot(wx, wz), top = p.pace * (p.come ? 1.35 : 1) * (p.aside > 0 && quick > 4 ? 2.2 : 1); let v = 0;
+      const w = Math.hypot(wx, wz), top = p.pace * (p.come ? 1.35 : p.haste > this.time ? 1.9 : 1) * (p.aside > 0 && quick > 4 ? 2.2 : 1); let v = 0;
       if (w > 0.05) { const to = Math.atan2(wx, wz), off = turn(p.heading, to); p.heading += clamp(off, -5 * dt, 5 * dt); v = top * Math.max(0.12, Math.cos(off)) * Math.min(1, w); face = null; if (p.aside > 0 && quick > 4) { p.vx = wx / w * top; p.vz = wz / w * top; v = -1; } }
       if (v >= 0) { const k = 1 - Math.exp(-6 * dt); p.vx += (Math.sin(p.heading) * v - p.vx) * k; p.vz += (Math.cos(p.heading) * v - p.vz) * k; }
       if (face !== null) p.heading += clamp(turn(p.heading, face) * 3, -2.2, 2.2) * dt;

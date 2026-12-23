@@ -99,6 +99,8 @@ export class People {
       if (v.seed > 4.5) this.aim(at, 'L', [0.34, -0.95, 0.22], [0.08 + 0.14 * b, 0.05 + 0.25 * a, 1], v.talk, g);
       at.head.quaternion.multiply(_q.setFromAxisAngle(_v.set(1, 0, 0), 0.07 * a * v.talk));
     }
+    const sign = p.sign?.until > t ? p.sign.what : null; v.sign = (v.sign ?? 0) + ((sign ? 1 : 0) - (v.sign ?? 0)) * (1 - Math.exp(-9 * dt)); if (sign) v.signed = sign; // no, yes, or a good laugh, without a word
+    if (v.sign > 0.02) { if (v.signed === 'no') at.head.quaternion.multiply(_q.setFromAxisAngle(UP, 0.5 * v.sign * Math.sin(t * 11))); else { const n = v.signed === 'yes' ? 0.2 + 0.24 * Math.sin(t * 9) : -0.3 + 0.07 * Math.sin(t * 24); at.head.quaternion.multiply(_q.setFromAxisAngle(_v.set(1, 0, 0), n * v.sign)); if (v.signed === 'laugh') at.spine.quaternion.multiply(_q.setFromAxisAngle(_v, (-0.1 + 0.03 * Math.sin(t * 24)) * v.sign)); } }
     v.fury += ((p.cross > t ? 1 : 0) - v.fury) * (1 - Math.exp(-7 * dt));
     if (v.fury > 0.02) { // a fist shaken at her, or both arms thrown up at the state of it
       g.updateWorldMatrix(true, true); const a = Math.sin(t * 15 + v.seed), b = Math.sin(t * 3.1 + v.seed);

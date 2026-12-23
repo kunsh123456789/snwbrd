@@ -2,6 +2,7 @@
  * The side missions, word for word from docs/STORY.md, in the shape of scenes.js. They are picked from a list in the lab, and can be played again.
  * `needs`: the scene or mission that has to have been. `game`: something to do, in story/PlayBox.js: { kind, ..., then: { how it went: more steps } }
  */
+import { ERRANDS } from './errands.js';
 const HER = { turn: 0, stance: 'over', at: [0.08, -0.02] }, SITS = { turn: 0, stance: 'chair', at: [0.08, -0.04, 0.43] }, SHOTS = {
   her: { at: [0.1, 1.45, 1.85], to: [0.08, 1.1, 0] }, table: { at: [0.1, 1.45, 1.62], to: [0.08, 0.68, 0.2], tall: { at: [0.1, 1.6, 1.9], to: [0.08, 0.75, 0.2], fov: 52 } }, near: { at: [0.02, 1.12, 1.0], to: [0.0, 0.78, 0.6] }, away: { at: [-4.9, 1.5, 2.5], to: [-1.2, 1.25, 0.4], dash: 'table' },
 };
@@ -284,7 +285,7 @@ export const MISSIONS = [
       { eye: 'mine', do: 'text', rest: 4 },
       { eye: 'table', do: 'buzz', rest: 1 },
       { game: { kind: 'sneak', head: 'Grab her phone', text: 'Hold to reach', then: {
-        there: [{ do: 'got', rest: 1.3 }, { move: { turn: 0, stance: 'watch' }, eye: 'her', rest: 2.2 }, { laugh: true, rest: 1.8 }],
+        there: [{ do: 'got', rest: 1.3 }, { move: { turn: 0, stance: 'watch' }, eye: 'her', rest: 1.8 }, { laugh: true, rest: 0.9 }, { say: ['Cute. I read it on my *watch*, piggy.', 'smug', 'Talk'] }],
         late: [{ move: { turn: 0, stance: 'phone' }, eye: 'her', do: 'hers', rest: 1 }, { say: [TEXT, 'content', 'Talk'] }, { rest: 0.7 }, { say: ['She could *step* on me and I\'d say *thank you*.', 'smug', 'Talk'] }, { move: { stance: 'peek' }, rest: 1.6 }, { move: { stance: 'over' }, say: ['Which foot?', 'smug', 'Talk'] }],
       } } },
       { eye: null, do: null },
@@ -304,7 +305,7 @@ export const MISSIONS = [
       { game: { kind: 'still', list: 'ride', long: 8, head: 'Hold on' } },
       { ask: [{ text: 'PLEASE!', loud: 1 }] }, { say: ['Huh. That\'s the *turbo* word.', 'whoa', 'Talk'] },
       { do: 'turbo', rest: 0.8 }, { game: { kind: 'still', list: 'turbo', long: 6.5, head: 'Hold on!' } },
-      { eye: 'floor', fall: true, do: 'thrown', rest: 1.8 }, { laugh: true, rest: 1.5 },
+      { eye: 'floor', fall: true, do: 'thrown', rest: 1.8 }, { laugh: true, rest: 1.2 }, { say: ['Five stars. I\'d break you again.', 'joy', 'Talk'] },
       { eye: null, do: null },
     ],
   },
@@ -319,7 +320,7 @@ export const MISSIONS = [
         { text: 'Clap', act: true, then: [{ game: { kind: 'tap', head: 'Clap for him', text: 'Clap', need: 14, slips: 1.5, part: 'clap' } }] },
         { text: 'Clap slowly', act: true, then: [{ game: { kind: 'beat', beats: 5, gap: 1.05, head: 'Clap slowly', text: 'Clap' } }, { say: ['Faster. Like you mean it. Like you do for my *walk*.', 'eyeroll', 'Talk'] }, { game: { kind: 'tap', head: 'Faster', text: 'Clap', need: 18, slips: 2.2, part: 'clap' } }] },
       ] },
-      { do: 'poster', laugh: true, rest: 1.6 },
+      { do: 'poster', laugh: true, rest: 1.2 }, { say: ['He can\'t clap back. That\'s what I *like* about him.', 'smug', 'Talk'] },
       { eye: null, do: null },
     ],
   },
@@ -331,13 +332,13 @@ export const MISSIONS = [
       { eye: 'table', do: 'badge', rest: 1.8 },
       { ask: [
         { text: 'Wear it', act: true, then: [{ do: 'wear', rest: 2 }, { eye: 'her', say: ['Look at you. You\'re *glowing*. It\'s a bit sad.', 'happy', 'Talk'] }] },
-        { text: 'Throw it away', act: true, then: [{ do: 'throw', rest: 2 }, { do: 'more', rest: 2.6 }, { eye: 'her', laugh: true, rest: 1.7 }] },
+        { text: 'Throw it away', act: true, then: [{ do: 'throw', rest: 2 }, { do: 'more', rest: 2.6 }, { eye: 'her', say: ['I know you. I ordered *fifty*.', 'smug', 'Talk'] }] },
       ] },
       { eye: null, do: null },
     ],
   },
 ];
 /** The list on the wall, with what is open. */
-export const jobs = (told) => MISSIONS.map((m) => ({ id: m.id, name: m.name, open: told(m.needs) !== undefined, done: told(m.id) !== undefined, after: MISSIONS.find((o) => o.id === m.needs)?.name ?? null }));
+export const jobs = (told) => [...MISSIONS, ...ERRANDS].map((m) => ({ id: m.id, name: m.name, out: !!m.village, open: told(m.needs) !== undefined, done: told(m.id) !== undefined, after: MISSIONS.find((o) => o.id === m.needs)?.name ?? null }));
 /** What a safe word is like. */
 export const rate = (word) => (/harder/i.test(word) ? 'harder' : [...word].length > 10 || /\s/.test(word) ? 'long' : 'short');

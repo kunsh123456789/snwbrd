@@ -84,7 +84,7 @@ export class LabUI {
   /** The side missions she has for him, from Story. None: no list. */
   setJobs(all) {
     const open = all.some((j) => j.open); this.jobsKey.style.display = open ? '' : 'none'; const left = all.filter((j) => j.open && !j.done).length; this.jobsKey.textContent = left ? `Side missions (${left})` : 'Side missions'; this.jobList.replaceChildren();
-    for (const j of all) { const b = el('button', null, el('li', null, this.jobList)); b.type = 'button'; b.disabled = !j.open; el('span', null, b, j.name); el('small', null, b, !j.open ? `After ${j.after ?? 'the story goes on'}` : j.done ? 'Done. Play again' : 'New'); b.addEventListener('click', () => { this.openJobs(false); this.onJob(j.id); }); }
+    for (const j of all) { const b = el('button', null, el('li', null, this.jobList)); b.type = 'button'; b.disabled = !j.open; el('span', null, b, j.name); el('small', null, b, !j.open ? `After ${j.after ?? 'the story goes on'}` : (j.out ? 'In the village. ' : '') + (j.done ? 'Done. Play again' : 'New')); b.addEventListener('click', () => { this.openJobs(false); this.onJob(j.id); }); }
     if (!open) this.jobs.hidden = true;
   }
   openJobs(yes) { this.jobs.hidden = !yes; if (yes) this.jobList.querySelector('button:not(:disabled)')?.focus(); }

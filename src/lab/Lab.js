@@ -28,6 +28,7 @@ import { Body, BRINGS, Lamp } from '../story/Body.js';
 import { Desk } from '../story/Desk.js';
 import { PlayBox } from '../story/PlayBox.js';
 import { Glass } from '../story/Glass.js';
+import { ERRANDS } from '../story/errands.js';
 import { MISSIONS } from '../story/missions.js';
 import { YellBox } from '../story/YellBox.js';
 import { ChoiceBox } from '../story/ChoiceBox.js';
@@ -51,7 +52,7 @@ const ease = (t) => 1 - (1 - t) ** 3;
 
 /** The workshop: pick parts off the bench, snap them to the board, and hear what Lily makes of it. */
 export class Lab {
-  constructor(renderer, { post, fx = null, jukebox = null, onRide, onDress = () => {}, secret = () => false, onSecret = () => {}, onChange = () => {}, onSound = () => {}, saved = null, sound = true, call = (text) => text, story = null, folded = false, onFold, quests = () => null }) {
+  constructor(renderer, { post, fx = null, jukebox = null, onRide, onErrand = null, onDress = () => {}, secret = () => false, onSecret = () => {}, onChange = () => {}, onSound = () => {}, saved = null, sound = true, call = (text) => text, story = null, folded = false, onFold, quests = () => null }) {
     this.story = story; this.tale = null; this.eye = null; // the scene that is playing (src/story), and where his eyes are in it
     this.call = call;                    // puts the player's name into what she says
     this.onChange = onChange;
@@ -80,7 +81,7 @@ export class Lab {
     this.body = new Body(this.sound); this.body.onSlam = () => this.slam(); this.body.guide = this.guide; this.body.onTread = (hard) => { this.sound.rec('crack', hard ? 0.7 : 0.45, hard ? 0.7 : 1.2); this.sound.rec('snow', 0.5, 0.6); if (hard) { this.sound.rec('thud', 1, 0.6); this.sound.rec('wood', 0.5, 0.6); this.bang = 0; } }; this.scream = new YellBox(); this.desk = new Desk(this.sound, this.body.hands); this.desk.guide = this.guide; this.glass = new Glass(); this.turned = { x: 0, y: 0, tx: 0, ty: 0 };
     this.playing = new PlayBox({ word: (word) => this.story?.put({ word }), wet: () => this.squirt(), glance: (x, y) => { this.turned.tx = x; this.turned.ty = y; }, tick: (kind, how, y) => { if (kind === 'says') { if (how === 'new') this.sound.voice(); else if (how === 'yes') this.sound.tone(700, 1050, 0.12, 0.06, 'triangle'); } else if (kind === 'sneak') { if (this.guide.staying && how !== 'seen') Object.assign(this.guide.staying, { away: { turn: 1.25, stance: 'notes' }, turn: { turn: 0.6, stance: 'notes' }, look: { turn: 0, stance: 'over' } }[how]); this.desk.tick(kind, how); } else this.desk.tick(kind, how, y); } });
     this.oil = new Lamp(0.55, BENCH_TOP, 0); this.scene.add(this.oil.group, this.oil.bits);
-    this.quests = quests; this.onRide = onRide;
+    this.quests = quests; this.onRide = onRide; this.onErrand = onErrand;
     this.choices = new ChoiceBox((i) => { this.sound.clunk(0.5); this.tale?.pick(i); });
     this.ui = new LabUI({
       choices: CHOICES,
@@ -91,7 +92,7 @@ export class Lab {
       onRide,
       onSound: () => { this.setSound(!this.sound.on); onSound(this.sound.on); return this.sound.on; },
       onBubble: () => this.next(),
-      areas: AREAS, onJob: (id) => { const m = MISSIONS.find((o) => o.id === id); if (m && !this.tale) this.wanted = m; }, onHelp: () => this.help(), onStopWax: () => this.stopWaxing(),
+      areas: AREAS, onJob: (id) => { if (ERRANDS.some((o) => o.id === id)) { if (!this.tale) this.onErrand?.(id); return; } const m = MISSIONS.find((o) => o.id === id); if (m && !this.tale) this.wanted = m; }, onHelp: () => this.help(), onStopWax: () => this.stopWaxing(),
       onDress: () => { this.dress(); this.aside(this.turn('thing curtain', SAY.THINGS.curtain)); },
       onArea: (i) => this.go(i),
       onTune: () => this.tune(),
