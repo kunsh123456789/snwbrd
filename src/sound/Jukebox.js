@@ -9,7 +9,7 @@ const LOUD = 0.95;
 /** The jukebox: one record at a time, one after the other for as long as you like. Plays through the board's output (`base`, a SnowSound). */
 export class Jukebox {
   constructor(base) {
-    this.base = base; this.songs = SONGS.map((s) => ({ ...s, parts: s.parts ?? [{ url: s.url }] })); this.shelf = new Shelf(this.songs.map((s) => s.id)); this.from = 'all'; this.part = 0; this.beat = new Beat(); this.i = -1; this.wanted = false; this.worn = false; this.volume = 0.7; this.place = null; this.loud = 0; this.onSong = () => {};
+    this.base = base; this.songs = SONGS.map((s) => ({ ...s, parts: s.parts ?? [{ url: s.url }] })); this.shelf = new Shelf(this.songs.map((s) => s.id)); this.from = 'all'; this.part = 0; this.beat = new Beat(); this.i = -1; this.wanted = false; this.worn = false; this.hush = false; this.lead = null; this.volume = 0.7; this.place = null; this.loud = 0; this.onSong = () => {};
     base.guests.push((ctx, out) => this.build(ctx, out));
   }
   async build(ctx, out) {
@@ -44,14 +44,25 @@ export class Jukebox {
   /** `from`: the list it was picked from, which goes on after it: all, favs or queue. */
   play(i = this.i < 0 ? this.at(this.shelf.next(this.from)) : this.i, from = this.from) {
     if (i < 0) return;
-    const same = i === this.i; this.from = from; this.i = i; this.wanted = true; this.broken = null;
+    const same = i === this.i; this.from = from; this.i = i; this.wanted = true; this.hush = false; this.broken = null;
     if (!same) this.part = 0; if (this.audio) { if (!same) { this.load(0); this.beat.clear(); this.set(this.volume); } this.start(); }
     if (!same) this.onSong(this.song);
   }
   pause() { this.wanted = false; this.audio?.pause(); }
   toggle() { if (this.wanted) this.pause(); else this.play(); }
   /** The headphones on, or off: what is in them stays in them. */
-  wear(yes = !this.worn) { this.worn = yes; }
+  wear(yes = !this.worn) { this.worn = yes; if (!yes) this.hush = false; }
+  // The iPod (hud/IPod.js), wherever she goes. `hush`: stopped on it, so it is quiet and not the mountain's own music.
+  get heard() { return this.worn && this.playing; }
+  flip() { if (this.heard) { this.pause(); this.hush = true; } else { this.wear(true); if (this.i < 0 && this.shelf.queue.length) this.from = 'queue'; this.play(); } }
+  /** This one now. With a queue it goes in there, after the one that was on, and the queue goes on from it. */
+  now(id) { const { queue } = this.shelf; if (queue.length && !queue.includes(id)) this.shelf.put(id, this.song?.id ?? null); this.wear(true); this.play(this.at(id), queue.length ? 'queue' : 'all'); if (this.audio && this.time > 1) this.seek(0); }
+  /** This one later: next, or at the end of the queue. With nothing on it starts at once. */
+  later(id, next = false) { if (id === this.song?.id && this.shelf.queue.includes(id)) return; this.shelf.put(id, next ? this.song?.id ?? '' : null); if (this.from !== 'queue' || next) this.lead = id; this.from = 'queue'; if (!this.heard && !this.hush) this.now(id); }
+  /** Out of the queue. What is on stays on. */
+  drop(id) { if (this.shelf.queue.includes(id)) this.shelf.toggle('queue', id); if (!this.shelf.queue.length) this.from = 'all'; }
+  mix() { const on = this.heard || this.hush; this.shelf.mix(on ? this.song?.id : null); this.from = 'queue'; this.lead = null; if (!on) this.now(this.shelf.next('queue')); }
+  empty() { this.shelf.clear(); this.from = 'all'; this.lead = null; }
   /** A record into the headphones, at the end of what is in there, or out of them. With anything in them they are worn, and play wherever she goes. */
   pocket(id) { const into = this.shelf.toggle('queue', id); this.wear(this.shelf.queue.length > 0 && (into || this.worn)); if (into && !this.playing) this.play(this.at(id), 'queue'); }
   /** Never by itself again, or allowed again. The one that is on now goes off at once. */
@@ -62,7 +73,12 @@ export class Jukebox {
   /** This part is over: on to the next one, or the whole song again, or another. */
   over() { if (this.song.parts[this.part + 1]) { this.load(this.part + 1); this.start(); } else if (this.shelf.loop) { this.load(0); this.start(); } else this.step(1); }
   /** The next one, or the one before; going back early in a song, or late: from its start. */
-  step(way) { if (way < 0 && this.time > 4) return this.seek(0); const i = this.at(this.shelf.next(this.from, this.song?.id, way)); if (i < 0) return this.pause(); if (i === this.i && this.audio) this.load(0); this.play(i); }
+  step(way) {
+    if (way < 0 && this.time > 4) return this.seek(0); const { queue, banned } = this.shelf, on = this.song?.id, { lead } = this; this.lead = null;
+    if (this.from === 'queue' && way > 0 && queue.length === 1 && queue[0] === on) this.from = 'all'; // a queue of one is over when it is over: `loop` is for hearing one again
+    const i = this.at(way > 0 && queue.includes(lead) && !banned.includes(lead) && lead !== on ? lead : this.shelf.next(this.from, on, way));
+    if (i < 0) return this.pause(); if (i === this.i && this.audio) this.load(0); this.play(i);
+  }
   seek(u) {
     if (!this.audio || !this.long) return; let at = u * this.long, n = 0; const { parts } = this.song; while (parts[n + 1] && at >= parts[n].long) at -= parts[n++].long;
     if (n === this.part && !this.goTo) this.audio.currentTime = at; else { this.load(n, at); if (this.wanted) this.start(); }
