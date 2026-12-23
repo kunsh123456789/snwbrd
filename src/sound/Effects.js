@@ -1,5 +1,5 @@
 // Every file in files/ that is heard once at a time. A name with a number belongs to a set, of which one is picked. Where they came from: files/CREDITS.md
-const FILES = import.meta.glob('./files/{pop,catch,whoosh*,wild,clip*,wood*,ratchet,branch*,rock,thud,fence,cloth*,zip,click,tick,paper,cheer,boom,crack,metal,slap,needle,jukebox,snow*,land*}.mp3', { query: '?base64', import: 'default', eager: true });
+const FILES = import.meta.glob('./files/{pop,catch,whoosh*,wild,clip*,wood*,ratchet,branch*,rock,thud,fence,cloth*,zip,click,tick,paper,cheer,boom,crack,metal,slap,needle,jukebox,snow*,land*,flock*}.mp3', { query: '?base64', import: 'default', eager: true });
 const SAME = { step: 'snow', drop: 'land', scrape: 'land' }, NOTE = 523.25;
 
 /** Plays single sounds through the board's output (`base`, a SnowSound). */

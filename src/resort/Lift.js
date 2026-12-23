@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { Kit } from './Kit.js';
 import { hillside } from './runs.js';
 import { calm } from './calm.js';
+import { Swings } from './LiftBodies.js';
 
 const X = 57, BOTTOM = 786, TOP = 4, HALF = 1.9;         // world: where the line runs, its two ends, half the gap between the ropes
 const EVERY = 48, GAP = 17, SPEED = 5;
@@ -19,6 +20,10 @@ export class Lift {
     this.offset = 0;
     this.towers = [];
     for (let z = BOTTOM - 26; z > TOP + 20; z -= EVERY) this.towers.push(z);
+    this.x = X; this.pace = SPEED; this.swings = new Swings(2.2);
+    const back = (z, way) => [...[-1, 1].map((s) => ({ x: X + s * 3.3, y: ground(z) + 2.2, z: z + way * 2.48, half: 2.2, r: 0.25 })), { x: X, y: ground(z) + 2.2, z, half: 2.2, r: 0.32 }, { x: X - 5.2, y: ground(z) + 1.3, z: z + way * 0.93, half: [1.05, 1.3, 0.95] }];
+    this.solid = { name: 'chair', give: 0.5, parts: [{ at: [0, -2.5, -0.1], half: [0.64, 0.05, 0.24] }, { at: [0, -2.05, -0.36], half: [0.66, 0.5, 0.08] }, { at: [0, -2.2, -0.12], half: [0.66, 0.36, 0.3] }], // the last is what a walker goes by
+      fixed: [...this.towers.map((z) => ({ x: X, y: ground(z) + 4.3, z, half: 4.8, r: 0.24 })), ...this.towers.map((z) => ({ x: X, y: ground(z) + 0.1, z, half: 0.35, r: 0.52 })), ...back(BOTTOM, 1), ...back(TOP, -1)] };
     this.buildTowers(); this.buildRope(); this.buildStation(BOTTOM, 1); this.buildStation(TOP, -1); this.buildChairs();
     calm(this.group);
   }
@@ -79,7 +84,7 @@ export class Lift {
     this.count = Math.floor(LOOP / GAP);
     this.pitch = LOOP / this.count;
     this.chairs = k.build().children.map((m) => { const mesh = new THREE.InstancedMesh(m.geometry, m.material, this.count); mesh.castShadow = true; mesh.frustumCulled = false; this.group.add(mesh); return mesh; });
-    this.dummy = new THREE.Object3D();
+    this.dummy = new THREE.Object3D(); this.dummy.rotation.order = 'YXZ';
   }
 
   /** Where the hanger of a chair is, `along` metres round the loop: up the left rope first, seen from the village. */
@@ -98,9 +103,9 @@ export class Lift {
 
   update(dt, shown = true) {
     this.offset = (this.offset + SPEED * dt) % LOOP;
-    if (!shown) return;
+    this.swings.update(dt); if (!shown) return;
     for (let i = 0; i < this.count; i++) {
-      this.at(this.offset + i * this.pitch, this.dummy).updateMatrix();
+      this.swings.turn(i, this.at(this.offset + i * this.pitch, this.dummy)).updateMatrix();
       for (const m of this.chairs) m.setMatrixAt(i, this.dummy.matrix);
     }
     for (const m of this.chairs) m.instanceMatrix.needsUpdate = true;

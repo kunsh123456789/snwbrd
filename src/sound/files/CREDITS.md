@@ -54,5 +54,6 @@ The other record in the jukebox (assets/audio/jukebox), evened out in loudness:
 | File | Music | By |
 |---|---|---|
 | winter.mp3 | the earlier music below, both layers together | |
+| flock1, flock2 (.mp3) | [Birds_flapping 3.wav](https://freesound.org/s/164475/) and [Birds_flapping 2.wav](https://freesound.org/s/164476/) | deleted_user_2104797 |
 
 Earlier music (../music, now only in the jukebox): written for this game by tools/music.py, with Jingle Bells (James Pierpont, 1857) and Deck the Halls (traditional) in it, both in the public domain. Played with the FluidR3 GM sound font, copyright 2000-2002, 2008 Frank Wen, MIT licence.
