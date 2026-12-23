@@ -55,3 +55,4 @@
 .resort-trail small { display: block; margin: 7px 16px 0; font-size: 13px; color: #6b525b; } .resort-trail small:empty { display: none; }
 @media (max-width: 700px), (max-height: 560px) { .resort-trail { left: 12px; bottom: 76px; } .resort-trail p { display: none; } }
 @media (prefers-reduced-motion: reduce) { .resort-trail { translate: 0 0; transition: none; } }
+.at-trails :is(#chatter, #waypoint, .resort-trail) { display: none; }

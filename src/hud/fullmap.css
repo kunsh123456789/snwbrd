@@ -3,7 +3,7 @@
 #full-map.on { opacity: 1; visibility: visible; }
 #full-map .page { position: relative; isolation: isolate; padding: 18px 26px 22px; --tall: min(calc(100vh - 170px), calc((100vw - 130px) / 1.9)); }
 #full-map .page::before { content: ""; position: absolute; z-index: -1; inset: 0; background: var(--grain) right 0 top 0 / auto 46% no-repeat #23151a; clip-path: polygon(0 0, 100% 12px, calc(100% - 8px) 100%, 8px calc(100% - 9px)); }
-#full-map header { display: flex; align-items: baseline; gap: 22px; margin-bottom: 12px; }
+#full-map header { display: flex; align-items: baseline; gap: 22px; margin-bottom: 12px; padding-right: 120px; }
 #full-map h2 { margin: 0; font: 800 24px/1.1 Unbounded, "Arial Black", sans-serif; letter-spacing: -.04em; }
 #full-map header p { margin: 0; font-size: 14px; font-weight: 500; letter-spacing: -.03em; color: #ffb27d; }
 #full-map .maps { display: flex; gap: 18px; }

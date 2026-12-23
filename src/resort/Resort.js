@@ -400,7 +400,7 @@ export class Resort {
       if (person) this.near = { ...this.near, id: 'person', text: 'Talk', person };
       if (gate) this.near = { id: 'trail', gate, at: this.up(gate.x, gate.z), text: `Ride ${gate.run.name}` };
       ui.offer(can && !w.busy && this.near?.text);
-      ui.say(this.held ? this.held : this.room ? this.room.name : this.near?.note ?? (top ? 'The summit. Eight ways down: walk or ride out by a gate' : w.position.z < SEAM - 30 ? 'Q: put the board on and ride down' : this.peeked || this.seenLab === false ? '' : 'Hold Z or the right mouse button: look with his own eyes'));
+      ui.say(this.held ? this.held : this.room ? this.room.name : this.near?.note ?? (top ? 'The summit: leave by any gate' : w.position.z < SEAM - 30 ? 'Q: put the board on and ride down' : this.peeked || this.seenLab === false ? '' : 'Hold Z or the right mouse button: look with his own eyes'));
       const mark = top && this.wish?.(), g = top ? mark ? this.up(gateOf(mark).x, gateOf(mark).z) : this.up(0, -50) : this.spots.find((p) => p.id === this.goal).at;
       this.marker.visible = !this.room && !opening && !(top && !mark);
       this.marker.position.set(g.x, g.y + (top ? 7 : 3.1) + 0.12 * Math.sin(this.village.time * 2.5), g.z); this.marker.rotation.y = this.village.time * 1.5;

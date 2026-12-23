@@ -40,7 +40,7 @@ export class ResortUI {
   say(goal) { if (this.goal.textContent !== goal) this.goal.textContent = goal; }
   offer(text, key = 'E') { this.prompt.classList.toggle('on', !!text); if (text) { this.what.textContent = text; this.key.textContent = key; } }
   haunt(on) { this.ghost.setAttribute('aria-checked', String(!!on)); this.ghostOn.textContent = on ? 'On' : 'Off'; }
-  choose(on, aim = null) { this.choosing = on; if (on) for (const [id, b] of this.rows) b.classList.toggle('meant', id === aim); this.sheet.classList.toggle('on', on); }
+  choose(on, aim = null) { this.choosing = on; if (on) for (const [id, b] of this.rows) b.classList.toggle('meant', id === aim); this.sheet.classList.toggle('on', on); document.body.classList.toggle('at-trails', on); }
 
   /** `run`: whose gate she is at, or null. `rows`: [[what, how much]]. */
   trail(run, rows = [], note = '') {

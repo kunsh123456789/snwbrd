@@ -450,7 +450,7 @@ gfx.forests.push(things.forest); dressFirs(`data:image/webp;base64,${firPicture}
 const resort = new Resort({
   gfx,
   scene: gfx.scene, camera: gfx.camera, physics, look, hill, input, say: (text) => chatter.say(text),
-  onUp: () => underTheLift(), onGate: (g) => offBy(g), onTop: () => { score.cancel(); if (!told1.top) { told1.top = true; lily(['Eight holes in a fence, and you get to pick *one*. Take your time, piggy. I know you won\'t last long.', 'smug']); } }, onAim: (r) => { fx.play({ name: 'click', gain: 0.5 }); chatter.say(`${r.name}? Look for the ${r.level === 'Closed' ? 'gate with the *closed* sign. My favourite kind' : `${WORDS[r.id]} gate`}.`, 'wink'); }, onLab: () => { save.note({ seenLab: true }); openLab(); },
+  onUp: () => underTheLift(), onGate: (g) => offBy(g), onTop: () => { score.cancel(); if (!told1.top) { told1.top = true; lily(['Eight holes in a fence, and you get to pick *one*. Take your time, piggy. I know you won\'t last long.', 'smug']); } }, onAim: (r) => { fx.play({ name: 'click', gain: 0.5 }); chatter.say(`${r.name}? Look for the ${r.level === 'Closed' ? 'gate with the closed sign. My favourite kind' : `${WORDS[r.id]} gate`}.`, 'wink'); }, onLab: () => { save.note({ seenLab: true }); openLab(); },
   onBoard: (position, heading, normal, speed, yaw, rush) => {
     score.cancel(); crossed = false;
     standOn(resort.isUp(position.x, position.z) ? wild : position.z > SEAM ? yard : hill);
