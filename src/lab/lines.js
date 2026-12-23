@@ -44,6 +44,14 @@ export const ON_SNAP = {
     'right edge': ['Drop that claw and you whip round to the right. It looks so cool. You\'re welcome.', 'happy', 'Point'],
     'left edge': ['Drop that claw and you whip round to the left. It looks so cool. You\'re welcome.', 'happy', 'Point'],
   },
+  rocket: ['Point it away from my face, piggy. Good boy.', 'smug', 'Point'],
+  chute: ['For when you panic. So, always.', 'smug', 'Talk'],
+  balloon: ['Aw. You made a self-portrait.', 'joy', 'Talk'],
+  wing: ['One wing? Bold. Stupid, but bold.', 'eyeroll', 'Think'],   // while there is only the one
+  magnet: ['It clings to anything hard and cold. Like you with me.', 'smug', 'Flip'],
+  bell: ['Now I\'ll hear you coming. Finally, a warning.', 'happy', 'Talk'],
+  heater: ['Warm, flat, and under my feet. You could learn from it.', 'wink', 'Think'],
+  plough: ['Finally, something that gets out of my way faster than you.', 'smug', 'Talk'],
 };
 export const STACKED = ['Ooh, a tower. The higher the weight, the sooner you fall over, so be careful with it. And you.', 'smug', 'Think'];
 export const PAIR = ['One on each side! Level, and it can\'t tip. Good job! I\'m a wonderful teacher.', 'joy', 'Flip'];

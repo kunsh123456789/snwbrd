@@ -8,7 +8,7 @@ const { Gear } = await import('../src/sim/Gear.js');
 const { ALL, SOCKETS, layout } = await import('../src/lab/fit.js');
 const { PARTS, DRAWERS, buildPart } = await import('../src/lab/parts.js');
 const { LabBoard } = await import('../src/lab/LabBoard.js');
-const { Deeds, EARNED, together } = await import('../src/lab/deeds.js');
+const { Deeds, EARNED, SOLD, together } = await import('../src/lab/deeds.js');
 const { Tricks } = await import('../src/tricks/Tricks.js');
 const { merge } = await import('../src/core/merge.js');
 const { Save } = await import('../src/core/Save.js');
@@ -108,7 +108,7 @@ const jump = (r, t) => { r.input.jump = Math.abs(t - 1) < 0.005; };
 // ------------------------------------------------------------ earning them
 {
   const kept = {}, store = { getItem: (k) => kept[k] ?? null, setItem: (k, v) => { kept[k] = v; } }, save = new Save(store), got = [], d = new Deeds(save, (id) => got.push(id));
-  check('at first there are weights, the tank and fins', ['weight', 'tank', 'fin'].every((id) => d.has(id)) && Object.keys(EARNED).every((id) => !d.has(id) && PARTS[id]) && Object.keys(PARTS).filter((id) => !EARNED[id]).length === 3);
+  check('at first there are weights, the tank and fins', ['weight', 'tank', 'fin'].every((id) => d.has(id)) && Object.keys(EARNED).every((id) => !d.has(id) && PARTS[id]) && Object.keys(PARTS).filter((id) => !EARNED[id] && !SOLD.has(id)).length === 3);
   save.note({ runs: { green: {} } }); d.check(); check('a run finished earns the outrigger, once', got.join() === 'outrigger' && (d.check(), got.length === 1));
   save.note({ runs: { green: {}, blue: {}, black: {} } }); d.check(); check('three of them the rocket, The Icebox its runners', got.includes('rocket') && got.includes('runner'), d.how('chute'));
   for (let i = 0; i < 9; i++) d.did('rails'); check('counted one by one', !d.has('magnet') && d.how('magnet') === 'Slide 10 rails (9 of 10)', d.how('magnet')); d.did('rails'); check('and there it is', d.has('magnet') && d.fresh('magnet')); d.seen('magnet'); check('until it has been looked at', !d.fresh('magnet') && d.has('magnet'));

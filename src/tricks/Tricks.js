@@ -53,7 +53,7 @@ export class Tricks {
   }
 
   /** How much a landing may be off: a bendy board and a wide stance forgive, a stiff one and a narrow one do not, and teeth bite when she comes down sideways. */
-  get mercy() { const r = this.rider; return [1.35, 1, 0.8][r.flex ?? 1] * (r.teeth ? 0.88 : 1) * [0.88, 1, 1.18][r.stance ?? 1] * (r.gear?.mercy ?? 1); }
+  get mercy() { const r = this.rider; return [1.35, 1, 0.8][r.flex ?? 1] * (r.teeth ? 0.88 : 1) * [0.88, 1, 1.18][r.stance ?? 1] * (r.gear?.mercy ?? 1) * (this.snack?.mercy ?? 1); }
   get busy() { return !!(this.act || this.whirl || this.press || this.rail || this.combo); }
   /** What the combo is multiplied by. */
   get times() { return this.combo ? Math.min(MOST_TIMES, Math.max(1, Math.floor(this.combo.times + 1e-6))) : 1; }
@@ -144,7 +144,7 @@ export class Tricks {
       a.t += dt * (a.rush ?? 1);
       if (a.kind === 'grab') {
         if (a.len === Infinity) {
-          if (a.t > 0.2) a.item.points += dt * 350 * a.item.worth;
+          if (a.t > 0.2) a.item.points += dt * 350 * a.item.worth * (this.snack?.grab ?? 1);
           a.held = keys.holding;
           if (!a.told && this.air > 0 && this.fall > 0 && a.t > 0.24 && (this.look = (this.look ?? 0) + 1) % 4 === 0 && this.timeLeft() < SOON) { a.told = true; this.on('soon', a); }
           if ((!keys.holding && a.t > HELD) || a.rush) { a.len = a.t + 0.2; if (!a.rush && this.air > 0) { this.let = this.lastEnd = this.air; this.on('let', this.timeLeft()); } }
