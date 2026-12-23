@@ -18,7 +18,12 @@ export class Loading {
     };
     window.addEventListener('keydown', this.keys, true);
   }
-  ready() { if (this.isReady || !this.on) return; this.isReady = true; this.root.classList.add('ready'); this.button.textContent = 'click to play'; this.button.disabled = false; this.button.focus({ preventScroll: true }); }
+  ready() { if (this.isReady || !this.on) return; this.isReady = true; this.root.classList.add('ready'); this.fill(); this.button.textContent = 'click to play'; this.button.disabled = false; this.button.focus({ preventScroll: true }); }
+  /** The bar goes from wherever it had got to, to its end, and makes way for the words. */
+  fill() {
+    const bar = this.root.querySelector('.bar'), i = bar?.firstElementChild; if (!i) return;
+    i.style.transform = getComputedStyle(i).transform; bar.classList.add('full'); void i.offsetWidth; i.style.transform = 'none'; bar.setAttribute('aria-valuenow', '100');
+  }
   begin() {
     if (!this.on || !this.isReady) return;
     this.on = false; window.removeEventListener('keydown', this.keys, true);

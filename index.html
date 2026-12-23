@@ -12,7 +12,10 @@
   <body>
     <div id="loading">
       <h1>snwbrd</h1>
-      <button type="button" aria-live="polite" disabled>loading</button>
+      <div class="under">
+        <div class="bar" role="progressbar" aria-label="Loading"><i></i></div>
+        <button type="button" aria-live="polite" disabled></button>
+      </div>
     </div>
     <canvas id="game"></canvas>
     <aside id="info">
