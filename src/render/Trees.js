@@ -78,14 +78,17 @@ export function firMaterial() {
 /** `src`: the picture of the branches (assets/textures/fir.webp). */
 export function dressFirs(src) { const { map } = firMaterial(), img = new Image(); img.onload = () => { map.image = img; map.needsUpdate = true; }; img.src = src; }
 
+export const standing = (m) => ({ m, x: m.elements[12], y: m.elements[13], z: m.elements[14], s: Math.hypot(m.elements[0], m.elements[1], m.elements[2]), near: false });
 /** Many firs, drawn whole near the camera and simply further off. */
 export class Forest {
   constructor(parent, most) {
     const mat = firMaterial(); this.parent = parent; this.at = []; this.eye = new THREE.Vector3(1e9, 0, 0);
-    this.kinds = Array.from({ length: KINDS }, (_, k) => [false, true].map((far) => { const m = new THREE.InstancedMesh(firGeometry(k + 1, far), mat, Math.ceil(most / KINDS)); m.castShadow = !far; m.receiveShadow = true; m.frustumCulled = false; m.count = 0; parent.add(m); return m; }));
+    this.kinds = Array.from({ length: KINDS }, (_, k) => [false, true].map((far) => { const m = new THREE.InstancedMesh(firGeometry(k + 1, far), mat, Math.ceil(most / KINDS) + 1); m.castShadow = !far; m.receiveShadow = true; m.frustumCulled = false; m.count = 0; parent.add(m); return m; }));
   }
   /** `list`: matrices. */
-  set(list) { this.at = list.map((m) => ({ m, x: m.elements[12], y: m.elements[13], z: m.elements[14], s: Math.hypot(m.elements[0], m.elements[1], m.elements[2]), near: false })); this.eye.set(1e9, 0, 0); }
+  set(list) { this.show(list.map(standing)); }
+  /** The same for firs that come and go: a list of what `set` makes of a matrix. */
+  show(list) { this.at = list; this.eye.set(1e9, 0, 0); }
   /** Something at `p` moving at `v`, both in the world, with this much room round it: the firs it has just got into. */
   touch(p, v, room = 0.25) {
     const o = this.parent.position, x = p.x - o.x, y = p.y - o.y, z = p.z - o.z, hit = [];
@@ -102,7 +105,7 @@ export class Forest {
     const eye = _eye.copy(camera).sub(this.parent.position); // the parent stands straight
     if (this.eye.distanceToSquared(eye) < 4) return; this.eye.copy(eye);
     for (const k of this.kinds) for (const m of k) m.count = 0;
-    this.at.forEach((t, i) => { const d = Math.hypot(t.x - eye.x, t.y - eye.y, t.z - eye.z); t.near = d < NEAR + (t.near ? KEEP : 0); const mesh = this.kinds[i % KINDS][t.near ? 0 : 1]; mesh.setMatrixAt(mesh.count++, t.m); });
+    this.at.forEach((t, j) => { const i = t.i ?? j; const d = Math.hypot(t.x - eye.x, t.y - eye.y, t.z - eye.z); t.near = d < NEAR + (t.near ? KEEP : 0); const mesh = this.kinds[i % KINDS][t.near ? 0 : 1]; if (mesh.count < mesh.instanceMatrix.count) mesh.setMatrixAt(mesh.count++, t.m); });
     for (const k of this.kinds) for (const m of k) { m.visible = m.count > 0; m.instanceMatrix.needsUpdate = true; }
   }
 }

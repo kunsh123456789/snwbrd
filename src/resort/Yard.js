@@ -58,9 +58,6 @@ export class Yard {
     // a thing that breaks keeps hold of its own, to be let through (Breakables.js)
     for (const b of walls.boxes) { const h = (b.h ?? 3) / 2; const c = solid(RAPIER.ColliderDesc.cuboid(b.hw, h + 0.25, b.hd), b.x, y + b.y + h - 0.25, b.z, b.rot); if (b.prop) b.prop.collider = c; }
     for (const w of walls.circles) { const h = (w.h ?? 2.9) / 2, c = solid(RAPIER.ColliderDesc.cylinder(h + 0.25, w.r), w.x, y + w.y + h - 0.25, w.z); if (w.prop) w.prop.collider = c; }
-    const { x: [x0, x1], z: [z0, z1] } = walls.limits, W = 1, mid = (z0 + z1) / 2, half = (z1 - z0) / 2 + 2;
-    solid(RAPIER.ColliderDesc.cuboid(W, 30, half), x0 - W - 0.4, y, mid); solid(RAPIER.ColliderDesc.cuboid(W, 30, half), x1 + W + 0.4, y, mid);
-    solid(RAPIER.ColliderDesc.cuboid(140, 30, W), 0, y, z1 + W + 0.4);
-    for (const s of [-1, 1]) solid(RAPIER.ColliderDesc.cuboid(45, 12, W), s * 99, y, z0 - W - 0.4); // either side of the hill
+    for (const s of [-1, 1]) solid(RAPIER.ColliderDesc.cuboid(36, 12, 1), s * 92, y, walls.limits.z[0] - 1.4); // either side of the hill. Everywhere else she can ride on out (wild/)
   }
 }

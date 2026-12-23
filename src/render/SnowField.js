@@ -91,6 +91,14 @@ const HEIGHT_GLSL = `${LUMP_GLSL}
     return h * smoothstep(0.0, 0.6, min(e.x, e.y));
   }`;
 
+/** Land that rolls along with her (wild/Wild.js): its pictures repeat, and are read cell by cell, since they hold heights of hundreds of metres. */
+const ROLLING_GLSL = HEIGHT_GLSL
+  .replace(/vec4 terrain\(vec2 p\) \{.*\n/, `vec4 terrain(vec2 p) {
+    vec2 t = p * 2.0 - 0.5, f = fract(t); ivec2 i = ivec2(floor(t)), n = textureSize(uTerrain, 0) - 1;
+    return mix(mix(texelFetch(uTerrain, i & n, 0), texelFetch(uTerrain, (i + ivec2(1, 0)) & n, 0), f.x), mix(texelFetch(uTerrain, (i + ivec2(0, 1)) & n, 0), texelFetch(uTerrain, (i + ivec2(1, 1)) & n, 0), f.x), f.y);
+  }\n`)
+  .replace(/vec2 snowKind\(vec2 p\) \{.*\n/, 'vec2 snowKind(vec2 p) { return textureLod(uKind, p * 2.0 / vec2(textureSize(uKind, 0)), 0.0).rg; }\n');
+
 /**
  * Grid lines: an even, fine centre, then cells that grow to STEP. From there to `even` they are exactly that, so
  * when the mesh moves on they land on the same spots and the hills ahead don't shimmer. After that they grow again.
@@ -108,7 +116,7 @@ function side(even, reach, max) {
 const axis = (behind, ahead) => [...behind.reverse().map((v) => -v), 0, ...ahead];
 
 export class SnowField {
-  constructor(scene, slope, renderer, sunDir, map, bumps, trod = null) {
+  constructor(scene, slope, renderer, sunDir, map, bumps, trod = null, share = null) { // `share`: another field whose tracks run on into this one
     this.trod = trod;               // a picture of trodden paths, with `size` and `offset` in slope metres
     this.bumps = bumps;
     this.terrain = bumps.terrain;
@@ -117,15 +125,15 @@ export class SnowField {
     this.map = map;
     this.kind = new THREE.DataTexture(map.data, map.cols, map.rows, THREE.RGFormat);
     this.kind.magFilter = this.kind.minFilter = THREE.LinearFilter;
-    this.kind.unpackAlignment = 1;
+    this.kind.unpackAlignment = 1; this.rolls = !!this.terrain.rolls; if (this.rolls) this.kind.wrapS = this.kind.wrapT = THREE.RepeatWrapping;
     this.mapVersion = -1;
     this.slope = slope;
     this.toLocal = slope.rotation.clone().invert();
-    this.center = new THREE.Vector2(1e9, 1e9);
+    this.center = share?.center ?? new THREE.Vector2(1e9, 1e9);
     this.prev = null;
     this.recent = []; // last board prints, so flying lumps know where the snow is already gone
 
-    this.target = new THREE.WebGLRenderTarget(TEXELS, TEXELS, {
+    this.target = share?.target ?? new THREE.WebGLRenderTarget(TEXELS, TEXELS, {
       type: THREE.HalfFloatType, depthBuffer: false, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping,
     });
     this.buildStamper();
@@ -135,9 +143,9 @@ export class SnowField {
 
   buildSurface(scene, sunDir) {
     const { width, length } = this.slope.cfg;
-    const ax = axis(side(16, width, 5), side(16, width, 5)), az = axis(this.trod ? side(40, length, 8) : side(10, 40, 4), side(56, length, 12));
+    const all = this.rolls && axis(side(30, 112, 5), side(30, 112, 5)), ax = all || axis(side(16, width, 5), side(16, width, 5)), az = all || axis(this.trod ? side(40, length, 8) : side(10, 40, 4), side(56, length, 12));
     this.land = new THREE.DataTexture(null, this.terrain.cols, this.terrain.rows, THREE.RGBAFormat, THREE.HalfFloatType);
-    this.land.magFilter = this.land.minFilter = THREE.LinearFilter;
+    this.land.magFilter = this.land.minFilter = THREE.LinearFilter; if (this.rolls) { this.land.image.data = this.terrain.look; this.land.type = THREE.FloatType; this.land.magFilter = this.land.minFilter = THREE.NearestFilter; }
     this.groom = new THREE.DataTexture(new Float32Array(GROOM_ROWS * 4), 1, GROOM_ROWS, THREE.RGBAFormat, THREE.FloatType); // middle and half width of the run, and which jump is here
     const pos = new Float32Array(ax.length * az.length * 3), nor = new Float32Array(pos.length);
     const index = [];
@@ -171,14 +179,14 @@ export class SnowField {
     mat.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, this.uniforms, this.trod ? { uTrod: { value: this.trod.map }, uTrodAt: { value: new THREE.Vector4(...this.trod.size, ...this.trod.offset) } } : {});
       sh.vertexShader = sh.vertexShader
-        .replace('#include <common>', `#include <common>\nuniform vec2 uMesh; varying vec2 vSnow;\n${HEIGHT_GLSL}`)
+        .replace('#include <common>', `#include <common>\nuniform vec2 uMesh; varying vec2 vSnow;\n${this.rolls ? ROLLING_GLSL : HEIGHT_GLSL}`)
         .replace('#include <begin_vertex>', `
           vSnow = clamp(position.xz + uMesh, uBounds.xy, uBounds.zw);
           vec2 away = abs(position.xz);
           vec3 transformed = vec3(vSnow.x, terrain(vSnow).r + snowHeight(vSnow, 0.05 + 0.1 * max(0.0, max(away.x, away.y) - 3.6)), vSnow.y);`);
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <common>', `#include <common>
-          varying vec2 vSnow; ${this.trod ? 'uniform sampler2D uTrod; uniform vec4 uTrodAt;' : ''} uniform vec3 uSun; uniform sampler2D uGroom; uniform vec4 uJumps[${JUMPS}]; uniform vec4 uRows[${ROWS}]; uniform mat3 uToWorld;\n${HAZE_GLSL}${DRIFT_GLSL}${HEIGHT_GLSL}
+          varying vec2 vSnow; ${this.trod ? 'uniform sampler2D uTrod; uniform vec4 uTrodAt;' : ''} uniform vec3 uSun; uniform sampler2D uGroom; uniform vec4 uJumps[${JUMPS}]; uniform vec4 uRows[${ROWS}]; uniform mat3 uToWorld;\n${HAZE_GLSL}${DRIFT_GLSL}${this.rolls ? ROLLING_GLSL : HEIGHT_GLSL}
           // Middle and half width of the marked run here.
           vec2 groomAt(float s) {
             float v = clamp((s - uBounds.y) / (uBounds.w - uBounds.y), 0.0, 1.0) * float(${GROOM_ROWS - 1}); int i = int(v);
@@ -307,7 +315,7 @@ export class SnowField {
           gl_FragColor.rgb = mix(gl_FragColor.rgb, uAir[0].rgb * 1.45, 0.62 * drifting(cameraPosition + look, dist));
           gl_FragColor.rgb = mix(gl_FragColor.rgb, hazeColor(normalize(look)), hazeAt(dist));`);
     };
-    mat.customProgramCacheKey = () => `field${this.trod ? 'T' : ''}`;
+    mat.customProgramCacheKey = () => `field${this.trod ? 'T' : ''}${this.rolls ? 'R' : ''}`;
     this.mesh = new THREE.Mesh(geo, mat);
     this.mesh.quaternion.copy(this.slope.rotation);
     this.mesh.position.copy(this.slope.origin);
@@ -440,8 +448,22 @@ export class SnowField {
     this.prevHand = q.clone();
   }
 
+  /** The tiles of rolling land that are new, each into its place in the picture. */
+  roll() {
+    const T = this.terrain, n = T.cols, w = 32, gl = this.renderer, at = this._at ??= new THREE.Vector2(); this.uniforms.uBounds.value.set(...T.bounds); this.uniforms.uGroomed.value = T.style.groomed;
+    if (!T.fresh.size) return;
+    if (!this.rolled || T.fresh.size > 40) { this.rolled = true; T.fresh.clear(); this.land.needsUpdate = this.kind.needsUpdate = true; return; }
+    const bits = this.bits ??= [[THREE.RGBAFormat, THREE.FloatType, Float32Array, 4, this.land, T.look], [THREE.RGFormat, THREE.UnsignedByteType, Uint8Array, 2, this.kind, this.map.data]].map(([format, type, A, size, to, all]) => ({ size, to, all, tex: Object.assign(new THREE.DataTexture(new A(w * w * size), w, w, format, type), { unpackAlignment: 1 }) }));
+    for (const slot of T.fresh) {
+      const x = (slot % (n / w)) * w, y = Math.floor(slot / (n / w)) * w; at.set(x, y);
+      for (const { size, to, all, tex } of bits) { for (let j = 0; j < w; j++) tex.image.data.set(all.subarray(((y + j) * n + x) * size, ((y + j) * n + x + w) * size), j * w * size); tex.needsUpdate = true; gl.copyTextureToTexture(tex, to, null, at); }
+    }
+    T.fresh.clear();
+  }
+
   /** Take over a newly generated hill. */
   refresh() {
+    if (this.rolls) { this.roll(); return; }
     if (this.terrainVersion !== this.terrain.version) {
       this.terrainVersion = this.terrain.version;
       this.land.image.data = this.terrain.picture(this.uniforms.uSun.value, this.land.image.data ?? undefined);
@@ -463,7 +485,7 @@ export class SnowField {
 
   /** Follow the rider, wipe the snow that scrolls into the window, then draw the queued prints. */
   update(group) {
-    if (this.mapVersion !== this.map.version) { this.mapVersion = this.map.version; this.kind.needsUpdate = true; }
+    if (!this.rolls && this.mapVersion !== this.map.version) { this.mapVersion = this.map.version; this.kind.needsUpdate = true; }
     this.refresh();
     this.uniforms.uBumps.value = this.bumps.on ? 1 : 0;
     const p = this.local(group.position);

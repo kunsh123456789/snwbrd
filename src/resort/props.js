@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Kit, rnd } from './Kit.js';
+import { Kit, aside, rnd } from './Kit.js';
 
 const WOOD = '#7a5236', DARK = '#4c3527', PLANK = '#8f6340', SNOW = '#eef2f6', IRON = '#30363e', CREAM = '#e9dfc8', RED = '#a63d2f', TEAL = '#1f6a6d', CHAIR = '#c8281f', ORANGE = '#e8691f', BLUE = '#2c6fc4', GOLD = '#e9c04a';
 const GEAR = ['#d9693a', '#1f6a6d', '#e9c04a', '#2c6fc4', '#c23f56', '#ece4d4', '#23262c', '#5b8f4e', '#7a5aa6'];
@@ -52,4 +52,10 @@ export const PROPS = {
       if (i === 3) for (const o of [-0.06, 0.06]) k.box([0.08, 1.72, 0.03], col, { at: [X + o, 0.85, z], rot }); else k.box([0.29, 1.5, 0.035], col, { at: [X, 0.75, z], rot, vary: 0.02 }).box([0.18, 0.3, 0.045], GEAR[(i + 5) % 9], { at: [X, 0.78, z], rot }).box([0.25, 0.08, 0.1], IRON, { at: [X, 0.5, z + t * 0.1], rot }).box([0.25, 0.08, 0.1], IRON, { at: [X, 1.02, z - t * 0.08], rot }); }))] },
   /** Presents outside the shops. */
   gifts: { r: 0.55, h: 0.9, slow: 0.95, sound: 'soft', parts: () => [[-0.25, 0.25, 0.1, 0.5, RED, GOLD], [0.3, 0.2, -0.12, 0.4, TEAL, CREAM], [0.0, 0.66, 0.05, 0.32, GOLD, RED], [0.22, 0.14, 0.34, 0.28, '#7a5aa6', CREAM]].map(([x, y, z, s, a, b]) => part((k) => k.box([s, s, s], a, { at: [x, y, z], vary: 0.02 }).box([s + 0.02, s + 0.02, 0.07], b, { at: [x, y, z] }).box([0.07, s + 0.02, s + 0.02], b, { at: [x, y, z] }))) },
+  /** A length of the rope round the village. It leans with the ground (`rope`), and stops only those on foot. */
+  fence: { box: [1.5, 0.06], h: 1.25, slow: 0.985, sound: 'wood', snow: 5, rope: true, parts: () => aside(() => [
+    part((k) => k.box([0.14, 1.8, 0.14], WOOD, { at: [-1.5, 0.35, 0] }).box([0.18, 0.08, 0.18], SNOW, { at: [-1.5, 1.27, 0] })),
+    ...[0.55, 1.0].map((h) => part((k) => k.pipe([[-1.5, h, 0], [-0.75, h - 0.1, 0], [0, h - 0.13, 0], [0.75, h - 0.1, 0], [1.5, h, 0]], 0.022, '#d8a24a', { sides: 4 })))]) },
+  /** The shut gate over the old way out. */
+  barrier: { box: [3.9, 0.08], h: 1.3, slow: 0.97, sound: 'wood', snow: 8, rope: true, parts: () => aside(() => [0, 1, 2, 3, 4].map((i) => part((k) => { for (const j of [0, 1]) for (const h of [0.55, 1.15]) k.box([0.8, 0.24, 0.1], j ? CREAM : RED, { at: [-3.6 + i * 1.6 + j * 0.8, h, 0], vary: 0.02 }); }))) },
 };

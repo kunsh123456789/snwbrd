@@ -24,7 +24,7 @@ export class Dodge {
       const y = o.y ?? 0, h = spec ? spec.h : o.h ?? 3; if (p.y > y + h || p.y < y - 2) return; const size = spec ? 3 : Math.max(o.r ?? 0, (o.hw ?? 0) + (o.hd ?? 0)), x = o.x - p.x, z = o.z - p.z; if (x * x + z * z > (reach + size + 3) ** 2) return;
       const w = this.span(o, spec, p, dx, dz); if (w.far > 0 && w.near < reach + 3) out.push(Object.assign(w, { o, wide: spec ? WIDE : BODY }));
     };
-    for (const o of this.fixed) see(o); for (const o of this.props) if (!o.down) see(o, PROPS[o.kind]);
+    for (const o of this.fixed) see(o); for (const o of this.props) if (!o.down && !PROPS[o.kind].rope) see(o, PROPS[o.kind]);
     return out;
   }
 
@@ -41,7 +41,7 @@ export class Dodge {
     for (const w of all) if (w.o !== this.spared && w.near > -0.2 && w.near - BODY < speed * SOON && w.lo - w.wide < 0 && w.hi + w.wide > 0 && (!first || w.near < first.near)) first = w;
     if (!first) return null; const right = first.hi + first.wide, left = first.lo - first.wide, far = right < -left ? right + ROOM : left - ROOM; // sideways is (dz, -dx)
     if (Math.abs(far) > Math.min(MOST, EDGE * (right - left)) + ROOM) return null;
-    const x = p.x + dz * far, z = p.z - dx * far, [x0, x1] = this.limits.x; if (x < x0 || x > x1) return null;
+    const x = p.x + dz * far, z = p.z - dx * far;
     if (all.some((w) => w !== first && w.lo - BODY < Math.max(0, far) && w.hi + BODY > Math.min(0, far) && w.near < first.far + 1)) return null; // out of the frying pan
     this.n = this.since < CHAIN ? this.n + 1 : 1; this.since = 0; if (first.o.kind) this.spared = first.o;
     this.now = { t: 0, secs: Math.min(0.26, Math.max(0.09, (first.near - 0.2) / speed)), far, x: dz, z: -dx, way: Math.sign(far) }; this.on(this.now.way, this.n); return this.step(dt, p, v);

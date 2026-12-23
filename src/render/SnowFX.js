@@ -357,9 +357,9 @@ class Snowfall {
 
 /** All moving snow. Purely visual: it reads rider.state and never touches the physics. */
 export class SnowFX {
-  constructor(scene, riderView, slope, renderer, sunDir, map, bumps, trod) {
+  constructor(scene, riderView, slope, renderer, sunDir, map, bumps, trod, share) {
     this.view = riderView;
-    this.field = new SnowField(scene, slope, renderer, sunDir, map, bumps, trod);
+    this.field = new SnowField(scene, slope, renderer, sunDir, map, bumps, trod, share);
     this.lumps = new Lumps(this.field);
     this.spray = new Spray(this.field, this.lumps, sunDir);
     this.snowfall = new Snowfall();

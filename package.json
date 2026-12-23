@@ -27,7 +27,8 @@
     "test:ghost": "node tests/ghost.test.js",
     "test:slopes": "node tests/slopes.test.js",
     "test:rides": "node tests/rides.test.js",
-    "test:tow": "node tests/tow.test.js"
+    "test:tow": "node tests/tow.test.js",
+    "test:wild": "node tests/wild.test.js"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.21.0",
