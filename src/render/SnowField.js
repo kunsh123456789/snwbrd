@@ -1,3 +1,4 @@
+import { cragGlsl } from '../wild/land.js';
 import * as THREE from 'three';
 import { BOARD, BUMPS } from '../config.js';
 import { lumpTexture, lumpsAt, LUMP_GLSL } from '../sim/lumps.js';
@@ -201,7 +202,7 @@ export class SnowField {
               if (d < a) { b = a; a = d; } else if (d < b) b = d;
             }
             return 1.0 - smoothstep(0.0, w, b - a);
-          }`)
+          } ${this.rolls ? cragGlsl('sNoise') : ''}`)
         .replace('#include <color_fragment>', `#include <color_fragment>
           vec2 kind = snowKind(vSnow);
           vec3 scuff = snowPrint(vSnow);
@@ -244,7 +245,8 @@ export class SnowField {
             float scratch = scuff.r * (0.3 + 0.45 * scuff.b) * (0.45 + 0.55 * sNoise(vSnow * 60.0) * near); // where the board has been
             glaze = mix(glaze, vec3(0.88, 0.93, 0.97), clamp(0.55 * cracks + frost + scratch, 0.0, 1.0));
             diffuseColor.rgb = mix(diffuseColor.rgb, glaze, kind.y);
-          }`)
+          }
+          ${this.rolls ? 'vec4 lie = terrain(vSnow), stone = crag(vSnow, lie.r, length(lie.gb)); diffuseColor.rgb = mix(diffuseColor.rgb, stone.rgb, stone.a);' : ''}`)
         .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
           roughnessFactor = mix(roughnessFactor, 0.24 + 0.4 * scuff.r, kind.y);`)
         .replace('#include <normal_fragment_maps>', `
@@ -271,6 +273,7 @@ export class SnowField {
           }
           float close = (1.0 - smoothstep(0.006, 0.022, px)) * (1.0 - kind.y);
           if (close > 0.0) tilt += close * (0.16 + 0.12 * pr0.b) * slopeOf(vSnow, 70.0) + close * 0.10 * slopeOf(vSnow + 9.0, 27.0);
+          ${this.rolls ? 'if (stone.a > 0.0) tilt += stone.a * 0.8 * (vec2(sNoise(vSnow * 2.3 + lie.r), sNoise(vSnow * 2.3 + 31.0 - lie.r)) - 0.5);' : ''}
           nLocal = normalize(nLocal - vec3(tilt.x, 0.0, tilt.y));
           normal = normalize((viewMatrix * vec4(uToWorld * nLocal, 0.0)).xyz);
           // March toward the sun: trench walls and piles shade the snow next to them.

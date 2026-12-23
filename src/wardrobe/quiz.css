@@ -1,0 +1,12 @@
+#quiz { position: fixed; z-index: 30; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(-0.6deg); box-sizing: border-box; width: min(21rem, calc(100vw - 2rem)); padding: 1.1rem 1.2rem 0.9rem; display: none; background: #f6efdc; color: #23151a; border: 3px solid #23151a; border-radius: 4px; box-shadow: 0 10px 0 rgb(20 12 16 / 0.35); font-family: inherit; }
+#quiz.on { display: block; }
+#quiz h2 { margin: 0 0 0.2rem; font-size: 1.15rem; line-height: 1.2; }
+#quiz p { margin: 0 0 0.6rem; font-size: 0.85rem; min-height: 1.2em; }
+#quiz ol { margin: 0 0 0.7rem; padding-left: 1.6rem; }
+#quiz li { height: 1.6rem; line-height: 1.6rem; border-bottom: 2px dashed #b9a88a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#quiz li.got { border-bottom-color: #17606b; font-weight: 700; }
+#quiz input { box-sizing: border-box; width: 100%; font: inherit; font-size: 1rem; padding: 0.5rem 0.6rem; border: 2px solid #23151a; border-radius: 3px; background: #fff; color: #23151a; }
+#quiz div { display: flex; gap: 0.5rem; margin: 0.6rem 0 0.4rem; }
+#quiz button { flex: 1; font: inherit; font-weight: 700; min-height: 2.6rem; border: 2px solid #23151a; border-radius: 3px; background: #e6d9bd; color: #23151a; cursor: pointer; }
+#quiz button.main { background: #17606b; color: #fff; }
+#quiz button:focus-visible, #quiz input:focus-visible { outline: 3px solid #e59a2b; outline-offset: 2px; }
