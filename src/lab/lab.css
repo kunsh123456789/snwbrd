@@ -183,8 +183,8 @@
 #lab .lab-drawers button[aria-current="true"] { color: #23151a; background: #f8f1ea; clip-path: polygon(3px 6px, 100% 4px, calc(100% - 3px) calc(100% - 6px), 0 calc(100% - 4px)); }
 #lab .lab-drawers button.fresh::after { content: ""; position: absolute; right: 5px; top: 7px; width: 8px; height: 8px; background: #e0702c; transform: rotate(45deg); }
 #lab:not(.narrow) .lab-drawers { bottom: 70px; }
-#lab:not(.narrow) .lab-hint { bottom: 70px; left: 356px; max-width: 300px; }
-@media (max-width: 1560px) { #lab:not(.narrow) .lab-drawers { bottom: 124px; } #lab:not(.narrow) .lab-hint { bottom: 124px; } }
+#lab:not(.narrow) .lab-hint { bottom: 70px; left: 474px; max-width: 300px; }
+@media (max-width: 1560px) { #lab:not(.narrow) .lab-drawers { bottom: 124px; } #lab:not(.narrow) .lab-hint { bottom: 178px; } }
 .away .lab-drawers { translate: -120% 0; visibility: hidden; }
 #lab:not(.narrow).away .lab-hint { bottom: 70px; left: 16px; }
 @media (max-width: 1560px) { #lab:not(.narrow).away .lab-hint { bottom: 124px; } }

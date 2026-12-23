@@ -13,6 +13,8 @@ const HUTS = [ // on both sides of the way down from the square: which way they 
   { id: 'chestnut', sign: 'CHESTNUTS', x: -8.2, z: 77, rot: H, a: '#a63d2f' }, { id: 'ginger', sign: 'GINGERBREAD', x: -8.2, z: 83, rot: H, a: '#1f6a6d' },
   { id: 'wool', sign: 'WOOLLENS', x: 9.6, z: 80.6, rot: -H, a: '#c98a3c' }, { id: 'toys', sign: 'TOYS', x: 9.6, z: 86.6, rot: -H, a: '#2f5a3f' },
 ];
+/** Round the back, between the stalls and the house: whoever does not want to be found by the guard. */
+export const DEALER = { x: 16.4, z: 83.7, rot: -H };
 const string = (k, a, b, sag = 0.7, n = 14, hues = HUES) => { const at = (t, d = 0) => a.map((v, i) => v + (b[i] - v) * t - (i === 1 ? sag * 4 * t * (1 - t) + d : 0)); for (let j = 1; j < n; j++) k.ball(0.055, hues[j % hues.length], { at: at(j / n, 0.05), mat: 'glow' }); k.pipe(Array.from({ length: 9 }, (_, j) => at(j / 8)), 0.011, IRON, { sides: 4 }); };
 
 const GOODS = {
@@ -39,7 +41,7 @@ const GOODS = {
 
 /** What makes it look as if people live here: a little market, a rink, places to warm your hands, logs and lanterns at the doors. Fills in `v.cosy` for the people (People.js, Life.js). */
 export function cosy(v, board) {
-  const c = v.cosy = { spots: {}, seats: [], places: {}, fires: [], steams: [], rink: RINK, perches: [] };
+  const c = v.cosy = { counters: {}, spots: {}, seats: [], places: {}, fires: [], steams: [], rink: RINK, perches: [] };
   v.near(0, 80, 1, () => { // ---- the market
     const lines = new Kit();
     for (const h of HUTS) {
@@ -49,11 +51,11 @@ export function cosy(v, board) {
       for (let i = 0; i < 9; i++) k.box([w / 9 + 0.004, 0.035, 0.78], i % 2 ? CREAM : h.a, { at: [-w / 2 + (i + 0.5) * w / 9, 2.38, d / 2 + 0.32], rot: [0.42, 0, 0], skin: 'cloth' }).ball(w / 18, i % 2 ? CREAM : h.a, { at: [-w / 2 + (i + 0.5) * w / 9, 2.21, d / 2 + 0.67], scale: [1, 0.75, 0.16], skin: 'cloth' });
       for (let i = 0; i < 9; i++) k.ball(0.045, HUES[i % 5], { at: [-w / 2 + 0.1 + i * (w - 0.2) / 8, 2.52 - 0.05 * (i % 2), d / 2 + 0.09], mat: 'glow' }); k.box([0.12, 0.17, 0.12], GLOW, { at: [-0.1, 2.2, 0.1], mat: 'glow' });
       GOODS[h.id](k); const g = v.put(k, h.x, h.z - 80, h.rot, [w / 2 + 0.1, d / 2 + 0.05, 2.8]), s = board(h.sign, 2.2, 0.38, DARK, CREAM); s.position.set(0, 2.78, d / 2 + 0.32); g.add(s);
-      c.spots[h.id] = { x: h.x + Math.sin(h.rot) * 0.05, z: h.z + Math.cos(h.rot) * 0.05, heading: h.rot };
+      c.spots[h.id] = { x: h.x + Math.sin(h.rot) * 0.05, z: h.z + Math.cos(h.rot) * 0.05, heading: h.rot }; if (h.id !== 'ginger' && h.id !== 'toys') c.counters[h.id] = { x: h.x + Math.sin(h.rot) * 2, z: h.z + Math.cos(h.rot) * 2 };
       if (h.id === 'chestnut') { const st = steam({ size: 0.16, high: 1.5, thick: 0.4, sway: 0.09, n: 9 }); st.object.position.set(-0.7, 1.65, 0.72); g.add(st.object); c.steams.push(st); }
     }
     for (const [a, b] of [[HUTS[0], HUTS[2]], [HUTS[1], HUTS[3]], [HUTS[1], HUTS[2]]]) string(lines, [a.x, 3.35, a.z - 80], [b.x, 3.35, b.z - 80], 0.32, 26);
-    v.here.add(lines.build());
+    v.here.add(lines.build()); dealer(v, c, board);
   });
   Object.assign(c.places, { market: { x: 0.8, z: 81, r: 4.6 }, rink: { x: RINK.x + 1, z: RINK.z - 8.2, r: 3 }, chat: { x: 15.5, z: 47, r: 2 } });
 
@@ -101,4 +103,20 @@ export function cosy(v, board) {
   c.busy = (x, z) => (Math.abs(x - RINK.x) < RINK.rx + 3 && Math.abs(z - RINK.z) < RINK.rz + 4.5) || c.fires.some((f) => Math.hypot(f.x - x, f.z - z) < 3);
   c.seat = () => { for (const p of v.props.all) { const s = SEATS[p.kind]; if (s && !p.taken) for (const u of s[1]) c.seats.push({ x: p.x + u * Math.cos(p.rot), z: p.z - u * Math.sin(p.rot), rot: p.rot, high: s[0], prop: p }); } };
   c.update = (t, her) => { for (const f of c.fires) if ((f.group.visible = !her || Math.hypot(f.x - her.x, f.z - her.z) < 120)) f.f.set(t + f.x, 1 + 0.12 * Math.sin(t * 7 + f.x)); for (const s of c.steams) s.rise(t, 0.2); };
+}
+
+/** A plank on crates under a patched sheet, and what fell off the back of something. */
+function dealer(v, c, board) {
+  const k = new Kit(), SHEET = '#4a4152', RUST = '#8f4a26', STEEL = '#8d949c', { x, z, rot } = DEALER;
+  for (const [a, b, y] of [[-1.5, -0.7, 2.35], [1.5, -0.75, 2.5], [-1.45, 0.75, 2.05], [1.5, 0.8, 1.98]]) k.cyl(0.045, 0.055, y, DARK, { at: [a, y / 2, b], rot: [0.03 * b, 0, 0.03 * a], sides: 7 });
+  k.box([3.4, 0.03, 1.95], SHEET, { at: [0, 2.25, 0.02], rot: [0.27, 0, 0.02], skin: 'cloth' }); for (const [a, b, h, s] of [[-0.8, -0.3, '#7a3f3a', 0.4], [0.7, 0.3, '#3f6f6b', 0.34], [0.2, -0.5, '#8a7a4a', 0.28]]) k.box([s, 0.012, s], h, { at: [a, 2.275 - b * 0.277, b], rot: [0.27, 0.3, 0.02], skin: 'cloth' });
+  k.box([3.0, 1.75, 0.03], SHEET, { at: [0, 1.3, -0.82], skin: 'cloth' }).box([3.3, 0.07, 1.5], SNOW, { at: [0.05, 2.36, -0.25], rot: [0.27, 0, 0.02] });
+  for (const a of [-1.05, 1.05]) { k.box([0.62, 0.62, 0.56], PLANK, { at: [a, 0.31, 0.5], rot: [0, 0.06 * a, 0] }); for (const y of [0.16, 0.46]) k.box([0.66, 0.07, 0.6], WOOD, { at: [a, y, 0.5], rot: [0, 0.06 * a, 0] }); } k.box([2.95, 0.06, 0.66], WOOD, { at: [0, 0.66, 0.5], rot: [0, 0, 0.012] });
+  k.cyl(0.06, 0.06, 0.3, RED, { at: [-1.15, 0.77, 0.52], rot: [H, 0, 0.3] }).add(new THREE.ConeGeometry(0.075, 0.12, 9).rotateX(H), GOLD, { at: [-1.09, 0.77, 0.72], rot: [0, 0.3, 0] }).ball(0.15, '#d8566f', { at: [-0.62, 0.745, 0.55], scale: [1, 0.42, 1], detail: 2 }).box([0.07, 0.03, 0.12], '#b23f58', { at: [-0.62, 0.745, 0.72] });
+  for (let i = 0; i < 4; i++) k.torus(0.07, 0.014, RUST, { at: [-0.2 + 0.006 * i, 0.72 + i * 0.045, 0.5], rot: [H + 0.12, 0, 0], sides: 14 }); k.cyl(0.1, 0.1, 0.05, IRON, { at: [0.2, 0.8, 0.48], rot: [0, 0, H], sides: 18 }).cyl(0.05, 0.05, 0.056, STEEL, { at: [0.2, 0.8, 0.48], rot: [0, 0, H], sides: 12, ...M }).box([0.1, 0.1, 0.02], STEEL, { at: [0.2, 0.89, 0.44], ...M });
+  k.pipe([[0.5, 0.72, 0.4], [0.72, 0.74, 0.62], [0.98, 0.72, 0.42]], 0.03, STEEL, M).torus(0.1, 0.02, STEEL, { at: [1.2, 0.72, 0.52], rot: [H, 0, 0], sides: 10, ...M }).box([0.24, 0.16, 0.18], '#5b5f4a', { at: [0.86, 0.77, 0.7], rot: [0, 0.4, 0] });
+  k.torus(0.3, 0.09, '#23262c', { at: [1.92, 0.34, 0.55], rot: [0.28, 0.5, 0], sides: 20 }).box([0.24, 1.7, 0.03], '#7a4a9a', { at: [-1.86, 0.84, 0.3], rot: [-0.16, 0.3, 0.06], soft: 0.01 }).box([0.22, 1.5, 0.03], TEAL, { at: [-2.05, 0.74, 0.18], rot: [-0.2, 0.5, 0.14], soft: 0.01 }); for (const s of [0, 1]) k.box([0.6, 0.42, 0.5], [PLANK, '#6b5a40'][s], { at: [1.95 - 0.1 * s, 0.22 + 0.44 * s, -0.4], rot: [0, 0.3 * s, 0] });
+  for (const s of [-1, 1]) for (const t of [-1, 1]) k.box([0.016, 0.2, 0.016], IRON, { at: [1.2 + s * 0.08, 1.64, 0.75 + t * 0.08] }); k.cyl(0.01, 0.01, 0.3, IRON, { at: [1.2, 1.88, 0.75] }).box([0.1, 0.13, 0.1], '#ff6a4a', { at: [1.2, 1.62, 0.75], mat: 'glow' }).box([0.19, 0.03, 0.19], IRON, { at: [1.2, 1.75, 0.75] }).box([0.19, 0.03, 0.19], IRON, { at: [1.2, 1.53, 0.75] });
+  const g = v.put(k, x, z - 80, rot, [1.7, 0.95, 2.2]), s = board('USED PARTS', 1.7, 0.3, '#5b4636', CREAM); s.position.set(-0.3, 0.32, 0.86); s.rotation.set(-0.1, 0, -0.05); g.add(s); v.block(x, z - 80, rot, 0.4, 0.5, 1, 1.9, 0);
+  c.spots.dealer = { x: x - 0.02 * Math.sin(rot), z: z - 0.02 * Math.cos(rot), heading: rot }; c.counters.dealer = { x: x + Math.sin(rot) * 1.8, z: z + Math.cos(rot) * 1.8 };
 }

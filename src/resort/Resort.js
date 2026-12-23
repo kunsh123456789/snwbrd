@@ -20,6 +20,7 @@ import { People } from './people/People.js';
 import { TALK } from './people/lines.js';
 import { Rooms } from './rooms/Rooms.js';
 import { PLANS } from './rooms/plans.js';
+import { SHOPS } from '../shop/goods.js';
 import { TitleShot } from '../title/TitleShot.js';
 import './resort.css';
 
@@ -75,6 +76,7 @@ export class Resort {
       { id: 'down', at: this.up(50.5, -2.6), text: 'Take the chairlift down' },
       { id: 'closed', at: this.up(-48, -7), text: null, note: 'The gondola isn\'t open yet. The way down is any of eight gates. Or the chairlift, if you\'re boring.' },
       ...v.doors.map((d) => ({ id: 'door', door: d, at: at(d.x, d.z), text: d.id && PLANS[d.id].enter, note: d.id ? undefined : 'Somebody lives here. It\'s locked.' })),
+      ...Object.entries(v.cosy.counters).map(([id, p]) => ({ id: 'shop', shop: id, at: at(p.x, p.z), text: SHOPS[id].offer })),
     ];
     const wall = (x, z) => inside(x, 0, z, this.walker.walls); this.his = new HisEyes({ camera, walker: this.walker, ground: (x, z) => this.groundAt(x, z).y, blocked: wall });
     this.shutThings = [new THREE.Vector3(38.8 - 1.9, TERRACE.y + 2.9, -38.6 + TERRACE.z), new THREE.Vector3(v.gate[0] - 1.5, TERRACE.y + land(...v.gate) + 2.15, v.gate[1] + TERRACE.z)]; // the closed lift on the piste map, and the gate
@@ -248,6 +250,7 @@ export class Resort {
     if (this.mode === 'lift') return this.next();
     const s = this.near;
     if (!s?.text) return this.people.talk.hurry();
+    if (s.id === 'shop') return this.onShop(s.shop);
     if (s.id === 'find') return this.onFind(s);
     if (s.id === 'task') return s.go();
     if (s.id === 'person') return this.people.talk.start(s.person);

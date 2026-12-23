@@ -23,6 +23,8 @@ export const EARNED = {
   flywheel: DEED('slides', 5, 'Hold 5 full powerslides'),
   rocket: DEED('marked', 3, 'Finish 3 different runs'),
 };
+/** Not earned but bought, at the used parts in the village (shop/goods.js). */
+export const SOLD = new Set(['party', 'whoopee', 'rusty', 'trolley']);
 const MOST = new Set(['fast', 'air', 'far']);          // of these the best counts, of the others all together
 
 /** What is known from elsewhere in the save, so that nobody has to do again what they have done. */
@@ -36,15 +38,16 @@ export class Deeds {
   /** Read again after the save has changed underneath. Whoever built a board before parts had to be earned keeps what is on it. */
   look(ids = []) {
     const p = this.save.progress; if (!p.deeds && ids.length) this.save.note({ deeds: { kept: Object.fromEntries(ids.map((id) => [id, 1])) } });
-    this.had = new Set(Object.keys(EARNED).filter((id) => this.has(id)));
+    this.had = new Set([...Object.keys(EARNED), ...SOLD].filter((id) => this.has(id)));
   }
+  bought(id) { return !!this.save.progress.bought?.[id]; }
   count(what) { return Math.max(this.counts[what] ?? 0, known(this.save.progress)[what] ?? 0) + (MOST.has(what) ? 0 : this.pending[what] ?? 0); }
-  has(id) { const e = EARNED[id]; return !e || !!this.counts.kept?.[id] || this.count(e.what) >= e.n; }
+  has(id) { if (SOLD.has(id)) return this.bought(id) || !!this.counts.kept?.[id]; const e = EARNED[id]; return !e || !!this.counts.kept?.[id] || this.count(e.what) >= e.n; }
   /** Earned, and not looked at yet. */
-  fresh(id) { return !!EARNED[id] && this.has(id) && !this.counts.seen?.[id] && !this.counts.kept?.[id]; }
+  fresh(id) { return (!!EARNED[id] || SOLD.has(id)) && this.has(id) && !this.counts.seen?.[id] && !this.counts.kept?.[id]; }
   seen(id) { if (this.fresh(id)) this.write({ seen: { ...this.counts.seen, [id]: 1 } }); }
   /** For the tag: "Finish 3 different runs (1 of 3)". */
-  how(id) { const e = EARNED[id]; if (!e) return ''; const n = Math.min(e.n, this.count(e.what)), at = e.unit === 's' ? n.toFixed(1) : Math.floor(n); return e.n === 1 ? e.how : `${e.how} (${at} of ${e.n}${e.unit ? ` ${e.unit}` : ''})`; }
+  how(id) { if (SOLD.has(id)) return 'Sold in the village, behind the Woollens stall'; const e = EARNED[id]; if (!e) return ''; const n = Math.min(e.n, this.count(e.what)), at = e.unit === 's' ? n.toFixed(1) : Math.floor(n); return e.n === 1 ? e.how : `${e.how} (${at} of ${e.n}${e.unit ? ` ${e.unit}` : ''})`; }
   /** Something was done, `n` times or by so much. Small amounts are gathered and written down now and then (`flush`). */
   did(what, n = 1, later = false) {
     if (MOST.has(what)) { if (!(n > this.count(what))) return; if (later && !this.nears(what, n)) return; this.write({ [what]: n }); }
@@ -57,7 +60,7 @@ export class Deeds {
   flush() { const more = {}; for (const [k, n] of Object.entries(this.pending)) if (n) more[k] = (this.counts[k] ?? 0) + n; this.pending = {}; if (Object.keys(more).length) this.write(more); }
   write(change) { this.save.note({ deeds: { ...this.counts, ...change } }); }
   /** Tells of what has been earned since the last look. */
-  check() { for (const id of Object.keys(EARNED)) if (!this.had.has(id) && this.has(id)) { this.had.add(id); this.on(id); } }
+  check() { for (const id of [...Object.keys(EARNED), ...SOLD]) if (!this.had.has(id) && this.has(id)) { this.had.add(id); this.on(id); } }
 }
 /** Two counts of the same game: nobody loses anything. */
 export function together(a, b) {

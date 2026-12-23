@@ -104,7 +104,7 @@ import { Jukebox } from './sound/Jukebox.js';
 import { where, crackle } from './sound/songs.js';
 import { Headphones } from './lab/Headphones.js';
 import { VillageSound } from './sound/VillageSound.js';
-import { Tricks, LATE } from './tricks/Tricks.js';
+import { Tricks, LATE, PIPS } from './tricks/Tricks.js';
 import * as MOVES from './tricks/moves.js';
 import { TrickHUD } from './tricks/TrickHUD.js';
 import { MiniMap } from './hud/MiniMap.js';
@@ -122,6 +122,9 @@ import { CHILDREN } from './resort/people/lines.js';
 import { Dodge } from './resort/Dodge.js';
 import { Lying } from './resort/Lying.js';
 import { PLANS } from './resort/rooms/plans.js';
+import { Purse } from './shop/Purse.js';
+import { ShopBox } from './shop/ShopBox.js';
+import { SHOPS, SNACKS } from './shop/goods.js';
 import { BUMPED, FLOWN, FLUSHED, GOOD, WILD_LANDED, SKETCHY, SHAVED, SHAVED_FIVE, ONCE, LAST_SECOND, GRINDING, ON_FIRE, PIGGED, BUMPY, BOWLED } from './tricks/lines.js';
 import { Finale } from './movie/Finale.js';
 import { Story, CHAPTERS } from './story/Story.js';
@@ -255,6 +258,13 @@ function gearNews(what, k) {
   else if (what === 'fold') fx.play({ name: 'cloth', gain: 0.6, rate: 1.3 });
   else if (what === 'whirr') { fx.all([{ name: 'ratchet', gain: 0.6, rate: 1.3 }, { name: 'whoosh', gain: 0.3 + 0.5 * k, rate: 0.8 }]); if (!calmly.matches) cam.kick = Math.max(cam.kick, 0.4 + 0.6 * k); }
   else if (what === 'wound') { fx.play({ name: 'metal', gain: 0.4, rate: 1.4 }); hint('wound', 'E: let the flywheel go'); }
+  else if (what === 'party') {
+    fx.all([{ name: 'boom', gain: 0.6, rate: 1.8 }, { name: 'whoosh', gain: 0.9, rate: 1.1 }, ...[0.3, 0.42, 0.5, 0.63, 0.7].map((delay, i) => ({ name: 'crack', gain: 0.3, rate: 1.3 + 0.2 * (i % 3), delay }))]); shake(0.12); if (!calmly.matches && k > 0) cam.kick = 1;
+    for (const c of [[4, 0.5, 1.4], [0.6, 2.2, 4], [4, 2.8, 0.4]]) sparks.burst(p, s.velocity, 16, 7, c, { size: 0.13, span: 0.8 }); if (k < 0) trickHud.shout('Wrong way', 'small', 2, 2);
+  }
+  else if (what === 'rude') { fx.all([{ name: 'buzz', gain: 0.2 + 0.25 * k, rate: 0.42 }, ...[0, 0.07, 0.14, 0.22, 0.31].map((delay, i) => ({ name: 'voice', gain: 0.1 + 0.05 * k, hz: 92 - 9 * i + 7 * (i % 2), delay }))]); if (k === 1) trickHud.shout('Boing', 'small', 2, 1); }
+  else if (what === 'jam') { fx.all([{ name: 'metal', gain: 0.35, rate: 0.6 }, { name: 'scratch', gain: 0.25, rate: 0.8 }]); trickHud.shout('Jammed', 'small', 2, 1); }
+  else if (what === 'squeak') fx.play({ name: 'metal', gain: 0.05 + 0.08 * k, rate: 2.9 });
   else if (what === 'bell') fx.all([{ name: 'bell', gain: 0.12 + 0.2 * k, rate: 0.55 }, { name: 'bell', gain: 0.07 + 0.1 * k, rate: 0.61, delay: 0.13 }]);
 }
 function trickNews(what, v, m) {
@@ -392,7 +402,8 @@ function pressed(item) {
   if (item === 'spider' && !eggs.has('nightsilk')) { spiderCard.open(); return { line: ['She wants to know if you\'re a *real* fan. Five different spider-people, piggy. Go.', 'wink', 'Point'] }; }
   const got = eggs.press(item); return got && { n: got.n, line: got.found ? EGGS[got.id].found : null };
 }
-const closet = new Closet({ look: tidyLook(save.settings.look), say: (text, face) => lab?.aside([text, face, 'Talk']), found: (id) => (id === 'gwenpool' ? !!save.progress.secret : eggs.has(id)), onLook: (l) => { dressed(l); wardrobe.wear(l); save.set('look', l); } });
+const purse = new Purse(save);
+const closet = new Closet({ look: tidyLook(save.settings.look), say: (text, face) => lab?.aside([text, face, 'Talk']), bought: (it) => purse.has(it), found: (id) => (id === 'gwenpool' ? !!save.progress.secret : eggs.has(id)), onLook: (l) => { dressed(l); wardrobe.wear(l); save.set('look', l); } });
 wardrobe.wear(save.settings.look);
 let press = null;
 gfx.renderer.domElement.addEventListener('pointerdown', (e) => { press = resort.title && !menu.sheetOpen ? [e.clientX, e.clientY] : null; });
@@ -419,7 +430,7 @@ const photo = new PhotoMode({
   light: (kind) => { const w = gfx.weather; photo.sky ??= { ...w }; if (kind) Object.assign(w, { was: kind, kind, k: 1, over: 0, choice: kind }); else { Object.assign(w, photo.sky, { version: w.version }); photo.sky = null; } w.version++; if (kind) { w.mix(); w.news = null; } gfx.night.star = null; airy(5); },
   onClose: () => { document.body.classList.toggle('dark-sky', gfx.weather.state.air.night > 0.5); halt = false; still = 0; look.take(); input.down.clear(); input.pressed.clear(); for (const o of photo.hidden) o.visible = true; if (hadLook) look.lock(); },
 });
-const canShoot = () => game() && !fullMap.on && !resort.ui.fading && !noMap() && !errands.talking && !intro.filming && !(resort.active && resort.his.on);
+const canShoot = () => game() && !shopBox.on && !fullMap.on && !resort.ui.fading && !noMap() && !errands.talking && !intro.filming && !(resort.active && resort.his.on);
 function openPhoto() {
   if (photo.on || !canShoot()) return; hadLook = look.locked; look.free();
   const foot = resort.active, w = resort.walker, model = foot ? w.model : riderView.model, p = foot ? w.position : riderView.group.position, bone = (n) => model?.getObjectByName(n) ?? null, walls = w.walls, v = rider.state.velocity, kmh = Math.round(rider.state.speed * 3.6);
@@ -454,6 +465,7 @@ function reset() {
   cam.snap();
   snow.clear();
   score.start(run ? { id: run.id, name: run.name } : { name: 'Random hill' });
+  tricks.snack = intro.on ? null : SNACKS[purse.snack] ?? null; if (tricks.snack) { if (tricks.snack.full) tricks.pips = PIPS; trickHud.shout(tricks.snack.name, 'small', 2, 1); }
   raise();
 }
 const intro = new Intro({ rider, tricks, camera: gfx.camera, say: (text, face) => chatter.say(text, face), onOver: () => save.note({ introDone: true }), onHome: () => { riding(false); finale.start(); }, onLeave: () => skipSlope() });
@@ -741,6 +753,7 @@ function overTheLine() {
   const done = score.finish(score.id && save.progress.runs[score.id]);
   if (stamp.prints) { stamp.show(0); story.put({ prints: 0 }); } if (done.falls >= 3) owed = 'falls'; // it has worn off; and there may be another
   save.note({ falls: done.falls }); if (run?.part) done.part = { name: run.part.name, got: story.has(run.part.id) };
+  purse.earn(done.total); done.purse = purse.left; if (tricks.snack) { done.snack = tricks.snack.name; tricks.snack = null; purse.digest(); }
   done.ghost = bury(done.time); if (done.id) save.note({ runs: { ...save.progress.runs, [done.id]: done.keep } }); deeds.did('fast', Math.round(done.top * 3.6)); deeds.flush(); deeds.check();
   stepOff.ask(false);
 }
@@ -926,8 +939,22 @@ function errand(dt) {
   if (errands.on && (lab?.active || resort.title || intro.on || finale.on || resort.mode === 'lift' && resort.active)) errands.stop();
   const foot = resort.active, clear = !resort.room && !resort.title && !results.on && !resort.his.mix && !stamp.on && !lying.now;
   errands.place = riderView.group.position; errands.update(dt, foot ? resort.walker.position : errands.place, foot ? null : rider.state.velocity, foot && (!resort.room || errands.inside) && !resort.ui.fading);
-  carry.see(dt, gfx.camera, errands.on && clear, calmly.matches);
+  if (carry.own && (lab?.active || resort.title || intro.on || finale.on || (!foot && score.on) || (foot && resort.mode === 'lift'))) carry.clear();
+  carry.see(dt, gfx.camera, (errands.on || carry.own) && clear && (foot || errands.on), calmly.matches);
 }
+/** The three shops: the counter opens beside the stall, and what is bought goes where it belongs. */
+const shopBox = new ShopBox({
+  purse,
+  onClose: () => { resort.held = null; input.pressed.clear(); look.lock(); },
+  onBuy: (g, paid) => {
+    if (!paid) { fx.play({ name: 'wood', gain: 0.4, rate: 0.8 }); return; }
+    fx.all([{ name: 'metal', gain: 0.22, rate: 2.1 }, { name: 'metal', gain: 0.16, rate: 2.5, delay: 0.07 }, { name: 'bell', gain: 0.07, rate: 1.7, delay: 0.1 }, { name: 'paper', gain: 0.5, delay: 0.25 }]);
+    if (errands.on) { if (g.kind === 'part') deeds.check(); return; } // his hands are full
+    if (g.kind === 'wear') carry.shop(); else if (g.kind === 'part') deeds.check();
+    else carry.treat(g.id, () => resort.walker.mouth(_ahead), (i, n, sip) => { fx.play(sip ? { name: 'zip', gain: 0.1, rate: 0.7 + 0.05 * i } : { name: 'crack', gain: 0.16, rate: 1.7 + 0.1 * (i % 3) }); resort.walker.mood = i === n - 1 ? null : 'happy'; });
+  },
+});
+resort.onShop = (id) => { const p = resort.people.stroll.people.find((q) => q.who.id === id); look.free(); resort.held = SHOPS[id].name; shopBox.open(id); fx.play({ name: 'wood', gain: 0.4, rate: 1.2 }); if (p && !(resort.village.time - p.greeted < 90)) { p.greeted = resort.village.time; resort.people.talk.start(p); } };
 const bagBox = new ChoiceBox((i) => { const f = lying.now; bagBox.show(null); if (!f) return; story.keep(f.id, i ? 'hidden' : 'shown'); lying.now = resort.held = null; lying.rebuild(); fx.play({ name: i ? 'cloth' : 'paper', gain: 0.6 }); look.lock(); if (!i) lily(f.says); });
 const lying = new Lying(resort, FINDS, (id) => !story.state.bag[id]);
 resort.onFind = (spot) => { lying.now = spot.find; resort.held = spot.find.name; fx.play({ name: 'paper', gain: 0.6 }); look.free(); bagBox.show(WHAT); };
@@ -1161,4 +1188,4 @@ Promise.all([within(seen(4), 25000), within(music.fetched, 8000)]).then(() => lo
 
 // Handy for poking at the sim from the browser console.
 gfx.night.on = () => { if (!resort.title && !intro.on && !finale.on && !lab?.active && !chatter.line && !errands.talking && boast <= 0) { lily(chatter.pick(WISHES)); boast = 20; } };
-window.snwbrd = { photo, openPhoto, deeds, dial, bolted, trail, toSummit, offBy, gateOf, aboard, hero, birds, lanterns, eggs, postcard, swim, animals, animalsView, feat, rockets, errands, carry, startErrand, goto: (id) => { const r = RUNS.find((o) => o.id === id); newHill(r.seed, r); riding(true); reset(); }, loading, tube, balls, icicles, slide, gaps, wildsView, headlamp, wildView, roam, wild, ghosts, ghostView, haunt, aloft, pipe, lips, groomer, ridesView, tow, bridge, banks, SCENES, LIFTS, quests, gaze, orders, dodge, stamp, lying, fullMap, openMap, whereTo, owe: (why) => { owed = why; spared = -1; }, pump, snowmen, partView, minimap, shaken, shed, story, park, things, terrain, parkView, sparks, loop, music, jukebox, fx, heard, score, results, snowSound, villageSound, save, closet, wardrobe, finale, intro, firstSlope, menu, toTitle, gfx, cam, hold, physics, slope, snowMap, bumps, terrain, newHill, resort, toVillage, RUNS, input, look, chatter, get place() { return place === wild ? 'wild' : place === yard ? 'yard' : 'hill'; }, yard, hill, hopOff, rider, riderView, reset, tricks, trickHud, MOVES, camera: gfx.camera, get lab() { return lab; } };
+window.snwbrd = { photo, openPhoto, purse, shopBox, deeds, dial, bolted, trail, toSummit, offBy, gateOf, aboard, hero, birds, lanterns, eggs, postcard, swim, animals, animalsView, feat, rockets, errands, carry, startErrand, goto: (id) => { const r = RUNS.find((o) => o.id === id); newHill(r.seed, r); riding(true); reset(); }, loading, tube, balls, icicles, slide, gaps, wildsView, headlamp, wildView, roam, wild, ghosts, ghostView, haunt, aloft, pipe, lips, groomer, ridesView, tow, bridge, banks, SCENES, LIFTS, quests, gaze, orders, dodge, stamp, lying, fullMap, openMap, whereTo, owe: (why) => { owed = why; spared = -1; }, pump, snowmen, partView, minimap, shaken, shed, story, park, things, terrain, parkView, sparks, loop, music, jukebox, fx, heard, score, results, snowSound, villageSound, save, closet, wardrobe, finale, intro, firstSlope, menu, toTitle, gfx, cam, hold, physics, slope, snowMap, bumps, terrain, newHill, resort, toVillage, RUNS, input, look, chatter, get place() { return place === wild ? 'wild' : place === yard ? 'yard' : 'hill'; }, yard, hill, hopOff, rider, riderView, reset, tricks, trickHud, MOVES, camera: gfx.camera, get lab() { return lab; } };

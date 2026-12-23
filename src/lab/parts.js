@@ -16,7 +16,7 @@ import { settle } from '../resort/skins.js';
  * What each of them does on the hill is in sim/Gear.js, and what has to be done to get it in deeds.js.
  * New ones go at the end: a saved board counts them.
  */
-export const DRAWERS = [{ id: 'weight', name: 'Weight' }, { id: 'grip', name: 'Grip' }, { id: 'speed', name: 'Speed' }, { id: 'air', name: 'Air' }];
+export const DRAWERS = [{ id: 'weight', name: 'Weight' }, { id: 'grip', name: 'Grip' }, { id: 'speed', name: 'Speed' }, { id: 'air', name: 'Air' }, { id: 'used', name: 'Used' }];
 const IRON = '#454b54', BRASS = '#c4933f', TEAL = '#1f7a7a', ORANGE = '#e0703c', STEEL = '#aeb6bf', CREAM = '#efe6d2';
 
 /** One round bar bent through a list of points. */
@@ -202,6 +202,40 @@ export const PARTS = {
     make(k) {
       k.box([0.12, 0.01, 0.04], IRON, { soft: 0.003, at: [0, 0.005, 0], mat: 'metal' }).pipe([[-0.052, 0.008, 0], [-0.052, 0.106, 0], [0.052, 0.106, 0], [0.052, 0.008, 0]], 0.0055, IRON, { mat: 'metal' });
       k.cyl(0.042, 0.022, 0.066, BRASS, { at: [0, 0.062, 0], sides: 36, mat: 'metal', scale: [1, 1, 0.76] }).torus(0.041, 0.004, '#8f6a2b', { at: [0, 0.03, 0], rot: [Math.PI / 2, 0, 0], sides: 36, mat: 'metal', scale: [1, 0.76, 1] }).ball(0.01, IRON, { at: [0, 0.024, 0], mat: 'metal' });
+    },
+  },
+  // ---- from the dealer behind the stalls: each does it better than a good one, until it does not
+  party: {
+    name: 'Party rocket', drawer: 'used', use: 'Party rocket', mass: 1.4, size: [0.1, 0.13, 0.4], fits: ['top'], count: 1,
+    about: 'E lights it: one huge kick. Now and then it goes off backwards.',
+    make(k) {
+      k.box([0.08, 0.016, 0.2], '#b98a5a', { soft: 0.004, at: [0, 0.008, 0] }); for (const z of [-0.055, 0.055]) k.torus(0.046, 0.007, '#c9ccc4', { at: [0, 0.066, z], sides: 20, vary: 0.05 });
+      for (let i = 0; i < 6; i++) k.cyl(0.043, 0.043, 0.0335, i % 2 ? CREAM : '#c2304a', { at: [0, 0.066, -0.083 + i * 0.033], rot: [Math.PI / 2, 0, 0], sides: 24, vary: 0.02 }); k.cyl(0.056, 0.004, 0.075, '#3a63b8', { at: [0, 0.066, 0.152], rot: [Math.PI / 2, 0, 0], sides: 24 });
+      k.cyl(0.006, 0.006, 0.26, '#b98a5a', { at: [0.05, 0.03, -0.09], rot: [Math.PI / 2, 0, 0] }).pipe([[0, 0.066, -0.1], [-0.012, 0.075, -0.125], [0.006, 0.09, -0.145]], 0.0035, '#e9dfc8'); for (let i = 0; i < 5; i++) k.ball(0.007, '#ffd76b', { at: [0.043 * Math.cos(i * 1.3), 0.066 + 0.043 * Math.sin(i * 1.3), -0.07 + i * 0.034] });
+    },
+  },
+  whoopee: {
+    name: 'Whoopee cushion', drawer: 'used', mass: 0.4, size: [0.17, 0.07, 0.22], fits: ['top'], count: 1,
+    about: 'A soft landing and a rude noise. Now and then it throws you back up.',
+    make(k) {
+      k.ball(0.082, '#d8566f', { at: [0, 0.036, -0.015], scale: [1, 0.42, 1], detail: 4, vary: 0.02 }).torus(0.081, 0.005, '#b23f58', { at: [0, 0.036, -0.015], rot: [Math.PI / 2, 0, 0], sides: 40 });
+      k.box([0.036, 0.012, 0.07], '#d8566f', { soft: 0.005, at: [0, 0.036, 0.09] }).box([0.046, 0.016, 0.016], '#b23f58', { soft: 0.005, at: [0, 0.036, 0.122] }).box([0.05, 0.004, 0.045], '#c9ccc4', { soft: 0.0015, at: [-0.022, 0.0685, -0.03], rot: [0.05, 0.5, 0.06] });
+    },
+  },
+  rusty: {
+    name: 'Rusty spring', drawer: 'used', mass: 1.3, size: [0.1, 0.08, 0.1], fits: ['under'], count: 1, lie: [Math.PI, 0, 0],
+    about: 'Jumps far higher than a good one. Now and then it jams.',
+    make(k) {
+      const turns = 3.5, at = Array.from({ length: 40 }, (_, i) => { const t = i / 39, a = t * turns * 6.283; return [0.034 * Math.cos(a) + 0.006 * t, 0.014 + 0.05 * t, 0.034 * Math.sin(a)]; }), RUST = '#8f4a26';
+      k.cyl(0.046, 0.046, 0.012, '#5c3a2a', { at: [0, 0.006, 0], sides: 18, vary: 0.12 }).add(coil(at, 0.0075, 100), RUST, { vary: 0.16 }).cyl(0.048, 0.044, 0.012, '#5c3a2a', { at: [0.006, 0.071, 0], rot: [0.1, 0, -0.08], sides: 18, vary: 0.12 }).box([0.052, 0.018, 0.004], '#c9ccc4', { soft: 0.001, at: [0, 0.042, 0.043], rot: [0, 0, 0.3] });
+    },
+  },
+  trolley: {
+    name: 'Trolley wheel', drawer: 'used', mass: 0.9, size: [0.06, 0.1, 0.09], fits: ['under'], count: 1, lie: [Math.PI, 0, 0],
+    about: 'Rolls faster than snow slides. Always wants to go somewhere else.',
+    make(k) {
+      k.box([0.055, 0.008, 0.06], STEEL, { soft: 0.002, at: [0, 0.004, 0], mat: 'metal' }).cyl(0.012, 0.012, 0.022, STEEL, { at: [0, 0.018, 0], mat: 'metal' }); for (const s of [-1, 1]) k.box([0.004, 0.046, 0.034], STEEL, { soft: 0.001, at: [s * 0.018, 0.046, 0.006], mat: 'metal' });
+      k.cyl(0.036, 0.036, 0.024, '#3b3f46', { at: [0, 0.062, 0.01], rot: [0, 0, Math.PI / 2], sides: 26, vary: 0.05 }).cyl(0.018, 0.018, 0.027, '#a9adb0', { at: [0, 0.062, 0.01], rot: [0, 0, Math.PI / 2], sides: 18 }).cyl(0.006, 0.006, 0.044, STEEL, { at: [0, 0.062, 0.01], rot: [0, 0, Math.PI / 2], sides: 8, mat: 'metal' });
     },
   },
 };
