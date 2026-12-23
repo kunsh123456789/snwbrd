@@ -48,7 +48,7 @@ export class Show {
       const u = smooth(t, 0.5, 1), z = (this.from + this.to) / 2 + (this.to - this.from) / 2 * Math.sin(6.6 * Math.max(0, t - 0.5)) * u, x = 0.045 * Math.sin(1.9 * t);
       if (t > 0.6) lab.waxed(this.z ?? z, z, 0); this.z = z; lab.blockAt(x, z);
       g.reach = { at: _b.copy(lab.block.position).add(STANCES.waxing.over).clone(), mix: smooth(t, 0, 0.4) };
-      if (t > RUBS) this.done();
+      if (t > RUBS) this.done(true);
     } else { // sitting down again: the way she got up, backwards
       const k = Math.min(1, t / FADE); g.group.position.copy(this.sat).addScaledVector(_b.set(Math.sin(this.y0), 0, Math.cos(this.y0)), -UP.on * k); g.hang(1 - smooth(t, 0.1, 0.5));
       if (t > UP.time / 1.1) this.stop();
@@ -57,10 +57,10 @@ export class Show {
   /** Which way she faces: along her way, and at the end `to`. */
   face(along, to, k, dt) { const g = this.lab.guide.group, want = along + turn(to - along) * k; g.rotation.y += turn(want - g.rotation.y) * (1 - Math.exp(-10 * dt)); }
 
-  /** That was it, or you would rather get on with it. */
-  done() {
+  /** That was it (`taught`), or you would rather get on with it. */
+  done(taught = false) {
     if (!this.teaching) return; const g = this.lab.guide, early = this.phase === 'up'; g.stance = null; g.reach = null; if (early) return this.stop();
-    this.enter('back', 'Stomp'); this.lab.shown();
+    this.enter('back', 'Stomp'); this.lab.shown(taught);
   }
   /** Everything back where it was, at once. */
   stop() {

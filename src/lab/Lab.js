@@ -429,16 +429,16 @@ export class Lab {
   help() {
     if (this.show.on || this.slap.on || this.tale || this.held || !this.dry || !this.guide.mixer) return; this.ask(false);
     if (!this.atBench) { this.below = false; this.depth = 0; this.pan.jump(BENCH); this.arrive(); this.aim(); this.follow(); }
-    this.rubIn(true); this.queue = []; this.hush(); this.show.start(); this.showHint();
+    this.rubIn(true); this.queue = []; this.hush(); this.show.start(); this.showHint(); this.say([SAY.SHOWN[this.helped ? 'again' : 'asked']]); this.helped = true;
   }
-  showing() { this.tell('Get it nice and wet, then rub until it shines.', 'smug', 'Talk'); this.showHint(); }
-  shown() { this.tiltTo = 0.62; if (this.rub) this.rub.z = this.wax.driest(0.4); this.showHint(); }
+  showing() { this.say([SAY.SHOWN.rubbing]); this.showHint(); }
+  shown(taught) { this.tiltTo = 0.62; if (taught && this.rub) this.say([SAY.SHOWN.over]); if (this.rub) this.rub.z = this.wax.driest(0.4); this.showHint(); }
   /** The button by her that asks for it: there for a while after she is tapped. */
   ask(yes) { this.asking = yes ? 9 : 0; this.ui.ask.hidden = !yes; }
   /** 0 bare to 1 waxed, all over. */
   shine(u) { if (this.board.deck) this.wax.coat(this.board.deck, this.board.tip); this.wax.fill(u); }
   /** From the very beginning, as if she had never met you. */
-  startOver() { this.stopWaxing(); this.restore(null); this.turnOf = {}; this.seen.clear(); if (this.ready) this.greet(); }
+  startOver() { this.helped = false; this.stopWaxing(); this.restore(null); this.turnOf = {}; this.seen.clear(); if (this.ready) this.greet(); }
 
   // ---------------------------------------------------------------- the story
   /** Something is waiting to happen here: it does once she has said her piece and nobody is busy. */

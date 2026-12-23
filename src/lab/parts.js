@@ -103,10 +103,9 @@ export const CHOICES = {
       { label: 'Toothed', teeth: true, say: 'Teeth. They bite ice. They also bite when you land sideways. So land straight. You can do it.' },
     ],
   },
-  /** What she thinks of these two is not written yet: they are fitted without a word. */
   stance: {
     name: 'Stance', start: 1, earned: true,
-    options: [{ label: 'Narrow', apart: 0.74 }, { label: 'Medium', apart: 1 }, { label: 'Wide', apart: 1.24 }],
+    options: [{ label: 'Narrow', apart: 0.74 }, { label: 'Medium', apart: 1 }, { label: 'Wide', apart: 1.24, say: 'Wider? You only had to ask.' }],
   },
   weight: {
     name: 'Ballast', start: 1, earned: true,

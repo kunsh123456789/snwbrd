@@ -302,3 +302,11 @@ export const THINGS = {
   window: [['Snowed in again. Good. Nobody can make me go to a meeting.', 'smug', 'Talk'], ['Say hello to the plant. It likes that.', 'happy', 'Talk']],
   board: [['Read it twice. It\'s everything I know. ...It\'s a tenth of everything I know.', 'smug', 'Point']],
 };
+
+/** Showing him how to wax: when he asks, when he asks again, while she rubs, and when it is his turn. */
+export const SHOWN = {
+  asked: ['Fine. Watch my hands. My *hands*, piggy.', 'eyeroll', 'Talk'],
+  again: ['Again? You just like watching me do it.', 'smug', 'Talk'],
+  rubbing: ['Long strokes. Nose to tail. Don\'t look at me like that, it\'s a *board*.', 'smug', 'Talk'],
+  over: ['There. I did the hard part. Now finish it off.', 'smug', 'Talk'],
+};
