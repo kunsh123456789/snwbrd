@@ -29,7 +29,7 @@ check('a bump is no landing', fall(0.6)[0] === 0);
   const again = new Shelf(['a', 'b', 'c', 'd']); again.recall(JSON.parse(JSON.stringify({ banned: [], favs: [...q.kept.favs, 'gone'], queue: q.kept.queue })));
   check('it is all there next time, but for records that are not', again.queue.join() === 'c,a' && again.favs.join() === 'd' && (again.recall(null), again.queue.length === 0) && (again.toggle('queue', 'b'), again.toggle('queue', 'b'), again.next('queue', 'b') === 'c'));
   const keep = new Shelf(['a']); keep.again(); const then = new Shelf(['a']); then.recall(keep.kept); check('a loop is still on next time', keep.loop && then.loop && (then.again(), !then.kept.loop));
-  const said = SONGS.flatMap((s) => about(s).map((l) => l[0])); check('nine of them get four lines each, and she never says the same twice', SONGS.filter((s) => about(s).length === 4).length === 9 && new Set(said).size === said.length);
+  const said = SONGS.flatMap((s) => about(s).map((l) => l[0])); check('every one gets four lines, and she never says the same twice', SONGS.every((s) => about(s).length === 4) && new Set(said).size === said.length);
   const { Beat } = await import('../src/sound/Beat.js'); let worst = 0, most = 0;
   for (const bpm of [72, 88, 96, 120, 128]) { // a drum with something quieter in between, at the uneven frames of a real screen
     const b = new Beat(), gap = 60 / bpm; let t = 0.13, i = 0; const near = []; while (t < 14) { const dt = i++ % 3 ? 0.0167 : 0.021; t += dt; const u = (t % gap) / gap, v = ((t + gap / 2) % gap) / gap; b.hear(dt, 0.3 + 0.5 * Math.exp(-u * 9) + 0.15 * Math.exp(-v * 9)); if (t > 8) near.push(Math.abs(((b.count - t / gap) % 1 + 1.5) % 1 - 0.5)); }
