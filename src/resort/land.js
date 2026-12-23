@@ -56,7 +56,7 @@ export function rampAt(x, z, more = 0) {
 }
 export function land(x, z) { const on = rampAt(x, z, 0.45); return bare(x, z) + (on ? rise(on.r, on.u) : 0); }
 /** The same for the sheet seen from far off: past the edge it dives under the hillside. */
-export function sheet(x, z) { return bare(x, z) - 2.2 * step(0, 11, Math.max(Math.abs(x) - 132, Math.abs(z - MID) - 169)); }
+export function sheet(x, z) { const out = Math.max(Math.abs(x) - YARD.half, YARD.z0 - z, z - YARD.z1); return bare(x, z) - 0.15 * step(0, 2, out) - 6 * step(5, 14, out); } // the land outside (wild/) takes over
 /** Boards or a boost strip here: nothing of the snow shows, and the board runs on something hard. */
 export function decked(x, z) {
   if (rampAt(x, z, 0.3)) return true;

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { flames } from '../render/flames.js';
 import { Fumes } from '../render/Fumes.js';
-import { Kit, picture, rnd } from './Kit.js';
+import { Kit, aside, picture, rnd } from './Kit.js';
 import { Forest } from '../render/Trees.js';
 import { snowMaterial } from './snow.js';
 import { TERRACE, RUNS } from './runs.js';
@@ -17,7 +17,10 @@ import { rampKit, Strips } from './park.js';
 import { lodge, flats, hall, stones, siding, gable, wreath, SIDING, SIDING2, BEAM, GLASS } from './lodge.js';
 
 const WOOD = '#7a5236', DARK = '#4c3527', PLANK = '#8f6340', STONE = '#77757c', SNOW = '#eef2f6', GLOW = '#ffc873', IRON = '#30363e', CREAM = '#e9dfc8', PLASTER = '#dccba6', RED = '#a63d2f', TEAL = '#1f6a6d', CHAIR = '#c8281f';
+import { ground } from '../wild/land.js';
 export { SIZE, MID };
+const FENCE = 3, SPENT = 25142; // m of rope from post to post; throws of the dice it used to take
+
 const { smoothstep } = THREE.MathUtils;
 
 /**
@@ -33,6 +36,7 @@ export class Village {
     scene.add(this.group);
     this.walls = { boxes: [], circles: [], limits: { x: LIMITS.x, z: LIMITS.z } };
     this.time = 0;
+    this.outside = [];                                  // firs just past the fence: { x, z, size }, in the world
     this.doors = [];                                    // { id, x, z, rot }: what is behind them is in rooms/
     this.props = new Breakables(this.group);
     this.chimneys = [];
@@ -45,7 +49,7 @@ export class Village {
     this.homes(); this.signs(); this.edge(); this.lamps(); this.park(); this.scatter(); this.ground(); this.trees(); this.smoke();
     calm(this.group);
     this.props.build();
-    for (const p of this.props.all) { const { r, box, h } = PROPS[p.kind], w = { x: p.x, z: p.z, y: p.y, h, prop: p }; if (box) this.walls.boxes.push({ ...w, hw: box[0], hd: box[1], rot: p.rot }); else this.walls.circles.push({ ...w, r }); }
+    for (const p of this.props.all) { const { r, box, h, rope } = PROPS[p.kind], w = { x: p.x, z: p.z, y: p.y, h, prop: p }; if (rope) continue; if (box) this.walls.boxes.push({ ...w, hw: box[0], hd: box[1], rot: p.rot }); else this.walls.circles.push({ ...w, r }); }
     this.strips = new Strips(this.group);
   }
 
@@ -377,14 +381,16 @@ export class Village {
 
   /** Rope fence round the edge, with one gate that is shut. */
   edge() {
-    const k = new Kit(), [x0, x1] = LIMITS.x, z1 = LIMITS.z[1] + 0.6, g = 60;
-    const line = (a, b, c, d) => { const n = Math.round(Math.hypot(c - a, d - b) / 6); let was = null; for (let i = 0; i <= n; i++) { const x = a + ((c - a) * i) / n, z = b + ((d - b) * i) / n, y = land(x, z); k.box([0.14, 1.3, 0.14], WOOD, { at: [x, y + 0.6, z] }).box([0.18, 0.08, 0.18], SNOW, { at: [x, y + 1.27, z] }); if (was) for (const h of [0.55, 1.0]) for (const t of [0, 1]) { const mid = [(was[0] + x) / 2, (was[1] + y) / 2 + h - 0.16, (was[2] + z) / 2], end = t ? [x, y + h, z] : [was[0], was[1] + h, was[2]]; k.pipe([end, mid], 0.022, '#d8a24a', { sides: 4 }); } was = [x, y, z]; } };
+    const [x0, x1] = LIMITS.x, z1 = LIMITS.z[1] + 0.6, g = 60;
+    // Rope between posts, a length at a time: on her board she goes right through it, wherever she likes. The way out by the road stands open.
+    const line = (a, b, c, d) => { const n = Math.round(Math.hypot(c - a, d - b) / FENCE), rot = Math.atan2(b - d, c - a); for (let i = 0; i < n; i++) { const t = (i + 0.5) / n; this.prop('fence', a + (c - a) * t, b + (d - b) * t, rot); } };
     line(5, z1, x1 + 0.6, z1); line(-5, z1, x0 - 0.6, z1); line(x1 + 0.6, z1, x1 + 0.6, -60); line(x0 - 0.6, z1, x0 - 0.6, g + 4); line(x0 - 0.6, g - 4, x0 - 0.6, -60);
+    for (let i = 0; i < SPENT; i++) rnd(); // the dice as they always fell, so that nothing else moves
     // the gate
-    const y = land(x0, g);
+    const k = new Kit(), y = land(x0, g);
+    aside(() => { this.prop('barrier', x0 - 0.6, g, Math.PI / 2);
     for (const z of [g - 4, g + 4]) k.box([0.3, 2.6, 0.3], DARK, { at: [x0 - 0.6, y + 1.3, z] });
-    for (const h of [0.55, 1.15]) for (let i = 0; i < 10; i++) k.box([0.1, 0.24, 0.8], i % 2 ? CREAM : RED, { at: [x0 - 0.6, y + h, g - 3.6 + i * 0.8], vary: 0.02 });
-    this.group.add(k.build());
+    this.group.add(k.build()); });
     const s = board('CLOSED  ·  RESORT BOUNDARY', 4.6, 0.62, '#e9c04a', '#23262c'); s.rotation.y = Math.PI / 2; s.position.set(x0 - 0.5, y + 2.15, g); this.group.add(s);
     this.gate = [x0 + 1, g];
     const lift = [STATION.x, STATION.z - TERRACE.z];
@@ -475,7 +481,7 @@ export class Village {
       spots.push([x, z, 0.8 + 0.75 * rand()]);
     }
     const o = new THREE.Object3D(); this.forest = new Forest(this.group, spots.length + 4);
-    this.forest.set([...spots.map(([x, z, s], i) => { o.position.set(x, sheet(x, z) - 0.05, z); o.rotation.y = i * 2.4; o.scale.setScalar(s); o.updateMatrix(); if (!beyond(x, z)) this.round(x, z, 0.4 * s); return o.matrix.clone(); }), (() => { const [x, z, y, s] = this.tall; o.position.set(x, y + 0.2, z); o.rotation.y = 1; o.scale.setScalar(s); o.updateMatrix(); return o.matrix.clone(); })()]);
+    this.forest.set([...spots.map(([x, z, s], i) => { o.position.set(x, (beyond(x, z) ? ground(x, z + TERRACE.z) - TERRACE.y : sheet(x, z)) - 0.05, z); o.rotation.y = i * 2.4; o.scale.setScalar(s); o.updateMatrix(); if (!beyond(x, z)) this.round(x, z, 0.4 * s); else this.outside.push({ x, z: z + TERRACE.z, size: s }); return o.matrix.clone(); }), (() => { const [x, z, y, s] = this.tall; o.position.set(x, y + 0.2, z); o.rotation.y = 1; o.scale.setScalar(s); o.updateMatrix(); return o.matrix.clone(); })()]);
   }
 
   /** From the chimneys, all leaning with the same wind. */

@@ -1,5 +1,5 @@
 /* the paper, the black blocks and how they move are in title/panel.css */
-#jukebox { position: fixed; z-index: 7; left: 24px; top: 50%; translate: 0 -50%; box-sizing: border-box; display: none; flex-direction: column; width: min(430px, calc(100vw - 32px)); max-height: calc(100vh - 32px); padding: 26px 26px 28px; transition: opacity .8s; }
+#jukebox { position: fixed; z-index: 7; left: 24px; top: 50%; translate: 0 -50%; box-sizing: border-box; display: none; flex-direction: column; width: min(430px, calc(100vw - 32px)); height: min(780px, calc(100vh - 32px)); padding: 26px 26px 28px; transition: opacity .8s; }
 #jukebox.on { display: flex; }
 #jukebox .now b { display: block; font: 800 24px/1.15 Unbounded, "Arial Black", sans-serif; letter-spacing: -.04em; overflow-wrap: anywhere; }
 #jukebox .now span { font-size: 15px; }
@@ -8,11 +8,42 @@
 #jukebox input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 26px; border: 0; border-radius: 0; background: #c8410c; clip-path: polygon(30% 0, 100% 6%, 72% 100%, 0 94%); }
 #jukebox input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; border-radius: 0; background: #c8410c; clip-path: polygon(30% 0, 100% 6%, 72% 100%, 0 94%); }
 #jukebox input[type="range"]:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
-#jukebox .keys { display: grid; grid-template-columns: 1fr 1.3fr 1fr; gap: 8px; }
-#jukebox ol { flex: 1; min-height: 120px; overflow: auto; margin: 14px -8px 0; padding: 4px 8px; list-style: none; }
-#jukebox ol button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 4px 14px 5px 12px; text-align: left; }
+#jukebox .keys { display: flex; align-items: center; justify-content: space-between; }
+/* a sign and nothing round it */
+#jukebox#jukebox .icon { flex: none; display: grid; place-items: center; width: 44px; height: 44px; min-height: 0; padding: 0; border-radius: 50%; color: var(--ink); }
+#jukebox#jukebox .icon::before { content: none; }
+#jukebox .icon svg { width: 22px; height: 22px; fill: currentColor; }
+#jukebox .icon .line, #jukebox .heart .shape { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linejoin: round; }
+#jukebox#jukebox .icon:hover { color: #b03a0c; transform: scale(1.14); }
+#jukebox#jukebox .icon[aria-pressed="true"] { color: #c8410c; }
+#jukebox .heart[aria-pressed="true"] .shape { fill: currentColor; }
+#jukebox#jukebox .icon:disabled { opacity: .3; pointer-events: none; }
+#jukebox .keys .icon svg { width: 28px; height: 28px; }
+#jukebox#jukebox .keys .go { width: 60px; height: 56px; }
+#jukebox .keys .go svg { width: 42px; height: 42px; }
+#jukebox .tabs { display: flex; gap: 5px; margin-top: 12px; }
+#jukebox .tabs button { flex: 1 1 auto; min-width: 0; padding: 0 5px; font-size: 12px; white-space: nowrap; }
+#jukebox .tabs sup { margin-left: 3px; font-size: 11px; line-height: 0; vertical-align: 3px; }
+#jukebox .none { flex: 1; min-height: 120px; margin: 14px 0 0; }
+#jukebox :is(ol, .none)[hidden] { display: none; }
+#jukebox ol { position: relative; flex: 1; min-height: 120px; overflow: auto; margin: 14px -8px 0; padding: 4px 8px; list-style: none; }
+#jukebox ol li { position: relative; display: flex; align-items: center; }
+#jukebox ol li .icon { position: absolute; z-index: 1; right: 4px; width: 36px; }
+#jukebox ol li .heart { right: 40px; }
+#jukebox ol li .ban { right: 76px; }
+#jukebox#jukebox ol li:not(.banned, :hover, :focus-within, .playing) .ban { color: #8f7a70; }
+#jukebox ol li.banned :is(.row, .heart, .ear) { opacity: .5; }
+#jukebox ol li.banned .row b { text-decoration: line-through; text-decoration-thickness: 2px; }
+#jukebox ol li .grip { right: auto; left: 2px; cursor: grab; touch-action: none; }
+#jukebox#jukebox ol li.playing .icon { color: #f8f1ea; }
+#jukebox#jukebox ol li.playing .icon:is(:hover, [aria-pressed="true"]) { color: #ffb27a; }
+#jukebox#jukebox ol li.playing .icon { outline-color: #ffb27a; }
+#jukebox ol .held { z-index: 3; filter: drop-shadow(0 5px 5px rgb(35 21 26 / .45)); }
+#jukebox ol .held .grip { cursor: grabbing; }
+#jukebox#jukebox ol .row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 4px 118px 5px 10px; text-align: left; }
+#jukebox#jukebox ol.queue .row { padding: 4px 52px 5px 48px; }
 #jukebox ol li + li { margin-top: 5px; }
-#jukebox ol button:hover { transform: scale(1.02) rotate(-.4deg); }
+#jukebox ol .row:hover { transform: none; }
 #jukebox ol i { min-width: 28px; font: 800 15px/1 Unbounded, "Arial Black", sans-serif; font-style: normal; color: #b03a0c; }
 #jukebox ol [aria-pressed="true"] i { color: #ffb27a; }
 #jukebox ol span { flex: 1; text-align: left; }
@@ -26,14 +57,13 @@
 .just-listening .lab-bubble { visibility: hidden; }
 .just-listening #game { cursor: none !important; }
 @media (max-aspect-ratio: 1/1) {
-  #jukebox { left: 0; right: 0; top: auto; bottom: 0; translate: none; width: 100%; max-height: 56vh; padding: 24px 16px 14px; clip-path: polygon(0 0, 100% 14px, 100% 100%, 0 100%); }
+  #jukebox { left: 0; right: 0; top: auto; bottom: 0; translate: none; width: 100%; height: 56vh; padding: 24px 16px 14px; clip-path: polygon(0 0, 100% 14px, 100% 100%, 0 100%); }
   #jukebox h2 { display: none; }
   #jukebox#jukebox .acts { display: grid; grid-template-columns: 1.4fr 1.5fr 1fr; gap: 14px; }
   #jukebox#jukebox .acts button { min-width: 0; padding: 0 6px; font-size: 13px; white-space: nowrap; }
 }
 @media (max-height: 560px) and (min-aspect-ratio: 1/1) { #jukebox { padding: 18px 22px; } #jukebox h2 { display: none; } #jukebox ol { min-height: 70px; } }
 @media (prefers-reduced-motion: reduce) { #jukebox { transition: none; } }
-#jukebox .keys .ear { grid-column: 1 / -1; }
 #headphones { position: fixed; z-index: 3; left: 22px; top: 20px; box-sizing: border-box; max-width: min(340px, calc(100vw - 44px)); margin: 0; padding: 9px 18px 11px 14px; background: #23151a; color: #f8f1ea; clip-path: polygon(4px 0, 100% 7%, calc(100% - 5px) 94%, 0 100%); opacity: 0; translate: -14px 0; transition: opacity .3s, translate .3s cubic-bezier(.2, 1.4, .4, 1); pointer-events: none; }
 #headphones.on { opacity: 1; translate: none; }
 #headphones b { display: block; font: 800 16px/1.2 Unbounded, "Arial Black", sans-serif; letter-spacing: -.03em; }
@@ -42,3 +72,4 @@
 :is(.show-info, .paused, .at-title) #headphones { opacity: 0; }
 @media (max-aspect-ratio: 1/1) { #headphones { left: 14px; top: 84px; } }
 @media (prefers-reduced-motion: reduce) { #headphones { translate: none; transition: none; } }
+#jukebox#jukebox ol li .icon:not(.grip) { width: 36px; }

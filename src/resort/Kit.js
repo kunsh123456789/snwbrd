@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { Kit as Plain } from '../lab/Kit.js';
 import { KIND, kindOf, skin } from './skins.js';
-export { picture, rnd } from '../lab/Kit.js';
+export { aside, picture, rnd } from '../lab/Kit.js';
 
 let seed = 91; const own = () => (seed = (seed * 16807) % 2147483647) / 2147483647; // its own dice, so that nothing else in the village moves
 const bump = (x, z) => 0.5 * Math.sin(x * 1.7 + 1.3 * Math.sin(z * 0.9)) + 0.3 * Math.sin(z * 2.3 + x * 0.7) + 0.2 * Math.sin(x * 4.1 - z * 3.3);

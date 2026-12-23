@@ -19,8 +19,18 @@ const fall = (v) => { const l = new Landing(); l.update(st()); l.update(st({ gro
 check('a landing sounds once, and harder from higher', fall(7)[0] > fall(3)[0] && fall(3)[0] > 0 && fall(7)[1] === 0);
 check('a bump is no landing', fall(0.6)[0] === 0);
 { // the jukebox
-  const { SONGS, hear, where } = await import('../src/sound/songs.js'), { existsSync } = await import('node:fs'), { fileURLToPath } = await import('node:url');
+  const { SONGS, hear, where, crackle } = await import('../src/sound/songs.js'), { existsSync } = await import('node:fs'), { fileURLToPath } = await import('node:url');
   check('every record in the jukebox is there, and she has a word about it', SONGS.length >= 9 && SONGS.every((s) => (s.parts ?? [s]).every((p) => existsSync(fileURLToPath(p.url)) && (!s.parts || p.long > 0)) && s.name && s.by && s.hers.length === 3) && new Set(SONGS.map((s) => s.id)).size === SONGS.length);
+  const { Hold } = await import('../src/hud/Hold.js'), h = new Hold(0.6), held = (n, hit, down, can) => { let done = 0; for (let i = 0; i < n; i++) done += h.update(0.1, hit && !i, down, can); return done; };
+  check('a tap does not take the board off, holding does, once', held(3, true, true) === 0 && held(1, false, false) === 0 && h.u === 0 && held(20, true, true) === 1);
+  check('nor does holding in the air, or a key still down from getting on', held(1, false, false) === 0 && held(20, true, true, false) === 0 && held(7, false, true, true) === 1 && held(20, false, true) === 0);
+  const { Shelf } = await import('../src/sound/Shelf.js'), q = new Shelf(['a', 'b', 'c', 'd', 'own4']); let told = 0; q.onChange = () => told++;
+  for (const id of ['c', 'a', 'own4']) q.toggle('queue', id); q.toggle('favs', 'd');
+  check('the headphones play what was put in them, in that order, round and round', q.next('queue', 'c') === 'a' && q.next('queue', 'own4') === 'c' && q.next('queue', 'c', -1) === 'own4' && q.next('queue', 'b') === 'c' && q.next('all', 'c') === 'd' && q.next('favs', 'd') === 'd');
+  check('the queue can be moved about', q.move(2, 0) && q.queue.join() === 'own4,c,a' && q.move(0, 9) && q.queue.join() === 'c,a,own4' && !q.move(1, 1) && !q.move(7, 0) && told === 6);
+  const no = new Shelf(['a', 'b', 'c']); no.toggle('banned', 'b'); check('one you never want to hear is passed over, both ways', no.next('all', 'a') === 'c' && no.next('all', 'c', -1) === 'a' && no.next('all') === 'a' && no.kept.banned.join() === 'b' && (no.toggle('banned', 'a'), no.next('all', 'c') === 'c') && (no.toggle('banned', 'c'), no.next('all', 'c') === null));
+  const again = new Shelf(['a', 'b', 'c', 'd']); again.recall(JSON.parse(JSON.stringify({ banned: [], favs: [...q.kept.favs, 'gone'], queue: q.kept.queue })));
+  check('it is all there next time, but for records that are not', again.queue.join() === 'c,a' && again.favs.join() === 'd' && (again.recall(null), again.queue.length === 0) && (again.toggle('queue', 'b'), again.toggle('queue', 'b'), again.next('queue', 'b') === 'c'));
   const { Beat } = await import('../src/sound/Beat.js'); let worst = 0, most = 0;
   for (const bpm of [72, 88, 96, 120, 128]) { // a drum with something quieter in between, at the uneven frames of a real screen
     const b = new Beat(), gap = 60 / bpm; let t = 0.13, i = 0; const near = []; while (t < 14) { const dt = i++ % 3 ? 0.0167 : 0.021; t += dt; const u = (t % gap) / gap, v = ((t + gap / 2) % gap) / gap; b.hear(dt, 0.3 + 0.5 * Math.exp(-u * 9) + 0.15 * Math.exp(-v * 9)); if (t > 8) near.push(Math.abs(((b.count - t / gap) % 1 + 1.5) % 1 - 0.5)); }
@@ -29,7 +39,8 @@ check('a bump is no landing', fall(0.6)[0] === 0);
   check('she hears the beat of a record, and is on it', worst < 0.03 && most < 0.2, `${worst.toFixed(3)} ${most.toFixed(2)}`);
   const w = (lab, worn, more) => where({ lab, worn, ...more });
   check('it stays in the lab, unless it is in the headphones', w('living') === 'living' && w('lab') === 'lab' && w(null) === 'none' && w(null, true) === 'headphones' && w('lab', true) === 'headphones' && w(null, true, { paused: true }) === 'paused' && w(null, false, { paused: true }) === 'none' && w(null, true, { film: true }) === 'none' && hear('headphones').gain > 0.5);
-  check('it is clear beside it, dull through the walls, and silent outside', hear('living').tone > 5 * hear('lab').tone && hear('living').gain > hear('lab').gain && hear('none').gain === 0 && hear('lab').fire === 0);
+  check('it is clear beside it, dull through the walls, and silent outside', hear('living').tone > 5 * hear('lab').tone && hear('living').gain > hear('lab').gain && hear('none').gain === 0);
+  check('the fire is heard all over the lab, headphones or not, and nowhere else', crackle({ lab: 'lab', worn: true }) > 0.1 && crackle({ lab: 'living' }) > crackle({ lab: 'lab' }) && crackle({ lab: null, worn: true }) === 0 && crackle({ lab: 'lab', film: true }) === 0);
 }
 { // round the village
   const spots = { fire: { x: 0, z: 4 }, lift: { x: 30, z: -50 } }, right = { x: 1, z: 0 }, at = (x, z, o) => around({ x, z }, right, spots, o);

@@ -182,7 +182,7 @@ export class Scenery {
     this.height = bake(renderer, HEIGHT_PASS, MAP, MAP, { type: THREE.FloatType, format: THREE.RedFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }).texture;
     [this.light, this.share] = bake(renderer, LIGHT_PASS, MAP, MAP, { count: 2, type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, anisotropy: 8 }, { uHeight: { value: this.height } }).textures;
     this.skies = []; this.look = { uSkyMap: { value: null }, uSkyNext: { value: null }, uTurn: { value: 0 }, uDisc: { value: new THREE.Vector3() }, uHalo: { value: 1 }, uAir: AIR, uFine: { value: 1 } }; this.sky('sunset', 'sunset', 1);
-    this.time = { value: 0 };
+    this.time = { value: 0 }; this.shift = { value: new THREE.Vector3() }; this.away = { value: 0 }; this.clear = { value: new THREE.Vector4(1, 1, 0, 0) }; // how far the mountains have come along with her, and whether she is out there
     this.buildSky();
     this.buildPeaks();
     this.buildRocks(slope, stone);
@@ -247,18 +247,22 @@ export class Scenery {
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     geo.setIndex(index);
     const mesh = new THREE.Mesh(geo, new THREE.ShaderMaterial({
-      uniforms: { uHeight: { value: this.height }, uLight: { value: this.light }, uShare: { value: this.share }, uAir: AIR, uLumps: { value: lumpTexture() }, uTime: this.time },
-      vertexShader: `${COMMON}${HILL}${READ_HEIGHT} varying vec3 vP;
+      uniforms: { uHeight: { value: this.height }, uLight: { value: this.light }, uShare: { value: this.share }, uAir: AIR, uLumps: { value: lumpTexture() }, uTime: this.time, uShift: this.shift, uAway: this.away, uClear: this.clear },
+      vertexShader: `${COMMON}${HILL}${READ_HEIGHT} varying vec3 vP; uniform vec3 uShift; uniform vec4 uClear; uniform float uAway;
         void main() {
           float d = hillDist(position.xz);
           vP = vec3(position.x, d < 60.0 ? hillHeight(position.xz, d) : heightAt(position.xz), position.z);
-          gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.0);
+          // Below the shoulders of the hill other land lies here, and goes on for ever (wild/). This makes room for it, and comes along with her.
+          float side = boxDist(abs(position.xz - vec2(0.0, 300.0)) - vec2(${(SLOPE.width / 2).toFixed(1)}, 620.0)), under = max(uAway, max(smoothstep(40.0, 110.0, side), smoothstep(738.0, 758.0, position.z)));
+          vec2 inner = min(position.xz - uClear.xy, uClear.zw - position.xz); if (min(inner.x, inner.y) > 4.0) under = 1.0; // where she has better snow round her
+          vP.y -= 260.0 * under * (1.0 - smoothstep(500.0, 1200.0, d));
+          gl_Position = projectionMatrix * viewMatrix * vec4(vP + uShift, 1.0);
         }`,
-      fragmentShader: `${COMMON}${HAZE_GLSL}${LUMP_GLSL} uniform sampler2D uLight, uShare; uniform float uTime; varying vec3 vP;
+      fragmentShader: `${COMMON}${HAZE_GLSL}${LUMP_GLSL} uniform sampler2D uLight, uShare; uniform float uTime; uniform vec3 uShift; varying vec3 vP;
         void main() {
           vec4 base = texture2D(uLight, (vP.xz - CENTER) / SIZE + 0.5);
           float own = texture2D(uShare, (vP.xz - CENTER) / SIZE + 0.5).r; vec3 direct = vec3(1.357, 1.004, 0.638) * own, open = vec3(0.659, 0.878, 1.463) * (1.0 - own); base.rgb *= (direct * uAir[3].rgb + open * uAir[4].rgb) / (direct + open); // sun and sky, in today's colours
-          vec3 to = vP - cameraPosition; float dist = length(to); vec3 dir = to / dist;
+          vec3 to = vP + uShift - cameraPosition; float dist = length(to); vec3 dir = to / dist;
           // Close by, the map is too coarse: lay the same lumps as the piste over it.
           float near = 1.0 - smoothstep(150.0, 700.0, dist), px = max(length(dFdx(vP.xz)), length(dFdy(vP.xz)));
           vec3 col = base.rgb;
@@ -297,7 +301,7 @@ export class Scenery {
   /** Boulders on the shoulders of the hill, just outside where anyone can ride. */
   buildRocks(slope, mat) {
     let seed = 5; const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-    for (let i = 0; i < 40; i++) rand();
+    for (let i = 0; i < 40; i++) rand(); this.stones = new THREE.Group(); this.group.add(this.stones);
     const kinds = 4, each = 46, o = new THREE.Object3D(), half = slope.cfg.width / 2;
     for (let k = 0; k < kinds; k++) {
       const mesh = new THREE.InstancedMesh(rockGeometry(k * 7.3 + 1, 4), mat, each);
@@ -313,7 +317,7 @@ export class Scenery {
         mesh.setMatrixAt(i, o.matrix);
       }
       mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false;
-      this.group.add(mesh);
+      this.stones.add(mesh);
     }
   }
 

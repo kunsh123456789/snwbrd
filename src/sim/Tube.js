@@ -41,7 +41,7 @@ export class Tube {
 
   /** Before each step. True while she is in one. */
   step(dt) {
-    if (!this.tubes.length) return false; const r = this.rider, s = r.state, d = this.slope.distanceAlong(s.position), t = this.tubeAt(d);
+    if (!this.tubes.length || (!this.at && this.rider.physics.slope !== this.slope)) return false; const r = this.rider, s = r.state, d = this.slope.distanceAlong(s.position), t = this.tubeAt(d);
     if (!t) { if (this.at) this.leave(); return false; }
     this.axis(t, d, _a, _t); _o.subVectors(s.position, _a); _o.addScaledVector(_t, -_o.dot(_t)); let far = _o.length(); if (far > 0.05) _o.divideScalar(far); else _o.set(0, -1, 0);
     if (!this.at) { this.at = t; this.wall = true; this.air = this.turned = 0; this.over = false; this.off.copy(_o).multiplyScalar(far - Math.min(far, IN)); far = Math.min(far, IN); if (far < IN - 0.6) this.wall = false; this.on('in'); }

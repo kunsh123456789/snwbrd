@@ -21,6 +21,7 @@ export class Breakables {
   /** `words`: a painted panel that belongs to the first of its bits. */
   add(kind, x, z, rot = 0, words = null) {
     const [w] = PROPS[kind].box ?? [0], c = Math.cos(rot) * w, d = Math.sin(rot) * w, p = { kind, x, z, y: Math.min(this.ground(x + c, z - d), this.ground(x - c, z + d)) - (w ? 0.02 : 0), rot, words, down: false, t: 0, solid: null, collider: null, n: 0 };
+    if (PROPS[kind].rope) { const a = this.ground(x + c, z - d), b = this.ground(x - c, z + d); p.y = (a + b) / 2; p.tilt = (a - b) / (2 * w); }
     this.all.push(p); return p;
   }
 
@@ -36,7 +37,7 @@ export class Breakables {
       mine.forEach((p, i) => { p.n = i; if (p.words) { const w = p.words; w.updateMatrix(); w.userData.place = w.matrix.clone(); w.userData.onBit = new THREE.Matrix4().makeTranslation(parts[0].at.clone().negate()).multiply(w.matrix); w.matrixAutoUpdate = false; this.group.add(p.words); } this.stand(p, k); });
     }
   }
-  matrix(p, size = 1) { return _m.compose(_p.set(p.x, p.y, p.z), _q.setFromAxisAngle(UP, p.rot), _s.setScalar(size)); }
+  matrix(p, size = 1) { _m.compose(_p.set(p.x, p.y, p.z), _q.setFromAxisAngle(UP, p.rot), _s.setScalar(size)); if (p.tilt) _m.elements[1] += p.tilt * size; return _m; }
   stand(p, k = this.kinds[p.kind], size = 1) {
     k.whole.setMatrixAt(p.n, this.matrix(p, size)); k.whole.instanceMatrix.needsUpdate = true;
     if (p.words) { p.words.visible = true; p.words.matrix.copy(_m).multiply(p.words.userData.place); p.words.matrixWorldNeedsUpdate = true; }
@@ -47,7 +48,7 @@ export class Breakables {
     const speed = Math.hypot(v.x, v.z); if (speed < (riding ? RIDING : RUNNING)) return 1;
     let keep = 1;
     for (const o of this.all) {
-      if (o.down || o === spared) continue;
+      if (o.down || o === spared || (!riding && PROPS[o.kind].rope)) continue;
       const dx = o.x - p.x, dz = o.z - p.z; if (Math.abs(dx) > 5 || Math.abs(dz) > 5 || dx * v.x + dz * v.z < 0) continue;
       const { spec } = this.kinds[o.kind], reach = (riding ? 0.62 : 0.42) + speed * dt * 2 + 0.06; if (p.y > o.y + spec.h + 0.15 || p.y < o.y - 1.5) continue;
       let gap; // from her to its nearest side

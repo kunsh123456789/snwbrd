@@ -7,6 +7,7 @@ export class Headphones {
     this.name = el('b', null, r); const k = el('span', null, r); el('kbd', null, k, 'H'); k.append('next song');
   }
   update(dt, outside) {
+    if (outside && !this.out) this.box.outside(); this.out = outside;
     const song = outside && this.box.worn && this.box.playing ? this.box.song : null;
     if (song !== this.was) { this.was = song; this.left = song ? 6 : 0; if (song) this.name.textContent = song.name; }
     this.left -= dt; this.root.classList.toggle('on', !!song && this.left > 0);

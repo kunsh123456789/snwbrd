@@ -2,13 +2,14 @@ import fire from './files/fire.mp3?base64';
 import { SONGS, hear } from './songs.js';
 import { airway } from './aloft.js';
 import { Beat } from './Beat.js';
+import { Shelf } from './Shelf.js';
 
 const LOUD = 0.95;
 
 /** The jukebox: one record at a time, one after the other for as long as you like. Plays through the board's output (`base`, a SnowSound). */
 export class Jukebox {
   constructor(base) {
-    this.base = base; this.songs = SONGS.map((s) => ({ ...s, parts: s.parts ?? [{ url: s.url }] })); this.part = 0; this.beat = new Beat(); this.i = -1; this.wanted = false; this.worn = false; this.volume = 0.7; this.place = null; this.loud = 0; this.onSong = () => {};
+    this.base = base; this.songs = SONGS.map((s) => ({ ...s, parts: s.parts ?? [{ url: s.url }] })); this.shelf = new Shelf(this.songs.map((s) => s.id)); this.from = 'all'; this.part = 0; this.beat = new Beat(); this.i = -1; this.wanted = false; this.worn = false; this.volume = 0.7; this.place = null; this.loud = 0; this.onSong = () => {};
     base.guests.push((ctx, out) => this.build(ctx, out));
   }
   async build(ctx, out) {
@@ -40,33 +41,43 @@ export class Jukebox {
   get time() { return this.before + (this.goTo || (this.audio?.currentTime ?? 0)); }
   get long() { const d = this.audio?.duration, p = this.song?.parts ?? []; return p.length > 1 ? p.reduce((s, q) => s + q.long, 0) : Number.isFinite(d) ? d : 0; }
 
-  play(i = Math.max(0, this.i)) {
-    const same = i === this.i; this.i = i; this.wanted = true; this.broken = null;
+  /** `from`: the list it was picked from, which goes on after it: all, favs or queue. */
+  play(i = this.i < 0 ? this.at(this.shelf.next(this.from)) : this.i, from = this.from) {
+    if (i < 0) return;
+    const same = i === this.i; this.from = from; this.i = i; this.wanted = true; this.broken = null;
     if (!same) this.part = 0; if (this.audio) { if (!same) { this.load(0); this.beat.clear(); this.set(this.volume); } this.start(); }
     if (!same) this.onSong(this.song);
   }
   pause() { this.wanted = false; this.audio?.pause(); }
   toggle() { if (this.wanted) this.pause(); else this.play(); }
-  /** Into the headphones: then it goes on wherever she goes. */
-  wear(yes = !this.worn) { this.worn = yes; if (yes && !this.playing) this.play(); }
+  /** The headphones on, or off: what is in them stays in them. */
+  wear(yes = !this.worn) { this.worn = yes; }
+  /** A record into the headphones, at the end of what is in there, or out of them. With anything in them they are worn, and play wherever she goes. */
+  pocket(id) { const into = this.shelf.toggle('queue', id); this.wear(this.shelf.queue.length > 0 && (into || this.worn)); if (into && !this.playing) this.play(this.at(id), 'queue'); }
+  /** Never by itself again, or allowed again. The one that is on now goes off at once. */
+  ban(id) { if (this.shelf.toggle('banned', id) && this.playing && this.song.id === id) this.step(1); }
+  at(id) { return this.shelf.ids.indexOf(id); }
+  /** Out of the lab, where there is only what is in the headphones. */
+  outside() { const { queue } = this.shelf; if (!this.worn || !queue.length) return; this.from = 'queue'; if (this.playing && !queue.includes(this.song.id)) this.step(1); }
   /** The next one, or the one before; going back early in a song, or late: from its start. */
-  step(way) { if (way < 0 && this.time > 4) return this.seek(0); this.play((this.i + way + this.songs.length) % this.songs.length); }
+  step(way) { if (way < 0 && this.time > 4) return this.seek(0); const i = this.at(this.shelf.next(this.from, this.song?.id, way)); if (i < 0) return this.pause(); if (i === this.i && this.audio) this.load(0); this.play(i); }
   seek(u) {
     if (!this.audio || !this.long) return; let at = u * this.long, n = 0; const { parts } = this.song; while (parts[n + 1] && at >= parts[n].long) at -= parts[n++].long;
     if (n === this.part && !this.goTo) this.audio.currentTime = at; else { this.load(n, at); if (this.wanted) this.start(); }
   }
   /** Records of your own, off this computer: they are played from where they are, and forgotten when the page closes. */
-  add(files) { const from = this.songs.length; for (const f of files) if (/^(audio|video)\//.test(f.type) || /\.(mp3|m4a|ogg|wav|flac|opus)$/i.test(f.name)) this.songs.push({ id: `own${this.songs.length}`, name: f.name.replace(/\.\w+$/, '').slice(0, 60), by: 'yours', own: true, parts: [{ url: URL.createObjectURL(f) }] }); if (this.songs.length > from) this.play(from); return this.songs.length - from; }
+  add(files) { const from = this.songs.length; for (const f of files) if (/^(audio|video)\//.test(f.type) || /\.(mp3|m4a|ogg|wav|flac|opus)$/i.test(f.name)) this.songs.push({ id: `own${this.songs.length}`, name: f.name.replace(/\.\w+$/, '').slice(0, 60), by: 'yours', own: true, parts: [{ url: URL.createObjectURL(f) }] }); this.shelf.ids = this.songs.map((s) => s.id); if (this.songs.length > from) this.play(from, 'all'); return this.songs.length - from; }
 
   set(volume) { this.volume = volume; this.all?.gain.setTargetAtTime(this.strength, this.ctx.currentTime, 0.1); }
-  /** `place`: living, lab (any other part of it), paused headphones, or none: there it stops where it is, and goes on when you come back. */
-  update(place, dt) {
+  /** `blaze`: how loud the fire is. `place`: living, lab (any other part of it), paused headphones, or none: there it stops where it is, and goes on when you come back. */
+  update(place, dt, blaze = 0) {
     if (!this.ctx) return;
+    if (this.fire && blaze !== this.blaze) { this.blaze = blaze; this.fire.gain.setTargetAtTime(blaze, this.ctx.currentTime, 0.4); }
     if (place !== this.place) {
       const m = hear(place), t = this.ctx.currentTime, slow = place === 'paused' || this.place === 'paused' ? 0.12 : 0.45, back = this.place === 'none'; this.place = place;
-      this.g.gain.setTargetAtTime(m.gain, t, slow); this.f.frequency.setTargetAtTime(m.tone, t, slow / 2); this.fire?.gain.setTargetAtTime(m.fire, t, slow); this.fireAt = m.fire;
+      this.g.gain.setTargetAtTime(m.gain, t, slow); this.f.frequency.setTargetAtTime(m.tone, t, slow / 2);
       if (place === 'none') { clearTimeout(this.off); this.off = setTimeout(() => { if (this.place === 'none') this.audio.pause(); }, 1600); } else if (back && this.wanted) this.start();
-    } else if (this.fire && !this.lit) { this.lit = true; this.fire.gain.setTargetAtTime(this.fireAt ?? 0, this.ctx.currentTime, 0.4); }
+    }
     let want = 0; if (this.playing && !this.audio.paused) { this.ear.getByteFrequencyData(this.bins); for (let i = 1; i < 12; i++) want += this.bins[i] / 11 / 255; }
     if (want) { this.beat.hear(dt, (this.bins[0] + this.bins[1] + this.bins[2]) / 765); const { parts } = this.song, n = parts[this.part + 1]; if (n && !this.next && this.audio.duration - this.audio.currentTime < 25) { this.next = new Audio(); this.next.preload = 'auto'; this.next.src = n.url; } } // the rest of a long one, ready before it is needed
     this.loud += (want - this.loud) * (1 - Math.exp(-14 * dt));

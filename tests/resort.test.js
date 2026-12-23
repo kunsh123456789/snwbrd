@@ -19,6 +19,7 @@ const { SnowMap } = await import('../src/sim/SnowMap.js');
 const { Terrain } = await import('../src/sim/Terrain.js');
 const { Bumps } = await import('../src/sim/Bumps.js');
 const { Rider } = await import('../src/sim/Rider.js');
+const { Wild, border } = await import('../src/wild/Wild.js');
 
 let failed = 0;
 const check = (name, ok, info = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}  ${info}`); if (!ok) failed++; };
@@ -93,16 +94,21 @@ const R = 0.34, v = new Village(new THREE.Scene()), W = v.walls;
     h.rider.setOff(from, Math.PI, sl.normal, 9 * LEAP.boost, LEAP.glide); let top = 0; h.run(6, () => { top = Math.max(top, from.z - h.s.position.z); });
     check('and carries her up the hill, but not away with it', top > 25 && h.s.speed < 20, `${top.toFixed(0)} m up`);
   }
+  { // out over the edge, wherever she likes
+    const w = world(), wild = new Wild(w.physics), ways = [[112, -30, 1.57], [112, 60, 1.57], [112, 150, 1.57], [112, 240, 1.57], [-112, -30, -1.57], [-112, 100, -1.57], [-112, 190, -1.57], [0, 246, 0], [-64, 248, 0], [60, 248, 0], [105, 248, 0.6]], shut = [];
+    for (const [x, z, a] of ways) { start(w, x, z, a, 14); let here = 'yard'; w.run(3, () => { const q = w.s.position; if (here === 'yard' && border(here, q.x, q.z) === 'wild') { here = 'wild'; w.on(wild); } if (here === 'wild') wild.follow(q); }); if (here !== 'wild' || w.s.speed < 3) shut.push(`${x}, ${z} (${w.s.speed.toFixed(1)} m/s)`); wild.follow(w.s.position, false); }
+    check('she rides out over the edge wherever she likes', !shut.length, shut.length ? `not at ${shut.join('; ')}` : `${ways.length} ways out`);
+  }
   { // ride hard at everything
-    const w = world(); let out = 0, low = 9, deep = 0, k = 7; const rnd = () => (k = (k * 16807) % 2147483647) / 2147483647;
+    const w = world(), wild = new Wild(w.physics), was = { yard: w.yard, wild }; let out = 0, low = 9, deep = 0, k = 7; const rnd = () => (k = (k * 16807) % 2147483647) / 2147483647;
     for (let n = 0; n < 24; n++) {
-      start(w, 0, 230 - 250 * rnd(), rnd() * 6.28, n % 2 ? 13 : 9 * LEAP.boost, n % 2 ? 0 : LEAP.glide);
-      w.run(5, (t) => { w.inp.tuck = true; w.inp.steer = Math.sin(t * 2 + n) * 0.5; });
+      start(w, 0, 230 - 250 * rnd(), rnd() * 6.28, n % 2 ? 13 : 9 * LEAP.boost, n % 2 ? 0 : LEAP.glide); let here = 'yard';
+      w.run(5, (t) => { const q = w.s.position, to = border(here, q.x, q.z); if (q.z > SEAM + 2 && to !== here && was[to]) { here = to; w.on(was[to]); } if (here === 'wild') wild.follow(q); w.inp.tuck = true; w.inp.steer = Math.sin(t * 2 + n) * 0.5; });
       const p = w.s.position, z = p.z - TERRACE.z;
-      out = Math.max(out, p.x - W.limits.x[1] - 1, W.limits.x[0] - 1 - p.x, z - W.limits.z[1] - 1, SEAM - 8 - p.z); low = Math.min(low, p.y - RIDE_Y - land(p.x, z));
+      if (here === 'wild') { out++; low = Math.min(low, wild.bumps.above(p, w.s.snow)); } else low = Math.min(low, p.y - RIDE_Y - land(p.x, z));
       for (const b of W.boxes) { const c = Math.cos(b.rot), s = Math.sin(b.rot), dx = p.x - b.x, dz = z - b.z; deep = Math.max(deep, Math.min(b.hw - Math.abs(dx * c - dz * s), b.hd - Math.abs(dx * s + dz * c))); }
     }
-    check('on the board she stays in the village and out of its walls', out <= 0 && low > -0.3 && deep < 0.1, `past the edge ${Math.max(0, out).toFixed(2)} m, lowest ${low.toFixed(2)} m, deepest in a wall ${deep.toFixed(2)} m`);
+    check('on the board she never gets into a wall', low > -0.3 && deep < 0.1, `${out} of 24 rides ended outside, lowest ${low.toFixed(2)} m, deepest in a wall ${deep.toFixed(2)} m`);
   }
   { // ramps throw her, boosts shove her, and she can ride from top to bottom and back up again
     const one = world(), ride = (x, z, rot, v0, secs, each) => { const w = one; Object.assign(w.inp, { tuck: false, steer: 0, brake: false }); start(w, x, z, rot, v0); const t = w.tricks = new Tricks(w.rider, { on: () => {} }); let on = -1; w.run(secs, (now) => { const i = stripAt(w.s.position.x, w.s.position.z - TERRACE.z); if (i >= 0 && i !== on && w.s.grounded) { t.boost(); w.rider.rush = 3.2; } on = i; t.update(w.physics.dt, {}); each?.(w, now); }); return w; };

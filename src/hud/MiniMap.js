@@ -3,6 +3,7 @@ import { LIMITS, SIZE, MID } from '../resort/land.js';
 import { TERRACE } from '../resort/runs.js';
 import { clock } from '../run/RunScore.js';
 import { DayClock, written } from './DayClock.js';
+import { WildMap } from '../wild/WildMap.js';
 import './minimap.css';
 
 export const FALL = Math.cos((SLOPE.angleDeg * Math.PI) / 180); export const HALF = 72, PX = 2; // PX: pixels of the drawn hill to a metre
@@ -30,12 +31,12 @@ export class MiniMap {
     const b = el('button', null, root); b.type = 'button'; b.setAttribute('aria-label', 'Open the map'); el('kbd', null, b).textContent = 'M'; b.append('Map'); b.addEventListener('click', () => { b.blur(); onOpen(); });
     const line = el('p', null, root); this.sky = el('i', null, line); this.hour = el('time', null, line); this.ran = el('b', null, line);
     this.day = new DayClock(); this.twelve = new Intl.DateTimeFormat(undefined, { hour: 'numeric' }).resolvedOptions().hour12 !== false;
-    this.yaw = 0; this.reach = NEAR; this.low = 0; this.wait = 0; this.t = 0;
+    this.beyond = new WildMap(); this.yaw = 0; this.reach = NEAR; this.low = 0; this.wait = 0; this.t = 0;
   }
   put(e, text) { if (e.textContent !== text) e.textContent = text; }
 
-  /** `on`: whether there is anything to show. `map`: false where she is inside. `yaw`: the way the camera looks, or null to leave it. `goal`: { name, at } to go to, or null. `ran`: s on this run, or null. */
-  update(dt, { on, map = true, p, yaw = null, way = 0, speed = 0, foot = false, goal = null, ran = null, sky = 'sunset', ghost = null }) {
+  /** `on`: whether there is anything to show. `map`: false where she is inside. `yaw`: the way the camera looks, or null to leave it. `goal`: { name, at } to go to, or null. `home`: the same, for the way back to the village. `ran`: s on this run, or null. */
+  update(dt, { on, map = true, p, yaw = null, way = 0, speed = 0, foot = false, goal = null, ran = null, sky = 'sunset', ghost = null, home = null }) {
     this.day.update(dt, sky); this.root.classList.toggle('on', on); if (!on) { this.fresh = true; return; }
     this.root.classList.toggle('inside', !map); this.sky.className = sky;
     this.put(this.hour, written(this.day.now, this.twelve)); this.put(this.ran, ran === null ? '' : clock(ran).slice(0, -1));
@@ -43,20 +44,21 @@ export class MiniMap {
     const k = this.fresh ? 1 : 1 - Math.exp(-6 * dt), wide = foot ? ON_FOOT : NEAR + (FAR - NEAR) * Math.min(1, speed / FASTEST);
     if (yaw !== null) this.yaw += turnTo(this.yaw, yaw) * k; this.reach += (wide - this.reach) * (this.fresh ? 1 : 1 - Math.exp(-1.2 * dt)); this.low += ((foot ? 0 : 1) - this.low) * k; this.t += dt;
     if ((this.wait -= dt) > 0 && !this.fresh) return; this.wait = OFTEN; this.fresh = false;
-    this.draw(p, way, goal, ghost);
+    this.draw(p, way, goal, ghost, home);
   }
-  draw(p, way, goal, ghost = null) {
+  draw(p, way, goal, ghost = null, home = null) {
     const c = this.canvas, g = this.g, css = c.clientWidth || 168, dpr = Math.min(2, window.devicePixelRatio || 1), n = Math.round(css * dpr); if (c.width !== n) c.width = c.height = n;
     if (this.version !== this.terrain.version) { this.version = this.terrain.version; this.hill = drawHill(this.terrain, this.park, this.hill); }
     this.town ??= drawTown(this.village, this.walls);
     const k = n / 2 / this.reach, cx = n / 2, cy = n * (0.5 + 0.22 * this.low), at = facing(this.yaw, k, p.x, p.z, cx, cy);
     g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = WOODS; g.fillRect(0, 0, n, n);
     g.setTransform(...at); g.imageSmoothingQuality = 'high';
+    if (p.z > FOOT - 120) this.beyond.draw(g, p.x, p.z, this.reach * (1.45 + 0.3 * this.low));
     g.drawImage(this.hill, -HALF, 0, HALF * 2, this.hill.height / PX); g.drawImage(this.town, LIMITS.x[0], FOOT, this.town.width / PX, this.town.height / PX);
     // --- places to go: at the edge of the map when they are further off
     const place = (x, z) => [at[0] * x + at[2] * z + at[4], at[1] * x + at[3] * z + at[5]], pad = 15 * dpr; g.setTransform(1, 0, 0, 1, 0, 0);
-    const spots = p.z > FOOT - 40 ? this.spots.filter((s) => s.name !== goal?.name) : []; for (const s of goal ? [...spots, goal] : spots) {
-      const [u, foot] = place(s.at.x, s.at.z), v = foot - 20 * dpr, w = s === goal, x = Math.min(n - pad * 1.4, Math.max(pad * 1.4, u)), y = Math.min(n - pad, Math.max(pad, v)); if (!w && (x !== u || y !== v)) continue;
+    const spots = p.z > FOOT - 40 && !home ? this.spots.filter((s) => s.name !== goal?.name) : []; for (const s of [...spots, home ?? goal]) if (s) {
+      const [u, foot] = place(s.at.x, s.at.z), v = foot - 20 * dpr, w = s === goal || s === home, x = Math.min(n - pad * 1.4, Math.max(pad * 1.4, u)), y = Math.min(n - pad, Math.max(pad, v)); if (!w && (x !== u || y !== v)) continue;
       g.font = `700 ${12 * dpr}px Unbounded, "Arial Black", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; const long = g.measureText(s.name).width / 2 + 5 * dpr, x1 = Math.min(n - long - 5 * dpr, Math.max(long + 5 * dpr, x));
       g.fillStyle = w ? ORANGE : INK; g.fillRect(x1 - long, y - 9 * dpr, long * 2, 18 * dpr); g.fillStyle = w ? INK : SNOW; g.fillText(s.name, x1, y + dpr);
     }

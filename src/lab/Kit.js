@@ -4,6 +4,8 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 const _c = new THREE.Color(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler();
 let seed = 7;
 export const rnd = (a = 0, b = 1) => { seed = (seed * 16807) % 2147483647; return a + ((b - a) * seed) / 2147483647; };
+/** Do something without its throws of the dice counting: what comes after stays as it was. */
+export function aside(make) { const was = seed; const out = make(); seed = was; return out; }
 
 const MATERIALS = {
   matte: () => new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.88 }),

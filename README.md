@@ -9,7 +9,7 @@ npm run dev        # play at http://localhost:5173
 npm run test:sim   # headless physics checks
 ```
 
-**Controls:** A/D or ←/→ lean and turn · W tuck (pushes with one foot on the flat) · Q board off / on · click to look with the mouse, Esc to free it · S skid / stop (with steer: powerslide) · Space ollie (with steer: spin; a 180 lands switch), W in the air grabs the board · hold C to see her face · T cycles the snow (mixed, all packed, all powder, all ice) · B bumps on/off · R reset · N new hill · F show forces · M swap rider model
+**Controls:** A/D or ←/→ lean and turn · W tuck (pushes with one foot on the flat) · hold Q board off (a tap puts it on) · click to look with the mouse, Esc to free it · S skid / stop (with steer: powerslide) · Space ollie (with steer: spin; a 180 lands switch), W in the air grabs the board · hold C to see her face · T cycles the snow (mixed, all packed, all powder, all ice) · B bumps on/off · R reset · N new hill · F show forces · M swap rider model
 
 ## How the physics works
 
@@ -142,6 +142,7 @@ The `sheet` rider has her own animations:
 - **Landings:** every one is felt, trick or not. `hardness` in `Tricks.js` makes 0 to 1 of the drop and the time in the air; the thump, the shake, the snow bursting up (`Spray.slam`) and, for hard ones, a blink of slow motion go by it. A perfect landing (straight, right after a trick) gives 250 points and 1.6 m/s more; each one after another 250 and 0.5 m/s more, up to the fifth. A trick landed less than perfectly starts the row again, a plain jump does not.
 - **Near misses** (`sim/Shave.js`): a tree or rock gone by within 1.5 m of the bark, at 40 km/h or more, is a close shave. The closer, the more points (150 to 350), the louder the whoosh and the harder the push (0.8 to 3.2 m/s; slalom trees 1.5 to 6). Another within 3.5 s counts up, for more of each. Two at once, one on either side, is `Squeezed through` (500). Flying over the top or running into it does not count. Her wind shakes the snow off firs she passes at speed.
 - **Letting go late** (`Tricks.js`): a grab let go of in the last 0.4 s before the snow is a `Late release`, in the last 0.18 s `Last second`: 200 to 800 points and 0.8 to 2.6 m/s more out of the landing. Two ticks and some sparks tell him about half a second before she is down, and the words "Let go!" the first few times. Still holding on when she lands is a bad landing, as before.
+- **Outside the village:** on the board she can ride out through the rope anywhere, onto land made up as she goes, without end and the same every time. `wild/land.js` is the sums for its shape, downhill on every side, in JavaScript and again in GLSL (keep the two alike); `wild/Wild.js` makes it in 16 m tiles round her, with jumps, firs and rocks, and has what the hill and the village have to be ridden on; `wild/WildView.js` draws the snow near her, the land as far as the mountains, and has the mountains move along (`shift`). `border` says when she is out. On foot the rope still holds.
 - **The ghost:** her fastest ride down every marked run goes down again beside her, in blue, touching nothing. `run/Tape.js` writes down where she is (20 times a second) and how she holds herself (10 times), about 90 KB a minute; `run/Ghosts.js` keeps the fastest in the browser and in the player's own corner of the account; `render/GhostView.js` draws it; `hud/GhostTag.js` says how far ahead or behind she is. X turns it on or off, on the sheet of runs or while riding (`settings.ghost`). Change a run's number or style and its old ghost is gone, because it would go through the trees.
 - **Music in the air** (`sound/aloft.js`): what plays goes under while she is in the air, the game's own or the headphones, and comes back with a bump when she lands. Hops of less than 0.14 s leave it alone.
 - **Carving** (`sim/Carve.js`): a turn held hard at over 18 km/h fills up in about a second. The edge digs in: a tighter turn, a deeper lean, a wall of snow off the outside of it (`Spray.carve`), a heavier sound. Letting go, or going over to the other side, gives it back as a shove of up to 2.6 m/s; one after another, side to side, each is worth 12% more, up to the fifth. Beginners on the first slope get the snow but not the shove.
@@ -168,7 +169,7 @@ into the ride yet.
   happened to her earlier assistants. The story: her snow machine blew up and scattered its pieces over the mountain.
 - **Room** is `LabRoom.js`, built from small coloured shapes merged by `Kit.js`.
 - **Areas:** drag the room (or swipe, press A / D or the arrows, or use the tabs) to move between the bathroom, the closet, Lily's corner,
-  the kitchen, the workbench, the snow study and the living room (`bays/living.js`: a fire, and a jukebox, `src/sound/Jukebox.js`, whose records are listed in `songs.js`, and go along to the mountain in her headphones, **H** for the next one; you can add your own from a file, for that visit). `Pan.js` is where you are looking and how it glides to a stop; drag the board itself to turn it.
+  the kitchen, the workbench, the snow study and the living room (`bays/living.js`: a fire, and a jukebox, `src/sound/Jukebox.js`, whose records are listed in `songs.js`, and go along to the mountain in her headphones, in the order you put them, **H** for the next one; favourites, records never to be played and that queue are `Shelf.js`, and are saved; you can add your own from a file, for that visit). `Pan.js` is where you are looking and how it glides to a stop; drag the board itself to turn it.
   Each area beside the bench is a file in `bays/`, a `Bay`: a scene of its own with its own lamps, drawn only while it is in view.
 - **The closet** (`bays/closet.js`) is where Lily's look is changed: `src/wardrobe/Closet.js` is the list of clothes, and the Lily behind the curtain is
   the same `Walker` as in the village.
@@ -186,7 +187,7 @@ into the ride yet.
 
 `src/resort/` is where the game starts: a village at the foot of the hill, in the same world as the slope. Lily walks
 (WASD, Shift to sprint, click for mouse look, E to use) to the lab door or the chairlift; the lift goes up to the run you
-pick, and the run coasts out into the village. **Q** puts the board on or takes it off anywhere, also up on the hill. **V** goes there from anywhere, and "Free ride" is the random hills (**N** for a new one).
+pick, and the run coasts out into the village. **Q** puts the board on anywhere, and held takes it off, also up on the hill. **V** goes there from anywhere, and "Free ride" is the random hills (**N** for a new one).
 
 - **Runs** (`runs.js`): green, blue and black. Each is a hill number plus a style that turns parts of `Terrain` up or
   down, with side rails that hold her in (`Obstacles.js`) and flags (`render/Rails.js`).

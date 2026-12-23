@@ -8,7 +8,7 @@ import { DRIFT_GLSL } from '../render/air.js';
  * `reach` is how far the better snow goes that takes its place: half its width, and from where to where along.
  * `land` takes the terrain texture and bounds, for the hill seen from the village; `trod` a picture of the paths.
  */
-export function snowMaterial({ land = null, trod = null, turn = null, hole = null, reach = [0, 0, 0] } = {}) {
+export function snowMaterial({ land = null, trod = null, turn = null, hole = null, tilted = !!trod, reach = [0, 0, 0] } = {}) {
   const mat = new THREE.MeshStandardMaterial({ color: 0xe6e9ee, roughness: 1 });
   const uniforms = { uLumps: { value: lumpTexture() }, uTurn: { value: turn ?? new THREE.Matrix3() }, ...(land ?? {}), ...(hole ? { uHole: hole } : {}), ...(trod ? { uTrod: { value: trod.map }, uTrodSize: { value: trod.size } } : {}) };
   mat.onBeforeCompile = (sh) => {
@@ -24,7 +24,7 @@ export function snowMaterial({ land = null, trod = null, turn = null, hole = nul
         float path = 0.0; ${trod ? 'path = texture2D(uTrod, vAt.xz / uTrodSize + 0.5).r; diffuseColor.rgb *= mix(vec3(1.0), vec3(0.80, 0.82, 0.87) * (0.94 + 0.12 * gN(vAt.xz * 5.0)), path);' : ''}`)
       .replace('#include <normal_fragment_maps>', `
         float px = max(length(dFdx(vAt.xz)), length(dFdy(vAt.xz))), e = clamp(px, 0.16, 1.5);
-        vec2 at = vAt.xz ${trod ? '+ 300.0' : ''}; vec2 tip = ${trod ? 'vSlope' : 'vec2(0.0)'}; float sun = 1.0, lump = ${trod ? '0.55 * (1.0 - 0.75 * path)' : land ? 'mix(uGroomed, 1.0, 0.5)' : '1.0'};
+        vec2 at = vAt.xz ${trod ? '+ 300.0' : ''}; vec2 tip = ${tilted ? 'vSlope' : 'vec2(0.0)'}; float sun = 1.0, lump = ${trod ? '0.55 * (1.0 - 0.75 * path)' : land ? 'mix(uGroomed, 1.0, 0.5)' : '1.0'};
         ${land ? 'vec4 T = texture2D(uTerrain, (vAt.xz - uBounds.xy) / (uBounds.zw - uBounds.xy)); tip = T.gb; sun = clamp(T.a, 0.0, 1.0);' : ''}
         vec2 g = lump * vec2(lumps(at + vec2(e, 0), px) - lumps(at - vec2(e, 0), px), lumps(at + vec2(0, e), px) - lumps(at - vec2(0, e), px)) / (2.0 * e);
         float close = 1.0 - smoothstep(0.02, 0.09, px);
