@@ -75,6 +75,7 @@ import { Waypoint } from './hud/Waypoint.js';
 import { Gaze, GAZE } from './story/gaze.js';
 import { Orders, SAID } from './story/Orders.js';
 import { Stamp } from './story/Stamp.js';
+import { Stomp } from './story/Stomp.js';
 import { FINDS, WHAT } from './story/bag.js';
 import { ChoiceBox } from './story/ChoiceBox.js';
 import { CHILDREN } from './resort/people/lines.js';
@@ -155,7 +156,7 @@ const snowSound = new SnowSound(), villageSound = new VillageSound(snowSound), f
 buttons(fx, (b) => b.closest('.dyes, .styles')); // the closet's own have the sound of what they put on
 // Her and him: she notices what he looks at, she gives orders on the way down, and there is always the boot.
 const gaze = new Gaze(), orders = new Orders(); let owed = null, spared = 0, shy = 0; // what he has coming, s until he can get another, and s that she looks away
-const stamp = new Stamp({ say: (l) => lily(l), still: () => calmly.matches, thump: () => fx.all([{ name: 'thud', gain: 1.1, rate: 0.8 }, { name: 'slap', gain: 0.7, rate: 0.75 }, { name: 'land', gain: 0.6 }]) });
+const stamp = new Stamp({ say: (l) => lily(l), still: () => calmly.matches, thump: () => fx.all([{ name: 'thud', gain: 1.1, rate: 0.8 }, { name: 'slap', gain: 0.7, rate: 0.75 }, { name: 'land', gain: 0.6 }]), grind: () => fx.all([{ name: 'snow', gain: 0.7, rate: 0.7 }, { name: 'cloth', gain: 0.5, rate: 0.6 }]), boot: () => herBoot.seen(gfx.camera) });
 /** Her words at once, over whatever she was saying. */
 const lily = ([text, face]) => chatter.say(text.replace(/\*/g, ''), face);
 const score = new RunScore(); // of the ride down she is on
@@ -412,7 +413,7 @@ function hillRide(dt) {
   if (up) flying = tricks.air; else if (flying) { if (orders.landed(flying, d)) obeyed(); flying = 0; }
   if (rider.grind.snag) { rider.grind.snag = false; fx.all([{ name: 'branch', gain: 0.9 }, { name: 'wood', gain: 0.8, rate: 0.9 }]); tricks.tripped(); if (boast <= 0 && !intro.on) { lily(['That\'s called a *branch*, piggy. We go over them.', 'smug']); boast = 14; } }
   if (up) for (const l of park.lines) if (l.branches && d > l.from && d < l.to) for (const b of l.branches) { const at = l.from + b * (l.to - l.from) / l.total, x = terrain.lane(0, at); if ((hopped.s - at) * (d - at) <= 0 && hopped.s < d && Math.abs(p.x - x) < 1.3 && bumps.above(p, s.snow) > 0.8) tricks.branch(); } hopped.s = d;
-  if (rider.stuck > 0.5 && s.speed < 13 && !sticky && !intro.on) { sticky = true; trickHud.shout('Old snow. It sticks to a board without wax', 'small', 2, 3); lily(['Did you forget to wax? You never forget to wax.', 'whoa']); boast = 8; }
+  if (rider.stuck > 0.5 && s.speed < 13 && !sticky && !intro.on) { sticky = true; trickHud.shout('Old snow sticks to a bare board. Wax it in the lab', 'small', 2, 3); lily(['Did you forget to wax? You never forget to wax.', 'whoa']); boast = 8; }
   pipe.update(dt, terrain); lips.update(terrain); const shove = groomer.update(dt, p.x, d, slope.heightOf(p)); if (shove) { const b = rider.body.translation(); rider.body.setTranslation({ x: b.x + shove, y: b.y, z: b.z }, true); }
   if (rider.shaken > 0 && s.grounded && s.speed > 8) { shake(0.022 * rider.shaken * Math.min(1, s.speed / 20)); if (rider.shaken > 0.5) hint('rough', 'Ripples. A wide stance rides over them'); }
   if (tow.held) towed(dt); else if (roped() && score.on && s.speed > 6) hint('rope', 'G: grab her tow rope');
@@ -607,11 +608,13 @@ resort.say = (text, face) => chatter.say(text, face);
 const bagBox = new ChoiceBox((i) => { const f = lying.now; bagBox.show(null); if (!f) return; story.keep(f.id, i ? 'hidden' : 'shown'); lying.now = resort.held = null; lying.rebuild(); fx.play({ name: i ? 'cloth' : 'paper', gain: 0.6 }); look.lock(); if (!i) lily(f.says); });
 const lying = new Lying(resort, FINDS, (id) => !story.state.bag[id]);
 resort.onFind = (spot) => { lying.now = spot.find; resort.held = spot.find.name; fx.play({ name: 'paper', gain: 0.6 }); look.free(); bagBox.show(WHAT); };
+const herBoot = new Stomp(resort.walker, stamp, () => resort.his.eye());
 resort.people.talk.printed = () => stamp.prints > 0; stamp.show(story.state.prints);
 /** On foot in the village, once a frame. */
 function herAndHim(dt) {
   const w = resort.walker, foot = resort.active && resort.mode === 'foot' && !resort.title && !resort.opening && !resort.room && !lab?.active && !resort.ui.fading && !resort.ui.choosing && !results.on && !finale.on;
-  if (!foot) { stamp.stop(); resort.kneeling = false; gaze.rest(); if (!resort.talk.on) w.glance = null; if (lying.now) { lying.now = resort.held = null; bagBox.show(null); } return; }
+  if (stamp.wear(dt) === 'gone') story.put({ prints: 0 });
+  if (!foot) { stamp.stop(); resort.his.knock = 0; resort.kneeling = false; gaze.rest(); if (!resort.talk.on) w.glance = null; if (lying.now) { lying.now = resort.held = null; bagBox.show(null); } return; }
   spared -= dt; const busy = stamp.on || resort.people.talk.busy, what = gaze.update(dt, busy ? null : resort.his.seen(resort.people.stroll.people.filter((p) => !CHILDREN.includes(p.who.id)).map((p) => ({ x: p.x, z: p.z + TERRACE.z })), resort.shutThings), !!chatter.line);
   if (what?.boot) { if (spared < 0) owed = 'stare'; } else if (what) {
     const line = GAZE[what.what][what.n]; if (Array.isArray(line)) lily(line); else if (line.act === 'change') lily([chatter.pick(ANYTIME), 'grimace']); else if (line.act === 'away') shy = 2.6;
@@ -619,7 +622,7 @@ function herAndHim(dt) {
   }
   w.glance = (shy -= dt) > 0 ? { yaw: 1.1, pitch: 0.12 } : null;
   if (owed && spared < 0 && !busy && !chatter.line && !lying.now && !w.busy && !w.air && (owed === 'stare' || w.still > 0.8)) { stamp.start(owed === 'stare'); owed = null; spared = 45; }
-  resort.kneeling = stamp.low > 0; if (stamp.update(dt) === 'hit') story.put({ prints: stamp.prints });
+  resort.kneeling = stamp.low > 0; if (stamp.update(dt) === 'hit') story.put({ prints: stamp.prints }); const leg = stamp.leg; resort.his.drop = 0.42 * Math.max(0, leg.up); resort.his.knock = stamp.knock; w.mood = stamp.on ? 'smug' : w.mood === 'smug' ? null : w.mood;
 }
 for (const n of ['keydown', 'pointerdown', 'mousemove', 'wheel']) window.addEventListener(n, () => chatter.poke());
 let flap = 0, swung = 0;      // swung: pixels the player has turned the camera since she stopped

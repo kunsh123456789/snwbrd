@@ -25,6 +25,8 @@ import { Telling } from '../story/Telling.js';
 import { Body, Lamp } from '../story/Body.js';
 import { YellBox } from '../story/YellBox.js';
 import { ChoiceBox } from '../story/ChoiceBox.js';
+import { Show } from './Show.js';
+import { Wax } from './Wax.js';
 import * as SAY from './lines.js';
 
 const STAND = new THREE.Vector3(-0.2, BENCH_TOP + 0.32, -0.1);
@@ -35,6 +37,7 @@ const AIR = new THREE.Color(0x15161c), DIM = new THREE.Color(0.16, 0.12, 0.10); 
 const GRAB_PX = 34;           // how far off a part a press may land and still pick it up
 /** How to look at what she is changing: how high, how far off, and which way she turns. */
 const VIEWS = { all: [1.13, 3.5, 0.25], legs: [0.6, 2.1, 0.45], head: [1.6, 1.45, 0.3], board: [1.12, 2.5, Math.PI - 0.35] };
+const FACING = -Math.PI / 2 + 0.16; // the board's nose to the left, a little toward us
 const LEVEL = { along: 0.035, across: 0.012 }; // m the balance point may sit off centre and still count as level
 
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _q = new THREE.Quaternion(), _m = new THREE.Matrix4(), _s = new THREE.Vector3();
@@ -57,28 +60,28 @@ export class Lab {
     this.room = new LabRoom(this.scene);
     this.makeBays();
     this.pan = new Pan();
-    this.board = new LabBoard();
+    this.board = new LabBoard(); this.wax = new Wax();
     this.board.group.position.copy(STAND);
     this.scene.add(this.board.group);
-    this.yaw = this.yawTo = -Math.PI / 2 + 0.16; // nose to the left, a little toward us
+    this.yaw = this.yawTo = FACING;
     this.tilt = this.tiltTo = 0.12;
     this.guide = new LabGuide((deck) => { this.board.setDeck(deck); this.shine(this.board.choice.wax); this.ready = true; this.greet(); });
     this.guide.group.position.set(1.4, 0, -0.02);
     this.guide.group.rotation.y = -0.2;
     this.scene.add(this.guide.group);
     this.sound = new LabSound(); this.sound.fx = fx;
-    this.slap = new Slap(this);
+    this.slap = new Slap(this); this.show = new Show(this);
     this.body = new Body(this.sound); this.body.onSlam = () => this.slam(); this.body.guide = this.guide; this.body.onTread = (hard) => { this.sound.rec('crack', hard ? 0.7 : 0.45, hard ? 0.7 : 1.2); this.sound.rec('snow', 0.5, 0.6); if (hard) { this.sound.rec('thud', 1, 0.6); this.sound.rec('wood', 0.5, 0.6); this.bang = 0; } }; this.scream = new YellBox(); this.oil = new Lamp(0.55, BENCH_TOP, 0); this.scene.add(this.oil.group, this.oil.bits);
     this.choices = new ChoiceBox((i) => { this.sound.clunk(0.5); this.tale?.pick(i); });
     this.ui = new LabUI({
       choices: CHOICES,
       choice: this.board.choice,
-      onChoose: (key, i) => { const o = CHOICES[key].options[i]; if (o.rub && this.board.choice[key] !== i) { this.rubIn(); return false; } this.rub = null; this.showHint(); this.board.choose(key, i); this.shine(this.board.choice.wax); this.sound.clunk(0.6); this.ui.setStats(this.board.stats); if (key === 'edges' && i && this.story?.told('gauge') !== undefined) this.story.find('teeth'); if (key === 'flex' && this.story?.told('blade') !== undefined) this.story.find('bend'); if (key === 'stance') this.story?.find('feet'); if (key === 'weight' && i !== 1) this.story?.find('brass'); if (this.story) this.earned(); this.onChange(this.saved); if (o.say) this.tell(o.say, i % 2 ? 'happy' : 'smug', 'Talk'); return true; },
+      onChoose: (key, i) => { const o = CHOICES[key].options[i]; if (o.rub && this.board.choice[key] !== i) { this.rubIn(); return false; } const wet = key === 'wax'; if (wet) this.stopWaxing(); this.board.choose(key, i); if (wet) { this.shine(i); this.showHint(); } this.sound.clunk(0.6); this.ui.setStats(this.board.stats); if (key === 'edges' && i && this.story?.told('gauge') !== undefined) this.story.find('teeth'); if (key === 'flex' && this.story?.told('blade') !== undefined) this.story.find('bend'); if (key === 'stance') this.story?.find('feet'); if (key === 'weight' && i !== 1) this.story?.find('brass'); if (this.story) this.earned(); this.onChange(this.saved); if (o.say) this.tell(o.say, i % 2 ? 'happy' : 'smug', 'Talk'); return true; },
       onStrip: () => this.strip(),
       onRide,
       onSound: () => { this.setSound(!this.sound.on); onSound(this.sound.on); return this.sound.on; },
       onBubble: () => this.next(),
-      areas: AREAS,
+      areas: AREAS, onHelp: () => this.help(), onStopWax: () => this.stopWaxing(),
       onDress: () => { this.dress(); this.aside(this.turn('thing curtain', SAY.THINGS.curtain)); },
       onArea: (i) => this.go(i),
       onTune: () => this.tune(),
@@ -180,7 +183,7 @@ export class Lab {
   }
 
   leave() {
-    this.active = false; this.rub = null; this.showHint(); this.breakOff(); this.tuner?.close(); this.dressing = null; this.zoom = 0; this.below = false; this.depth = 0; this.closet.dress(false);
+    this.active = false; this.stopWaxing(); this.ask(false); this.breakOff(); this.tuner?.close(); this.dressing = null; this.zoom = 0; this.below = false; this.depth = 0; this.closet.dress(false);
     this.slap.stop();
     this.letGo();
     this.drop();
@@ -274,6 +277,7 @@ export class Lab {
   arrive() {
     const id = this.below ? 'basement' : this.pan.area.id; if (this.shownArea === id) return; this.shownArea = id;
     this.ui.setArea(this.below ? -1 : this.pan.at, this.atBench, id === 'closet' ? 'dress' : id === 'living' && this.tuner ? 'tune' : null, this.below ? (matchMedia('(hover: hover)').matches ? 'You never saw this. Scroll up to leave.' : 'You never saw this. Swipe down to leave.') : null);
+    if (!this.below) this.showHint();
     const scene = { closet: this.closet, basement: this.cellar }[id]?.scene; if (scene) this.post.warm(scene, this.camera);
   }
   /** Sideways on a trackpad: one swipe, one area. Down: the basement. */
@@ -338,7 +342,7 @@ export class Lab {
   /** Lily goes where you go: she is in whichever part of the lab is nearest. */
   follow() {
     const near = this.depth > 0.5 ? { id: 'basement' } : AREAS.reduce((b, a) => (Math.abs(a.x - this.pan.x) < Math.abs(b.x - this.pan.x) ? a : b)), g = this.guide; g.group.visible = !this.dressing && (this.zoom < 0.05 || near.id !== 'closet');
-    if (!g.mixer || this.slap.on || this.held || near.id === (this.with ?? 'bench')) return;
+    if (this.show.on && near.id !== 'bench') this.stopWaxing(); if (!g.mixer || this.slap.on || this.show.on || this.held || near.id === (this.with ?? 'bench')) return;
     this.with = near.id; const bay = this.bays.find((b) => b.id === near.id); g.settle(bay?.group, bay?.spot);
     for (const b of this.bays) b.company(b === bay);
   }
@@ -380,38 +384,72 @@ export class Lab {
       const m = new THREE.Mesh(new THREE.PlaneGeometry(0.17, 0.17), new THREE.MeshStandardMaterial({ map, roughness: 0.9 })); m.position.set(0.18, BENCH_TOP - 0.13, 0.549); m.rotation.z = -0.06; m.receiveShadow = true; this.scene.add(m); return m;
     })(); if (this.memo) this.memo.visible = yes;
   }
-  showHint() { const r = this.rub; this.ui.hint.textContent = r ? `Rub the board with the wax: ${Math.round(r.n * 100)}%` : this.atBench ? 'Drag parts onto the board. Drag the room to look around.' : 'Drag to look around. Press things.'; this.ui.root.classList.toggle('waxing', !!r); if (!r && this.block) this.block.visible = false; }
-  /** Wax in his hand: the board has to be rubbed until it shines. Then it is faster on the snow, for as long as it stays on. */
-  rubIn() {
-    this.go(BENCH); this.rub = { n: 0, idle: 0, on: false }; this.showHint();
-    this.block ??= (() => { const b = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.03, 0.05), new THREE.MeshStandardMaterial({ color: '#f1d9a0', roughness: 0.4 })); b.castShadow = true; this.scene.add(b); return b; })(); this.block.visible = false;
-    this.tell('Get it nice and wet, then rub until it shines.', 'smug', 'Talk');
+  /** Wax could go on it, and it is still bare. */
+  get dry() { return !!this.story?.tools.wax && this.board.choice.wax !== 1; }
+  showHint() {
+    const r = this.rub, hold = matchMedia('(hover: hover)').matches ? 'Hold the mouse button on the board' : 'Put a finger on the board', teach = this.show.teaching;
+    if (!this.below) this.ui.hint.textContent = !this.atBench ? 'Drag to look around. Press things.' : this.dry && !r ? 'The board is bare. Press Wax it, or tap Lily and she shows you how.' : 'Drag parts onto the board. Drag the room to look around.';
+    this.ui.waxing(r && { cells: this.wax.cells, n: this.wax.n, showing: teach, head: teach ? 'Watch Lily' : this.wax.n ? 'Keep rubbing' : 'Wax the board', text: teach ? 'Press the wax down, then rub back and forth. The chalky board turns shiny.' : `${hold} and rub back and forth, from nose to tail, until every bar is full.${this.show.on ? '' : ' Stuck? Tap Lily.'}` });
+    this.wax.dull.value = r ? 1 : 0; if (this.block) this.block.visible = !!r;
   }
-  /** Where the pointer is on the board, for the block. */
-  onDeck(x, y) { this.toRay(x, y); const h = this.ray.intersectObject(this.board.deck, true)[0]; if (!h) return false; const n = h.face.normal.clone().transformDirection(h.object.matrixWorld); this.block.visible = true; this.block.position.copy(h.point).addScaledVector(n, 0.014); this.block.quaternion.copy(this.board.tip.getWorldQuaternion(_q)); return true; }
-  rubbed(dx, dy) {
-    const r = this.rub; if (!this.onDeck(this.pointer.x, this.pointer.y)) return; const was = r.n; r.n = Math.min(1, r.n + Math.hypot(dx, dy) / Math.max(1500, 2.6 * this.size.w)); r.idle = 0; this.quiet = 0;
-    if (Math.floor(r.n * 26) !== Math.floor(was * 26)) { this.sound.rec('scrape', 0.12, 1.5 + 0.5 * r.n); this.sound.rec('cloth', 0.2, 1.2); } this.shine(r.n); this.showHint();
-    if (r.n < 1) return;
-    this.rub = null; this.spin = null; this.block.visible = false; this.board.choose('wax', 1); this.story?.find('wax'); this.ui.marks.wax(1); this.sound.snap(0.5); this.showHint(); this.onChange(this.saved); this.tell('Look at that. I can see my face in it. Lucky board.', 'joy', 'Talk');
+  /** Wax in his hand: every stretch of the board has to be rubbed until it shines. Then it is faster on the snow, for as long as it stays on. */
+  rubIn(quiet = false) {
+    this.go(BENCH); this.ask(false); this.rub ??= { idle: 0, z: this.wax.driest(), x: 0 };
+    this.yawTo = this.yaw + Math.atan2(Math.sin(FACING - this.yaw), Math.cos(FACING - this.yaw)); this.tiltTo = 0.62; // its top to him
+    this.block ??= (() => { const b = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.034, 0.095), new THREE.MeshStandardMaterial({ color: '#ffd76b', roughness: 0.35, emissive: '#6b4a10', emissiveIntensity: 0.35 })); b.castShadow = true; this.scene.add(b); return b; })();
+    this.blockAt(0, this.rub.z); this.showHint(); if (!quiet) this.tell('Get it nice and wet, then rub until it shines.', 'smug', 'Talk');
   }
-  /** He has stopped before it was done. */
-  waxing(dt) { const r = this.rub; if (!r || !r.n || this.line) return; r.idle += dt; if (r.idle > 1.6 && !r.asked) { r.asked = true; this.tell('Did I say stop?', 'smug', 'Talk'); } }
-  /** 0 bare to 1 waxed. */
-  shine(u) { this.board.deck?.traverse((o) => { if (!o.isMesh) return; const m = o.userData.own ??= (o.material = o.material.clone()); m.userData.rough ??= m.roughness ?? 1; m.roughness = m.userData.rough + (0.16 - m.userData.rough) * u; m.metalness = 0.18 * u; }); }
+  stopWaxing() { this.show.stop(); this.rub = null; this.spin = null; this.showHint(); }
+  /** The block on the board, `x` across and `z` along it; over what is screwed on there it is lifted a little. */
+  blockAt(x, z) { const { tip } = this.board, up = 0.035 * Math.max(0, 1 - Math.abs(Math.abs(z) - 0.28) / 0.09); tip.updateWorldMatrix(true, false); tip.localToWorld(this.block.position.set(x, 0.034 + up, z)); tip.getWorldQuaternion(this.block.quaternion); }
+  /** Where the pointer is on the board, as { x, z } in its own metres: forgiving, because it is a thin thing to hit. Null if it is not near it. */
+  onDeck(x, y) {
+    const { tip } = this.board; tip.updateWorldMatrix(true, false); const a = this.screen(tip.localToWorld(_w.set(0, 0.02, -0.7))).clone(), b = this.screen(tip.localToWorld(_w.set(0, 0.02, 0.7))), dx = b.x - a.x, dy = b.y - a.y, long = Math.hypot(dx, dy) || 1;
+    const u = ((x - a.x) * dx + (y - a.y) * dy) / (long * long), off = ((x - a.x) * dy - (y - a.y) * dx) / long; if (Math.abs(off) > 70 || u < -0.14 || u > 1.14) return null;
+    return { x: THREE.MathUtils.clamp(off / long * 1.4, -0.07, 0.07), z: THREE.MathUtils.clamp(-0.7 + 1.4 * u, -0.74, 0.74) };
+  }
+  rubbed(fresh) {
+    const r = this.rub, at = this.onDeck(this.pointer.x, this.pointer.y); r.idle = 0; this.quiet = 0; if (!at) { r.off = true; return; }
+    const from = fresh || r.off ? at : r; r.off = false; r.mine = true; this.blockAt(at.x, at.z); this.waxed(from.z, at.z, Math.abs(at.x - from.x)); if (this.rub) Object.assign(r, at);
+  }
+  /** A rub of the block along the board, his or hers. */
+  waxed(from, to, side) {
+    const { wax } = this, was = Math.floor(wax.n * 60); wax.rub(from, to, side); this.scraped = (this.scraped ?? 0) + Math.abs(to - from) + side;
+    if (this.scraped > 0.22) { this.scraped = 0; this.sound.rec('scrape', 0.12, 1.5 + 0.5 * wax.n); this.sound.rec('cloth', 0.2, 1.2); } if (Math.floor(wax.n * 60) !== was) this.showHint();
+    if (!wax.done || !this.rub) return;
+    this.show.done(); this.rub = null; this.spin = null; this.board.choose('wax', 1); this.story?.find('wax'); this.ui.marks.wax(1); this.sound.snap(0.5); this.showHint(); this.onChange(this.saved); this.tell('Look at that. I can see my face in it. Lucky board.', 'joy', 'Talk');
+  }
+  /** The block waits where it is driest, and rocks to and fro there until he takes it. If he has stopped before it was done, she notices. */
+  waxing(dt) {
+    const r = this.rub; if (!r || this.show.teaching) return; if (this.spin) { this.blockAt(r.x, r.z); return; }
+    r.idle += dt; r.t = (r.t ?? 0) + dt; if (!r.mine || r.idle > 1.2) { r.z += (this.wax.driest(r.z) - r.z) * (1 - Math.exp(-5 * dt)); r.x *= Math.exp(-5 * dt); this.blockAt(r.x, THREE.MathUtils.clamp(r.z + (this.calm ? 0 : 0.075 * Math.sin(r.t * 5)), -0.74, 0.74)); } else this.blockAt(r.x, r.z);
+    if (r.mine && !this.line && r.idle > 1.6 && !r.asked) { r.asked = true; this.tell('Did I say stop?', 'smug', 'Talk'); }
+  }
+  /** Asked for help: she comes over and does the first bit herself. */
+  help() {
+    if (this.show.on || this.slap.on || this.tale || this.held || !this.dry || !this.guide.mixer) return; this.ask(false);
+    if (!this.atBench) { this.below = false; this.depth = 0; this.pan.jump(BENCH); this.arrive(); this.aim(); this.follow(); }
+    this.rubIn(true); this.queue = []; this.hush(); this.show.start(); this.showHint();
+  }
+  showing() { this.tell('Get it nice and wet, then rub until it shines.', 'smug', 'Talk'); this.showHint(); }
+  shown() { this.tiltTo = 0.62; if (this.rub) this.rub.z = this.wax.driest(0.4); this.showHint(); }
+  /** The button by her that asks for it: there for a while after she is tapped. */
+  ask(yes) { this.asking = yes ? 9 : 0; this.ui.ask.hidden = !yes; }
+  /** 0 bare to 1 waxed, all over. */
+  shine(u) { if (this.board.deck) this.wax.coat(this.board.deck, this.board.tip); this.wax.fill(u); }
   /** From the very beginning, as if she had never met you. */
-  startOver() { this.restore(null); this.turnOf = {}; this.seen.clear(); if (this.ready) this.greet(); }
+  startOver() { this.stopWaxing(); this.restore(null); this.turnOf = {}; this.seen.clear(); if (this.ready) this.greet(); }
 
   // ---------------------------------------------------------------- the story
   /** Something is waiting to happen here: it does once she has said her piece and nobody is busy. */
   cue(id) {
     const want = this.wanted; if (want) { if (!this.ready || this.slap.on || !this.guide.mixer) return; this.wanted = null; this.perform(want); return; }
-    if (this.tale || !this.story || !this.ready || this.line || this.queue.length || this.quiet < 3 || this.held || this.roam || this.pan.moving || this.slap.on || this.dressing || this.tuned || (SAY.VISIT[id] && !this.seen.has(id)) || (this.guide.spot?.idle && !this.guide.spot.idle(this.guide.landed))) return;
+    if (this.tale || !this.story || !this.ready || this.line || this.queue.length || this.quiet < 3 || this.held || this.rub || this.show.on || this.roam || this.pan.moving || this.slap.on || this.dressing || this.tuned || (SAY.VISIT[id] && !this.seen.has(id)) || (this.guide.spot?.idle && !this.guide.spot.idle(this.guide.landed))) return;
     const scene = this.story.waiting(id); if (scene) this.perform(scene);
   }
   /** Play a scene, now. What she was in the middle of explaining comes after it. */
   perform(scene) {
-    this.breakOff(); this.letGo(); this.drop(); this.press = this.spin = null; if (this.dressing || this.tuned) return;
+    this.stopWaxing(); this.ask(false); this.breakOff(); this.letGo(); this.drop(); this.press = this.spin = null; if (this.dressing || this.tuned) return;
     const i = AREAS.findIndex((a) => a.id === scene.where), after = this.waiting; this.below = false; this.depth = 0;
     if (this.pan.at !== i || this.pan.moving) { this.pan.jump(i); this.arrive(); this.follow(); }
     this.seen.add(scene.where); this.queue = []; this.hush(); this.guide.stay(scene.her ? { ...scene.her } : true); this.stage = this.bays.find((b) => b.id === scene.where); this.stage?.pause?.(true); this.ui.root.classList.add('telling'); const lab = this;
@@ -494,7 +532,7 @@ export class Lab {
 
   /** Clicked on: she wants to know what you want. If she was in the middle of explaining something, she goes back to it. */
   poke() {
-    if (this.slap.on || this.tale) return;
+    if (this.slap.on || this.tale || this.show.on) return; if (this.rub) return this.help(); if (this.dry) this.ask(true);
     const p = (this.poked ??= { n: 0, at: -99 });
     if (this.time - p.at > 7) p.n = 0;
     p.at = this.time;
@@ -545,11 +583,12 @@ export class Lab {
     if (this.tale) return this.next();
     this.pointer.set(e.clientX, e.clientY);
     if (this.dressing) { this.spin = { x: e.clientX, y: e.clientY }; return; } if (this.tuned) return;
+    if (this.rub && !(this.onLily(e.clientX, e.clientY) && !this.show.on) && this.onDeck(e.clientX, e.clientY)) { this.show.done(); this.finger = e.pointerId; this.spin = { x: e.clientX, y: e.clientY }; this.rubbed(true); return; } if (this.show.teaching) return;
     const part = this.pick(e.clientX, e.clientY);
     if (!part) {
       const at = [e.clientX, e.clientY], lily = this.onLily(...at);
       this.finger = e.pointerId;
-      if (!lily && this.onBoard(...at)) { this.spin = { x: at[0], y: at[1] }; if (this.rub) this.rubbed(0, 0); return; }
+      if (!lily && this.onBoard(...at)) { this.spin = { x: at[0], y: at[1] }; return; }
       this.press = { at, lily, thing: lily ? null : this.thing(...at) };
       this.roam = { x: at[0], t: e.timeStamp }; if (!this.below) this.pan.grab();
       return;
@@ -574,7 +613,7 @@ export class Lab {
     }
     if (!this.spin) return;
     if (this.dressing) { this.dressing.turn += (e.clientX - this.spin.x) * 0.012; this.spin.x = e.clientX; return; }
-    if (this.rub) { const { x, y } = this.spin; this.spin = { x: e.clientX, y: e.clientY }; this.rubbed(e.clientX - x, e.clientY - y); return; }
+    if (this.rub) { this.rubbed(); return; }
     this.yawTo += (e.clientX - this.spin.x) * 0.008;
     this.tiltTo = THREE.MathUtils.clamp(this.tiltTo + (e.clientY - this.spin.y) * 0.006, -0.75, 0.75);
     this.spin = { x: e.clientX, y: e.clientY };
@@ -762,7 +801,7 @@ export class Lab {
       const u = s.userData; u.t -= dt; u.v.y -= 3 * dt; s.position.addScaledVector(u.v, dt); s.scale.setScalar(Math.max(0.01, u.t * 3)); if (u.t < 0) s.visible = false;
     }
 
-    if (this.slap.on) this.slap.update(dt); else if (this.tale) { this.quiet = 0; this.tale.update(dt); } else this.stare(dt);
+    if (this.slap.on) this.slap.update(dt); else if (this.tale) { this.quiet = 0; this.tale.update(dt); } else if (!this.show.on) this.stare(dt); this.show.update(dt); if (this.asking > 0 && (this.asking -= dt) <= 0) this.ask(false);
     this.scream.update(dt); this.body.update(dt, this.camera); if (this.oil.update(dt, this.time)) this.sound.glass();
     this.guide.update(dt);
     this.speak(dt);

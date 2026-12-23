@@ -132,5 +132,16 @@ const board = () => { const b = new LabBoard(); return { b, at: (id) => b.socket
   const at = (b) => b.getWorldPosition(new THREE.Vector3()), t1 = at(shin).sub(at(thigh)), t2 = at(foot).sub(at(shin));
   check('a limb points where the pose says', near(t1.z, 0.4, 1e-6) && near(t2.x, 0.4, 1e-6) && near(at(hips).y, 0.2, 1e-6), `${t1.toArray().map((v) => v.toFixed(2))} ${t2.toArray().map((v) => v.toFixed(2))}`);
 }
+{ // waxing: every stretch has to be rubbed, wherever he starts
+  const { Wax } = await import('../src/lab/Wax.js'), w = new Wax(); w.rub(0.7, 0.4); check('a rub counts where it was', w.cells[1] > 0.3 && w.cells.slice(4).every((c) => !c) && !w.done, w.cells.map((c) => c.toFixed(1)));
+  check('the block waits where it is dry', w.driest(0.6) < 0.4 || w.cells[0] < 1 && w.driest(0.6) > 0.64, w.driest(0.6)); let n = 0; while (!w.done && n < 20) w.rub(n % 2 ? -0.74 : 0.74, n++ % 2 ? 0.74 : -0.74); check('a few strokes from end to end finish it', w.done && w.n === 1 && n <= 4, `${n} strokes`);
+}
+{ // the Stamp: knee up, boot out, and the print goes by itself
+  const el = () => ({ style: {}, classList: { toggle() {}, remove() {}, contains: () => false }, append() {}, setAttribute() {}, getContext: () => new Proxy({}, { get: (o, k) => o[k] ?? (() => ({ addColorStop() {} })), set: (o, k, v) => ((o[k] = v), true) }) });
+  const was = [globalThis.document, globalThis.window]; globalThis.document = { createElement: el, body: { append() {} } }; globalThis.window = { addEventListener() {}, innerWidth: 1000, innerHeight: 600 };
+  const { Stamp } = await import('../src/story/Stamp.js'), said = [], s = new Stamp({ say: (l) => said.push(l[0]), thump() {} }); s.start(); let hit = 0, out = 0, early = 0; for (let t = 0; s.on; t += 1 / 60) { if (s.update(1 / 60) === 'hit') hit = t; const l = s.leg; if (l.out > 0.99) out ||= t; if (l.up > 0.99) early ||= t; }
+  check('her knee, then her boot, then the thump', early < out && out < hit && hit < 2 && said.length === 2 && s.leg.up === 0 && s.prints === 1, `${early.toFixed(2)} ${out.toFixed(2)} ${hit.toFixed(2)} s`);
+  let t = 0; while (s.wear(0.1) !== 'gone' && t < 200) t += 0.1; check('the print wears off', t > 30 && t < 60 && s.prints === 0, `${t.toFixed(0)} s`); [globalThis.document, globalThis.window] = was;
+}
 console.log(failed ? `\n${failed} failed` : '\nall passed');
 process.exit(failed ? 1 : 0);
