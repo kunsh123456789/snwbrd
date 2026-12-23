@@ -28,12 +28,12 @@ export class Errands {
   begin(id) {
     this.stop(); const m = this.now = ERRANDS.find((e) => e.id === id); this.step = 0; this.met = new Set(); this.again = this.peeked = false; this.over = 0;
     for (const [who, where] of Object.entries(m.posts)) this.post(this.one(who), where);
-    for (const c of CHILDREN) this.post(this.one(c), 'pool'); // well out of it
+    for (const c of CHILDREN) { const p = this.one(c); if (p.who.towed) this.post(this.one(p.who.towed), 'pool'); else { p.away = true; this.post(p, 'pool'); } } // well out of it
     if (m.start === 'post') { const p = this.one('post'), w = this.resort.walker, x = p.x, z = p.z + 5; w.place(x, TERRACE.y + land(x, z), z + TERRACE.z, Math.PI); this.resort.follow(1, true); }
     this.carry.clear(); if (id === 'lost') this.carry.bring('things'); if (id === 'introduce') this.carry.bring('paper'); this.plan = PLANS[id] ? new PLANS[id](this) : null; this.plan?.begin();
   }
-  post(p, where) { if (!p) return; const s = this.people.stand(where); Object.assign(p, { posted: true, x: s.x, z: s.z, way: [], goal: null, chat: null, come: null, close: null, look: s.look, next: Infinity, vx: 0, vz: 0, speed: 0 }); }
-  free() { for (const p of this.people.people) if (p.posted) { p.posted = false; p.next = 0; p.wait = 1 + 5 * Math.random(); } }
+  post(p, where) { if (!p) return; const s = this.people.stand(where); Object.assign(p, { posted: true, sit: null, seat: null, low: 0, x: s.x, z: s.z, way: [], goal: null, chat: null, come: null, close: null, look: s.look, next: Infinity, vx: 0, vz: 0, speed: 0 }); }
+  free() { for (const p of this.people.people) if (p.posted) { p.posted = p.away = false; p.next = 0; p.wait = 1 + 5 * Math.random(); } }
   /** Broken off, or over. */
   stop() {
     if (!this.now) return; this.quit(); this.plan?.stop(); this.plan = null; this.free(); this.carry.clear(); this.yell.hide(); this.now = this.parcel = null;

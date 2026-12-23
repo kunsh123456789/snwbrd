@@ -87,7 +87,7 @@ export const MINE = {
   teen: { calm: true, lines: ['...sick.', ['Finally, a fan.', 'joy']] },
   teal: { calm: true, lines: ['You can break my stuff anytime.', ['Tempting. Stand still.', 'smug']] },
 };
-export const CHILDREN = ['kid', 'girl'];
+export const CHILDREN = ['kid', 'girl', 'tot', 'pip', 'imp'];
 /** When she does not stop: after this many, one straight after another. */
 export const RAMPAGE = [
   [3, ['She\'s doing it on PURPOSE!', ['I\'m being steered, actually. Piggy?', 'smug']]],

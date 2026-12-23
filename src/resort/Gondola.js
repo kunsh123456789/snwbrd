@@ -3,6 +3,7 @@ import { Kit } from './Kit.js';
 import { hillside, TERRACE } from './runs.js';
 import { calm } from './calm.js';
 import { Swings } from './LiftBodies.js';
+import { aside, sunk } from './Lift.js';
 
 const X = -56, BOTTOM = 785, TOP = 8, HALF = 2.3, EVERY = 70, SPEED = 4.5, GAP = 33;  // world metres, as in Lift.js
 const LOW = 3.55, HIGH = 10.6;                          // the rope over the snow: in the stations, and out on the line
@@ -17,29 +18,34 @@ export const GONDOLA = { x: X, z: BOTTOM - TERRACE.z + 1, hw: 5.6, hd: 8 };
 export class Gondola {
   constructor(scene) {
     this.group = new THREE.Group(); scene.add(this.group);
-    this.offset = 0; this.o = new THREE.Object3D(); this.o.rotation.order = 'YXZ'; this.x = X; this.pace = SPEED; this.swings = new Swings(3.1);
+    this.offset = 0; this.off = 0; this.o = new THREE.Object3D(); this.o.rotation.order = 'YXZ'; this.x = X; this.pace = SPEED; this.swings = new Swings(3.1);
     this.towers = []; for (let z = BOTTOM - 34; z > TOP + 25; z -= EVERY) this.towers.push(z);
     const { hw, hd } = GONDOLA, top = ground(TOP);
     this.solid = { name: 'cabin', give: 0.3, parts: [{ at: [0, -3.05, 0], half: [0.88, 1.16, 1.0] }],
       fixed: [...this.towers.map((z) => ({ x: X, y: ground(z) + HIGH / 2, z, half: HIGH / 2 + 0.3, r: 0.42 })), ...this.towers.map((z) => ({ x: X, y: ground(z) + 0.1, z, half: 0.45, r: 0.9 })), ...[-1, 1].map((s) => ({ x: X + s * hw, y: top + 1.6, z: TOP - 1, half: [0.2, 1.6, hd] })), { x: X, y: top + 1.6, z: TOP - 1 - hd, half: [hw, 1.6, 0.3] }] };
     this.line(); this.station(BOTTOM, 1); this.station(TOP, -1); this.cabins();
-    calm(this.group); this.update(0);
+    this.lean(0); calm(this.group); this.update(0);
   }
   rope(z) {
     const near = Math.min(BOTTOM - z, z - TOP), t = (((BOTTOM - 34 - z) / EVERY) % 1 + 1) % 1;
-    return ground(z) + LOW + (HIGH - LOW) * smoothstep(near, 7, 34) - (near > 34 ? 5 * t * (1 - t) : 0);
+    return ground(z) - sunk(this.off, z) + LOW + (HIGH - LOW) * smoothstep(near, 7, 34) - (near > 34 ? 5 * t * (1 - t) : 0);
   }
   many(kit, count, set) {
     return kit.build().children.map((m) => { const mesh = new THREE.InstancedMesh(m.geometry, m.material, count); mesh.castShadow = m.castShadow; mesh.frustumCulled = false; set?.(mesh); this.group.add(mesh); return mesh; });
   }
   line() {
     const k = new Kit(), H = HIGH + 0.2;
-    k.cyl(0.5, 0.32, H, STEEL, { at: [0, H / 2 - 0.4, 0], sides: 12, mat: 'metal' }).box([2 * HALF + 1.4, 0.34, 0.45], STEEL, { at: [0, H - 0.4, 0], mat: 'metal' }).box([2 * HALF + 1.4, 0.12, 0.5], SNOW, { at: [0, H - 0.17, 0] }).cyl(0.95, 0.8, 0.9, '#8d8f94', { at: [0, 0.1, 0], sides: 8 });
+    k.cyl(0.5, 0.32, H, STEEL, { at: [0, H / 2 - 0.4, 0], sides: 12, mat: 'metal' }).cyl(0.5, 0.5, 7, STEEL, { at: [0, -3.8, 0], sides: 12, mat: 'metal' }).box([2 * HALF + 1.4, 0.34, 0.45], STEEL, { at: [0, H - 0.4, 0], mat: 'metal' }).box([2 * HALF + 1.4, 0.12, 0.5], SNOW, { at: [0, H - 0.17, 0] }).cyl(0.95, 0.8, 0.9, '#8d8f94', { at: [0, 0.1, 0], sides: 8 });
     for (const s of [-1, 1]) { k.box([0.2, 0.2, 2.8], IRON, { at: [s * HALF, H - 0.32, 0] }); for (let i = 0; i < 6; i++) k.cyl(0.2, 0.2, 0.12, IRON, { at: [s * HALF, H - 0.46, -1.2 + i * 0.48], rot: [0, 0, Math.PI / 2], sides: 8 }); }
     for (let y = 0.8; y < H - 1; y += 0.45) k.box([0.36, 0.03, 0.03], '#8a949e', { at: [0, y, -0.45] });
-    this.many(k, this.towers.length, (mesh) => this.towers.forEach((z, i) => { this.o.position.set(X, ground(z), z); this.o.updateMatrix(); mesh.setMatrixAt(i, this.o.matrix); }));
-    const pts = []; for (const s of [-1, 1]) for (let z = TOP; z < BOTTOM; z += 5) { const b = Math.min(BOTTOM, z + 5); pts.push(X + s * HALF, this.rope(z), z, X + s * HALF, this.rope(b), b); }
-    this.group.add(new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)), new THREE.LineBasicMaterial({ color: 0x1c222a })));
+    this.masts = this.many(k, this.towers.length);
+    this.cable = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0x1c222a })); this.cable.frustumCulled = false; this.group.add(this.cable);
+  }
+  /** As in Lift.js. */
+  lean(off) {
+    this.off = off; const o = new THREE.Object3D(), x = (z) => X + aside(off, z); for (const m of this.masts) { this.towers.forEach((z, i) => { o.position.set(x(z), ground(z) - sunk(off, z), z); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }); m.instanceMatrix.needsUpdate = true; }
+    const pts = []; for (const s of [-1, 1]) for (let z = TOP; z < BOTTOM; z += 5) { const b = Math.min(BOTTOM, z + 5); pts.push(x(z) + s * HALF, this.rope(z), z, x(b) + s * HALF, this.rope(b), b); }
+    this.cable.geometry.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); if (this.top) this.top.visible = !off;
   }
   /** Ribs of steel carrying a glass vault, open at the end the cabins come in by. */
   station(z, way) {
@@ -57,7 +63,7 @@ export class Gondola {
     const f = mid + way * hd; // the front people go in by
     for (let i = 0; i < 8; i++) { const x = -hw + (i + 0.5) * (hw / 4), top = up + Math.sqrt(Math.max(0, 1 - (x / R) ** 2)) * R * rise - 0.15; if (Math.abs(x) > 2.2) k.box([hw / 4 - 0.14, top - 0.2, 0.08], '#ffd89a', { at: [x, top / 2 + 0.1, f], mat: 'glow', vary: 0.05 }); else k.box([hw / 4 - 0.14, top - 2.9, 0.08], '#ffd89a', { at: [x, 2.9 + (top - 2.9) / 2, f], mat: 'glow', vary: 0.05 }); k.box([0.14, top, 0.2], IRON, { at: [x - hw / 8, top / 2, f] }); }
     k.box([2 * hw, 0.24, 0.3], IRON, { at: [0, 2.8, f] }).box([5.6, 2.6, 0.06], '#2b3440', { at: [0, 1.4, f - way * 0.5] }).box([6.2, 0.16, 2], RED, { at: [0, 2.95, f + way * 0.9], vary: 0.02 }).box([6.3, 0.2, 2.1], SNOW, { at: [0, 3.13, f + way * 0.9] });
-    const g = k.build(); g.position.set(X, ground(z) + 0.1, z); this.group.add(g);
+    const g = k.build(); g.position.set(X, ground(z) + 0.1, z); this.group.add(g); if (way < 0) this.top = g;
   }
   cabins() {
     const k = new Kit(), Y = -3.05;                       // the middle of the cabin under the rope
@@ -73,7 +79,7 @@ export class Gondola {
     else if ((d -= LENGTH) < BEND) { const a = d / HALF; x = HALF * Math.cos(a); z = TOP - HALF * Math.sin(a); face = Math.PI + a; }
     else if ((d -= BEND) < LENGTH) { x = -HALF; z = TOP + d; face = 0; }
     else { const a = (d - LENGTH) / HALF; x = -HALF * Math.cos(a); z = BOTTOM + HALF * Math.sin(a); face = a; }
-    out.position.set(X + x, this.rope(clamp(z, TOP, BOTTOM)), z); out.rotation.set(0, face, 0);
+    out.position.set(X + x + aside(this.off, clamp(z, TOP, BOTTOM)), this.rope(clamp(z, TOP, BOTTOM)), z); out.rotation.set(0, face, 0);
     return out;
   }
   along(i) { return (this.offset + i * this.pitch) % LOOP; }

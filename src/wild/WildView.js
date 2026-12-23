@@ -57,11 +57,11 @@ export class WildView {
   }
 
   /** `p`: where she is; `out`: she is outside; `hill`: she is up on the run, or on her way there. */
-  update(p, out, hill) {
+  update(p, out, hill, foot = false) { // `foot`: she is up on the summit, walking
     const { wild, near, fx } = this, d = outside(p.x, p.z), show = out || (!hill && Math.min(BOX.x - Math.abs(p.x), BOX.z1 - p.z) < 70);
     if (!hill) wild.terrain.follow(p.x, p.z - BOX.z0, out ? 2 : 1);
     const ready = show && wild.terrain.shown > 2; if (fx.field.mesh.visible !== ready) fx.show(ready);
-    if (ready) { const b = wild.terrain.bounds; near.value.set(b[0], b[1] + BOX.z0, b[2], b[3] + BOX.z0); if (!out) fx.settle(0, p); } else near.value.set(1, 1, 0, 0);
+    if (ready) { const b = wild.terrain.bounds; near.value.set(b[0], b[1] + BOX.z0, b[2], b[3] + BOX.z0); if (!out || foot) fx.settle(0, p); } else near.value.set(1, 1, 0, 0);
     const mx = hill ? 0 : p.x, mz = hill ? 900 : p.z; this.mid.value.set(Math.round(mx / FINE) * FINE, Math.round(mz / FINE) * FINE); this.far.position.set(this.mid.value.x, 0, this.mid.value.y);
     const { shift: move, away } = this.scenery; shift(p.x, p.z, move.value); if (hill) move.value.set(0, 0, 0); away.value = out ? THREE.MathUtils.smoothstep(d, 40, 140) : 0; this.scenery.stones.visible = away.value < 0.6;
     if (hill) { mx === this.at.x || this.woods(mx, mz); return; }

@@ -7,11 +7,13 @@ import { brush, drawn, folk, outline, painted } from '../../wardrobe/painted.js'
 import { CAST } from './cast.js';
 import { Stroll } from './Stroll.js';
 import { Talk } from './Talk.js';
+import { Life } from './Life.js';
+import { gear, hang } from './gear.js';
 
 const PARTS = ['JACKET', 'HOOD', 'SLEEVES', 'PANTS_hips', 'PANTS_legs', 'BOOTS', 'GLOVES', 'SKIN', 'EARS'];
 const STEP = 1.62, SEEN = 170, NEAR = 45;              // m: one loop of their walk; from how far off they are drawn; and moved on every frame
 const CALMER = { hips: 0.45, spine: 0.4, chest: 0.4, neck: 0.5, head: 0.5, 'hips.position': 0.55 }; // Lily walks as if on a catwalk. Nobody else does
-const { smoothstep, lerp } = THREE.MathUtils;
+const { smoothstep, lerp } = THREE.MathUtils, clamp01 = (x) => Math.min(1, Math.max(0, x));
 const _q = new THREE.Quaternion(), _p = new THREE.Quaternion(), _v = new THREE.Vector3(), _w = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
 
 /** The places they go to, in the village's axes; `look` ones are stood round, facing the middle. */
@@ -20,7 +22,7 @@ export function placesIn(v) {
   for (const d of v.doors) { const p = { x: d.x + Math.sin(d.rot) * 1.6, z: d.z + Math.cos(d.rot) * 1.6, r: 2.4 }; if (d.id) out[d.id] = p; else out.house ??= p; }
   for (const [n, [x, z]] of Object.entries({ gate: v.gate, lift: v.liftSpot, gondola: v.gondolaSpot })) out[n] = { x, z, r: 3 };
   { const [x, z] = [v.lodgeAt.x, v.lodgeAt.z], r = v.lodgeAt.rot; out.stall = { x: x + 13.5 * Math.cos(r) + 28 * Math.sin(r), z: z - 13.5 * Math.sin(r) + 28 * Math.cos(r), r: 2.2 }; }
-  return out;
+  Object.assign(out, v.cosy.places); return out;
 }
 
 /** Two dozen people about the village, on Lily's skeleton. */
@@ -28,9 +30,10 @@ export class People {
   /** `say(text, face)`: Lily answers. */
   constructor(scene, village, say) {
     this.stroll = new Stroll(CAST, village.walls, placesIn(village), [0, 245]);
+    Object.assign(this.stroll, { spots: village.cosy.spots, seats: village.cosy.seats, rink: village.cosy.rink }); this.stroll.settleAll();
     this.talk = new Talk(this.stroll, say);
     this.group = new THREE.Group(); this.group.position.set(0, TERRACE.y, TERRACE.z); this.group.visible = false; scene.add(this.group);
-    this.views = null; this.frame = 0;
+    this.views = null; this.frame = 0; this.life = new Life(this.group, this.stroll, village.cosy);
   }
 
   /** Her model has loaded, and nobody has touched it yet. */
@@ -62,7 +65,7 @@ export class People {
       if (stick) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.011, 0.9, 6).translate(0, -0.42, 0), new THREE.MeshStandardMaterial({ color: stick, roughness: 0.8 })); c.castShadow = true; g.add(c); at.cane = c; }
       const meshes = looks, mixer = new THREE.AnimationMixer(model), walk = mixer.clipAction(clips.Walk), rest = mixer.clipAction(clips.Rest); walk.play(); rest.play(); walk.setEffectiveTimeScale(0); rest.time = Math.random() * 3;
       this.group.add(g);
-      const moved = ['spine', 'neck', 'head', 'upper_armL', 'forearmL', 'upper_armR', 'forearmR'].map((n) => { at[n].userData.clean = at[n].quaternion.clone(); return at[n]; });
+      const moved = ['spine', 'neck', 'head', 'upper_armL', 'forearmL', 'upper_armR', 'forearmR', 'thighL', 'shinL', 'thighR', 'shinR'].map((n) => { at[n].userData.clean = at[n].quaternion.clone(); return at[n]; });
       return { p, g, at, moved, meshes, mixer, walk, rest, map: skin.map, phase: Math.random(), go: 0, blink: Math.random() * 4, talk: 0, fury: 0, late: 0, seed: Math.random() * 9 };
     });
   }
@@ -72,10 +75,10 @@ export class People {
     if (!this.views || !this.group.visible) { this.talk.update(dt, null); return; }
     const l = her && { x: her.position.x, z: her.position.z - TERRACE.z, vx: her.velocity.x, vz: her.velocity.z };
     this.talk.update(Math.min(dt, 0.1), her && Math.abs(her.position.y - TERRACE.y - land(l.x, l.z)) < 1.8 ? l : null, free);
-    this.stroll.update(Math.min(dt, 0.1), l); this.frame++;
+    this.stroll.update(Math.min(dt, 0.1), l); this.life.update(Math.min(dt, 0.1), l); this.frame++;
     this.views.forEach((v, i) => {
       const far = Math.hypot(camera.position.x - v.p.x, camera.position.z - TERRACE.z - v.p.z); if (v.p.spot) return; v.g.visible = far < SEEN; v.late += dt;
-      for (const m of v.meshes) { m.castShadow = far < 55; m.ink.visible = far < 40 && painted.on.value > 0.5; }
+      for (const m of v.meshes) { m.castShadow = far < 42; m.ink.visible = far < 30 && painted.on.value > 0.5; }
       if (!v.g.visible || (far > NEAR && (this.frame + i) % 3)) return;
       this.pose(v, Math.min(v.late, 0.2)); v.late = 0;
     });
@@ -90,7 +93,7 @@ export class People {
 
   pose(v, dt) {
     const { p, g, at, walk, rest } = v, { who } = p, t = this.stroll.time;
-    const s = p.spot ?? p, flat = p.flat ?? 0; g.position.set(s.x, (p.spot ? 0 : land(p.x, p.z)) + (p.up ?? 0) + 0.14 * flat, s.z); g.rotation.order = 'YXZ'; g.rotation.y = p.heading; g.rotation.x = -1.5 * flat; // flat on his back
+    const s = p.spot ?? p, flat = p.flat ?? 0; g.position.set(s.x, (p.spot ? 0 : land(p.x, p.z)) + (p.up ?? 0) + 0.14 * flat - (p.low ?? 0) * (0.9 * who.size - (p.high ?? 0.45) - 0.1 * who.size) + (who.rink ? 0.17 : 0), s.z); g.rotation.order = 'YXZ'; g.rotation.y = p.heading; g.rotation.x = -1.5 * flat; // flat on his back
     v.go += (smoothstep(p.speed, 0.08, 0.6) - v.go) * (1 - Math.exp(-9 * dt)); v.phase = (v.phase + (p.speed * dt) / (STEP * who.size)) % 1;
     walk.setEffectiveWeight(v.go); rest.setEffectiveWeight(1 - v.go); walk.time = v.phase * walk.getClip().duration;
     for (const b of v.moved) b.quaternion.copy(b.userData.clean); // the mixer only writes what has changed: take our own additions off first
@@ -107,7 +110,8 @@ export class People {
       at.head.quaternion.multiply(_q.setFromAxisAngle(_v.set(1, 0, 0), 0.07 * a * v.talk));
     }
     const sign = p.sign?.until > t ? p.sign.what : null; v.sign = (v.sign ?? 0) + ((sign ? 1 : 0) - (v.sign ?? 0)) * (1 - Math.exp(-9 * dt)); if (sign) v.signed = sign; // no, yes, or a good laugh, without a word
-    if (v.sign > 0.02) { if (v.signed === 'no') at.head.quaternion.multiply(_q.setFromAxisAngle(UP, 0.5 * v.sign * Math.sin(t * 11))); else { const n = v.signed === 'yes' ? 0.2 + 0.24 * Math.sin(t * 9) : -0.3 + 0.07 * Math.sin(t * 24); at.head.quaternion.multiply(_q.setFromAxisAngle(_v.set(1, 0, 0), n * v.sign)); if (v.signed === 'laugh') at.spine.quaternion.multiply(_q.setFromAxisAngle(_v, (-0.1 + 0.03 * Math.sin(t * 24)) * v.sign)); } }
+    if (v.sign > 0.02) { if (v.signed === 'wave') { g.updateWorldMatrix(true, true); this.aim(at, 'R', [-0.72, 0.4, 0.3], [-0.2 + 0.45 * Math.sin(t * 9), 1, 0.2], v.sign, g); } else if (v.signed === 'no') at.head.quaternion.multiply(_q.setFromAxisAngle(UP, 0.5 * v.sign * Math.sin(t * 11))); else { const n = v.signed === 'yes' ? 0.2 + 0.24 * Math.sin(t * 9) : -0.3 + 0.07 * Math.sin(t * 24); at.head.quaternion.multiply(_q.setFromAxisAngle(_v.set(1, 0, 0), n * v.sign)); if (v.signed === 'laugh') at.spine.quaternion.multiply(_q.setFromAxisAngle(_v, (-0.1 + 0.03 * Math.sin(t * 24)) * v.sign)); } }
+    if ((p.low ?? 0) > 0.02 || p.habit === 'skate') this.legs(v, t);
     this.antics(v, dt, t);
     v.fury += ((p.cross > t ? 1 : 0) - v.fury) * (1 - Math.exp(-7 * dt));
     if (v.fury > 0.02) { // a fist shaken at her, or both arms thrown up at the state of it
@@ -124,14 +128,36 @@ export class People {
     const look = v.blink < 0.13 ? 'blink' : p.mood === 'talk' ? (Math.sin(t * 17 + v.seed) + 0.6 * Math.sin(t * 29) > 0 ? 'talk' : 'calm') : p.mood === 'cross' && p.talking ? (Math.sin(t * 17 + v.seed) + 0.6 * Math.sin(t * 29) > 0 ? 'shout' : 'cross') : p.mood;
     v.map.offset.x = LOOKS.indexOf(look) / LOOKS.length;
   }
-  /** What only story/errands.js asks of anybody: `p.doing` is beg, bark, hammer, yikes or hold. */
+  /** Legs folded, on a seat or a sledge, or gliding over the ice. */
+  legs(v, t) {
+    const { p, g, at } = v, k = p.low ?? 0; g.updateWorldMatrix(true, true); const leg = (s, a, b, q) => { this.point(at, [[`thigh${s}`, `shin${s}`, a], [`shin${s}`, `foot${s}`, b]], q, g); };
+    if (p.habit === 'skate') { const w = p.who.rink, u = Math.sin(t * (w.wobble ? 3.3 : 1.7) + v.seed), go = Math.min(1, (p.go ?? 0) / w.pace); at.spine.quaternion.multiply(_q.setFromAxisAngle(_v.set(1, 0, 0), 0.22 * go + (w.wobble ? 0.16 * Math.sin(t * 2.9) : 0))); g.rotation.z = -0.09 * go * u; g.updateWorldMatrix(true, true); const a = Math.max(0, u) * go, b = Math.max(0, -u) * go; leg('L', [0.08 + 0.42 * a, -1, 0.16 - 0.5 * a], [0.03 + 0.3 * a, -1, -0.12 - 0.5 * a], 1); leg('R', [-0.08 - 0.42 * b, -1, 0.16 - 0.5 * b], [-0.03 - 0.3 * b, -1, -0.12 - 0.5 * b], 1); return; }
+    const sled = !!p.who.towed, idle = 0.06 * Math.sin(t * 0.8 + v.seed); leg('L', [0.17, sled ? 0.05 : -0.08, 1], [0.03, sled ? -0.3 : -1, sled ? 1 : 0.12 + idle], k); leg('R', [-0.17, sled ? 0.05 : -0.08, 1], [-0.03, sled ? -0.3 : -1, sled ? 1 : 0.2 - idle], k);
+  }
+  /** What they are busy with: `p.doing` is what story/errands.js asks for (beg, bark, hammer, yikes or hold), `p.habit` what they do of their own accord (Stroll.js). */
   antics(v, dt, t) {
-    const { p, g, at } = v, doing = p.load ? 'hold' : p.doing ?? null; v.act = (v.act ?? 0) + ((doing ? 1 : 0) - (v.act ?? 0)) * (1 - Math.exp(-10 * dt)); if (doing) v.acted = doing; const k = v.act; if (v.tool) v.tool.visible = p.doing === 'hammer' || !!p.tool; if (v.load) v.load.visible = !!p.load; if (k < 0.02) return;
+    const { p, g, at } = v, free = p.talking || p.cross > t || p.sign?.until > t, doing = p.load ? 'hold' : p.doing ?? (free && !['vend', 'knit', 'sing', 'play', 'skate', 'sip'].includes(p.habit) ? null : p.habit) ?? null, own = p.who.gear ?? (p.habit === 'sip' ? 'cup' : null);
+    if (own || v.gear) gear(v, own, doing); v.act = (v.act ?? 0) + ((doing ? 1 : 0) - (v.act ?? 0)) * (1 - Math.exp(-10 * dt)); if (doing) v.acted = doing; const k = v.act; if (v.tool) v.tool.visible = p.doing === 'hammer' || !!p.tool; if (v.load) v.load.visible = !!p.load; if (k < 0.02) { if (v.gear) hang(v, null, t); return; }
     g.updateWorldMatrix(true, true); const what = v.acted, arms = (R, r, L, l) => { this.aim(at, 'R', R, r, k, g); this.aim(at, 'L', L, l, k, g); }, nod = (a) => at.head.quaternion.multiply(_q.setFromAxisAngle(_v.set(1, 0, 0), a * k));
     if (what === 'beg') { const b = 0.12 * Math.sin(t * 9); arms([-0.25, -0.75, 0.6 + b], [0.42, 0.75, 0.5], [0.25, -0.75, 0.6 + b], [-0.42, 0.75, 0.5]); nod(-0.18 + 0.05 * Math.sin(t * 9)); }
     if (what === 'bark') { const b = Math.exp(-7 * Math.max(0, t - (p.barked ?? -9))); arms([-0.22, -0.85, 0.42], [-0.02, 0.35 + 0.4 * b, 0.9], [0.22, -0.85, 0.42], [0.02, 0.35 + 0.4 * b, 0.9]); nod(0.12 - 0.6 * b); }
     if (what === 'yikes') { arms([-0.75, 0.1, 0.3], [-0.1, 1, 0.1 + 0.1 * Math.sin(t * 30)], [0.75, 0.1, 0.3], [0.1, 1, 0.1 - 0.1 * Math.sin(t * 30)]); nod(-0.15); }
     if (what === 'hammer') { const u = p.strike ? Math.min(1, (t - p.strike) / 0.3) : 0, b = p.strike ? 1 - Math.sin(Math.min(1, u) * Math.PI) * 1.0 : 1; this.aim(at, 'R', [-0.3, -0.35 + 0.5 * (1 - b), 0.75], [0.15, 1.2 * (1 - b) - 0.1, 0.9], k, g); this.aim(at, 'L', [0.35, -0.5, 0.7], [-0.15, 0.35, 0.95], k, g); }
+    const c = Math.sin(t * 2.2 + v.seed), slow = Math.sin(t * 0.7 + v.seed);
+    if (what === 'shovel') { const u = (t * 0.55 + v.seed) % 1, dig = u < 0.5 ? Math.sin(u * 2 * Math.PI) : 0, toss = u >= 0.5 ? Math.sin((u - 0.5) * 2 * Math.PI) : 0; at.spine.quaternion.multiply(_q.setFromAxisAngle(_v.set(1, 0, 0), (0.42 + 0.2 * dig - 0.25 * toss) * k)).multiply(_q.setFromAxisAngle(UP, 0.5 * toss * k)); g.updateWorldMatrix(true, true); arms([-0.1, -0.8, 0.45 + 0.3 * dig], [0.05, -0.6 + 0.9 * toss, 0.8], [0.25, -0.85, 0.3], [-0.45, -0.1 + 0.3 * toss, 0.6]); nod(0.15); }
+    if (what === 'warm') { const b = 0.08 * Math.sin(t * 5 + v.seed) * (slow > 0.3 ? 1 : 0); arms([-0.22, -0.75, 0.55], [0.12 + b, 0.05, 1], [0.22, -0.75, 0.55], [-0.12 + b, 0.05, 1]); nod(0.12); }
+    if (what === 'phone') { this.aim(at, 'R', [-0.55, -0.72, 0.32], [0.5, 0.95, -0.02], k, g); this.aim(at, 'L', [0.4, -0.8, 0.3 + 0.15 * c], [-0.1 + 0.3 * slow, 0.35 + 0.4 * c, 0.9], k, g); nod(0.05 * c); }
+    if (what === 'selfie') { this.aim(at, 'R', [-0.4, 0.05, 0.95], [-0.05, 0.45, 1], k, g); this.aim(at, 'L', [0.45, -0.7, 0.35], [-0.35, 1, 0.1], k * (slow > 0 ? 1 : 0.15), g); at.head.quaternion.multiply(_q.setFromAxisAngle(_v.set(0, 0, 1), 0.22 * slow * k)); nod(-0.12); }
+    if (what === 'vend') { arms([-0.24, -0.8, 0.5], [0.12 + 0.2 * slow, -0.1 + 0.1 * c, 1], [0.24, -0.8, 0.5], [-0.05 + 0.25 * c * Math.max(0, slow), 0.1, 1]); nod(0.06); }
+    if (what === 'knit') { const b = 0.07 * Math.sin(t * 7); arms([-0.24, -0.92, 0.28], [0.42 + b, 0.35, 0.85], [0.24, -0.92, 0.28], [-0.42 + b, 0.35, 0.85]); nod(0.2); }
+    if (what === 'play') { arms([-0.42 - 0.2 * c, -0.85, 0.32], [0.12, 0.22, 1], [0.42 + 0.2 * c, -0.85, 0.32], [-0.12, 0.22, 1]); at.spine.quaternion.multiply(_q.setFromAxisAngle(_v.set(0, 0, 1), 0.07 * Math.sin(t * 1.1) * k)); nod(0.08 * Math.sin(t * 4.4)); }
+    if (what === 'sing') { arms([-0.2, -0.86, 0.42], [0.18, 0.42, 0.9], [0.2, -0.86, 0.42], [-0.18, 0.42, 0.9]); at.spine.quaternion.multiply(_q.setFromAxisAngle(_v.set(0, 0, 1), 0.05 * Math.sin(t * 1.1) * k)); nod(0.05 + 0.05 * c); }
+    if (what === 'ponder') { const move = Math.max(0, Math.sin(t * 0.45 + v.seed)) ** 8; arms([-0.22, -0.7, 0.62], [0.26 + 0.2 * move, 1 - 1.2 * move, 0.12 + 0.9 * move], [0.24, -0.9, 0.35], [-0.35, -0.12, 0.9]); nod(0.22); }
+    if (what === 'sip') { const u = Math.sin(t * 0.42 + v.seed * 3), s = smoothstep(u, 0.72, 0.93); arms([-0.24, -0.88 + 0.12 * s, 0.4 + 0.12 * s], [0.12 + 0.24 * s, 0.05 + 1.05 * s, 1 - 0.55 * s], [0.24, -0.92, 0.3], [-0.2, -0.15, 1]); nod(-0.1 * s + 0.04); }
+    if (what === 'throw') { const u = clamp01((t - (p.threw ?? -9)) / 0.5), w = t - (p.threw ?? -9) < 0.5 ? 1 : 0, h = Math.max(0, 1 - (t - (p.hit ?? -9)) / 0.7); this.aim(at, 'R', [-0.5, w ? 0.5 - 0.9 * u : -0.8, w ? -0.5 + 1.6 * u : 0.35], [-0.1, w ? 1 - 1.2 * u : 0.3, w ? -0.3 + 1.5 * u : 0.9], k, g); this.aim(at, 'L', [0.45, -0.75 + 1.1 * h, 0.4], [-0.1, 0.4 + 0.7 * h, 0.8], k, g); at.spine.quaternion.multiply(_q.setFromAxisAngle(_v.set(1, 0, 0), -0.3 * h * k)); }
+    if (what === 'wave') { const on = p.who.does === 'wave' ? smoothstep(slow, -0.1, 0.3) : 1; this.aim(at, 'R', [-0.75, 0.45, 0.25], [-0.25 + 0.45 * Math.sin(t * 7), 1, 0.15], k * on, g); }
+    if (what === 'skate') { const w = p.who.rink; if (w.behind) arms([-0.25, -0.85, -0.45], [0.75, -0.35, -0.35], [0.25, -0.85, -0.45], [-0.75, -0.35, -0.35]); else { const b = w.wobble ? 0.5 * Math.sin(t * 5.1) : 0.12 * c; arms([-0.85, -0.35 + b, 0.15 + 0.2 * c], [-0.8, 0.0 + b, 0.3], [0.85, -0.35 - b, 0.15 - 0.2 * c], [0.8, 0.0 - b, 0.3]); } }
+    if (v.gear) hang(v, what, t);
     if (what === 'hold') { arms([-0.16, -0.92, 0.32], [-0.08, 0.06, 1], [0.16, -0.92, 0.32], [0.08, 0.06, 1]); nod(-0.12); }
     if (p.load) {
       v.load ??= (() => { const l = new THREE.Group(); g.add(l); return l; })(); while (v.load.children.length < p.load) v.load.add(skis(p.skis?.[v.load.children.length], v.load.children.length)); v.load.children.forEach((o, i) => { o.visible = i < p.load; }); v.load.visible = true;
@@ -143,13 +169,14 @@ export class People {
     }
   }
   /** Point an upper arm and a forearm somewhere, in the person's own axes: +z ahead, +x their left. `k` is how much. */
-  aim(at, side, upper, fore, k, g) {
-    for (const [name, next, dir] of [[`upper_arm${side}`, `forearm${side}`, upper], [`forearm${side}`, `hand${side}`, fore]]) {
+  aim(at, side, upper, fore, k, g) { this.point(at, [[`upper_arm${side}`, `forearm${side}`, upper], [`forearm${side}`, `hand${side}`, fore]], k, g); at[`hand${side}`].updateWorldMatrix(true, true); }
+  /** Turn bones, each towards the next, to point a way of the person's own. */
+  point(at, bones, k, g) {
+    for (const [name, next, dir] of bones) {
       const b = at[name]; b.updateWorldMatrix(true, true); b.getWorldPosition(_v); at[next].getWorldPosition(_w).sub(_v).normalize();
       _v.set(...dir).normalize().transformDirection(g.matrixWorld); _q.setFromUnitVectors(_w, _v); _p.identity().slerp(_q, k);
       b.getWorldQuaternion(_q); _p.multiply(_q); b.parent.getWorldQuaternion(_q).invert(); b.quaternion.copy(_q.multiply(_p));
     }
-    at[`hand${side}`].updateWorldMatrix(true, true);
   }
 }
 /** A pair of skis lying across somebody's arms, or stuck in the snow (story/errands.js). */

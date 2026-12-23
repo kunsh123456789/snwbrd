@@ -39,7 +39,7 @@ export function firGeometry(seed, far = false) {
   const g = new THREE.BufferGeometry(); for (const [name, list, size] of [['position', pos, 3], ['normal', nor, 3], ['uv', uv, 2], ['color', shade, 3]]) g.setAttribute(name, new THREE.Float32BufferAttribute(list, size)); g.setIndex(index); return g;
 }
 
-const MANY = 9;                 // firs that shake, or have lost their snow, at one time: the last ones touched
+export const MANY = 9;                 // firs that shake, or have lost their snow, at one time: the last ones touched
 const SHAKE = { value: Array.from({ length: MANY }, () => new THREE.Vector4(1e6, 1e6, 0, 0)) }, BARE = { value: new Float32Array(MANY) }; // where it stands, how far its top is bent over; how much of its snow is gone
 
 /** Bends with the wind, more the higher up, each in its own time, and with whatever ran into it. */
