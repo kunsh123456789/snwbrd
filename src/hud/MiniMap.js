@@ -24,11 +24,12 @@ export function facing(yaw, k, x, z, cx, cy) {
 /** The hill or the village round her, drawn from above, with the time of day under it, and the time of the run while she is on one. */
 export class MiniMap {
   /** `walls`, `firs`: of the village. `spots`: places to go to there, [{ id, name, at }]. */
-  constructor({ terrain, park, village, walls, spots, onOpen, summit = null }) {
+  constructor({ terrain, park, village, walls, spots, onOpen, onTime, summit = null }) {
     Object.assign(this, { terrain, park, village, walls, spots, summit });
     const root = this.root = el('div', null, document.body); root.id = 'minimap';
     this.canvas = el('canvas', null, root); this.canvas.setAttribute('role', 'img'); this.canvas.setAttribute('aria-label', 'Map'); this.g = this.canvas.getContext('2d');
     const b = el('button', null, root); b.type = 'button'; b.setAttribute('aria-label', 'Open the map'); el('kbd', null, b).textContent = 'M'; b.append('Map'); b.addEventListener('click', () => { b.blur(); onOpen(); });
+    const g = this.gadget = el('button', 'time', root); g.type = 'button'; g.setAttribute('aria-label', 'Lily Time: change the time and the weather'); el('kbd', null, g).textContent = 'Y'; g.append('Lily Time'); g.addEventListener('click', () => { g.blur(); onTime(); });
     const line = el('p', null, root); this.sky = el('i', null, line); this.hour = el('time', null, line); this.ran = el('b', null, line);
     this.day = new DayClock(); this.twelve = new Intl.DateTimeFormat(undefined, { hour: 'numeric' }).resolvedOptions().hour12 !== false;
     this.beyond = new WildMap(); this.yaw = 0; this.reach = NEAR; this.low = 0; this.wait = 0; this.t = 0;
@@ -36,8 +37,8 @@ export class MiniMap {
   put(e, text) { if (e.textContent !== text) e.textContent = text; }
 
   /** `on`: whether there is anything to show. `map`: false where she is inside. `yaw`: the way the camera looks, or null to leave it. `goal`: { name, at } to go to, or null. `home`: the same, for the way back to the village. `ran`: s on this run, or null. */
-  update(dt, { on, map = true, p, yaw = null, way = 0, speed = 0, foot = false, goal = null, ran = null, sky = 'sunset', ghost = null, home = null }) {
-    this.day.update(dt, sky); this.root.classList.toggle('on', on); if (!on) { this.fresh = true; return; }
+  update(dt, { on, map = true, p, yaw = null, way = 0, speed = 0, foot = false, goal = null, ran = null, sky = 'sunset', at = null, ghost = null, home = null }) {
+    this.day.update(dt, sky, at); this.root.classList.toggle('on', on); if (!on) { this.fresh = true; return; }
     this.root.classList.toggle('inside', !map); this.sky.className = sky;
     this.put(this.hour, written(this.day.now, this.twelve)); this.put(this.ran, ran === null ? '' : clock(ran).slice(0, -1));
     if (!map) return;

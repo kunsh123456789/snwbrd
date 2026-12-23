@@ -45,14 +45,37 @@ const LASTS = 260, SLOW = 28, FALLS = 0.07, RESTART = 0.3; // s: how long one st
 const between = (a, b, k) => (typeof a === 'number' ? a + (b - a) * k : Array.isArray(a) ? a.map((v, i) => between(v, b[i], k)) : Object.fromEntries(Object.keys(a).map((n) => [n, between(a[n], b[n], k)])));
 const ease = (k) => k * k * (3 - 2 * k);
 
+
+/** The sky at any hour, for whoever may turn the sun (hud/LilyTime.js): in between, one goes over into the next. The morning is the evening backwards. */
+export const DAY = 1440, HOURS = [[0, 'night'], [285, 'night'], [350, 'dusk'], [420, 'sunset'], [540, 'day'], [900, 'day'], [980, 'sunset'], [1055, 'dusk'], [1185, 'night'], [DAY, 'night']];
+const wrap = (t) => ((t % DAY) + DAY) % DAY;
+export function hour(t) { t = wrap(t); const i = HOURS.findIndex(([at]) => at > t), [a, was] = HOURS[i - 1], [b, next] = HOURS[i], k = (t - a) / (b - a); return { was, next, k, kind: k < 0.5 ? was : next }; }
+const NIGHTSNOW = { ...KINDS.mist, air: air({ ...KINDS.mist.air, thick: 6.5, drift: 1 }), disc: [0, 0, 0], halo: 0, loose: [0.24, 0.30, 0.44], fall: 7000, wind: 6.5, gale: 1, shine: 0 };
+const DAYFOG = { ...KINDS.snow, air: air({ ...KINDS.snow.air, thick: 10, drift: 0, lamps: 0.6 }), fall: 160, wind: 0.5, gale: 0.05, shine: 0.05 };
+export const WHAT = { clear: null, snow: [KINDS.snow, NIGHTSNOW], fog: [DAYFOG, KINDS.mist] }, PAINTED = { ...KINDS, nightsnow: NIGHTSNOW, fog: DAYFOG }; // PAINTED: every sky there is a picture of (Scenery.js)
+/** The two pictures of the sky at that hour, and how far it is from the one to the other. */
+export function pair(t, what = 'clear') {
+  const { was, next, k } = hour(t); if (!WHAT[what]) return was === next || k <= 0 ? [was, was, 1] : [was, next, k];
+  const dark = Math.min(1, skyAt(t).air.night * 1.4), [d, n] = { snow: ['snow', 'nightsnow'], fog: ['fog', 'mist'] }[what]; return dark <= 0 ? [d, d, 1] : dark >= 1 ? [n, n, 1] : [d, n, dark];
+}
+/** What it looks like at `t` minutes past midnight with `what` going on. */
+export function skyAt(t, what = 'clear') {
+  const { was, next, k } = hour(t), open = k <= 0 || was === next ? KINDS[was] : between(KINDS[was], KINDS[next], k); if (!WHAT[what]) return open;
+  const dark = Math.min(1, open.air.night * 1.4), [d, n] = WHAT[what]; if (dark >= 1) return n; const s = dark ? between(d, n, dark) : d; // through it all comes a little of the colour behind
+  const warm = 0.16 * (1 - open.air.night), dye = (a, b) => a.map((v, i) => v + (Math.min(b[i], 1) - v) * warm); return { ...s, air: { ...s.air, away: dye(s.air.away, open.air.away), toward: dye(s.air.toward, open.air.toward) }, sky: { ...s.sky, low: dye(s.sky.low, open.sky.low) }, dome: dye(s.dome, open.dome) };
+}
+const RATES = { stop: 0, run: 1 / 6, race: 14 }, LOOK = 12, GLIDE = 1.1; // minutes that go by in a second; after how many the snow and the glass are to look at the sky again; and s for another weather to come
+
 export class Weather {
   constructor() {
     this.was = this.kind = 'sunset'; this.k = 1; this.choice = 'auto'; this.age = 0; this.time = 0; this.blown = [0, 0];
     this.state = KINDS.sunset; this.gust = 1; this.news = null; this.cloud = 0; this.over = 0; this.goal = null; this.glow = [0, 0, 0]; this.haze = [1, 1, 1]; // `haze`: what the run's own look makes of the distance (looks.js); `over`: how far the evening has turned to dusk; `glow`: light from things in the sky
+    this.held = null; this.free = true; // `held`: { t, what, rate } where the player has taken the sun in hand; `free`: whether he may just now
     this.version = 0; // `version` counts the times it has settled: what mirrors the sky is looked at again
   }
   /** `kind` from now on: at once, where a cut or a fade hides it, or slowly. */
   to(kind, slowly = false) {
+    if (this.ruled) return;
     this.age = 0; if (this.over && !slowly) { this.over = 0; this.version++; this.mix(); }
     if (kind === this.kind && (this.k >= 1 || slowly)) return;
     if (slowly) { if (this.k < 1) return; this.was = this.sky; this.over = 0; this.kind = kind; this.k = 0; this.news = kind; } // one after the other
@@ -60,20 +83,48 @@ export class Weather {
     this.mix();
   }
   /** The player's wish: 'auto', or one of KINDS. */
-  choose(choice) { this.choice = choice in KINDS ? choice : 'auto'; if (this.choice !== 'auto') this.to(this.choice); this.age = 0; }
+  choose(choice) { this.held = this.glide = null; this.choice = choice in KINDS ? choice : 'auto'; if (this.choice !== 'auto') this.to(this.choice); this.age = 0; }
   /** A new run: other weather, if it is free to change. */
   turn() { this.to(this.choice === 'auto' ? this.next : this.choice); }
   get next() { return ORDER[(ORDER.indexOf(this.kind) + 1) % ORDER.length]; }
   /** The kind it looks like just now. */
-  get sky() { return this.over > 0.5 ? 'dusk' : this.kind; }
+  get sky() { if (this.ruled) return this.kind; return this.over > 0.5 ? 'dusk' : this.kind; }
   /** Whether it is an evening that may turn to dusk: not one the player has picked. */
-  get turns() { return this.kind === 'sunset' && this.k >= 1 && this.choice === 'auto'; }
+  get turns() { return this.kind === 'sunset' && this.k >= 1 && this.choice === 'auto' && !this.ruled; }
   /** She is `u` of the way down, 0 to 1: the evening goes with her. To be told before every `update`. */
   ride(u) { if (this.turns) this.goal = Math.min(1, Math.max(0, u)); }
   /** Said once, when it has changed. */
   told() { const n = this.news; this.news = null; return n; }
 
-  mix() { this.state = this.k >= 1 ? KINDS[this.kind] : between(KINDS[this.was], KINDS[this.kind], ease(this.k)); if (this.over) this.state = between(this.state, KINDS.dusk, ease(this.over)); }
+  /** For the picture of the sky: from which, to which, how far, and whether that is still to be eased. */
+  get paint() {
+    if (this.ruled) { const p = pair(this.held.t, this.held.what); return this.glide ? [this.glide.sky, p[2] < 0.5 ? p[0] : p[1], this.glide.k, true] : [...p, false]; }
+    return this.turns ? ['sunset', 'dusk', this.over, true] : [typeof this.was === 'string' ? this.was : this.left, this.kind, this.k, true];
+  }
+  get top() { const [a, b, k] = this.paint; return k < 0.5 ? a : b; }
+
+  // --- the sun in hand
+  get ruled() { return !!this.held && this.free; }
+  /** Any of { t, what, rate }, and the rest as it was. A turn of the hand is seen at once; other weather comes over in a second. `smooth`: so does another hour. */
+  hold({ t, what, rate }, smooth = false) {
+    const had = this.held, now = { t: 720, what: 'clear', rate: 'stop', ...had }; if (Number.isFinite(t)) now.t = wrap(t); if (what in WHAT) now.what = what; if (rate in RATES) now.rate = rate;
+    if (this.free && (smooth || !had || now.what !== had.what)) this.glide = { from: this.state, sky: this.top, k: 0 };
+    this.held = now; if (!this.free) return; this.over = 0; this.was = this.kind; this.k = 1; this.rule();
+  }
+  rule() {
+    const { t, what } = this.held, kind = { snow: 'snow', fog: 'mist' }[what] ?? hour(t).kind, all = skyAt(t, what); if (kind !== this.kind) { this.was = this.kind = kind; this.news = this.held.rate === 'race' ? null : kind; }
+    this.state = this.glide ? between(this.glide.from, all, ease(this.glide.k)) : all;
+    const off = Math.abs(t - (this.seen?.t ?? -99)); if (!this.glide && (this.seen?.what !== what || Math.min(off, DAY - off) > LOOK)) { this.seen = { t, what }; this.version++; }
+  }
+  /** Lets go of it: from here the weather finds its own way again. */
+  let() {
+    if (!this.held) return; const from = this.state, top = this.top, was = this.free, kind = this.choice !== 'auto' ? this.choice : ORDER.includes(this.kind) ? this.kind : 'night'; this.held = this.glide = this.seen = null; if (!was) return;
+    this.was = from; this.left = top; this.kind = kind; this.k = 0; this.over = 0; this.age = 0; this.mix();
+  }
+  /** Some places have weather of their own: there he may not. */
+  allow(yes) { if (yes === this.free) return; this.free = yes; if (!this.held) return; this.glide = this.seen = null; this.over = 0; if (yes) this.rule(); else { this.was = this.kind; this.k = 1; this.mix(); this.version++; } }
+
+  mix() { this.state = this.k >= 1 ? KINDS[this.kind] : between(typeof this.was === 'string' ? KINDS[this.was] : this.was, KINDS[this.kind], ease(this.k)); if (this.over) this.state = between(this.state, KINDS.dusk, ease(this.over)); }
   /** The dusk comes as she rides; once it has begun it comes by itself where she stops. */
   fall(dt) {
     const { over } = this, to = this.goal ?? (over > 0 ? 1 : 0); this.over = to < over - RESTART ? to : over + Math.max(-FALLS * dt, Math.min(FALLS * dt, to - over)); if (this.over === over) return;
@@ -82,10 +133,11 @@ export class Weather {
   /** `still`: not to change by itself just now. */
   update(dt, still = false) {
     this.time += dt;
-    if (this.k < 1) { this.k = Math.min(1, this.k + dt / SLOW); this.mix(); if (this.k >= 1) this.version++; }
+    if (this.ruled) { const h = this.held, by = RATES[h.rate] * dt; if (by || this.glide) { h.t = wrap(h.t + by); if (this.glide && (this.glide.k += dt / GLIDE) >= 1) this.glide = null; this.rule(); } }
+    else if (this.k < 1) { this.k = Math.min(1, this.k + dt / SLOW); this.mix(); if (this.k >= 1) this.version++; }
     else if (this.turns) this.fall(dt);
     const riding = this.goal !== null; this.goal = null;
-    if (this.k >= 1 && this.choice === 'auto' && !still && !riding && !(this.over > 0 && this.over < 1) && (this.age += dt) > LASTS) this.to(this.next, true);
+    if (this.k >= 1 && this.choice === 'auto' && !this.ruled && !still && !riding && !(this.over > 0 && this.over < 1) && (this.age += dt) > LASTS) this.to(this.next, true);
     const t = this.time, s = this.state; this.gust = 1 + (0.28 * Math.sin(t * 0.53) + 0.22 * Math.sin(t * 1.27 + 2)) * Math.min(1, s.wind / 3);
     const v = s.wind * this.gust; this.blown[0] = (this.blown[0] + 0.80 * v * 1.6 * dt) % 4000; this.blown[1] = (this.blown[1] - 0.60 * v * 1.6 * dt) % 4000; // across the hill, and up it
   }

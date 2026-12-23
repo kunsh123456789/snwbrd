@@ -82,7 +82,7 @@ export class SceneRenderer {
 
   /** Lights, sky and all that hangs on the weather. */
   tone() {
-    const w = this.weather, s = w.state, { air } = s; w.cloud = s.sea * within(this.camera.position.y); w.write(); if (w.turns) this.scenery.sky('sunset', 'dusk', w.over); else this.scenery.sky(w.was, w.kind, w.k);
+    const w = this.weather, s = w.state, { air } = s; w.cloud = s.sea * within(this.camera.position.y); w.write(); this.scenery.sky(...w.paint);
     this.scenery.night(this.night);
     const c = w.cloud, g = w.glow; this.dome.color.setRGB(s.dome[0] + g[0], s.dome[1] + g[1], s.dome[2] + g[2]); this.scenery.look.uCloud.value = Math.min(1, c * 1.3);
     const { haze: h } = w, hazed = h[0] + 7 * h[1]; if (this.toned === s && this.clouded === c && Math.abs((this.hazed ?? 0) - hazed) < 2e-3) return; this.hazed = hazed; this.toned = s; this.clouded = c;

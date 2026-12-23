@@ -2,7 +2,7 @@ import { merge } from './merge.js';
 
 /** What the game remembers between visits: how far you are, and how you like it set up. */
 const KEY = 'snwbrd', START = { introDone: false, seenLab: false, board: null, best: 0, far: 0, runs: {}, deeds: null, story: null, earned: null, spent: 0, bought: null, snack: null };
-const SETTINGS = { mouse: 1, picture: 'auto', sound: true, volume: 1, bumps: true, name: null, look: null, painted: true, weather: 'auto', camera: 'held', print: 'full', ghost: true, records: null, folded: false, bop: true, muffle: true }; // the player's name; null until they have been asked. What Lily wears (src/wardrobe). `volume`: of the music, 0 to 2. `records`: liked, and in the headphones (src/sound/Shelf.js)
+const SETTINGS = { mouse: 1, picture: 'auto', sound: true, volume: 1, bumps: true, name: null, look: null, painted: true, weather: 'auto', camera: 'held', print: 'full', ghost: true, records: null, folded: false, bop: true, muffle: true, sky: null, sussy: false }; // the player's name; null until they have been asked. What Lily wears (src/wardrobe). `volume`: of the music, 0 to 2. `records`: liked, and in the headphones (src/sound/Shelf.js)
 const PAUSE = 1500; // ms of quiet before it goes to the account
 
 /** Kept in this browser at once, and in the player's own corner of the account (`cloud`, see account.js) soon after, where there is one. */

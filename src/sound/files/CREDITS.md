@@ -47,7 +47,7 @@ All from Freesound, all Creative Commons 0 (public domain): no credit is require
 | needle (.mp3) | [Record Player Needle is dropped & Vinyl crackling](https://freesound.org/people/Breviceps/sounds/556722/) | Breviceps |
 | jukebox (.mp3) | [Jukebox 3.aif](https://freesound.org/people/jukkako/sounds/616081/) | jukkako |
 
-Music (assets/audio/music.mp3, and in the jukebox can-ye, release-my-friend, below-a-tree, bring-me-home, coldman, merry-christmas, wonderful-times, santa-speak, santa-hear, second-to-last-christmas, every-breath, aluminum-man, should-i-stay, pass-the-weed, baby-come-home, back-in-white, call-me-lily, come-on-lily, be-my-baby, lilyano, want-you-back, satellites, i-luv-u, hell-of-a-slope, want-to-know-sentry, larp-st, mist, night-blooming-lily, step-on-up, superbrilliant-mind, where-are-you-today, wings, nanaiendo and c417): supplied by the game's owner. nanaiendo and c417 are stored at 96 kbps, to keep the page under its 256 MiB.
+Music (assets/audio/music.mp3, and in the jukebox can-ye, release-my-friend, below-a-tree, bring-me-home, coldman, merry-christmas, wonderful-times, santa-speak, santa-hear, second-to-last-christmas, every-breath, aluminum-man, should-i-stay, pass-the-weed, baby-come-home, back-in-white, call-me-lily, come-on-lily, be-my-baby, lilyano, want-you-back, satellites, i-luv-u, hell-of-a-slope, want-to-know-sentry, larp-st, mist, night-blooming-lily, step-on-up, superbrilliant-mind, where-are-you-today, wings, hooked-on-a-ski-lift, come-and-get-my-love, im-not-in-love, nanaiendo and c417): supplied by the game's owner. nanaiendo and c417 are stored at 96 kbps, to keep the page under its 256 MiB.
 
 The other record in the jukebox (assets/audio/jukebox), evened out in loudness:
 

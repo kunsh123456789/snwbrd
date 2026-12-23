@@ -42,7 +42,7 @@ export class Story {
   jump(n) { const { told, got, turn } = this.state, parts = CHAPTERS.slice(0, n).map((c) => c.part), before = new Set([...SCENES, ...LIFTS, ...MISSIONS, ...ERRANDS].filter((s) => s.from < n).map((s) => s.id)); this.put({ at: n, turn: turn + 1, prints: 0, bag: n ? this.state.bag : {}, told: Object.fromEntries(Object.entries(told).filter(([id]) => before.has(id))), got: Object.fromEntries(Object.entries(got).filter(([id]) => parts.includes(id))) }); }
   visit() { this.fresh.clear(); }
   /** The side missions, once there are any. */
-  get jobs() { return jobs((id) => this.told(id)); }
+  get jobs() { return this.sussy === false ? [] : jobs((id) => this.told(id)); }
   /** The next scene waiting to happen in a part of the lab. */
   waiting(where) { const { at, told } = this.state; return SCENES.find((s) => s.where === where && s.from <= at && told[s.id] === undefined && (!s.when || s.when(this.save.progress)) && (!s.after || (told[s.after] !== undefined && !this.fresh.has(s.after)))) ?? null; }
 }

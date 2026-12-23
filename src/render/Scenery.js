@@ -5,7 +5,7 @@ import { SLOPE } from '../config.js';
 import { TERRACE, HILLSIDE_GLSL } from '../resort/runs.js';
 import { lumpTexture, LUMP_GLSL } from '../sim/lumps.js';
 import { AIR, hazeGlsl } from './air.js';
-import { KINDS } from './Weather.js';
+import { PAINTED } from './Weather.js';
 
 /**
  * Everything beyond the piste: a sunset sky, a range of jagged peaks round a misty valley, the
@@ -349,16 +349,16 @@ export class Scenery {
     let s = this.skies.find((q) => q.kind === kind);
     if (!s) {
       s = this.skies.length < 2 ? {} : this.skies.shift(); s.kind = kind;
-      const { sky: k, air: a } = KINDS[kind], v = (c) => ({ value: new THREE.Vector3(...c) });
+      const { sky: k, air: a } = PAINTED[kind], v = (c) => ({ value: new THREE.Vector3(...c) });
       s.target = bake(this.renderer, SKY_PASS, 2048, 1024, { type: THREE.HalfFloatType }, { uLow: v(k.low), uHigh: v(k.high), uGlow: v(k.glow), uBlaze: v(k.blaze), uDim: v(k.shade), uDimSun: v(k.shadeSun), uLit: v(k.lit), uLitSun: v(k.litSun), uCover: v([...k.cover, k.thick]),
         uAir: { value: new Float32Array([...a.away, a.thick, ...a.toward, a.much, ...new Array(16).fill(0)]) } }, s.target);
     } else this.skies.splice(this.skies.indexOf(s), 1);
     this.skies.push(s); return s.target.texture;
   }
   /** From one kind of weather to another, `k` of the way. */
-  sky(was, now, k) {
+  sky(was, now, k, soft = true) {
     const u = this.look; if (this.seen !== `${was} ${now}`) { this.seen = `${was} ${now}`; this.a = this.painted(was); this.b = this.painted(now); }
-    u.uSkyMap.value = k >= 1 ? this.b : this.a; u.uSkyNext.value = this.b; u.uTurn.value = k >= 1 ? 0 : k * k * (3 - 2 * k);
+    u.uSkyMap.value = k >= 1 ? this.b : this.a; u.uSkyNext.value = this.b; u.uTurn.value = k >= 1 ? 0 : soft ? k * k * (3 - 2 * k) : k;
   }
 
   /** What is to be seen up there at night: see NightSky.js. */

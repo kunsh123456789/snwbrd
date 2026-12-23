@@ -64,6 +64,16 @@ export const WEATHER = {
   night: [['Night riding! I do my best work in the dark.', 'wink'], ['Just you, me and the moon, piggy. The moon can watch.', 'smug'], ['Look up. Stars. ...Okay, that\'s enough, look at me again.', 'happy'], ['Everyone sensible is in bed by now. Lucky for you, I\'m not sensible.', 'wink']],
   day: [['Blue sky! I might have to take something off. My gloves, piggy. Breathe.', 'smug'], ['Not a cloud. Everyone can see everything. Good.', 'wink'], ['Sun\'s out! Now you\'ve no excuse for hitting trees.', 'happy']],
 };
+/** After he has had the sun in his hand (hud/LilyTime.js). */
+export const SUNHAND = {
+  day: [['You moved the sun for me? Most people start with flowers.', 'smug'], ['I built that out of a clock, a magnet and spite. You\'re welcome.', 'wink'], ['Somewhere an astronomer just fell off a chair.', 'happy']],
+  night: [['Straight to bedtime. Subtle, piggy.', 'wink'], ['You turned the sun off. You could have just asked me to come closer.', 'smug'], ['Lights out already? You haven\'t even bought me dinner.', 'eyeroll']],
+  snow: [['You ordered eight inches? Big talk. We\'ll see what turns up.', 'smug'], ['Snow at the push of a button. If only you found all my buttons that fast.', 'wink']],
+  fog: [['Fog. So nobody can see what we\'re up to. I like how you think.', 'wink'], ['I can\'t see my own hands. ...Those aren\'t my hands, piggy.', 'smug']],
+  race: [['Slow down! It\'s not a race. It\'s much nicer when you take your time.', 'smug'], ['That\'s three birthdays gone. You owe me presents.', 'eyeroll']],
+  back: [['Fine, nature can go on top for a bit.', 'wink'], ['Letting go of the controls? Brave. I never manage it.', 'smug']],
+  nice: [['Twenty past four. How mature.', 'eyeroll'], ['4:20. I didn\'t build that in. It just... happened.', 'smug']],
+};
 const NOTICES = 0.9;          // s face to face before she says something
 const OPENERS = new Map([[IDLE, 1], [STARE, 2]]); // how many lines at the head of a list always come first, in order
 const LONELY = 15;            // s without a key or the mouse before she says something

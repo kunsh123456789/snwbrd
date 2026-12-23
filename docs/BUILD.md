@@ -64,8 +64,16 @@ H held for a moment (a tap is the next song), or the pause menu. `src/hud/IPod.j
 
 `src/hud/Bop.js` makes the firs (`BOP`, a uniform of the shader in `render/Trees.js`) and the blocks on the screen bop to whatever is heard: the jukebox or iPod, or the mountain's own music (`Music.js` listens for its beat too, with `Beat.js`). The switch is on the iPod's screen, saved as the setting `bop`. With reduced motion nothing bops and the switch is hidden. Blocks are centred with `translate`, not `transform`, so that `scale` keeps them in place. `tests/bop.test.js`.
 
-Records: the live page may hold 256 MiB in all, so the very long ones (nanaiendo, c417) are stored at 96 kbps; the rest are as they came.
+Records: the live page may hold 256 MiB in all, so the long ones (nanaiendo, c417, can-ye) are stored at 96 kbps; the rest are as they came.
 
 ## Muffled in the air
 
 `src/sound/aloft.js`: from 3 m above the snow the music loses its top, the more the higher, down to 450 Hz at 15 m; bumps and hops stay under that. It is never turned down: `Timbre` listens to what a record sounds like and makes up for what the filter takes. The switch is on the iPod, the setting `muffle`. `tests/ghost.test.js`.
+
+## Lily Time
+
+Y, or the button beside the time under the map: `src/hud/LilyTime.js`, a ring to pull the sun round, clear/snow/fog, and time stopped, running or racing. The ride waits; `Weather.hold()` has the sky follow (`skyAt(t, what)` in `render/Weather.js`), `let()` gives it back. Kept as the setting `sky`. The Quiet Side and the film keep weather of their own (`allow`). A weather picked in the settings lets go of it. `npm run test:weather`.
+
+## Sussy
+
+A setting, off to begin with (`sussy`). Off: no boot in his face and no print of it (`story/Stamp.js`), and the lab's list of side missions is empty (`Story.jobs`: all of `missions.js` and `errands.js`). The main story does not need any of them.

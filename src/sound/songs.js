@@ -192,6 +192,24 @@ export const SONGS = [
     ['Give a pig wings and nobody\'s got an excuse any more. Fly, piggy.', 'joy', 'Flip'],
     ['Spread them. ...The *wings*. I\'m looking at the drawing.', 'wink', 'Point'],
   ] },
+  { id: 'hooked', name: 'Hooked on a ski lift', by: 'your record', level: 1.0, url: new URL('../../assets/audio/jukebox/hooked-on-a-ski-lift.mp3', import.meta.url).href, hers: [
+    ['Hooked on a ski lift. By the jacket, for twenty minutes, in front of everyone. I took photos.', 'joy', 'Talk'],
+    ['Two seats, no exits, nowhere to look but me. I love that lift.', 'smug', 'Point'],
+    ['It gets you high, it\'s over in five minutes, and there\'s always a queue. No, I\'m still talking about the lift.', 'wink', 'Flip'],
+    ['Keep the bar down until I say so. That goes for the lift as well.', 'smug', 'Talk'],
+  ] },
+  { id: 'love', name: 'Come and get my love', by: 'your record', level: 0.61, url: new URL('../../assets/audio/jukebox/come-and-get-my-love.mp3', import.meta.url).href, hers: [
+    ['Come and get it, then. It\'s at the bottom of the hill. So am I.', 'wink', 'Point'],
+    ['I\'m not bringing it to you. I\'ve got my boots off.', 'smug', 'Talk'],
+    ['This one makes me want to walk across a dead planet kicking things. In headphones. Little ones.', 'joy', 'Flip'],
+    ['Hey. ...Hey. No, I had something to say, and then you looked at me.', 'happy', 'Think'],
+  ] },
+  { id: 'notlove', name: 'I\'m not in love', by: 'your record', level: 0.88, url: new URL('../../assets/audio/jukebox/im-not-in-love.mp3', import.meta.url).href, hers: [
+    ['I\'m not in love either. I just know your boot size, your blood type and how you breathe when you\'re asleep.', 'eyeroll', 'Talk'],
+    ['Your picture\'s only up to cover a crack in the wall. It\'s a very handsome crack.', 'smug', 'Think'],
+    ['Six minutes of somebody lying. Badly. ...I relate to nothing in it.', 'content', 'Talk'],
+    ['Big boys don\'t cry. You did, though. It was one tree.', 'wink', 'Point'],
+  ] },
   { id: 'nana', name: 'Nanaiendo', by: 'your record', level: 1.30, parts: [{ url: new URL('../../assets/audio/jukebox/nanaiendo-1.mp3', import.meta.url).href, long: 1729.2 }, { url: new URL('../../assets/audio/jukebox/nanaiendo-2.mp3', import.meta.url).href, long: 1529.4 }, { url: new URL('../../assets/audio/jukebox/nanaiendo-3.mp3', import.meta.url).href, long: 1850.6 }], hers: [
     ['An hour and a half? Get comfortable. I\'m not moving, and nor are you.', 'content', 'Talk'],
     ['We could fix the whole machine in this. Or we could not move at all.', 'smug', 'Think'],

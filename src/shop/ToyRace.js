@@ -44,7 +44,7 @@ export class ToyRace {
   }
   say(text, long = 2.2) { this.word.textContent = text; this.told = long; }
   /** Before the village moves on: his keys are for the toy now. */
-  keysOf() { if (!this.on) return; const { input } = this; if (input.consume('KeyE')) this.quit(); for (const k of ['KeyQ', 'KeyP', 'KeyM', 'KeyU', 'Space']) input.consume(k); }
+  keysOf() { if (!this.on) return; const { input } = this; if (input.consume('KeyE')) this.quit(); for (const k of ['KeyQ', 'KeyP', 'KeyY', 'KeyM', 'KeyU', 'Space']) input.consume(k); }
   quit() { if (this.over === null) { this.over = 99; this.onQuit(); } }
   update(dt) {
     if (!this.on) return; const { race, input, camera } = this, me = race.me; this.t += dt;
