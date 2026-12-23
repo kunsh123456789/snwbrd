@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Kit } from '../lab/Kit.js';
+import { Kit } from './Kit.js';
 import { hillside, TERRACE } from './runs.js';
 import { calm } from './calm.js';
 

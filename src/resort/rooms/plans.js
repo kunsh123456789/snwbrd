@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { picture, rnd } from '../../lab/Kit.js';
+import { picture, rnd } from '../Kit.js';
 import * as F from './furniture.js';
 
 const { WOOD, DARK, PLANK, PALE, IRON, CREAM, RED, TEAL, GOLD, LEATHER, LIT, GREEN, STEEL, GEAR } = F, H = Math.PI / 2, M = { mat: 'metal' };
@@ -25,7 +25,7 @@ export const PLANS = {
     r.put(F.stairs(1.7, 14, 0.2), -6.9, back + 4.3, 0, null); r.walls.boxes.push({ x: -6.9, z: back + 2.3, hw: 0.95, hd: 2.4, h: 3.5, rot: 0 }); r.put(F.rope(1.5), -6.9, back + 5.0, 0, [0.85, 0.1, 1]);
     k.box([2.2, 0.16, 1.2], PLANK, { at: [-6.9, 2.95, back + 0.3] });
     r.put(F.shelves(2.6, 2.1, 5, F.books), -7.78, 0.9, H, [1.35, 0.2, 2.1]); r.put(F.sofa(1.05, GREEN, CREAM), -6.4, 3.0, H + 0.5, [0.55, 0.46, 0.95]); r.put(F.round(0.3, WOOD, 0.55), -6.9, 4.1, 0, 0.32); F.cup(k, -6.9, 0.55, 4.1);
-    r.put(F.lockers(5, 3), 5.3, back + 0.32, 0, [1.65, 0.34, 2]); r.locker = [5.3, back + 1.35]; r.put(F.rug(2.6, 1.5), 5.3, back + 1.5); r.lights.push([5.3, 2.7, back + 2.6, 9]);
+    r.put(F.rail(2.6, 3), 5.3, back + 0.42, 0, [1.35, 0.36, 1.6]); r.put(F.rug(2.6, 1.5), 5.3, back + 1.5); r.lights.push([5.3, 2.7, back + 2.6, 9]);
     r.put(F.plant(2), 2.9, back + 0.7, 0, 0.35); r.put(F.plant(1.8), -7.3, 6.2, 0, 0.35); r.put(F.plant(1.8), 7.2, 6.2, 0, 0.35);
     for (const s of [-1, 1]) { k.box([0.1, 1.9, 0.03], s > 0 ? RED : TEAL, { at: [s * 0.35, 3.2, back + 0.62], rot: [0, 0, s * 0.62] }); } // old skis over the mantel
     for (const z of [-3, 2.2]) { F.chandelier(k, 0, 4.1, z, 7, 1); r.lights.push([0, 3.9, z, 22]); } r.lights.push([5.2, 2.6, 0.2, 13]);
@@ -35,7 +35,7 @@ export const PLANS = {
 
   HOTEL: { name: 'The hotel', enter: 'Go into the hotel', w: 12, d: 9, h: 3.3, windows: [[-3.6, 2.4], [3.6, 2.4]], low: DARK, wall: '#a9604a', make(r) {
     const { k } = r, b = -4.5;
-    r.put(F.rug(3, 6.4), 0, 0.6); r.put(F.counter(4, { c: DARK, top: GOLD }), 0, b + 1.75, 0, [2.1, 0.45, 1.05]);
+    r.put(F.rug(3, 6.4), 0, 0.6); r.put(F.counter(4, { c: DARK, top: '#6b4530' }), 0, b + 1.75, 0, [2.1, 0.45, 1.05]);
     k.add(new THREE.SphereGeometry(0.06, 10, 5, 0, 6.29, 0, 1.6), GOLD, { at: [0.6, 1.02, b + 1.95], ...M }).box([0.42, 0.05, 0.3], CREAM, { at: [-0.6, 1.04, b + 1.8] }).box([0.3, 0.3, 0.04], IRON, { at: [1.4, 1.25, b + 1.65], rot: [-0.2, 0.2, 0] });
     r.put(F.shelves(3.2, 2.5, 6, (q, x, y, i) => { if (i % 3) q.box([0.05, 0.11, 0.02], GOLD, { at: [x, y + 0.17, 0.02], ...M }); else q.box([0.16, 0.11, 0.01], CREAM, { at: [x, y + 0.08, 0.04], rot: [-0.3, 0, 0.1] }); }, { d: 0.24, step: 0.31, from: 1.0 }), 0, b + 0.14, 0, [1.6, 0.14, 2.5]); for (let i = 0; i <= 10; i++) k.box([0.03, 1.5, 0.22], WOOD, { at: [-1.55 + i * 0.31, 1.75, b + 0.14] });
     r.put(F.stairs(1.6, 13, 0.22), 4.9, b + 3.9, 0, null); r.walls.boxes.push({ x: 4.9, z: b + 2.1, hw: 0.9, hd: 2.2, h: 3.3, rot: 0 }); r.put(F.rope(1.4), 4.9, b + 4.6, 0, [0.8, 0.1, 1]);

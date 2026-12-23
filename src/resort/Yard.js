@@ -1,33 +1,45 @@
 import * as THREE from 'three';
 import { RAPIER } from '../physics/PhysicsWorld.js';
 import { Slope } from '../sim/Slope.js';
-import { SnowMap } from '../sim/SnowMap.js';
+import { SnowMap, blend } from '../sim/SnowMap.js';
 import { Terrain } from '../sim/Terrain.js';
 import { Bumps } from '../sim/Bumps.js';
 import { RIDE_Y, TERRACE } from './runs.js';
-import { Village } from './Village.js';
+import { YARD, land, bare, decked } from './land.js';
 
-const TOP = 755;              // world z where the terrace's snow begins, a little under the end of the hill's
+const TOP = TERRACE.z + YARD.z0;              // world z where the terrace's snow begins, a little under the end of the hill's
 const RUNOUT = 55;            // m of soft snow past the finish that takes the speed out of a run
-const UNDER = 0.6;            // m from the ride height down to the solid ground
+const UNDER = 14.6;           // m from the ride height by the finish down to the solid ground, which is flat and under all of it
 /** World z where the hill hands over to the terrace. Both are level and equally high there. */
 export const SEAM = 758.5;
 
-/** Level snow. It has the same shape as a generated hill, so the board, the snow and the camera can all use it. */
+/** The village's land. It has the same shape as a generated hill, so the board, the snow and the camera can all use it. */
 class Level extends Terrain {
   generate() {
     this.style = { groomed: 0.35, rails: false };
     this.features = []; this.things = []; this.patches = { powder: [], ice: [] };
-    for (let j = 0; j < this.rows; j++) for (let i = 0; i < this.cols; i++) this.heights[j * this.cols + i] = UNDER + Village.rim((i + 0.5) / 2 - this.width / 2, TOP - TERRACE.z + (j + 0.5) / 2);
+    for (let j = 0; j < this.rows; j++) for (let i = 0; i < this.cols; i++) this.heights[j * this.cols + i] = UNDER + land((i + 0.5) / 2 - this.width / 2, YARD.z0 + (j + 0.5) / 2);
     this.version++;
   }
+  /** What there is to see is the snow under the ramps: they are built of wood (park.js). */
+  picture(sun, out) {
+    const ridden = this.heights; this.heights = ridden.slice();
+    for (let j = 0; j < this.rows; j++) for (let i = 0; i < this.cols; i++) this.heights[j * this.cols + i] = UNDER + bare((i + 0.5) / 2 - this.width / 2, YARD.z0 + (j + 0.5) / 2);
+    try { return super.picture(sun, out); } finally { this.heights = ridden; }
+  }
   centre() { return 0; }
+  ride(x, s) { return this.height(x, s); }
 }
-/** Trodden snow is slower than a piste, and softest just past the finish. */
+/** Fast, but for the soft snow just past the finish. Boards and boost strips are marked as ice, which keeps the snow off them, but her edges hold on them. */
 class Trodden extends SnowMap {
+  setMode(mode) {
+    super.setMode(mode);
+    for (let j = 0; j < this.rows; j++) for (let i = 0; i < this.cols; i++) if (decked((i + 0.5) / 2 - this.width / 2, YARD.z0 + (j + 0.5) / 2)) { const k = (j * this.cols + i) * 2; this.data[k] = 0; this.data[k + 1] = 255; }
+  }
   sample(x, s, out) {
     super.sample(x, s, out);
-    out.suck += 0.1 + 0.2 * (1 - THREE.MathUtils.smoothstep(s, RUNOUT * 0.6, RUNOUT));
+    if (out.ice > 0.02 && this.mode !== 'ice') { const { ice } = out; blend(out.powder, 0, out); out.ice = ice; }
+    out.suck += 0.015 + 0.28 * (1 - THREE.MathUtils.smoothstep(s, RUNOUT * 0.6, RUNOUT)) * (1 - THREE.MathUtils.smoothstep(Math.abs(x), 22, 34));
     return out;
   }
 }
@@ -35,7 +47,7 @@ class Trodden extends SnowMap {
 /** The ground of the village, to ride on: the same set of things the hill has. `walls` are the village's, in world metres. */
 export class Yard {
   constructor(physics, walls) {
-    const cfg = { width: 136, length: 146, angleDeg: 0, origin: [0, RIDE_Y - UNDER, TOP] };
+    const cfg = { width: YARD.half * 2, length: YARD.z1 - YARD.z0, angleDeg: 0, origin: [0, RIDE_Y - UNDER, TOP] };
     this.slope = new Slope(physics, cfg);
     this.terrain = new Level(this.slope.cfg);
     this.map = new Trodden(this.slope.cfg);
@@ -43,11 +55,12 @@ export class Yard {
     this.bumps = new Bumps(this.slope, true, this.terrain);
     const body = physics.world.createRigidBody(RAPIER.RigidBodyDesc.fixed()), y = TERRACE.y, q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
     const solid = (shape, x, h, z, rot = 0) => physics.world.createCollider(shape.setTranslation(x, h, z).setRotation(q.setFromAxisAngle(up, rot)).setFriction(0.05).setFrictionCombineRule(RAPIER.CoefficientCombineRule.Min), body);
-    for (const b of walls.boxes) { const h = Math.max(1.6, b.h ?? 3) / 2; solid(RAPIER.ColliderDesc.cuboid(b.hw, h, b.hd), b.x, y + h - 0.3, b.z, b.rot); }
-    for (const c of walls.circles) solid(RAPIER.ColliderDesc.cylinder(1.6, c.r), c.x, y + 1.3, c.z);
+    // a thing that breaks keeps hold of its own, to be let through (Breakables.js)
+    for (const b of walls.boxes) { const h = (b.h ?? 3) / 2; const c = solid(RAPIER.ColliderDesc.cuboid(b.hw, h + 0.25, b.hd), b.x, y + b.y + h - 0.25, b.z, b.rot); if (b.prop) b.prop.collider = c; }
+    for (const w of walls.circles) { const h = (w.h ?? 2.9) / 2, c = solid(RAPIER.ColliderDesc.cylinder(h + 0.25, w.r), w.x, y + w.y + h - 0.25, w.z); if (w.prop) w.prop.collider = c; }
     const { x: [x0, x1], z: [z0, z1] } = walls.limits, W = 1, mid = (z0 + z1) / 2, half = (z1 - z0) / 2 + 2;
-    solid(RAPIER.ColliderDesc.cuboid(W, 6, half), x0 - W - 0.4, y, mid); solid(RAPIER.ColliderDesc.cuboid(W, 6, half), x1 + W + 0.4, y, mid);
-    solid(RAPIER.ColliderDesc.cuboid(80, 6, W), 0, y, z1 + W + 0.4);
-    for (const s of [-1, 1]) solid(RAPIER.ColliderDesc.cuboid(15, 6, W), s * 69, y, z0 - W - 0.4); // either side of the hill
+    solid(RAPIER.ColliderDesc.cuboid(W, 30, half), x0 - W - 0.4, y, mid); solid(RAPIER.ColliderDesc.cuboid(W, 30, half), x1 + W + 0.4, y, mid);
+    solid(RAPIER.ColliderDesc.cuboid(140, 30, W), 0, y, z1 + W + 0.4);
+    for (const s of [-1, 1]) solid(RAPIER.ColliderDesc.cuboid(45, 12, W), s * 99, y, z0 - W - 0.4); // either side of the hill
   }
 }

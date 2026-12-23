@@ -1,12 +1,12 @@
 import * as THREE from 'three';
-import { Kit, rnd } from '../lab/Kit.js';
+import { Kit, rnd } from './Kit.js';
 
 /** The big lodge and its glass hall, after the base lodges of Colorado: red siding, cream panels, stacked low gables, heavy brown timber, stone feet. */
 export const SIDING = '#a5674b', SIDING2 = '#925a42', BEAM = '#4a2f22', TRIM = '#6b4530', CREAMY = '#dccba6', ROCK = '#837a72', SNOW = '#eef2f6', LIT = '#ffc873', GLASS = '#34495a', RAIL = '#23262c', FRAME = '#e6dcc8';
 const FH = 2.9;
 
 /** Boards from y0 up to y1. */
-export function siding(k, w, d, y0, y1, color, { x = 0, z = 0 } = {}) { for (let y = y0; y < y1 - 0.02; y += 0.32) { const h = Math.min(0.32, y1 - y); k.box([w, h - 0.015, d], color, { at: [x, y + h / 2, z], vary: 0.045 }); } }
+export function siding(k, w, d, y0, y1, color, { x = 0, z = 0 } = {}) { for (let y = y0; y < y1 - 0.02; y += 0.32) { const h = Math.min(0.32, y1 - y); k.box([w, h - 0.015, d], color, { at: [x, y + h / 2, z], vary: 0.045, skin: color === CREAMY ? 'board' : undefined }); } }
 /** Rough stones laid round the foot of something. */
 export function stones(k, w, d, h, { x = 0, z = 0, y = 0 } = {}) {
   k.box([w, h, d], ROCK, { at: [x, y + h / 2, z], vary: 0.06 });
@@ -35,7 +35,7 @@ export function gable(k, w, y, z0, z1, { pitch = 0.42, over = 1.3, out = 1.4, wa
     const cx = x + s * run / 2, cy = top - (run / 2) * pitch, rot = [0, 0, -s * tilt];
     k.box([len, 0.2, d], TRIM, { at: [cx, cy + 0.1, mid], rot, vary: 0.02 }).box([len, 0.42, 0.18], BEAM, { at: [cx, cy + 0.0, z1 + out], rot, vary: 0.02 }).box([len, 0.42, 0.18], BEAM, { at: [cx, cy + 0.0, z0 - out], rot });
     k.box([len - 0.25, 0.42, d - 0.35], SNOW, { at: [cx - s * 0.1, cy + 0.38, mid], rot, vary: 0.012 });
-    for (let z = z0 - out + 0.8; z < z1 + out - 0.6; z += 1.5) { const l = rnd(0.5, 1.5); k.box([l, 0.24, 1.45], SNOW, { at: [x + s * (run - l / 2 - 0.05), top - (run - l / 2) * pitch + 0.62, z], rot, vary: 0.012 }); } // it lies thickest along the edge
+    k.box([1.15, 0.3, d - 0.5], SNOW, { at: [x + s * (run - 0.62), top - (run - 0.6) * pitch + 0.58, mid], rot }); // it lies thickest along the edge
     for (let z = z0 - out + 0.3; z < z1 + out; z += rnd(0.5, 1.3)) { const l = rnd(0.2, 0.8); k.add(new THREE.ConeGeometry(0.05, l, 5), '#cfe2f2', { at: [x + s * (run - 0.03), top - run * pitch - 0.05 - l / 2, z], rot: [Math.PI, 0, 0] }); }
   }
   k.box([0.9, 0.4, d - 0.35], SNOW, { at: [x, top + 0.46, mid], vary: 0.012 });
@@ -55,8 +55,8 @@ export function hall(k, w, z0, z1, { x = 0, eave = 2.7, pitch = 0.56, over = 2.0
     const a = -half + i * cw, b = a + cw, h = Math.min(height(a), height(b)), door = Math.abs((a + b) / 2) < cw * 0.6;
     if (h < 1.6) continue;
     const g = new THREE.Shape(); const bot = door ? 0.35 : 1.0; g.moveTo(a + 0.1, bot); g.lineTo(b - 0.1, bot); g.lineTo(b - 0.1, height(b - 0.1)); if (a < 0 && b > 0) g.lineTo(0, height(0)); g.lineTo(a + 0.1, height(a + 0.1));
-    k.add(new THREE.ShapeGeometry(g), '#8a6a4c', { at: [x, 0, z1 - 0.12], mat: 'glow', vary: 0.1 }); // dusk in the high panes, lamplight in the low ones
-    k.box([cw - 0.2, Math.min(h, 2.95) - bot, 0.03], i % 3 === 1 ? '#ffd79a' : LIT, { at: [x + (a + b) / 2, (Math.min(h, 2.95) + bot) / 2, z1 - 0.1], mat: 'glow', vary: 0.03 });
+    k.add(new THREE.ShapeGeometry(g), '#8a6a4c', { at: [x, 0, z1 - 0.12], mat: 'glow', skin: 'hall' }); // dusk in the high panes, lamplight in the low ones
+    k.box([cw - 0.2, Math.min(h, 2.95) - bot, 0.03], LIT, { at: [x + (a + b) / 2, (Math.min(h, 2.95) + bot) / 2, z1 - 0.1], mat: 'glow', skin: 'hall' });
     if (i % 2) k.ball(0.17, '#fff0cf', { at: [x + (a + b) / 2, Math.min(h - 0.5, 3.7), z1 - 0.09], mat: 'glow', detail: 1 }); // the lamps inside
     for (const y of [1.0, 2.95, 4.9]) if (y < h) k.box([cw, 0.17, 0.2], TRIM, { at: [x + (a + b) / 2, y, z1 - 0.05] });
   }

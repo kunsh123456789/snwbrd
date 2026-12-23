@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import { TERRACE } from '../runs.js';
 import { Room } from './Room.js';
+import { uRoom } from '../skins.js';
 import { PLANS } from './plans.js';
+import { AIR } from '../../render/air.js';
 
 const FOV = 80, WIDE = 2.2, FAR = 15, LAMPS = 5;         // the view out: degrees up and down, width to height, metres away from the glass
 export const lampLight = 0xffecd2;
@@ -27,7 +29,7 @@ export class Rooms {
   /** Go in by `door`: { id, x, z, rot }, in the village's axes. */
   enter(door) {
     if (this.now) this.root.remove(this.now.group);
-    const r = this.now = this.room(door.id); this.root.add(r.group);
+    const r = this.now = this.room(door.id); this.root.add(r.group); uRoom.value.set(r.w, r.vault ? 60 : r.h, r.d, uRoom.value.w);
     r.group.traverse((o) => { if (o.isMesh && o.position.y === 0 && o.material.vertexColors) o.castShadow = !o.material.isMeshBasicMaterial && !o.material.transparent; });
     this.lamps.forEach((l, i) => { const [x, y, z, power, color] = r.lights[i] ?? [0, 2, 0, 0]; l.position.set(x, y, z); l.intensity = power; l.color.set(color ?? lampLight); });
     this.outside.position.set(0, 1.7, r.d / 2 + FAR);
@@ -39,6 +41,8 @@ export class Rooms {
 
   /** What the windows show: the village as it is right now, seen from the door. */
   look(renderer, village) {
+    const night = AIR.value[22]; // the light of day on the panes is gone then
+    this.now?.group.traverse((o) => { const m = o.material; if (m?.transparent && m.isMeshStandardMaterial) m.opacity = (m.userData.day ??= m.opacity) * (1 - 0.75 * night); });
     const was = renderer.getRenderTarget(), tone = renderer.toneMapping;
     renderer.toneMapping = THREE.NoToneMapping; renderer.setRenderTarget(this.view); renderer.render(village, this.eye); renderer.setRenderTarget(was); renderer.toneMapping = tone;
   }

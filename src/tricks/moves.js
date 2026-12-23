@@ -99,6 +99,16 @@ export const WILD = {
     L: [-0.04, 0.13, 0.20], eL: [1, 0, 0.1], R: [0.04, 0.13, 0.20], eR: [-1, 0, 0.1], curlL: [30, 30, 10], curlR: [30, 30, 10],
     fL: [0.05, -0.76, 0.62 + 0.03 * sin(t * 6)], fR: [-0.04, -0.70, 0.74 + 0.03 * sin(t * 6)], tL: [-30, 0, 0], tR: [-34, 0, 14], kL: [0.2, -0.2, 1], kR: [-0.2, -0.2, 1],
     board: { free: 1, at: [far * sin(a), -far * cos(a), 0.55 * sin(PI * u)], turns: [0, 5 * ramp(0.04, 0.96, u), 0] }, body: { lift: 0.2 * sin(PI * u) } }; } },
+  SA: { name: 'Paint me', points: 2600, base: 1.8, float: 0.6, face: 'smug', pose: (u, t) => ({ // stretched out along the board, head in her hand, waiting to be painted
+    hipAt: [-0.12, 0.02, 0.17], hips: [0, 0, 84], spine: [0, 0, -20], chest: [0, 4, -22], look: [2, -4, 16],
+    L: [0.17, -0.13, 0.09], eL: [0.25, -0.15, -1], curlL: [30, 30, 10], R: [0, 0, 0], eR: [0.1, 0.2, 1], waist: 1, waistSide: 'R', curlR: [20, 24, 6],
+    fL: [-0.98, -0.04, 0.02], tL: [0, 0, 78], kL: [0, -0.5, 0.4], fR: [-0.62, -0.22, 0.05 + 0.05 * max(0, sin(t * 7))], tR: [10, 0, 40], kR: [0.2, -0.3, 1],
+    board: { at: [0, 0, 0], rot: [0, 0, 0] }, body: { yaw: 360 * ramp(0.12, 0.9, u), lift: 0.3 * sin(PI * u) } }) },
+  SD: { name: 'Pole position', points: 2900, base: 2, float: 0.65, face: 'wink', pose: (u) => ({ // the board on end, and she goes round it. Twice
+    hipAt: [0.02, -0.36, 0.98], hips: [-14, 0, 8], spine: [-8, 0, 4], chest: [-8, 0, 4], look: [-16, 30, 0],
+    L: [0.08, 0.24, 0.44], eL: [0.9, 0.2, -0.3], curlL: [60, 70, 24], R: [0.12, 0.26, 0.02], eR: [-0.8, 0.3, -0.4], curlR: [60, 70, 24],
+    fL: [0.10, 0.04, 0.80], tL: [40, 0, 30], kL: [0.7, -0.6, 0.6], fR: [-0.44, -0.66, 0.42], tR: [30, 0, -30], kR: [-0.4, -1, 0.1],
+    board: { at: [0, 0, 0.98], rot: [0, 0, 90] }, body: { yaw: -720 * ramp(0.1, 0.92, u), lift: 0.1 * sin(PI * u) } }) },
 };
 const { abs } = Math;
 
@@ -107,4 +117,23 @@ export const PRESSES = {
   nose: { name: 'Nose press', points: 100, tip: 13, pose: { hip: [0.25, 0.03, -0.10], hips: [10, 6, 12], spine: [6, 6, 4], chest: [2, 8, -6], look: [2, 40, 0], L: [0.46, -0.06, 0.02], eL: [0.2, 0.7, -0.8], R: [-0.44, 0.06, 0.26], eR: [-0.2, 0.8, -0.6] } },
   tail: { name: 'Tail press', points: 100, tip: -13, pose: { hip: [-0.25, 0.03, -0.10], hips: [10, -4, -12], spine: [6, 0, -4], chest: [2, 8, 6], look: [2, 40, 0], L: [0.44, 0.02, 0.26], eL: [0.2, 0.8, -0.6], R: [-0.46, -0.06, 0.02], eR: [-0.2, 0.7, -0.8] } },
 };
+/** On a rail: `tip` is the end she is up on, `pose` how she keeps her balance. Which way round the board is: sim/Grind.js. */
+const EVEN = { hip: [0, 0.04, -0.20], hips: [16, 0, 0], spine: [8, 4, 0], chest: [2, 8, 0], look: [4, 44, 0], L: [0.46, -0.06, 0.16], eL: [0.2, 0.8, -0.6], R: [-0.46, 0.02, 0.20], eR: [-0.2, 0.8, -0.6] };
+export const GRINDS = {
+  flat: { name: '50-50', points: 200, tip: 0, pose: EVEN },
+  board: { name: 'Boardslide', points: 350, tip: 0, pose: { ...EVEN, hip: [0, 0.06, -0.26], hips: [24, 0, 0], spine: [6, 0, 0], chest: [-4, 0, 0], look: [6, 0, 0], L: [0.50, 0.02, 0.10], R: [-0.50, 0.02, 0.10] } },
+  nose: { name: 'Nose grind', points: 300, tip: 15, pose: { ...PRESSES.nose.pose, hip: [0.22, 0.04, -0.16] } },
+  tail: { name: 'Tail grind', points: 300, tip: -15, pose: { ...PRESSES.tail.pose, hip: [-0.22, 0.04, -0.16] } },
+};
+
+/** Tricks that are something else together. `when` gets the names in the combo and in this jump, and the kinds (grab, flip, whirl, wild, spin) in this jump. */
+const both = (names, a, b) => names.includes(a) && names.includes(b);
+export const SPECIALS = [
+  { name: 'Full English', points: 2500, how: 'A grab, a board flip, a body flip and a spin in one jump', when: ({ kinds }) => ['grab', 'flip', 'whirl', 'spin'].every((k) => kinds.has(k)) },
+  { name: 'McTwist', points: 1500, how: 'Frontflip, Mute grab and a spin in one jump', when: ({ jump }) => both(jump, 'Frontflip', 'Mute') && jump.includes('Spin') },
+  { name: 'Happy ending', points: 3000, how: 'Finish a combo of six or more with a wild trick', when: ({ kinds, items }) => kinds.has('wild') && items.filter((i) => !i.bonus).length >= 6 },
+  { name: 'Nose job', points: 1000, how: 'Nose grab, and a Nose press or Nose grind, in one combo', when: ({ names }) => both(names, 'Nose grab', 'Nose press') || both(names, 'Nose grab', 'Nose grind') },
+  { name: 'Tail chaser', points: 1000, how: 'Tail grab, and a Tail press or Tail grind, in one combo', when: ({ names }) => both(names, 'Tail grab', 'Tail press') || both(names, 'Tail grab', 'Tail grind') },
+  { name: 'Friction burn', points: 1500, how: 'Powerslide, Boardslide and any press in one combo', when: ({ names }) => both(names, 'Powerslide', 'Boardslide') && names.some((n) => / press$/.test(n)) },
+];
 export { ramp, mix };

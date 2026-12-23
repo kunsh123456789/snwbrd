@@ -1,8 +1,8 @@
-/** What is in Lily's locker. The first of every list is what she always wears. Colours are [id, name, colour]; null leaves hers as it is. */
+/** What is in Lily's closet. The first of every list is what she always wears. Colours are [id, name, colour]; null leaves hers as it is. */
 export const DYES = [['black', 'Black', null], ['white', 'White', '#e8e6e2'], ['cherry', 'Cherry', '#b3202c'], ['orange', 'Orange', '#d9651d'], ['butter', 'Butter', '#e6bf4b'], ['forest', 'Forest', '#2c6242'], ['ice', 'Ice', '#7fb9dc'], ['cobalt', 'Cobalt', '#2a4bb0'], ['lilac', 'Lilac', '#a585d6'], ['pink', 'Pink', '#e2648f']];
 const named = (list, first) => [[list[0][0], first, list[0][2]], ...list.slice(1)];
 
-/** Each tab of the locker: the keys it sets, and what can be chosen for them. `view` is what the camera shows meanwhile. */
+/** Each tab of the closet: the keys it sets, and what can be chosen for them. `view` is what the camera shows meanwhile. */
 export const TABS = [
   { name: 'Jacket', view: 'all', rows: [
     { key: 'jacket', name: 'Colour', dyes: DYES },
@@ -21,24 +21,33 @@ export const TABS = [
     { key: 'hair', name: 'Colour', dyes: [['brown', 'Brown', null], ['black', 'Black', '#17141a'], ['blonde', 'Blonde', '#b88a48'], ['copper', 'Copper', '#7f3514'], ['silver', 'Silver', '#8c909c'], ['pink', 'Pink', '#c4557f'], ['blue', 'Blue', '#3a68c4'], ['mint', 'Mint', '#62b79c'], ['violet', 'Violet', '#7647b0']] }] },
   { name: 'Board', view: 'board', rows: [
     { key: 'board', name: 'Design', options: [['peaks', 'Peaks'], ['sunset', 'Sunset'], ['checker', 'Checkerboard'], ['flames', 'Flames'], ['berry', 'Strawberry'], ['aurora', 'Northern lights'], ['piggy', 'Piggy']] }] },
+  { name: 'Costumes', view: 'all', rows: [
+    { key: 'costume', name: 'The whole thing', options: [['none', 'No costume'], ['magik', 'Magik'], ['gwenpool', 'Gwenpool']] }] },
+  { name: 'Poses', view: 'all', rows: [], poses: true }, // filled from poses.js; not part of the look, and not saved
 ];
+/** What has to be found first, and what a costume leaves alone: picking anything else takes it off. */
+export const SECRET = 'gwenpool', UNDER = new Set(['costume', 'board']);
 const ROWS = TABS.flatMap((t) => t.rows), listOf = (r) => r.options ?? r.dyes;
 export const USUAL = Object.fromEntries(ROWS.map((r) => [r.key, listOf(r)[0][0]]));
 Object.assign(USUAL, { hatdye: 'cherry', extradye: 'cherry' });
 /** Whatever was saved, made into something she can wear. */
 export const tidyLook = (look) => Object.fromEntries(ROWS.map((r) => [r.key, listOf(r).some(([id]) => id === look?.[r.key]) ? look[r.key] : USUAL[r.key]]));
 export const colorOf = (key, look) => ROWS.find((r) => r.key === key).dyes.find(([id]) => id === look[key])[2];
-export const anyLook = (random = Math.random) => Object.fromEntries(ROWS.map((r) => { const l = listOf(r); return [r.key, l[Math.floor(random() * l.length)][0]]; }));
+export const anyLook = (random = Math.random) => Object.fromEntries(ROWS.map((r) => { const l = listOf(r); return [r.key, r.key === 'costume' ? 'none' : l[Math.floor(random() * l.length)][0]]; }));
 
 /** What she says about it, now and then: [words, face]. */
 export const SAYS = {
-  open: [['Dress me up, piggy. No pressure. ...Some pressure.', 'smug'], ['My locker. Clean hands only.', 'smug'], ['Everything in here looks good. Because I do.', 'wink']],
   Jacket: [['Ooh. Okay, piggy has taste.', 'happy'], ['I make that look expensive.', 'smug'], ['Brave. On anybody else I\'d say no.', 'smug']],
   Trousers: [['Do they come with a runway?', 'smug'], ['Comfy AND cute? Rude to everyone else, really.', 'happy'], ['Can I ride in these? I can ride in anything.', 'wink']],
   Hat: [['If this ruins my hair, we\'re having words.', 'eyeroll'], ['Cute. I hate how cute.', 'happy'], ['My ears say thank you. I don\'t.', 'smug']],
   Extras: [['A little something extra. Like me.', 'wink'], ['Subtle. I don\'t do subtle, but fine.', 'eyeroll']],
   Hair: [['Careful with the hair. That\'s a national treasure.', 'smug'], ['...Okay, wow. Good job[, @]!', 'joy'], ['New hair, same perfect.', 'smug']],
   Board: [['Now THAT is a board.', 'joy'], ['It matches my personality. Fast.', 'smug']],
+  Costumes: [['This isn\'t dress-up. It\'s *field research*.', 'smug'], ['Don\'t get ideas. ...What ideas did you get?', 'wink']],
+  Poses: [['Hold still? *Me*? ...Fine. For you.', 'smug'], ['I\'m saving the good ones. You\'ll know when.', 'wink']],
+  magik: [['Queen of Limbo. The horns stay on. Everything else is a conversation.', 'wink'], ['Big sword. I know how to use it. Do you?', 'smug']],
+  gwenpool: [['Wait. Who\'s been moving me with the arrow keys?', 'joy'], ['I can see the edge of the panel from here. Hi, piggy.', 'wink']],
+  locked: [['That one\'s a secret. There\'s an empty page on the wall behind you. Start there.', 'wink'], ['Patience. Ask the spider, the moon, the clock and the heart.', 'smug']],
   piggy: [['Is that a pig? Is that... you?', 'joy'], ['You put yourself on my board. Bold.', 'smug']],
   random: [['What did you DO? ...Leave it. I love it.', 'joy'], ['Eyes closed, were they?', 'eyeroll'], ['I can still pull it off. Obviously.', 'smug']],
   usual: [['Black. You can\'t improve on a classic.', 'smug']],

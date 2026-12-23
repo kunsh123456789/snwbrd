@@ -1,8 +1,11 @@
 import * as THREE from 'three';
 import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
+import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { SLOPE } from '../config.js';
 import { TERRACE, HILLSIDE_GLSL } from '../resort/runs.js';
 import { lumpTexture, LUMP_GLSL } from '../sim/lumps.js';
+import { AIR, hazeGlsl } from './air.js';
+import { KINDS } from './Weather.js';
 
 /**
  * Everything beyond the piste: a sunset sky, a range of jagged peaks round a misty valley, the
@@ -10,7 +13,7 @@ import { lumpTexture, LUMP_GLSL } from '../sim/lumps.js';
  *
  * The sun never moves, so the costly part happens once, on the graphics card, at start-up: the
  * peaks are carved into a height map, then a ray is traced from every point of it toward the sun
- * to find what lies in shadow. After that they cost one texture read.
+ * to find what lies in shadow. After that they cost one texture read. What does change is the light itself (Weather.js).
  */
 export const SUN = new THREE.Vector3(0.43, 0.235, 0.87).normalize(); // ahead and to the left, low
 // What lights the hill comes in lower and more from the side than the disc in the sky, so every lump catches it.
@@ -32,21 +35,17 @@ const COMMON = `
   }
   float fbm(vec2 p) { float s = 0.0, a = 0.5; for (int i = 0; i < 6; i++) { s += a * noised(p).x; p = mat2(1.6, 1.2, -1.2, 1.6) * p; a *= 0.5; } return s; }
 `;
-/** Air between you and what you look at: golden toward the sun, blue-violet away from it. */
-export const HAZE_GLSL = `
-  vec3 hazeColor(vec3 dir) {
-    float s = max(dot(dir, vec3(${SUN.toArray().map((v) => v.toFixed(5)).join(',')})), 0.0);
-    return mix(vec3(0.30, 0.37, 0.54), vec3(0.95, 0.56, 0.27), 0.75 * pow(s, 5.0));
-  }`;
+/** Air between you and what you look at, for every material: see air.js. */
+export const HAZE_GLSL = hazeGlsl(SUN.toArray().map((v) => v.toFixed(5)).join(','));
 // Our own hill: the piste's plane, rounding off into steep shoulders. d is the distance from the piste.
 const HILL = `${HILLSIDE_GLSL}
   float boxDist(vec2 q) { return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0); }
   float hillDist(vec2 p) { // from the piste, or from the terrace the resort stands on
-    return min(boxDist(abs(p - vec2(0.0, 300.0)) - vec2(${(SLOPE.width / 2).toFixed(1)}, 620.0)), boxDist(abs(p - vec2(0.0, ${TERRACE.z.toFixed(1)})) - vec2(${TERRACE.half.map((v) => v.toFixed(1)).join(', ')})));
+    return min(boxDist(abs(p - vec2(0.0, 300.0)) - vec2(${(SLOPE.width / 2).toFixed(1)}, 620.0)), boxDist(abs(p - vec2(0.0, ${TERRACE.mid.toFixed(1)})) - vec2(${TERRACE.half.map((v) => v.toFixed(1)).join(', ')})));
   }
   float hillHeight(vec2 p, float d) {
     float out_ = max(d, 0.0);
-    return hillside(p.y) - 0.12 - 1.4 * smoothstep(0.0, -4.0, d) - 0.05 * out_ - 0.0026 * out_ * out_
+    return hillside(p.y) - 0.12 - (1.4 + 1.6 * smoothstep(-4.0, -14.0, d)) * smoothstep(0.0, -4.0, d) - 0.05 * out_ - 0.0026 * out_ * out_
       + smoothstep(4.0, 60.0, d) * (14.0 * (fbm(p / 70.0) - 0.5) + 5.0 * abs(fbm(p / 22.0 + 9.0) - 0.5));
   }`;
 
@@ -85,7 +84,7 @@ const READ_HEIGHT = `
   }`;
 
 const LIGHT_PASS = `${COMMON}${HILL}${READ_HEIGHT}
-  varying vec2 vUv;
+  layout(location = 0) out vec4 seen_; layout(location = 1) out vec4 share_; varying vec2 vUv;
   void main() {
     vec2 p = (vUv - 0.5) * SIZE + CENTER; float e = SIZE / ${MAP.toFixed(1)}, h = heightAt(p);
     vec3 n = normalize(vec3(heightAt(p - vec2(e, 0)) - heightAt(p + vec2(e, 0)), 2.0 * e, heightAt(p - vec2(0, e)) - heightAt(p + vec2(0, e))));
@@ -112,67 +111,61 @@ const LIGHT_PASS = `${COMMON}${HILL}${READ_HEIGHT}
     float facing = max(dot(n, L), 0.0);
     vec3 light = mix(1.0, 0.72, ours) * vec3(${SUN_COLOR.toArray().map((v) => v.toFixed(3)).join(',')}) * 2.0 * facing * sun
       + vec3(0.27, 0.36, 0.60) * (0.85 + 0.2 * ours) * (0.45 + 0.55 * n.y) * open + vec3(0.30, 0.20, 0.13) * 0.35 * open * max(0.0, dot(n, normalize(vec3(SUN.x, 0.0, SUN.z))));
-    gl_FragColor = vec4(albedo * light, cover);
+    vec3 direct = mix(1.0, 0.72, ours) * vec3(${SUN_COLOR.toArray().map((v) => v.toFixed(3)).join(',')}) * 2.0 * facing * sun;
+    seen_ = vec4(albedo * light, cover); share_ = vec4(dot(direct, vec3(0.33)) / max(dot(light, vec3(0.33)), 1e-4), 0.0, 0.0, 1.0); // and how much of it is the sun's own
   }`;
 
 const SKY_PASS = `${COMMON}${HAZE_GLSL}
-  varying vec2 vUv;
+  varying vec2 vUv; uniform vec3 uLow, uHigh, uGlow, uBlaze, uDim, uDimSun, uLit, uLitSun, uCover;
   void main() {
     float el = (vUv.y - 0.5) * 3.14159265, az = (vUv.x - 0.5) * 6.2831853;
     vec3 d = vec3(sin(az) * cos(el), sin(el), cos(az) * cos(el));
     float s = max(dot(d, SUN), 0.0), up = max(d.y, 0.0);
-    vec3 sky = mix(vec3(0.44, 0.50, 0.64), vec3(0.13, 0.23, 0.45), smoothstep(0.0, 0.7, up));
-    sky = mix(sky, vec3(1.35, 0.78, 0.32), 0.95 * pow(s, 3.5) * (1.0 - 0.6 * smoothstep(0.1, 0.75, up)));
-    sky += vec3(1.0, 0.62, 0.28) * (0.55 * pow(s, 24.0) + 1.1 * pow(s, 220.0));
-    // Two decks of cloud, seen from below: bright where they thin out toward the sun.
+    vec3 sky = mix(uLow, uHigh, smoothstep(0.0, 0.7, up));
+    sky = mix(sky, uGlow, 0.95 * pow(s, 3.5) * (1.0 - 0.6 * smoothstep(0.1, 0.75, up)));
+    sky += uBlaze * (0.55 * pow(s, 24.0) + 1.1 * pow(s, 220.0));
+    float dens_ = 0.0; // Two decks of cloud, seen from below: bright where they thin out toward the sun.
     for (int k = 0; k < 2; k++) {
       float high = float(k);
       vec2 q = d.xz / (up + 0.10 + 0.06 * high) * mix(0.75, 1.7, high) * vec2(1.0, 1.35) + 20.0 * high + 4.0;
       q += 0.7 * vec2(fbm(q * 0.8), fbm(q * 0.8 + 19.0));
       float c = fbm(q), toward = fbm(q + normalize(SUN.xz) * 0.22);
-      float dens = smoothstep(0.44, 0.72, c) * smoothstep(0.0, 0.10, up) * mix(0.9, 0.55, high);
+      float dens = min(1.0, smoothstep(uCover.x, uCover.y, c) * smoothstep(0.0, 0.10, up) * mix(0.9, 0.55, high) * uCover.z);
       float lit = clamp(0.5 + 4.5 * (c - toward), 0.0, 1.0);
-      vec3 shade = mix(vec3(0.24, 0.27, 0.37), vec3(0.62, 0.42, 0.33), pow(s, 3.0));
-      vec3 glow = mix(vec3(0.78, 0.70, 0.70), vec3(2.0, 1.28, 0.66), pow(s, 3.0));
-      sky = mix(sky, mix(shade, glow, lit * (0.45 + 0.55 * (1.0 - dens))), dens);
+      vec3 shade = mix(uDim, uDimSun, pow(s, 3.0));
+      vec3 glow = mix(uLit, uLitSun, pow(s, 3.0));
+      sky = mix(sky, mix(shade, glow, lit * (0.45 + 0.55 * (1.0 - dens))), dens); dens_ = max(dens_, dens);
     }
     sky = mix(sky, hazeColor(d) * 1.12, 1.0 - smoothstep(-0.02, 0.16, d.y));
-    gl_FragColor = vec4(sky, 1.0);
+    gl_FragColor = vec4(sky, dens_); // how much cloud there is, for the stars
   }`;
 
 const UV_VERTEX = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
 
-function bake(renderer, fragmentShader, w, h, opts, uniforms = {}) {
-  const target = new THREE.WebGLRenderTarget(w, h, { depthBuffer: false, ...opts });
-  const quad = new FullScreenQuad(new THREE.ShaderMaterial({ vertexShader: UV_VERTEX, fragmentShader, uniforms }));
+function bake(renderer, fragmentShader, w, h, opts, uniforms = {}, target = new THREE.WebGLRenderTarget(w, h, { depthBuffer: false, ...opts })) {
+  const two = opts.count > 1; if (two) Object.assign(target.textures[1], { format: THREE.RedFormat, type: THREE.UnsignedByteType });
+  const quad = new FullScreenQuad(new THREE.ShaderMaterial({ vertexShader: UV_VERTEX, fragmentShader, uniforms, ...(two ? { glslVersion: THREE.GLSL3 } : {}) }));
   const was = renderer.getRenderTarget();
   renderer.setRenderTarget(target);
   quad.render(renderer);
   renderer.setRenderTarget(was);
   quad.material.dispose(); quad.dispose();
-  return target.texture;
+  return target;
 }
 
-/** Knobbly boulder, about 1 m, with snow settled on whatever faces up. */
-export function rockGeometry(seed, detail = 3, boxy = 0) {
-  const geo = new THREE.IcosahedronGeometry(1, detail), pos = geo.attributes.position, v = new THREE.Vector3(), color = new Float32Array(pos.count * 3);
-  const f = (x, y, z) => Math.sin(x * 2.3 + seed) * Math.sin(y * 2.9 + seed * 1.7) + 0.6 * Math.sin(z * 4.7 + x * 3.1 + seed * 2.3) + 0.35 * Math.sin(y * 9.1 - x * 7.7 + seed) * Math.sin(z * 8.3);
+/** A boulder about 1 m across, broken along flat faces. What it is made of, and the snow on it, is `stone` in surfaces.js. */
+export function rockGeometry(seed, detail = 6) {
+  let n = Math.floor(seed * 7919) + 11; const rand = () => (n = (n * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 6; i++) rand();
+  const raw = new THREE.IcosahedronGeometry(1, detail); raw.deleteAttribute('normal'); raw.deleteAttribute('uv');
+  const geo = mergeVertices(raw, 1e-4), pos = geo.attributes.position, v = new THREE.Vector3();
+  const cuts = Array.from({ length: 13 }, (_, i) => { const y = 1 - 2 * (i + 0.5) / 13, a = i * 2.4 + rand() * 1.1, r = Math.sqrt(1 - y * y); return [new THREE.Vector3(r * Math.cos(a), y + 0.25 * (rand() - 0.5), r * Math.sin(a)).normalize(), i < 1 ? 0.42 : 0.31 + 0.17 * rand()]; });
   for (let i = 0; i < pos.count; i++) {
-    v.fromBufferAttribute(pos, i);
-    const cube = 1 / Math.max(Math.abs(v.x), Math.abs(v.y), Math.abs(v.z));
-    const k = (1 + (cube - 1) * boxy) * (1 + 0.17 * (1 - 0.6 * boxy) * f(v.x, v.y, v.z));
-    pos.setXYZ(i, v.x * k * 0.5, v.y * k * 0.5, v.z * k * 0.5);
+    v.fromBufferAttribute(pos, i); let far = 0.6 + 0.03 * Math.sin(v.x * 4 + seed) * Math.sin(v.z * 5 + seed * 2);
+    for (const [c, d] of cuts) { const k = v.dot(c); if (k > 0.15) far = Math.min(far, d / k); }
+    v.multiplyScalar(far * (1 + 0.012 * Math.sin(v.x * 23 + seed) * Math.sin(v.y * 19) * Math.sin(v.z * 27))); pos.setXYZ(i, v.x, v.y, v.z);
   }
-  geo.computeVertexNormals();
-  const n = geo.attributes.normal;
-  for (let i = 0; i < pos.count; i += 3) { // whole faces, so the snow line is crisp
-    const up = n.getY(i) + 0.22 * Math.sin(pos.getX(i) * 13 + seed) + (pos.getY(i) - 0.1) * 0.35, snow = THREE.MathUtils.smoothstep(up, 0.42, 0.58), tone = 0.8 + 0.4 * Math.abs(Math.sin(i * 12.9 + seed));
-    for (let c = 0; c < 3; c++) color.set([0.115 * tone, 0.098 * tone, 0.092 * tone].map((r, j) => r + ([0.8, 0.83, 0.88][j] - r) * snow), (i + c) * 3);
-  }
-  geo.setAttribute('color', new THREE.BufferAttribute(color, 3));
-  return geo;
+  geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(pos.count * 2), 2)); geo.computeVertexNormals(); return geo;
 }
-export const rockMaterial = () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 });
 
 /** Grid lines from fine around `at` to coarse at the rim. */
 function axis(at, fineHalf, fine, half, grow) {
@@ -181,28 +174,60 @@ function axis(at, fineHalf, fine, half, grow) {
 }
 
 export class Scenery {
-  constructor(scene, renderer, slope) {
+  /** `stone`: what its boulders are made of (surfaces.js). */
+  constructor(scene, renderer, slope, stone) {
     this.group = new THREE.Group();
     scene.add(this.group);
-    this.height = bake(renderer, HEIGHT_PASS, MAP, MAP, { type: THREE.FloatType, format: THREE.RedFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
-    this.light = bake(renderer, LIGHT_PASS, MAP, MAP, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, anisotropy: 8 }, { uHeight: { value: this.height } });
-    this.sky = bake(renderer, SKY_PASS, 2048, 1024, { type: THREE.HalfFloatType });
+    this.renderer = renderer;
+    this.height = bake(renderer, HEIGHT_PASS, MAP, MAP, { type: THREE.FloatType, format: THREE.RedFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }).texture;
+    [this.light, this.share] = bake(renderer, LIGHT_PASS, MAP, MAP, { count: 2, type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, anisotropy: 8 }, { uHeight: { value: this.height } }).textures;
+    this.skies = []; this.look = { uSkyMap: { value: null }, uSkyNext: { value: null }, uTurn: { value: 0 }, uDisc: { value: new THREE.Vector3() }, uHalo: { value: 1 }, uAir: AIR, uFine: { value: 1 } }; this.sky('sunset', 'sunset', 1);
     this.time = { value: 0 };
     this.buildSky();
     this.buildPeaks();
-    this.buildRocks(slope);
+    this.buildRocks(slope, stone);
   }
 
   buildSky() {
     this.dome = new THREE.Mesh(new THREE.SphereGeometry(100, 48, 24), new THREE.ShaderMaterial({
-      side: THREE.BackSide, depthWrite: false, depthTest: false, uniforms: { uSkyMap: { value: this.sky } },
+      side: THREE.BackSide, depthWrite: false, depthTest: false, uniforms: this.look,
       vertexShader: 'varying vec3 vDir; void main() { vDir = position; gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.0); }',
-      fragmentShader: `varying vec3 vDir; uniform sampler2D uSkyMap; const vec3 SUN = vec3(${SUN.toArray().map((v) => v.toFixed(5)).join(',')});
+      fragmentShader: `${COMMON.replace(/const vec3 SUN = .*\n/, '')} varying vec3 vDir; uniform sampler2D uSkyMap, uSkyNext; uniform float uTurn, uHalo, uFine; uniform vec3 uDisc; uniform vec4 uAir[6]; const vec3 SUN = vec3(${SUN.toArray().map((v) => v.toFixed(5)).join(',')});
+        vec3 stars(vec3 d) {
+          vec3 sum = vec3(0.0); vec3 a = abs(d); vec2 f = a.y > max(a.x, a.z) ? d.xz / d.y : a.x > a.z ? d.zy / d.x + 7.0 : d.xy / d.z + 13.0; // on the sides of a cube, so that they are round everywhere
+          for (int k = 0; k < 2; k++) {
+            vec2 q = f * (k == 0 ? 46.0 : 105.0), i = floor(q); float px = length(fwidth(q)) * 0.7, h = hash(i + float(k) * 50.0), m = hash(i + 17.0);
+            if (h < (k == 0 ? 0.13 : 0.24)) { vec2 o = q - i - 0.2 - 0.6 * vec2(hash(i + 3.0), hash(i + 9.0)); float size = k == 0 ? 0.045 + 0.05 * m * m : 0.05, r = max(size, px);
+              sum += mix(vec3(0.75, 0.86, 1.15), vec3(1.15, 0.95, 0.75), hash(i + 29.0)) * (k == 0 ? 0.35 + 1.9 * m * m * m : 0.28) * min(1.0, size * size / (r * r) * 2.0) * (1.0 - smoothstep(0.3, 1.0, length(o) / r)) * (0.8 + 0.2 * sin(uAir[5].w * (1.5 + 3.0 * m) + m * 60.0)); }
+          }
+          float band = exp(-pow(dot(d, normalize(vec3(-0.55, 0.42, 0.72))) / 0.16, 2.0)); // the milky way
+          return sum * (1.0 + 0.6 * band) + vec3(0.020, 0.024, 0.040) * band * (0.35 + 1.3 * fbm(f * 3.5));
+        }
+        vec3 northern(vec3 d) { // curtains of green light, slowly waving, over the peaks to the side of the moon
+          float t = uAir[5].w; vec3 c = vec3(0.0); if (d.y < 0.04) return c;
+          for (int i = 0; i < 10; i++) {
+            float h = 0.62 + 0.06 * float(i); vec2 p = d.xz / (d.y + 0.12) * h + vec2(1.4, -0.4); float bend = noised(p * 0.7 + vec2(t * 0.010, 0.0)).x + 0.4 * noised(p * 2.1 - vec2(0.0, t * 0.021)).x;
+            float fold = abs(fract(p.x * 0.30 + bend * 0.75) - 0.5), rays = 0.55 + 0.45 * noised(vec2((p.x + bend) * 9.0, t * 0.12)).x;
+            c += mix(vec3(0.10, 0.95, 0.45), vec3(0.42, 0.22, 0.85), float(i) / 9.0) * exp(-fold * fold * 520.0) * rays * (1.0 - float(i) / 11.0);
+          }
+          return c * 0.12 * smoothstep(0.75, 0.2, dot(d, SUN)) * smoothstep(0.05, 0.22, d.y) * smoothstep(0.95, 0.5, d.y);
+        }
         void main() {
           vec3 d = normalize(vDir);
-          vec3 c = textureLod(uSkyMap, vec2(atan(d.x, d.z) / 6.2831853 + 0.5, asin(clamp(d.y, -1.0, 1.0)) / 3.14159265 + 0.5), 0.0).rgb;
+          vec2 at = vec2(atan(d.x, d.z) / 6.2831853 + 0.5, asin(clamp(d.y, -1.0, 1.0)) / 3.14159265 + 0.5); vec4 seen = textureLod(uSkyMap, at, 0.0);
+          if (uTurn > 0.0) seen = mix(seen, textureLod(uSkyNext, at, 0.0), uTurn);
+          vec3 c = seen.rgb; float night = uAir[5].z, clear = 1.0 - seen.a;
+          if (night > 0.01 && d.y > 0.0) c += night * clear * clear * smoothstep(0.02, 0.25, d.y) * (stars(d) + uFine * northern(d));
           float a = acos(clamp(dot(d, SUN), -1.0, 1.0));
-          c += vec3(1.0, 0.80, 0.52) * (26.0 * (1.0 - smoothstep(0.010, 0.022, a)) + 7.0 * exp(-a * 26.0) + 0.9 * exp(-a * 5.0));
+          // Ice in the air: a faint ring round the sun, brighter level with it on either side.
+          float ring = a - 0.384, side = exp(-pow((d.y - SUN.y) / 0.035, 2.0));
+          c += (mix(vec3(0.42, 0.20, 0.08), vec3(0.22, 0.24, 0.26), smoothstep(-0.006, 0.012, ring)) * exp(-pow(ring / (ring < 0.0 ? 0.009 : 0.03), 2.0))) * (0.16 + 0.9 * side) * smoothstep(-0.02, 0.10, d.y) * uHalo;
+          vec3 warm = uDisc / 26.0; float moon = smoothstep(0.3, 0.9, night), disc = 1.0 - smoothstep(0.010, 0.022, a);
+          if (moon > 0.0 && a < 0.05) { // the moon has an edge, and seas
+            vec3 e = normalize(cross(vec3(0.0, 1.0, 0.0), SUN)), u = cross(SUN, e); vec2 q = vec2(dot(d, e), dot(d, u)) / 0.021; float seas = smoothstep(0.42, 0.62, fbm(q * 1.3 + 3.1));
+            disc = mix(disc, (1.0 - smoothstep(0.94, 1.02, length(q))) * (1.0 - 0.42 * seas) * sqrt(max(0.0, 1.0 - 0.35 * dot(q, q))), moon);
+          }
+          c += warm * (26.0 * disc + 7.0 * exp(-a * 24.0) * mix(1.0, 0.35, moon) + 1.0 * exp(-a * 4.6) * mix(1.0, 0.25, moon));
           gl_FragColor = vec4(c, 1.0);
         }`,
     }));
@@ -211,7 +236,7 @@ export class Scenery {
   }
 
   buildPeaks() {
-    const xs = axis(0, 90, 5, SIZE / 2 - 60, 1.05), zs = axis(CENTER[1], 560, 14, SIZE / 2 - 60, 1.05);
+    const xs = axis(0, 150, 5, SIZE / 2 - 60, 1.05), zs = axis(CENTER[1], 720, 14, SIZE / 2 - 60, 1.05);
     const pos = new Float32Array(xs.length * zs.length * 3), index = [];
     zs.forEach((z, j) => xs.forEach((x, i) => {
       const k = j * xs.length + i;
@@ -222,16 +247,17 @@ export class Scenery {
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     geo.setIndex(index);
     const mesh = new THREE.Mesh(geo, new THREE.ShaderMaterial({
-      uniforms: { uHeight: { value: this.height }, uLight: { value: this.light }, uLumps: { value: lumpTexture() }, uTime: this.time },
+      uniforms: { uHeight: { value: this.height }, uLight: { value: this.light }, uShare: { value: this.share }, uAir: AIR, uLumps: { value: lumpTexture() }, uTime: this.time },
       vertexShader: `${COMMON}${HILL}${READ_HEIGHT} varying vec3 vP;
         void main() {
           float d = hillDist(position.xz);
           vP = vec3(position.x, d < 60.0 ? hillHeight(position.xz, d) : heightAt(position.xz), position.z);
           gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.0);
         }`,
-      fragmentShader: `${COMMON}${HAZE_GLSL}${LUMP_GLSL} uniform sampler2D uLight; uniform float uTime; varying vec3 vP;
+      fragmentShader: `${COMMON}${HAZE_GLSL}${LUMP_GLSL} uniform sampler2D uLight, uShare; uniform float uTime; varying vec3 vP;
         void main() {
           vec4 base = texture2D(uLight, (vP.xz - CENTER) / SIZE + 0.5);
+          float own = texture2D(uShare, (vP.xz - CENTER) / SIZE + 0.5).r; vec3 direct = vec3(1.357, 1.004, 0.638) * own, open = vec3(0.659, 0.878, 1.463) * (1.0 - own); base.rgb *= (direct * uAir[3].rgb + open * uAir[4].rgb) / (direct + open); // sun and sky, in today's colours
           vec3 to = vP - cameraPosition; float dist = length(to); vec3 dir = to / dist;
           // Close by, the map is too coarse: lay the same lumps as the piste over it.
           float near = 1.0 - smoothstep(150.0, 700.0, dist), px = max(length(dFdx(vP.xz)), length(dFdy(vP.xz)));
@@ -239,19 +265,28 @@ export class Scenery {
           if (near > 0.0) {
             vec2 q = vP.xz * 0.8, t = normalize(SUN.xz);
             float l = near * clamp((lumps(q + t * 0.12, px * 0.8) - lumps(q - t * 0.12, px * 0.8)) * 12.0, -1.0, 1.0);
+            l *= 1.0 - 0.85 * (1.0 - smoothstep(20.0, 110.0, dist)) * step(0.995, base.a); // from the lift it lies right under you, beside the piste
             col *= l < 0.0 ? mix(vec3(1.0), vec3(0.42, 0.56, 0.95), -l) : vec3(1.0 + 0.25 * l); // shade on snow is blue
           }
-          // Grain that runs down the cliffs, which a map drawn from above can only smear.
-          float crisp = (1.0 - smoothstep(1500.0, 4500.0, dist));
+          // The map knows where rock and snow are to a few metres. Finer than that they are cut out here: ledges that hold snow, gullies, layers of stone.
+          float crisp = 1.0 - smoothstep(2600.0, 6500.0, dist);
           if (crisp > 0.0) {
-            vec2 w = vec2(dot(vP.xz, vec2(0.75, -0.66)), vP.y * 0.55 + 0.4 * dot(vP.xz, vec2(0.66, 0.75)));
-            float g = noised(w / 26.0).x * 0.45 + noised(w / 9.0 + 7.0).x * 0.35 + noised(w / 3.4 + 3.0).x * 0.2 - 0.5;
-            col *= 1.0 + crisp * g * mix(1.9, 0.55, base.a);
+            vec2 w = vec2(dot(vP.xz, vec2(0.75, -0.66)), vP.y * 0.8 + 0.35 * dot(vP.xz, vec2(0.66, 0.75))), tip = vec2(0.0); float pw = max(length(dFdx(w)), length(dFdy(w))), g = 0.0, sum = 0.0, size = 30.0, k = 1.0;
+            w += 9.0 * (vec2(noised(w / 60.0).x, noised(w / 60.0 + 17.0).x) - 0.5);
+            for (int i = 0; i < 5; i++) {
+              float vis = 1.0 - smoothstep(0.2, 0.6, pw / size); vec3 n = noised(w * (i % 2 == 0 ? vec2(0.95, 0.55) : vec2(0.5, 1.15)) / size + float(i) * 7.3); float v = n.x * 2.0 - 1.0;
+              g += k * mix(0.5, 1.0 - abs(v), vis); tip += -sign(v) * n.yz * k * vis; sum += k; size *= 0.47; k *= 0.82;
+            }
+            g /= sum; tip /= sum;
+            float snow = smoothstep(0.40, 0.58, base.a + 0.85 * (0.52 - g) + 0.10 * tip.y * (1.0 - base.a) * step(0.05, base.a)), band = noised(vec2(vP.y / 9.0 + 2.0 * g, w.x / 90.0)).x;
+            vec3 light = base.rgb / mix(vec3(0.105, 0.093, 0.088), vec3(0.80, 0.83, 0.88), base.a), rock = mix(vec3(0.045, 0.043, 0.048), vec3(0.180, 0.150, 0.130), 0.6 * band + 0.4 * g);
+            vec3 cut = light * mix(rock, vec3(0.80, 0.83, 0.88), snow) * clamp(1.0 + dot(tip, vec2(0.55, 0.4)) * mix(0.95, 0.30, snow), 0.35, 1.8);
+            col = mix(col, cut * (col / max(base.rgb, vec3(1e-4))), crisp * (1.0 - near * step(0.995, base.a)));
           }
           // Haze with distance, and mist lying in the valley, thicker the lower you look.
           float drift = noised(vP.xz / 420.0 + vec2(uTime * 0.012, 0.0)).x * 0.6 + noised(vP.xz / 170.0 - vec2(0.0, uTime * 0.02)).x * 0.4;
           float mist = smoothstep(-120.0, -640.0, vP.y + 260.0 * (drift - 0.5)) * (1.0 - exp(-dist / 1100.0));
-          float haze = 1.0 - (1.0 - mist * 0.82) * exp(-dist / 7500.0);
+          float haze = 1.0 - (1.0 - mist * 0.82) * exp(-dist * uAir[0].a / 5600.0);
           gl_FragColor = vec4(mix(col, hazeColor(dir) * (1.0 + 0.25 * mist), haze), 1.0);
         }`,
     }));
@@ -260,12 +295,12 @@ export class Scenery {
   }
 
   /** Boulders on the shoulders of the hill, just outside where anyone can ride. */
-  buildRocks(slope) {
+  buildRocks(slope, mat) {
     let seed = 5; const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     for (let i = 0; i < 40; i++) rand();
-    const kinds = 4, each = 46, mat = rockMaterial(), o = new THREE.Object3D(), half = slope.cfg.width / 2;
+    const kinds = 4, each = 46, o = new THREE.Object3D(), half = slope.cfg.width / 2;
     for (let k = 0; k < kinds; k++) {
-      const mesh = new THREE.InstancedMesh(rockGeometry(k * 7.3 + 1), mat, each);
+      const mesh = new THREE.InstancedMesh(rockGeometry(k * 7.3 + 1, 4), mat, each);
       let s = 0, side = 1;
       for (let i = 0; i < each; i++) {
         if (i % 3 === 0) { s = rand() * slope.cfg.length; side = rand() < 0.5 ? -1 : 1; } // in little groups
@@ -277,9 +312,26 @@ export class Scenery {
         o.updateMatrix();
         mesh.setMatrixAt(i, o.matrix);
       }
-      mesh.castShadow = true; mesh.frustumCulled = false;
+      mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false;
       this.group.add(mesh);
     }
+  }
+
+  /** The sky of one kind of weather, painted when it is first wanted; the last two are kept. */
+  painted(kind) {
+    let s = this.skies.find((q) => q.kind === kind);
+    if (!s) {
+      s = this.skies.length < 2 ? {} : this.skies.shift(); s.kind = kind;
+      const { sky: k, air: a } = KINDS[kind], v = (c) => ({ value: new THREE.Vector3(...c) });
+      s.target = bake(this.renderer, SKY_PASS, 2048, 1024, { type: THREE.HalfFloatType }, { uLow: v(k.low), uHigh: v(k.high), uGlow: v(k.glow), uBlaze: v(k.blaze), uDim: v(k.shade), uDimSun: v(k.shadeSun), uLit: v(k.lit), uLitSun: v(k.litSun), uCover: v([...k.cover, k.thick]),
+        uAir: { value: new Float32Array([...a.away, a.thick, ...a.toward, a.much, ...new Array(16).fill(0)]) } }, s.target);
+    } else this.skies.splice(this.skies.indexOf(s), 1);
+    this.skies.push(s); return s.target.texture;
+  }
+  /** From one kind of weather to another, `k` of the way. */
+  sky(was, now, k) {
+    const u = this.look; if (this.seen !== `${was} ${now}`) { this.seen = `${was} ${now}`; this.a = this.painted(was); this.b = this.painted(now); }
+    u.uSkyMap.value = k >= 1 ? this.b : this.a; u.uSkyNext.value = this.b; u.uTurn.value = k >= 1 ? 0 : k * k * (3 - 2 * k);
   }
 
   update(dt) { this.time.value += dt; }

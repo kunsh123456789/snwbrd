@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { Weather } from '../render/Weather.js';
 import './lab.css';
 import { LabRoom, BENCH_TOP } from './LabRoom.js';
 import { LabBoard } from './LabBoard.js';
@@ -6,12 +7,34 @@ import { LabGuide } from './LabGuide.js';
 import { LabUI } from './LabUI.js';
 import { LabSound } from './LabSound.js';
 import { PARTS, CHOICES, buildPart } from './parts.js';
+import { Around } from '../render/Around.js';
+import { reflect } from '../resort/skins.js';
 import { Slap } from './Slap.js';
+import { Pan, AREAS, BENCH } from './Pan.js';
+import { bath } from './bays/bath.js';
+import { closet } from './bays/closet.js';
+import { basement, DEEP, HALF } from './bays/basement.js';
+import { hunt } from './bays/fandom.js';
+import { den } from './bays/den.js';
+import { kitchen } from './bays/kitchen.js';
+import { study } from './bays/study.js';
+import { living } from './bays/living.js';
+import { JukeboxUI } from './JukeboxUI.js';
+import { turnTo } from '../resort/Walker.js';
+import { Telling } from '../story/Telling.js';
+import { Body, Lamp } from '../story/Body.js';
+import { YellBox } from '../story/YellBox.js';
+import { ChoiceBox } from '../story/ChoiceBox.js';
 import * as SAY from './lines.js';
 
 const STAND = new THREE.Vector3(-0.2, BENCH_TOP + 0.32, -0.1);
 const SNAP_PX = 78;           // how close to a ring, on screen, a held part jumps to it
+const TURN_PX = 30;           // how far off the board a press may land and still turn it
+const REACH = 1.7;            // how much further the lab moves than the hand that drags it
+const AIR = new THREE.Color(0x15161c), DIM = new THREE.Color(0.16, 0.12, 0.10); // DIM: the side of the room we look in from, for what mirrors it
 const GRAB_PX = 34;           // how far off a part a press may land and still pick it up
+/** How to look at what she is changing: how high, how far off, and which way she turns. */
+const VIEWS = { all: [1.13, 3.5, 0.25], legs: [0.6, 2.1, 0.45], head: [1.6, 1.45, 0.3], board: [1.12, 2.5, Math.PI - 0.35] };
 const LEVEL = { along: 0.035, across: 0.012 }; // m the balance point may sit off centre and still count as level
 
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _q = new THREE.Quaternion(), _m = new THREE.Matrix4(), _s = new THREE.Vector3();
@@ -19,33 +42,53 @@ const ease = (t) => 1 - (1 - t) ** 3;
 
 /** The workshop: pick parts off the bench, snap them to the board, and hear what Lily makes of it. */
 export class Lab {
-  constructor(renderer, { fx = null, onRide, onChange = () => {}, onSound = () => {}, saved = null, sound = true, call = (text) => text }) {
+  constructor(renderer, { post, fx = null, jukebox = null, onRide, onDress = () => {}, secret = () => false, onSecret = () => {}, onChange = () => {}, onSound = () => {}, saved = null, sound = true, call = (text) => text, story = null }) {
+    this.story = story; this.tale = null; this.eye = null; // the scene that is playing (src/story), and where his eyes are in it
     this.call = call;                    // puts the player's name into what she says
     this.onChange = onChange;
-    this.renderer = renderer;
+    this.secret = secret; this.onSecret = onSecret; // the costume hidden in the closet: whether it has been found
+    this.onDress = onDress;              // opens the closet's list of clothes: ({ onView, onClose })
+    this.below = false; this.depth = 0; this.side = this.sideTo = 0; // down in the basement or not, how far the camera has sunk, and how far along it has moved there
+    this.jukebox = jukebox; this.tuned = null; // the jukebox, and whether its list is up: { rest } once there is only the room to look at
+    this.dressing = null; this.zoom = 0; // what is being looked at in there, and how far the camera has gone to it
+    this.renderer = renderer; this.post = post;
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(40, 1, 0.1, 30);
     this.room = new LabRoom(this.scene);
+    this.makeBays();
+    this.pan = new Pan();
     this.board = new LabBoard();
     this.board.group.position.copy(STAND);
     this.scene.add(this.board.group);
     this.yaw = this.yawTo = -Math.PI / 2 + 0.16; // nose to the left, a little toward us
     this.tilt = this.tiltTo = 0.12;
-    this.guide = new LabGuide((deck) => { this.board.setDeck(deck); this.ready = true; this.greet(); });
+    this.guide = new LabGuide((deck) => { this.board.setDeck(deck); this.shine(this.board.choice.wax); this.ready = true; this.greet(); });
     this.guide.group.position.set(1.4, 0, -0.02);
     this.guide.group.rotation.y = -0.2;
     this.scene.add(this.guide.group);
     this.sound = new LabSound(); this.sound.fx = fx;
     this.slap = new Slap(this);
+    this.body = new Body(this.sound); this.body.onSlam = () => this.slam(); this.body.guide = this.guide; this.body.onTread = (hard) => { this.sound.rec('crack', hard ? 0.7 : 0.45, hard ? 0.7 : 1.2); this.sound.rec('snow', 0.5, 0.6); if (hard) { this.sound.rec('thud', 1, 0.6); this.sound.rec('wood', 0.5, 0.6); this.bang = 0; } }; this.scream = new YellBox(); this.oil = new Lamp(0.55, BENCH_TOP, 0); this.scene.add(this.oil.group, this.oil.bits);
+    this.choices = new ChoiceBox((i) => { this.sound.clunk(0.5); this.tale?.pick(i); });
     this.ui = new LabUI({
       choices: CHOICES,
       choice: this.board.choice,
-      onChoose: (key, i) => { this.board.choose(key, i); this.sound.clunk(0.6); this.ui.setStats(this.board.stats); this.onChange(this.saved); this.tell(CHOICES[key].options[i].say, i % 2 ? 'happy' : 'smug', 'Talk'); },
+      onChoose: (key, i) => { const o = CHOICES[key].options[i]; if (o.rub && this.board.choice[key] !== i) { this.rubIn(); return false; } this.rub = null; this.showHint(); this.board.choose(key, i); this.shine(this.board.choice.wax); this.sound.clunk(0.6); this.ui.setStats(this.board.stats); if (key === 'edges' && i && this.story?.told('gauge') !== undefined) this.story.find('teeth'); if (key === 'flex' && this.story?.told('blade') !== undefined) this.story.find('bend'); if (key === 'stance') this.story?.find('feet'); if (key === 'weight' && i !== 1) this.story?.find('brass'); if (this.story) this.earned(); this.onChange(this.saved); if (o.say) this.tell(o.say, i % 2 ? 'happy' : 'smug', 'Talk'); return true; },
       onStrip: () => this.strip(),
       onRide,
       onSound: () => { this.setSound(!this.sound.on); onSound(this.sound.on); return this.sound.on; },
       onBubble: () => this.next(),
+      areas: AREAS,
+      onDress: () => { this.dress(); this.aside(this.turn('thing curtain', SAY.THINGS.curtain)); },
+      onArea: (i) => this.go(i),
+      onTune: () => this.tune(),
     });
+    if (jukebox) {
+      this.tuner = new JukeboxUI(jukebox, { onRest: (yes) => { if (this.tuned) this.tuned.rest = yes; }, onClose: () => { this.tuned = null; }, onPress: () => this.sound.clunk(0.5) });
+      jukebox.onSong = (song) => { if (this.active) { this.sound.rec('needle', 0.5); this.sound.rec('jukebox', 0.35); } if (this.active && !this.slap.on && !this.tale && !this.tuned?.rest && !(this.heardOf ??= new Set()).has(song.id)) { this.heardOf.add(song.id); this.aside(song.hers ?? this.turn('own', SAY.OWN_SONG)); } };
+    }
+    this.ui.setArea(BENCH, true);
+    this.seen = new Set();               // areas she has said something about
     this.makeParts();
     this.makeRings();
     this.queue = [];
@@ -57,15 +100,31 @@ export class Lab {
     this.pointer = new THREE.Vector2(-1e4, -1e4);
     this.ray = new THREE.Raycaster();
     this.active = false;
+    this.calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const el = renderer.domElement;
     el.addEventListener('pointerdown', (e) => this.active && this.down(e));
     window.addEventListener('pointermove', (e) => this.active && this.move(e));
     window.addEventListener('pointerup', (e) => this.active && this.up(e));
     window.addEventListener('pointercancel', (e) => this.active && this.up(e));
     window.addEventListener('keydown', (e) => { if (this.active && (e.code === 'Space' || e.code === 'Enter') && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); this.next(); } });
+    window.addEventListener('keydown', (e) => { const way = { ArrowLeft: -1, KeyA: -1, ArrowRight: 1, KeyD: 1 }[e.code], fall = { ArrowDown: 1, KeyS: 1, PageDown: 1, ArrowUp: -1, KeyW: -1, PageUp: -1 }[e.code]; if (this.active && (way || fall) && !e.repeat && !document.body.classList.contains('paused') && !e.ctrlKey && !e.metaKey && !e.altKey) { if (fall) this.dive(fall > 0); else this.along(way); } });
+    el.addEventListener('wheel', (e) => this.active && this.wheel(e), { passive: true });
   }
 
   // ---------------------------------------------------------------- set-up
+  /** The other areas. Each is lit by itself and only drawn while it can be seen, so the bench costs what it always did. */
+  makeBays() {
+    const x = (id) => AREAS.find((a) => a.id === id).x;
+    this.closet = closet(x('closet')); this.closet.onDress = () => this.dress();
+    hunt.onSecret = (again) => { if (!again) this.onSecret(); return again ? this.turn('secret', SAY.SECRET.slice(1)) : SAY.SECRET[0]; };
+    this.bays = [bath(x('bath')), this.closet, den(x('den')), kitchen(x('kitchen')), study(x('study')), living(x('living')), basement(x('bench'))]; this.lounge = this.bays[5]; this.lounge.onJukebox = () => this.tune(); this.cellar = this.bays[6];
+    ['bath', 'closet', 'den', 'kitchen', 'study', 'living', 'basement'].forEach((id, i) => { this.bays[i].id = id; this.bays[i].sound = this.sound; }); hunt.reveal(this.secret());
+    this.home = new THREE.Box3(new THREE.Vector3(-3.85, -0.1, -2.5), new THREE.Vector3(3.85, 3.3, 3.4));
+    this.sight = new THREE.Frustum();
+    const item = (id, name, at, size) => ({ id, name, box: new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(...at), new THREE.Vector3(...size)) });
+    this.items = [...this.bays.flatMap((b) => b.items), item('boiler', 'Boiler', [-2.85, 0.95, -1.58], [1.1, 1.7, 1.1]), item('window', 'Window', [-0.75, 2.17, -2.2], [1.3, 0.75, 0.25]), item('board', 'Blackboard', [0.72, 1.93, -2.18], [1.55, 0.87, 0.1])];
+  }
+
   makeParts() {
     this.parts = [];
     const ids = Object.keys(PARTS).flatMap((id) => Array(PARTS[id].count).fill(id));
@@ -111,16 +170,19 @@ export class Lab {
   }
 
   enter() {
-    this.active = true;
+    this.active = true; this.story?.settle(); this.story?.visit(); this.body.printed = false; this.oil.whole(this.story?.told('punished') === undefined); this.earned();
     document.body.classList.add('in-lab');
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.15;
+    this.pan.jump(BENCH); this.arrive();
     this.resize();
+    if (!this.warm) { this.warm = true; for (const b of this.bays) this.post.warm(b.scene, this.camera); } // so the first look round does not stutter
   }
 
   leave() {
-    this.active = false;
+    this.active = false; this.rub = null; this.showHint(); this.breakOff(); this.tuner?.close(); this.dressing = null; this.zoom = 0; this.below = false; this.depth = 0; this.closet.dress(false);
     this.slap.stop();
+    this.letGo();
     this.drop();
     this.guide.talking = false;
     document.body.classList.remove('in-lab');
@@ -133,14 +195,152 @@ export class Lab {
     cam.aspect = w / h;
     // frame the bench and Lily whatever the window's shape: 3.8 m across, at least 2 m tall
     const half = Math.max(2.02 / 2, 3.8 / 2 / cam.aspect), fov = Math.min(2 * Math.atan(half / 3.15), 1);
-    cam.fov = THREE.MathUtils.radToDeg(fov);
-    cam.position.set(0.1, 1.72, half / Math.tan(fov / 2) - 0.1); // tall windows: step back instead of going fish-eyed
-    cam.lookAt(0.1, narrow ? 0.72 : 1.1, 0);
+    cam.fov = this.fov = THREE.MathUtils.radToDeg(fov);
+    this.away = half / Math.tan(fov / 2) - 0.1; // tall windows: step back instead of going fish-eyed
+    this.lookY = narrow ? 0.72 : 1.1;
     cam.updateProjectionMatrix();
-    cam.updateMatrixWorld();
-    this.view = { position: cam.position.clone(), quaternion: cam.quaternion.clone(), fov: cam.fov };
     this.size = { w, h };
+    this.perPx = 2 * half / h;           // m at the bench for each pixel
+    this.aim();
     this.ui.setNarrow(narrow, w < 1150 || h < 660);
+  }
+
+  // ---------------------------------------------------------------- looking around
+  /** Put the camera where the pan has got to. */
+  aim() {
+    const cam = this.camera, x = this.pan.x, off = Math.abs(x - AREAS[BENCH].x), up = this.lookY === 1.1 ? 0.17 * Math.min(1, off / 3) : 0; // at the bench it looks down a little more
+    cam.position.set(x, 1.72, this.away);
+    if (this.depth > 0) { // on the way down, or there
+      const d = this.depth, u = d * d * (3 - 2 * d), room = AREAS[BENCH].x + this.side; _v.set(room, DEEP + 1.95, Math.min(this.away + 0.5, 5)); _w.set(room, DEEP + 1.2, -3);
+      cam.position.set(THREE.MathUtils.lerp(x, _v.x, u), THREE.MathUtils.lerp(1.72, _v.y, u), THREE.MathUtils.lerp(this.away, _v.z, u)); cam.lookAt(THREE.MathUtils.lerp(x, _w.x, u), THREE.MathUtils.lerp(this.lookY + up, _w.y, u), -3 * u);
+    } else cam.lookAt(x, this.lookY + up, 0);
+    cam.updateMatrixWorld();
+    if (this.zoom > 0) this.mirror();
+    this.view = { position: cam.position.clone(), quaternion: cam.quaternion.clone(), fov: cam.fov };
+  }
+  /** She goes behind the curtain and comes out in whatever you pick. */
+  dress() {
+    if (this.dressing || this.slap.on || this.tale) return;
+    this.pan.go(AREAS.findIndex((a) => a.id === 'closet')); this.arrive();
+    const d = this.dressing = { view: 'all', turn: 0 }; this.close = null; this.closet.dress(true); this.sound.rec('whoosh', 0.2, 0.7);
+    this.onDress({ onView: (view) => { d.view = view; d.turn = 0; }, onPose: (pose) => { this.closet.pose = pose; d.turn = 0; }, onClose: () => { this.dressing = null; this.closet.dress(false); } });
+  }
+  /** At the jukebox: its list on one side, and the camera close to it. Then, only listening, slowly round the fire. */
+  tune() {
+    if (this.tuned || this.dressing || this.slap.on || this.tale || !this.tuner) return;
+    this.pan.go(AREAS.findIndex((a) => a.id === 'living')); this.arrive(); this.tuned = { rest: false, t: 0 }; this.close = null; this.sound.rec('whoosh', 0.2, 0.7); this.tuner.open();
+  }
+  get inLiving() { return !this.below && this.pan.area.id === 'living'; }
+  listen(dt) {
+    const d = this.tuned, tall = this.camera.aspect < 1, X = this.lounge.x, k = 1 - Math.exp(-(this.calm ? 30 : d.rest ? 1.1 : 4) * dt); this.zoom += (1 - this.zoom) * (1 - Math.exp(-(this.calm ? 30 : 5) * dt)); this.quiet = 0; d.t += dt;
+    if (d.rest) { const a = this.calm ? 0 : 0.42 * Math.sin(d.t * 0.07); _v.set(X + 0.2 + 2.6 * Math.sin(a), 1.25 + (this.calm ? 0 : 0.12 * Math.sin(d.t * 0.11)), (tall ? 6.1 : 2.8) * Math.cos(a)); _w.set(X + (tall ? -0.38 : 0.1), tall ? 1.1 : 1.02, -0.8); }
+    else if (tall) { const on = this.jukebox.playing; _v.set(X + (on ? -0.5 : 1.2), 1.6, 3.6); _w.set(X + (on ? -0.55 : 1.5), on ? 0.15 : 0.4, -1.5); } // the machine, then her
+    else { const z = 3.3, off = 240 * (z + 1.5) * this.camera.getFilmHeight() / this.camera.getFocalLength() / this.size.h; _v.set(X + 0.75 - off, 1.5, z); _w.set(X + 0.75 - off, 1.05, -1.5); } // both of them, beside the list
+    if (!this.close) this.close = { from: _v.clone(), at: _w.clone() }; else { this.close.from.lerp(_v, k); this.close.at.lerp(_w, k); }
+  }
+  /** Turn her to what is being changed, and work out where to see it from: the list is on the left, or along the bottom of a tall window. */
+  attend(dt) {
+    if (this.tuned) return this.listen(dt);
+    if (this.eye) return this.see(dt);
+    const d = this.dressing, k = 1 - Math.exp(-(this.calm ? 30 : 5) * dt); this.zoom += ((d ? 1 : 0) - this.zoom) * k; if (!d && this.zoom < 0.002) { this.zoom = 0; this.close = null; }
+    if (!d) return;
+    this.quiet = 0;
+    const [y, far, turn] = VIEWS[d.view], her = this.closet.her, tall = this.camera.aspect < 1, t = Math.tan(THREE.MathUtils.degToRad(20)), reach = far * (tall ? 1.6 : 1), x = this.closet.x + her.position.x, z = her.position.z;
+    her.heading += turnTo(her.heading, turn + d.turn) * k; her.mood = 'smug';
+    const cx = x - (tall ? 0 : Math.min(0.4, 424 / this.size.w) * t * this.camera.aspect * reach), to = _v.set(cx, y + (tall ? 0.25 : 0), z + reach), at = _w.set(cx, tall ? y - 0.38 * t * reach : y, z);
+    if (!this.close) this.close = { from: to.clone(), at: at.clone() }; else { this.close.from.lerp(to, k); this.close.at.lerp(at, k); }
+  }
+  /** Part of the way (`zoom`) from where the camera is to that. */
+  mirror() {
+    const cam = this.camera, c = this.close, u = this.zoom * this.zoom * (3 - 2 * this.zoom); if (!c) return;
+    const was = _q.copy(cam.quaternion); cam.position.lerp(c.from, u); _m.lookAt(c.from, c.at, cam.up); cam.quaternion.setFromRotationMatrix(_m); cam.quaternion.slerpQuaternions(was, cam.quaternion.clone(), u);
+    cam.fov = THREE.MathUtils.lerp(this.fov, c.fov ?? 40, u); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+  }
+  get atBench() { return this.pan.at === BENCH && !this.below; }
+  /** Down to the basement, or back up. Nothing on the screen says that it is there. */
+  dive(yes) {
+    if (this.slap.on || this.tale || this.held || this.dressing || this.tuned || yes === this.below) return;
+    this.below = yes; this.sound.rec('whoosh', 0.22, yes ? 0.55 : 0.75); this.queue = []; this.hush(); if (yes) this.side = this.sideTo = 0; this.arrive();
+  }
+  /** One step sideways: to the next area, or along the basement. */
+  along(way) { if (this.tale) return; if (this.below) this.slide(way * 2.4); else this.go(this.pan.at + way); }
+  slide(dx) { const far = Math.max(0, HALF - 2.6 - 0.9 * Math.min(2.6, this.camera.aspect)); this.sideTo = THREE.MathUtils.clamp(this.sideTo + dx, -far, far); }
+  go(i) {
+    if (this.slap.on || this.tale || this.held || this.dressing || this.tuned) return;
+    if (this.below) this.dive(false);
+    const was = this.pan.at; if (this.pan.go(i) !== was) this.sound.rec('whoosh', 0.12, 0.8);
+    this.arrive();
+  }
+  arrive() {
+    const id = this.below ? 'basement' : this.pan.area.id; if (this.shownArea === id) return; this.shownArea = id;
+    this.ui.setArea(this.below ? -1 : this.pan.at, this.atBench, id === 'closet' ? 'dress' : id === 'living' && this.tuner ? 'tune' : null, this.below ? (matchMedia('(hover: hover)').matches ? 'You never saw this. Scroll up to leave.' : 'You never saw this. Swipe down to leave.') : null);
+    const scene = { closet: this.closet, basement: this.cellar }[id]?.scene; if (scene) this.post.warm(scene, this.camera);
+  }
+  /** Sideways on a trackpad: one swipe, one area. Down: the basement. */
+  wheel(e) {
+    if (!e.shiftKey && Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+      const now = e.timeStamp, dy = e.deltaY * (e.deltaMode ? 30 : 1); this.fall = now - (this.lastFall ?? 0) < 250 ? (this.fall ?? 0) + dy : dy; this.lastFall = now;
+      if (Math.abs(this.fall) > 60) { const yes = this.fall > 0; this.fall = 0; if (Math.abs(this.depth - (this.below ? 1 : 0)) < 0.2) this.dive(yes); }
+      return;
+    }
+    const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.shiftKey ? e.deltaY : 0, now = e.timeStamp;
+    if (now - (this.swiped ?? -1e9) < 140) { this.swiped = now; return; } // the same swipe, still running out
+    this.swipe = now - (this.lastWheel ?? 0) < 200 ? (this.swipe ?? 0) + d : d; this.lastWheel = now;
+    if (Math.abs(this.swipe) > 40) { this.along(Math.sign(this.swipe)); this.swipe = 0; this.swiped = now; }
+  }
+  /** Would a press here take hold of the board? */
+  onBoard(x, y) {
+    if (!this.atBench) return false;
+    this.toRay(x, y);
+    if (this.ray.intersectObject(this.board.group, true).some((h) => h.object.isMesh)) return true;
+    const a = this.screen(this.board.group.localToWorld(_w.set(0, 0, -0.7))).clone(), b = this.screen(this.board.group.localToWorld(_w.set(0, 0, 0.7)));
+    const dx = b.x - a.x, dy = b.y - a.y, u = THREE.MathUtils.clamp(((x - a.x) * dx + (y - a.y) * dy) / (dx * dx + dy * dy || 1), 0, 1);
+    return Math.hypot(a.x + u * dx - x, a.y + u * dy - y) < TURN_PX;
+  }
+  toRay(x, y) { this.ray.setFromCamera(_v.set((x / this.size.w) * 2 - 1, 1 - (y / this.size.h) * 2, 0), this.camera); }
+  /** The nearest thing under a screen point that she has something to say about. */
+  thing(x, y) {
+    this.toRay(x, y);
+    let best = null, near = Infinity;
+    for (const it of this.items) if (this.ray.ray.intersectBox(it.box, _w)) { const d = _w.distanceToSquared(this.camera.position); if (d < near) { near = d; best = it; } }
+    return best;
+  }
+  /** The thing under the resting pointer, looked up again only when it has moved. */
+  hover() {
+    const { x, y } = this.pointer, o = (this.under ??= {});
+    if (o.x !== x || o.y !== y || o.at !== this.shownArea) { const it = this.thing(x, y); Object.assign(o, { x, y, at: this.shownArea, it: it && !this.onBoard(x, y) && !(this.atBench && this.onLily(x, y)) ? it : null }); }
+    return o.it;
+  }
+  touch(it) {
+    const line = it.press?.(); this.sound.tick(); this.aside(line ?? this.turn(`thing ${it.id}`, SAY.THINGS[it.id])); }
+  /** Say something in between. If she was in the middle of explaining, she goes back to it. */
+  aside(line) { this.say([Object.assign([...line], { poke: true }), ...this.waiting]); }
+  get waiting() { return this.queue.length ? [...(this.now && !this.now.poke ? [this.now] : []), ...this.queue] : []; }
+  letGo(still = false) { if (this.roam) { this.roam = null; this.pan.release(still); this.arrive(); } }
+
+  look(dt) {
+    this.waxing(dt);
+    this.pan.update(dt, this.calm ? 30 : 6.5);
+    this.attend(dt);
+    if (!this.zoom && this.camera.fov !== this.fov) { this.camera.fov = this.fov; this.camera.updateProjectionMatrix(); }
+    const gap = (this.below ? 1 : 0) - this.depth, step = dt / (this.calm ? 0.01 : 1.15); this.depth = Math.abs(gap) <= step ? (this.below ? 1 : 0) : this.depth + Math.sign(gap) * step;
+    this.side += (this.sideTo - this.side) * (1 - Math.exp(-(this.calm ? 30 : 8) * dt));
+    this.aim(); this.follow();
+    const id = this.below ? 'basement' : this.pan.area.id;
+    if (!this.pan.moving && this.depth === (this.below ? 1 : 0) && SAY.VISIT[id] && !this.seen.has(id) && !this.line && !this.queue.length && !this.tale) { this.seen.add(id); this.say([SAY.VISIT[id]]); }
+    this.cue(id);
+    const { music } = this.lounge, box = this.jukebox; music.on = !!box?.playing; music.loud = box?.loud ?? 0; music.beat = box?.beat.count ?? 0; this.tuner?.update(dt);
+    this.sight.setFromProjectionMatrix(_m.multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse));
+    for (const b of this.bays) { b.seen = this.sight.intersectsBox(b.box) && (b !== this.cellar || this.depth > 0); if (b.seen) b.update(dt); }
+    if (!this.slap.on && !this.held) { if (!this.atBench || this.tale) { this.guide.watch = this.camera.position; this.followed = true; } else if (this.followed) { this.followed = false; this.guide.watch = null; } }
+  }
+
+  /** Lily goes where you go: she is in whichever part of the lab is nearest. */
+  follow() {
+    const near = this.depth > 0.5 ? { id: 'basement' } : AREAS.reduce((b, a) => (Math.abs(a.x - this.pan.x) < Math.abs(b.x - this.pan.x) ? a : b)), g = this.guide; g.group.visible = !this.dressing && (this.zoom < 0.05 || near.id !== 'closet');
+    if (!g.mixer || this.slap.on || this.held || near.id === (this.with ?? 'bench')) return;
+    this.with = near.id; const bay = this.bays.find((b) => b.id === near.id); g.settle(bay?.group, bay?.spot);
+    for (const b of this.bays) b.company(b === bay);
   }
 
   setSound(on) { this.sound.on = on; this.ui.setSound(on); }
@@ -154,7 +354,7 @@ export class Lab {
   restore(saved) {
     for (const s of this.board.sockets) this.sendHome(s.part);
     for (const [key, c] of Object.entries(CHOICES)) { const i = saved?.choice?.[key]; this.board.choice[key] = c.options[i] ? i : c.start; this.ui.marks[key](this.board.choice[key]); }
-    this.board.shape();
+    this.board.shape(); this.shine(this.board.choice.wax);
     for (const [i, on] of saved?.parts ?? []) {
       const part = this.parts[i], socket = typeof on === 'number' ? this.parts[on]?.top : this.board.sockets.find((s) => s.id === on);
       if (!part || part.socket || !socket || !this.board.open(part).includes(socket)) continue;
@@ -164,8 +364,82 @@ export class Lab {
     this.verdict = null;
     this.board.weigh(); this.ui.setStats(this.board.stats);
   }
+  // ---------------------------------------------------------------- wax
+  /** What the parts of the machine have earned him so far. */
+  earned() {
+    const { story } = this, tools = story?.tools ?? { wax: false, edges: true, flex: true }, has = (id) => story?.told(id) !== undefined, c = this.board.choice; this.body.keep(['crank', 'gauge', 'blade', 'spring', 'nozzle'].filter(has), this.scene);
+    if (has('gauge') && c.edges && !story.has('teeth')) story.find('teeth'); if (has('blade') && c.flex !== 1 && !story.has('bend')) story.find('bend'); // had them already
+    this.sign(!!story?.fresh.has('mword')); this.ui.earn(tools, has('nozzle') && !story.has('brass') ? 'weight' : has('spring') && !story.has('feet') ? 'stance' : has('mword') && !story.has('bend') ? 'flex' : has('gauge') && !story.has('teeth') ? 'edges' : null);
+  }
+  /** What she writes down that day, she signs with one letter. */
+  sign(yes) {
+    if (yes) this.memo ??= (() => {
+      const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); g.fillStyle = '#f4dc7a'; g.fillRect(0, 0, 256, 256); g.strokeStyle = '#3b3550'; g.lineWidth = 5; g.lineCap = g.lineJoin = 'round';
+      for (let r = 0; r < 4; r++) { g.beginPath(); for (let x = 24; x < (r === 3 ? 130 : 226); x += 5) g.lineTo(x, 46 + r * 33 + 8 * Math.sin(x * 0.55 + r) * Math.sin(x * 0.17 + 2 * r)); g.stroke(); }
+      g.fillStyle = '#3b3550'; g.font = 'italic 700 78px Georgia, serif'; g.fillText('M.', 146, 226); const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace;
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(0.17, 0.17), new THREE.MeshStandardMaterial({ map, roughness: 0.9 })); m.position.set(0.18, BENCH_TOP - 0.13, 0.549); m.rotation.z = -0.06; m.receiveShadow = true; this.scene.add(m); return m;
+    })(); if (this.memo) this.memo.visible = yes;
+  }
+  showHint() { const r = this.rub; this.ui.hint.textContent = r ? `Rub the board with the wax: ${Math.round(r.n * 100)}%` : this.atBench ? 'Drag parts onto the board. Drag the room to look around.' : 'Drag to look around. Press things.'; this.ui.root.classList.toggle('waxing', !!r); if (!r && this.block) this.block.visible = false; }
+  /** Wax in his hand: the board has to be rubbed until it shines. Then it is faster on the snow, for as long as it stays on. */
+  rubIn() {
+    this.go(BENCH); this.rub = { n: 0, idle: 0, on: false }; this.showHint();
+    this.block ??= (() => { const b = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.03, 0.05), new THREE.MeshStandardMaterial({ color: '#f1d9a0', roughness: 0.4 })); b.castShadow = true; this.scene.add(b); return b; })(); this.block.visible = false;
+    this.tell('Get it nice and wet, then rub until it shines.', 'smug', 'Talk');
+  }
+  /** Where the pointer is on the board, for the block. */
+  onDeck(x, y) { this.toRay(x, y); const h = this.ray.intersectObject(this.board.deck, true)[0]; if (!h) return false; const n = h.face.normal.clone().transformDirection(h.object.matrixWorld); this.block.visible = true; this.block.position.copy(h.point).addScaledVector(n, 0.014); this.block.quaternion.copy(this.board.tip.getWorldQuaternion(_q)); return true; }
+  rubbed(dx, dy) {
+    const r = this.rub; if (!this.onDeck(this.pointer.x, this.pointer.y)) return; const was = r.n; r.n = Math.min(1, r.n + Math.hypot(dx, dy) / Math.max(1500, 2.6 * this.size.w)); r.idle = 0; this.quiet = 0;
+    if (Math.floor(r.n * 26) !== Math.floor(was * 26)) { this.sound.rec('scrape', 0.12, 1.5 + 0.5 * r.n); this.sound.rec('cloth', 0.2, 1.2); } this.shine(r.n); this.showHint();
+    if (r.n < 1) return;
+    this.rub = null; this.spin = null; this.block.visible = false; this.board.choose('wax', 1); this.story?.find('wax'); this.ui.marks.wax(1); this.sound.snap(0.5); this.showHint(); this.onChange(this.saved); this.tell('Look at that. I can see my face in it. Lucky board.', 'joy', 'Talk');
+  }
+  /** He has stopped before it was done. */
+  waxing(dt) { const r = this.rub; if (!r || !r.n || this.line) return; r.idle += dt; if (r.idle > 1.6 && !r.asked) { r.asked = true; this.tell('Did I say stop?', 'smug', 'Talk'); } }
+  /** 0 bare to 1 waxed. */
+  shine(u) { this.board.deck?.traverse((o) => { if (!o.isMesh) return; const m = o.userData.own ??= (o.material = o.material.clone()); m.userData.rough ??= m.roughness ?? 1; m.roughness = m.userData.rough + (0.16 - m.userData.rough) * u; m.metalness = 0.18 * u; }); }
   /** From the very beginning, as if she had never met you. */
-  startOver() { this.restore(null); this.turnOf = {}; if (this.ready) this.greet(); }
+  startOver() { this.restore(null); this.turnOf = {}; this.seen.clear(); if (this.ready) this.greet(); }
+
+  // ---------------------------------------------------------------- the story
+  /** Something is waiting to happen here: it does once she has said her piece and nobody is busy. */
+  cue(id) {
+    const want = this.wanted; if (want) { if (!this.ready || this.slap.on || !this.guide.mixer) return; this.wanted = null; this.perform(want); return; }
+    if (this.tale || !this.story || !this.ready || this.line || this.queue.length || this.quiet < 3 || this.held || this.roam || this.pan.moving || this.slap.on || this.dressing || this.tuned || (SAY.VISIT[id] && !this.seen.has(id)) || (this.guide.spot?.idle && !this.guide.spot.idle(this.guide.landed))) return;
+    const scene = this.story.waiting(id); if (scene) this.perform(scene);
+  }
+  /** Play a scene, now. What she was in the middle of explaining comes after it. */
+  perform(scene) {
+    this.breakOff(); this.letGo(); this.drop(); this.press = this.spin = null; if (this.dressing || this.tuned) return;
+    const i = AREAS.findIndex((a) => a.id === scene.where), after = this.waiting; this.below = false; this.depth = 0;
+    if (this.pan.at !== i || this.pan.moving) { this.pan.jump(i); this.arrive(); this.follow(); }
+    this.seen.add(scene.where); this.queue = []; this.hush(); this.guide.stay(scene.her ? { ...scene.her } : true); this.stage = this.bays.find((b) => b.id === scene.where); this.stage?.pause?.(true); this.ui.root.classList.add('telling'); const lab = this;
+    if (['crank', 'gauge', 'blade', 'spring', 'nozzle'].includes(scene.id)) this.body.bringing = scene.id; this.body.enter(this.bays.find((b) => b.id === scene.where)?.scene ?? this.scene, AREAS[i].x); if (scene.id === 'punished') this.oil.whole(true);
+    const words = (l) => (scene.fill && this.story ? [scene.fill(l[0], this.story.save.progress), ...l.slice(1)] : l);
+    this.tale = new Telling(scene, {
+      get line() { return lab.line; }, say: (line) => this.say([words(line)]), act: (name) => this.body.act(name), pose: (s) => { this.guide.staying.stance = s; }, music: (on) => { this.silent = !on; if (!on) this.sound.rec('needle', 0.8, 1.6); }, below: (text) => { this.scream.show(text, 0); this.sound.mmf(); }, hum: () => this.sound.hum(), pat: () => { this.patted = 0; for (const d of [0.15, 0.55, 0.95]) this.sound.rec('cloth', 0.45, 1.3, d); },
+      yell: (text, loud) => { if (loud) this.hush(); this.scream.show(text, loud); this.sound.yell(loud); if (loud) this.body.pain = 0.55 + 0.25 * loud; }, ask: (o) => { if (o) this.scream.hide(); else this.hush(); this.choices.show(o); },
+      eye: (name, fall, fast) => { this.eye = name ? { ...scene.shots[name], x: AREAS[i].x, fall, fast, t: 0 } : null; if (fall) { this.sound.rec('cloth', 0.3, 1.2); this.sound.rec('thud', 0.8, 0.8); } },
+    }, (picked) => { this.story?.tell(scene.id, picked); this.curtain(); this.earned(); if (scene.id === 'crank') { this.onChange(this.saved); this.rubIn(); } else if (['gauge', 'blade', 'spring', 'nozzle'].includes(scene.id)) this.onChange(this.saved); else if (after.length) this.say(after); });
+  }
+  curtain() { this.silent = false; this.body.act(null); this.scream.hide(); this.stage?.pause?.(false); this.stage = null; this.patted = undefined; for (const p of this.parts) if (p.nudge) { p.nudge = null; if (!p.socket) this.glide(p); } if (this.story?.told('punished') === undefined) this.oil.whole(true); this.tale = null; this.eye = null; this.guide.stay(false); this.ui.root.classList.remove('telling'); }
+  /** His hands come down on the bench: what lies there jumps, and the lamp has had it. */
+  slam() {
+    this.sound.slap(); this.sound.rec('wood', 0.8, 0.7); this.sound.rec('thud', 0.8, 0.75); this.oil.smash(); this.bang = 0;
+    for (const p of this.parts) if (!p.socket && p !== this.held) { p.nudge = Math.abs(p.model.position.x - AREAS[BENCH].x - 0.5) < 0.42 ? (p.model.position.x < AREAS[BENCH].x + 0.4 ? [-0.07, -0.08] : [0.05, -0.09]) : null; this.glide(p); }
+  }
+  /** She is left in the middle of it: it will be there again next time. */
+  breakOff() { this.wanted = null; if (!this.tale) return; this.tale.stop(); this.curtain(); this.body.leave(); this.queue = []; this.hush(); this.zoom = 0; this.close = null; }
+  /** Through his eyes. */
+  see(dt) {
+    const e = this.eye, tall = this.camera.aspect < 1, rate = this.calm ? 30 : e.fall || e.fast ? 13 : 5, k = 1 - Math.exp(-rate * dt); e.t += dt; this.zoom += (1 - this.zoom) * k;
+    const dip = e.fall && !this.calm ? 0.07 * Math.exp(-7 * e.t) * Math.sin(24 * e.t) : this.bang !== undefined && !this.calm ? 0.02 * Math.exp(-8 * (this.bang += dt)) * Math.sin(55 * this.bang) : 0; // his knees hit the tiles, or his hands the bench
+    if (this.patted < 1.3) { this.patted += dt; this.nod = this.calm ? 0 : -0.045 * Math.max(0, Math.sin(this.patted * 15.7)); } else this.nod = 0; const ow = this.calm ? 0 : 0.011 * this.body.pain, jx = ow * Math.sin(e.t * 71), jy = ow * Math.sin(e.t * 59 + 1) + this.nod;
+    const own = tall && e.tall, at = (own || e).at, to = (own || e).to; _v.set(e.x + at[0] + jx, at[1] + dip + jy, at[2] + (tall && !own ? 0.7 : 0)); _w.set(e.x + to[0] - jx, to[1] + dip + 0.6 * jy, to[2]);
+    if (!this.close) this.close = { from: _v.clone(), at: _w.clone() }; else { this.close.from.lerp(_v, k); this.close.at.lerp(_w, k); }
+    this.close.fov = own?.fov ?? (tall ? 62 : 50);
+  }
 
   // ---------------------------------------------------------------- talking
   greet() { if (!this.snapped) this.say(SAY.HELLO); } // someone with a board half built has heard it
@@ -177,6 +451,7 @@ export class Lab {
   turn(key, list) { const i = this.turnOf[key] ?? 0; this.turnOf[key] = (i + 1) % list.length; return list[i]; }
 
   next(fresh = false) {
+    if (this.tale?.asking) return;       // it is his turn
     this.quiet = 0;
     if (!fresh && this.line && this.line.shown < this.line.text.length) { this.line.shown = this.line.text.length; return; } // first press finishes the sentence
     const l = this.queue.shift();
@@ -196,14 +471,14 @@ export class Lab {
     if (!l) {
       g.talking = false;
       this.quiet += dt;
-      if (this.quiet > 22 && !this.held) this.say([this.turn('quiet', SAY.QUIET)]);
+      if (this.quiet > (this.jukebox?.playing ? 70 : 22) && !this.held) this.say([this.turn('quiet', SAY.QUIET)]);
       return;
     }
     const before = Math.floor(l.shown);
     l.shown = Math.min(l.text.length, l.shown + dt * 42);
     g.talking = l.shown < l.text.length;
     if (g.talking && Math.floor(l.shown / 3) !== Math.floor(before / 3)) this.sound.voice();
-    if (!g.talking) {
+    if (!g.talking && !this.tale?.asking) {
       l.wait += dt;
       if (l.wait > 2.2 + l.text.length * 0.035) { if (this.queue.length) this.next(); else this.hush(); }
     }
@@ -219,14 +494,14 @@ export class Lab {
 
   /** Clicked on: she wants to know what you want. If she was in the middle of explaining something, she goes back to it. */
   poke() {
-    if (this.slap.on) return;
+    if (this.slap.on || this.tale) return;
     const p = (this.poked ??= { n: 0, at: -99 });
     if (this.time - p.at > 7) p.n = 0;
     p.at = this.time;
     const n = ++p.n, line = SAY.POKED_COUNT[n] ?? (n > 9 ? this.turn('short', SAY.POKED_SHORT) : n > 3 ? SAY.POKED_LOTS[n - 4] : this.turn('poked', SAY.POKED));
-    const back = this.queue.length ? [...(this.now && !this.now.poke ? [this.now] : []), ...this.queue] : [];
+    const back = this.waiting;
     if (n >= SAY.ENOUGH) { p.n = 0; this.slap.start(back); this.say([line]); return; }
-    this.say([Object.assign([...line], { poke: true }), ...back]);
+    this.aside(line);
     this.glare = 2.5;
     if (this.staring) this.staring.rest = Math.max(this.staring.rest, 3);
   }
@@ -237,7 +512,7 @@ export class Lab {
     if (!g.head) return;
     if (this.glare > 0) { this.glare -= dt; if (!this.held) g.watch = this.glare > 0 ? this.camera.position : null; }
     const c = this.screen(g.headPoint(_w)), r = this.size.h / this.camera.getFilmHeight() * this.camera.getFocalLength() / this.camera.position.distanceTo(_w) * 0.19; // px
-    const on = !this.held && !this.spin && Math.hypot(this.pointer.x - c.x, this.pointer.y - c.y - r * 0.35) < r * (st.t ? 1.25 : 1);
+    const on = !this.held && !this.spin && !this.tuned && Math.hypot(this.pointer.x - c.x, this.pointer.y - c.y - r * 0.35) < r * (st.t ? 1.25 : 1);
     if (!this.line) st.rest -= dt;
     if (on) {
       st.t += dt; this.quiet = 0;
@@ -267,9 +542,18 @@ export class Lab {
   down(e) {
     if (e.button || this.slap.on) return;
     this.sound.wake();
+    if (this.tale) return this.next();
     this.pointer.set(e.clientX, e.clientY);
+    if (this.dressing) { this.spin = { x: e.clientX, y: e.clientY }; return; } if (this.tuned) return;
     const part = this.pick(e.clientX, e.clientY);
-    if (!part) { this.spin = { x: e.clientX, y: e.clientY }; this.press = this.onLily(e.clientX, e.clientY) ? [e.clientX, e.clientY] : null; return; }
+    if (!part) {
+      const at = [e.clientX, e.clientY], lily = this.onLily(...at);
+      this.finger = e.pointerId;
+      if (!lily && this.onBoard(...at)) { this.spin = { x: at[0], y: at[1] }; if (this.rub) this.rubbed(0, 0); return; }
+      this.press = { at, lily, thing: lily ? null : this.thing(...at) };
+      this.roam = { x: at[0], t: e.timeStamp }; if (!this.below) this.pan.grab();
+      return;
+    }
     this.quiet = 0;
     this.held = part;
     part.was = part.socket;
@@ -280,8 +564,17 @@ export class Lab {
   }
 
   move(e) {
+    if (this.roam && e.pointerId !== this.finger) return; // a second finger does not pull it about
     this.pointer.set(e.clientX, e.clientY);
+    if (this.roam) {
+      const dt = (e.timeStamp - this.roam.t) / 1000;
+      const dx = (this.roam.x - e.clientX) * this.perPx * REACH; if (this.below) this.slide(dx * 1.8); else this.pan.drag(dx, dt);
+      this.roam.x = e.clientX; this.roam.t = e.timeStamp; this.quiet = 0;
+      return;
+    }
     if (!this.spin) return;
+    if (this.dressing) { this.dressing.turn += (e.clientX - this.spin.x) * 0.012; this.spin.x = e.clientX; return; }
+    if (this.rub) { const { x, y } = this.spin; this.spin = { x: e.clientX, y: e.clientY }; this.rubbed(e.clientX - x, e.clientY - y); return; }
     this.yawTo += (e.clientX - this.spin.x) * 0.008;
     this.tiltTo = THREE.MathUtils.clamp(this.tiltTo + (e.clientY - this.spin.y) * 0.006, -0.75, 0.75);
     this.spin = { x: e.clientX, y: e.clientY };
@@ -289,7 +582,11 @@ export class Lab {
   }
 
   up(e) {
-    if (this.press && e.type === 'pointerup' && Math.hypot(e.clientX - this.press[0], e.clientY - this.press[1]) < 8) this.poke(); // a click, not a drag
+    if (this.roam && e.pointerId !== this.finger) return;
+    const p = this.press;
+    this.letGo(this.roam && e.timeStamp - this.roam.t > 90);
+    if (p && e.type === 'pointerup' && Math.hypot(e.clientX - p.at[0], e.clientY - p.at[1]) < 8) { if (p.lily) this.poke(); else if (p.thing) this.touch(p.thing); } // a click, not a drag
+    const dy = p && e.type === 'pointerup' ? e.clientY - p.at[1] : 0; if (Math.abs(dy) > 80 && Math.abs(dy) > 1.5 * Math.abs(e.clientX - p.at[0])) this.dive(dy < 0); // pulled up like a page
     this.press = this.spin = null;
     this.drop();
   }
@@ -399,12 +696,12 @@ export class Lab {
     if (part.t >= 1 && !part.socket) return;
     part.t = Math.min(1, part.t + dt / (part.socket ? 0.13 : 0.32));
     const k = ease(part.t);
-    if (part.socket) this.socketPose(part.socket, _v, _q); else { _v.copy(part.home.pos); _q.copy(part.home.quat); }
+    if (part.socket) this.socketPose(part.socket, _v, _q); else { _v.copy(part.home.pos); if (part.nudge) { _v.x += part.nudge[0]; _v.z += part.nudge[1]; } _q.copy(part.home.quat); }
     part.model.position.lerpVectors(part.from.pos, _v, k);
     if (!part.socket) part.model.position.y += 0.12 * Math.sin(Math.PI * part.t);
     part.model.quaternion.slerpQuaternions(part.from.quat, _q, k);
     if (part.t >= 1 && part.socket && !part.landed) this.land(part);
-    if (part.t >= 1 && !part.socket) part.model.position.copy(part.home.pos);
+    if (part.t >= 1 && !part.socket) part.model.position.copy(_v);
   }
 
   land(part) {
@@ -422,6 +719,7 @@ export class Lab {
   // ---------------------------------------------------------------- every frame
   update(dt) {
     this.time = (this.time ?? 0) + dt;
+    if (!this.slap.on) this.look(dt);
     this.room.update(dt);
     this.yaw += (this.yawTo - this.yaw) * (1 - Math.exp(-10 * dt));
     this.tilt += (this.tiltTo - this.tilt) * (1 - Math.exp(-10 * dt));
@@ -434,9 +732,11 @@ export class Lab {
     for (const s of this.board.sockets) if (s.part) chain(s.part); // parents before what is stacked on them
     for (const p of this.parts) if (!p.socket && p !== this.held) this.place(p, dt);
 
-    const over = !this.held && !this.spin ? this.pick(this.pointer.x, this.pointer.y) : null;
-    this.renderer.domElement.style.cursor = this.held || this.spin ? 'grabbing' : over ? 'grab' : '';
-    if (!this.held) this.ui.tag(over?.def ?? null);
+    const free = !this.held && !this.spin && !this.roam && !this.slap.on && !this.dressing && !this.tuned && !this.tale, over = free ? this.pick(this.pointer.x, this.pointer.y) : null;
+    const thing = free && !over && !this.pan.moving ? this.hover() : null;
+    this.renderer.domElement.style.cursor = this.tale ? 'default' : this.held || this.spin || this.roam ? 'grabbing' : thing ? 'pointer' : 'grab';
+    if (!this.held) this.ui.tag(over?.def ?? thing);
+    if (thing) this.ui.moveTag(_s.set(this.pointer.x, this.pointer.y, 0), this.size);
     const tagged = this.held ?? over;
     if (tagged) this.ui.moveTag(this.screen(this.centreOf(tagged, _w)), this.size);
     for (const p of this.parts) {
@@ -462,10 +762,12 @@ export class Lab {
       const u = s.userData; u.t -= dt; u.v.y -= 3 * dt; s.position.addScaledVector(u.v, dt); s.scale.setScalar(Math.max(0.01, u.t * 3)); if (u.t < 0) s.visible = false;
     }
 
-    if (this.slap.on) this.slap.update(dt); else this.stare(dt);
+    if (this.slap.on) this.slap.update(dt); else if (this.tale) { this.quiet = 0; this.tale.update(dt); } else this.stare(dt);
+    this.scream.update(dt); this.body.update(dt, this.camera); if (this.oil.update(dt, this.time)) this.sound.glass();
     this.guide.update(dt);
     this.speak(dt);
-    this.ui.moveBubble(this.screen(this.guide.headPoint(_w)), this.size);
+    const face = this.screen(this.guide.headPoint(_w));
+    this.ui.moveBubble(face, this.size, this.dressing || this.tuned ? 2 : face.x < 0 ? -1 : face.x > this.size.w ? 1 : 0);
   }
 
   /** The surface tries to stay level, overshoots, and settles. */
@@ -479,5 +781,26 @@ export class Lab {
     p.slosh.rotation.z = THREE.MathUtils.clamp(w.x, -1.1, 1.1);
   }
 
-  render() { this.renderer.render(this.scene, this.camera); }
+  /** One area after another onto the same picture: they share its depth, but not each other's light. */
+  render() {
+    Weather.indoors();
+    const r = this.renderer, was = r.autoClear;
+    this.sight.setFromProjectionMatrix(_m.multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse));
+    const scenes = [...(this.sight.intersectsBox(this.home) ? [this.scene] : []), ...this.bays.filter((b) => this.sight.intersectsBox(b.box) && (b !== this.cellar || this.depth > 0)).map((b) => b.scene)];
+    if (!scenes.length) scenes.push(this.scene);
+    this.lookRound(scenes);
+    this.post.render(null, this.camera, null, 0, { reach: 0.32, dark: 0.95, lamplit: true, paint: () => scenes.forEach((s, i) => { s.background = i ? null : AIR; r.autoClear = !i; r.render(s, this.camera); }) });
+    r.autoClear = was;
+  }
+
+  /** What the brass, the enamel and the varnish mirror: each room taken once, from its middle, when it is first seen. She is not in it. */
+  lookRound(scenes) {
+    if (!this.ready) return;
+    for (const s of scenes) {
+      const a = s.userData.around ??= new Around(96); if (a.on) continue;
+      const b = this.bays.find((b) => b.scene === s), q = b?.room ?? { x: 0, y: 0, half: 3.7, back: -2.3, top: 3.05 }, at = _v.set(q.x, q.y + 1.35, b === this.cellar ? -2 : 0.7);
+      if (a.step(this.renderer, s, at, { hide: [this.guide.group], behind: DIM })) reflect(s, a, at, { min: _w.set(q.x - q.half, q.y, q.back), max: new THREE.Vector3(q.x + q.half, q.top, 3.6) });
+      return; // one side of one room a frame
+    }
+  }
 }

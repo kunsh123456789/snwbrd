@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { BOARD } from '../config.js';
+import { Give } from './Give.js';
 
 /**
  * Procedural reactions layered on top of the rider's animation each frame:
@@ -85,6 +86,7 @@ export class RiderPose {
     // AnimationMixer only writes a bone when its animated value changes, so bones that hold
     // still in the clip would keep last frame's reaction and it would pile up. We save the
     // clean animated pose before adding reactions and put it back before the next mixer update.
+    this.give = new Give(); // what it does by itself when it is pushed
     this.touched = [this.hips, this.spine, this.chest, this.head, this.arms.L, this.arms.R,
       ...this.legs.flatMap((l) => [l.thigh, l.shin, l.foot])];
     this.clean = this.touched.map((bone) => ({ p: bone.position.clone(), q: bone.quaternion.clone() }));
@@ -113,7 +115,7 @@ export class RiderPose {
 
     // The physics tips the board onto its edge; the body leans further on top of that.
     // Positive tips her toward her heels (board +X), and state.lean is + for toe side.
-    let leanTarget = grounded ? -MAX_LEAN * st.lean * st.stance : 0; // in switch, right is her heel side
+    let leanTarget = grounded ? -MAX_LEAN * (1 + 0.5 * (rider.carve?.dig ?? 0)) * st.lean * st.stance : 0; // in switch, right is her heel side
     // Heel side: riders drop the hips and keep the torso fairly upright rather than hanging back.
     if (leanTarget > 0) leanTarget *= HEEL_LEAN;
     // How far the board has swung out past the direction of travel (+ = to the right).
@@ -178,6 +180,10 @@ export class RiderPose {
       back.footQ.premultiply(this.toWorld(new THREE.Vector3(1, 0, 0), toe * st.stance * w, new THREE.Quaternion()));
     }
 
+    const give = this.give, up = _v.set(0, 1, 0).applyQuaternion(this.group.getWorldQuaternion(_qg)).clone();
+    give.update(dt, st.velocity, up, { air: grounded ? 0 : air, rough: grounded ? THREE.MathUtils.smoothstep(st.speed, 9, 26) * (0.35 + 0.65 * (st.snow?.ice ?? 0)) * (1 - (st.snow?.powder ?? 0)) : 0 });
+    const knees = give.out?.knees ?? 0, arms = give.out?.arms ?? 0;
+
     // Whole body tips over the board's long axis: toward the turn's inside, and back onto the heels when braking.
     // A positive angle about +Z tips the head toward -X (her toes).
     const heel = THREE.MathUtils.clamp(-st.lean * st.stance * 2, 0, 1); // only sit back when the heel edge is the one digging in
@@ -187,7 +193,7 @@ export class RiderPose {
     const pivot = this.group.localToWorld(new THREE.Vector3(0, -BOARD.halfExtents.y, 0));
     const hipPos = this.hips.getWorldPosition(new THREE.Vector3());
     hipPos.sub(pivot).applyQuaternion(qTip).add(pivot);
-    hipPos.add(_v.set(0, -TUCK_DROP * squat, 0).applyQuaternion(this.group.getWorldQuaternion(_qg)));
+    hipPos.add(_v.set(0, -TUCK_DROP * squat + knees, 0).applyQuaternion(this.group.getWorldQuaternion(_qg)));
     this.hips.position.copy(this.hips.parent.worldToLocal(hipPos));
     this.hips.updateMatrixWorld(true);
     rotateWorld(this.hips, qTip);
@@ -204,6 +210,8 @@ export class RiderPose {
     rotateWorld(this.chest, this.toWorld(yUp, -STEER_TWIST * steer * lead + SKID_COUNTER * slide - own * SWITCH_CHEST * switched, _q.clone()));
     rotateWorld(this.head, this.toWorld(yUp, -HEAD_TWIST * steer * lead + SKID_LOOK * slide - own * SWITCH_HEAD * switched, _q.clone()));
 
+    rotateWorld(this.spine, give.turn(0.45, _q.clone(), up)); rotateWorld(this.chest, give.turn(0.75, _q.clone(), up)); rotateWorld(this.head, give.turn(-0.7, _q.clone(), up)); // her head stays where it was
+    if (Math.abs(arms) > 1e-4) { const x = new THREE.Vector3(1, 0, 0); rotateWorld(this.arms.L, this.toWorld(x, -arms, _q.clone())); rotateWorld(this.arms.R, this.toWorld(x, arms, _q.clone())); }
     if (own) this.swingArms(crouch, brake, air);
 
     // Legs: two-bone IK back to the planted feet, knees bending the way the animation had them.

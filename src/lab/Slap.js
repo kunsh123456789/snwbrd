@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { SLAPPED } from './lines.js';
+import { BENCH } from './Pan.js';
 
 const UP = { time: 20 / 24, on: 0.40 };       // LabUp: how long, and how far in front of the stool she ends up (tools/walk_clips.py)
 const PACE = 1.76, HURRY = 1.35;              // m one loop of LabStomp carries her, and how much faster than that she goes
@@ -24,6 +25,7 @@ export class Slap {
 
   /** `after`: lines she was in the middle of, for when you come round. */
   start(after = []) {
+    this.lab.letGo(); this.lab.below = false; this.lab.depth = 0; this.lab.pan.jump(BENCH); this.lab.arrive(); this.lab.aim(); this.lab.follow(); // from in front of her
     const { guide: g, view } = this.lab;
     this.on = true; this.after = after; this.phase = 'up'; this.t = 0; this.step = 0; this.gone = 0; this.near = 0;
     this.calm = matchMedia('(prefers-reduced-motion: reduce)').matches;

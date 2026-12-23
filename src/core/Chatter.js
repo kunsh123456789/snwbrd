@@ -56,6 +56,13 @@ export const AWAY = [
   ['Had enough? Nobody\'s ever had enough.', 'smug'],
   ['That\'s right, eyes on the snow. For now.', 'smug'],
 ];
+/** When the weather has changed. */
+export const WEATHER = {
+  sunset: [['Golden hour. I was made for this light.', 'smug'], ['Look at that sky, piggy. Nearly as pretty as me.', 'happy'], ['Everything\'s gone pink. Including me. It\'s the cold. Shut up.', 'eyeroll']],
+  snow: [['It\'s coming down hard. ...I like it when it does that.', 'wink'], ['Snowing! Tongue out, piggy. For the flakes. What did you think?', 'smug'], ['I can\'t see a thing. Hold on to me. For safety, obviously.', 'happy'], ['Fresh powder tonight. Soft, deep, and nobody\'s been in it yet.', 'smug'], ['There\'s snow down my back. No, you may not get it out.', 'eyeroll']],
+  night: [['Night riding! I do my best work in the dark.', 'wink'], ['Just you, me and the moon, piggy. The moon can watch.', 'smug'], ['Look up. Stars. ...Okay, that\'s enough, look at me again.', 'happy'], ['Everyone sensible is in bed by now. Lucky for you, I\'m not sensible.', 'wink']],
+  day: [['Blue sky! I might have to take something off. My gloves, piggy. Breathe.', 'smug'], ['Not a cloud. Everyone can see everything. Good.', 'wink'], ['Sun\'s out! Now you\'ve no excuse for hitting trees.', 'happy']],
+};
 const NOTICES = 0.9;          // s face to face before she says something
 const OPENERS = new Map([[IDLE, 1], [STARE, 2]]); // how many lines at the head of a list always come first, in order
 const LONELY = 15;            // s without a key or the mouse before she says something
@@ -95,7 +102,7 @@ export class Chatter {
     return line;
   }
 
-  say(text, face = null) { text = this.call(text); this.line = { text, face, shown: 0, left: 2.4 + text.length * 0.045 }; this.next = between(45, 95); }
+  say(text, face = null, who = null) { text = this.call(text); this.line = { text, face, who, shown: 0, left: 2.4 + text.length * 0.045 }; this.next = between(45, 95); }
   hush() { this.line = null; }
 
   /** `eyes`: the player is looking her in the face. `still`: she is just standing there. */
@@ -118,7 +125,8 @@ export class Chatter {
     const l = this.line;
     if (l) {
       l.shown = Math.min(l.text.length, l.shown + dt * 42);
-      if (l.shown >= l.text.length && (l.left -= dt) < 0) this.line = null;
+      if (l.shown >= l.text.length && !this.hold && (l.left -= dt) < 0) // `hold`: he has not answered yet
+        this.line = null;
     } else if (this.idle > this.nag) { this.nag = this.idle + between(16, 28); this.say(this.pick(IDLE)); }
     else if (this.next < 0) this.say(this.pick(ANYTIME));
   }
@@ -130,7 +138,7 @@ export class Chatter {
 export class ChatterBox {
   constructor() {
     this.root = document.createElement('p'); this.root.id = 'chatter';
-    const name = document.createElement('b'); name.textContent = 'Lily';
+    const name = this.name = document.createElement('b'); name.textContent = 'Lily';
     this.said = document.createElement('span'); this.unsaid = document.createElement('span'); this.unsaid.className = 'unsaid'; // keeps the box its final size
     this.root.append(name, this.said, this.unsaid);
     document.body.append(this.root);
@@ -138,6 +146,7 @@ export class ChatterBox {
   show(line) {
     this.root.classList.toggle('on', !!line);
     if (!line) return;                       // the words stay while it fades out
+    if (this.name.textContent !== (line.who ?? 'Lily')) this.name.textContent = line.who ?? 'Lily';
     const n = Math.floor(line.shown), said = line.text.slice(0, n);
     if (this.said.textContent !== said || this.unsaid.textContent !== line.text.slice(n)) { this.said.textContent = said; this.unsaid.textContent = line.text.slice(n); }
   }

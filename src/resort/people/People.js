@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { TERRACE } from '../runs.js';
+import { land } from '../land.js';
 import { Tailor, paintFace, LOOKS } from './bodies.js';
-import { brush, folk, outline, painted } from '../../wardrobe/painted.js';
+import { brush, drawn, folk, outline, painted } from '../../wardrobe/painted.js';
 import { CAST } from './cast.js';
 import { Stroll } from './Stroll.js';
 import { Talk } from './Talk.js';
@@ -15,7 +16,7 @@ const _q = new THREE.Quaternion(), _p = new THREE.Quaternion(), _v = new THREE.V
 
 /** The places they go to, in the village's axes; `look` ones are stood round, facing the middle. */
 export function placesIn(v) {
-  const out = { fire: { x: 0, z: 4, r: 2.7, look: true }, tree: { x: 8.5, z: -11, r: 4.6, look: true }, snowman: { x: 10, z: 17, r: 1.9, look: true }, square: { x: 0, z: 0, r: 17 }, racks: { x: 14.5, z: 13, r: 1.8 }, patio: { x: -23, z: -12, r: 5 }, pool: { x: -38, z: 22, r: 4 }, entrance: { x: 0, z: 53, r: 5 }, finish: { x: 0, z: -44, r: 8 }, base: { x: 30, z: -28, r: 6 }, map: { x: 19.8, z: -18.5, r: 1.8 } };
+  const out = { fire: { x: 4, z: 50, r: 2.7, look: true }, tree: { x: 12.5, z: 35, r: 4.6, look: true }, snowman: { x: 14, z: 63, r: 1.9, look: true }, square: { x: 4, z: 46, r: 17 }, racks: { x: 18, z: 61, r: 1.8 }, patio: { x: -38, z: 34, r: 5 }, pool: { x: -70, z: 154, r: 4 }, street: { x: 0, z: 158, r: 9 }, hamlet: { x: -56, z: 232, r: 8 }, entrance: { x: 0, z: 243, r: 5 }, finish: { x: 0, z: -44, r: 8 }, base: { x: 40, z: -38, r: 6 }, map: { x: v.mapAt[0], z: v.mapAt[1], r: 1.8 }, pipe: { x: 40, z: 98, r: 4 } };
   for (const d of v.doors) { const p = { x: d.x + Math.sin(d.rot) * 1.6, z: d.z + Math.cos(d.rot) * 1.6, r: 2.4 }; if (d.id) out[d.id] = p; else out.house ??= p; }
   for (const [n, [x, z]] of Object.entries({ gate: v.gate, lift: v.liftSpot, gondola: v.gondolaSpot })) out[n] = { x, z, r: 3 };
   { const [x, z] = [v.lodgeAt.x, v.lodgeAt.z], r = v.lodgeAt.rot; out.stall = { x: x + 13.5 * Math.cos(r) + 28 * Math.sin(r), z: z - 13.5 * Math.sin(r) + 28 * Math.cos(r), r: 2.2 }; }
@@ -26,7 +27,7 @@ export function placesIn(v) {
 export class People {
   /** `say(text, face)`: Lily answers. */
   constructor(scene, village, say) {
-    this.stroll = new Stroll(CAST, village.walls, placesIn(village), [0, 55]);
+    this.stroll = new Stroll(CAST, village.walls, placesIn(village), [0, 245]);
     this.talk = new Talk(this.stroll, say);
     this.group = new THREE.Group(); this.group.position.set(0, TERRACE.y, TERRACE.z); this.group.visible = false; scene.add(this.group);
     this.views = null; this.frame = 0;
@@ -52,7 +53,7 @@ export class People {
     const round = new THREE.Sphere(new THREE.Vector3(0, 0.95, 0), 1.35);
     this.views = this.stroll.people.map((p, n) => {
       const who = p.who, model = clone(rig), at = {}; model.traverse((o) => { if (o.isBone) at[o.name] = o; });
-      const skeleton = new THREE.Skeleton(joints.bones.map((b) => at[b.name]), inverses), g = new THREE.Group(), skin = new THREE.MeshStandardMaterial({ map: paintFace(who), roughness: 0.9 }); skin.onBeforeCompile = evening;
+      const skeleton = new THREE.Skeleton(joints.bones.map((b) => at[b.name]), inverses), g = new THREE.Group(), skin = new THREE.MeshStandardMaterial({ map: paintFace(who), roughness: 0.9 }); skin.onBeforeCompile = evening; drawn(skin);
       const looks = []; let place = null; root === rig ? place = model : place = model.getObjectByName(root.name);
       for (const [geo, mat] of [[tailor.make(who), cloth], [face, skin]]) { const m = new THREE.SkinnedMesh(geo, mat); m.position.copy(head.position); m.quaternion.copy(head.quaternion); m.scale.copy(head.scale); m.castShadow = m.receiveShadow = true; m.boundingSphere = round; place.add(m); looks.push(m); m.bind(skeleton, head.bindMatrix); }
       g.add(model); g.scale.setScalar(who.size); if (who.big) at.head.scale.setScalar(who.big);
@@ -62,7 +63,7 @@ export class People {
       const meshes = looks, mixer = new THREE.AnimationMixer(model), walk = mixer.clipAction(clips.Walk), rest = mixer.clipAction(clips.Rest); walk.play(); rest.play(); walk.setEffectiveTimeScale(0); rest.time = Math.random() * 3;
       this.group.add(g);
       const moved = ['spine', 'neck', 'head', 'upper_armL', 'forearmL', 'upper_armR', 'forearmR'].map((n) => { at[n].userData.clean = at[n].quaternion.clone(); return at[n]; });
-      return { p, g, at, moved, meshes, mixer, walk, rest, map: skin.map, phase: Math.random(), go: 0, blink: Math.random() * 4, talk: 0, late: 0, seed: Math.random() * 9 };
+      return { p, g, at, moved, meshes, mixer, walk, rest, map: skin.map, phase: Math.random(), go: 0, blink: Math.random() * 4, talk: 0, fury: 0, late: 0, seed: Math.random() * 9 };
     });
   }
 
@@ -70,7 +71,7 @@ export class People {
   update(dt, camera, her, free) {
     if (!this.views || !this.group.visible) { this.talk.update(dt, null); return; }
     const l = her && { x: her.position.x, z: her.position.z - TERRACE.z, vx: her.velocity.x, vz: her.velocity.z };
-    this.talk.update(Math.min(dt, 0.1), her && Math.abs(her.position.y - TERRACE.y) < 1.8 ? l : null, free);
+    this.talk.update(Math.min(dt, 0.1), her && Math.abs(her.position.y - TERRACE.y - land(l.x, l.z)) < 1.8 ? l : null, free);
     this.stroll.update(Math.min(dt, 0.1), l); this.frame++;
     this.views.forEach((v, i) => {
       const far = Math.hypot(camera.position.x - v.p.x, camera.position.z - TERRACE.z - v.p.z); v.g.visible = far < SEEN; v.late += dt;
@@ -82,7 +83,7 @@ export class People {
 
   pose(v, dt) {
     const { p, g, at, walk, rest } = v, { who } = p, t = this.stroll.time;
-    g.position.set(p.x, 0, p.z); g.rotation.y = p.heading;
+    g.position.set(p.x, land(p.x, p.z), p.z); g.rotation.y = p.heading;
     v.go += (smoothstep(p.speed, 0.08, 0.6) - v.go) * (1 - Math.exp(-9 * dt)); v.phase = (v.phase + (p.speed * dt) / (STEP * who.size)) % 1;
     walk.setEffectiveWeight(v.go); rest.setEffectiveWeight(1 - v.go); walk.time = v.phase * walk.getClip().duration;
     for (const b of v.moved) b.quaternion.copy(b.userData.clean); // the mixer only writes what has changed: take our own additions off first
@@ -98,13 +99,20 @@ export class People {
       if (v.seed > 4.5) this.aim(at, 'L', [0.34, -0.95, 0.22], [0.08 + 0.14 * b, 0.05 + 0.25 * a, 1], v.talk, g);
       at.head.quaternion.multiply(_q.setFromAxisAngle(_v.set(1, 0, 0), 0.07 * a * v.talk));
     }
+    v.fury += ((p.cross > t ? 1 : 0) - v.fury) * (1 - Math.exp(-7 * dt));
+    if (v.fury > 0.02) { // a fist shaken at her, or both arms thrown up at the state of it
+      g.updateWorldMatrix(true, true); const a = Math.sin(t * 15 + v.seed), b = Math.sin(t * 3.1 + v.seed);
+      if (!at.cane) this.aim(at, 'R', [-0.42, 0.12 + 0.1 * a, 0.72], [-0.02, 1, 0.3 + 0.38 * a], v.fury, g);
+      if (v.seed > 4.5) this.aim(at, 'L', [0.75, -0.35 + 0.14 * b, 0.45], [0.5, 0.5 + 0.3 * b, 0.7], v.fury, g); else this.aim(at, 'L', [0.62, -0.78, -0.12], [-0.72, -0.3, 0.5], v.fury, g);
+      at.head.quaternion.multiply(_q.setFromAxisAngle(_v.set(1, 0, 0), (0.1 + 0.05 * a) * v.fury));
+    }
     if (at.cane) {
       const step = Math.sin(v.phase * 6.283) * v.go; this.aim(at, 'R', [-0.3, -1, 0.12 + 0.22 * step], [-0.12, -0.75, 0.75 + 0.2 * step], 1, g);
       at.handR.getWorldPosition(_v); g.worldToLocal(_v); at.fingersR.getWorldPosition(_w); g.worldToLocal(_w); _v.lerp(_w, 0.8); at.cane.position.copy(_v); at.cane.scale.y = _v.y / 0.86; at.cane.rotation.x = -0.12 - 0.12 * step;
     }
     v.blink -= dt; if (v.blink < 0) v.blink = 2 + Math.random() * 4;
-    const look = v.blink < 0.13 ? 'blink' : p.mood === 'talk' ? (Math.sin(t * 17 + v.seed) + 0.6 * Math.sin(t * 29) > 0 ? 'talk' : 'calm') : p.mood;
-    v.map.offset.x = LOOKS.indexOf(look) / 4;
+    const look = v.blink < 0.13 ? 'blink' : p.mood === 'talk' ? (Math.sin(t * 17 + v.seed) + 0.6 * Math.sin(t * 29) > 0 ? 'talk' : 'calm') : p.mood === 'cross' && p.talking ? (Math.sin(t * 17 + v.seed) + 0.6 * Math.sin(t * 29) > 0 ? 'shout' : 'cross') : p.mood;
+    v.map.offset.x = LOOKS.indexOf(look) / LOOKS.length;
   }
   /** Point an upper arm and a forearm somewhere, in the person's own axes: +z ahead, +x their left. `k` is how much. */
   aim(at, side, upper, fore, k, g) {

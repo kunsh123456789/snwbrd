@@ -1,11 +1,23 @@
 import * as THREE from 'three';
 import { Scenery, SUN, SUN_ON_SNOW, SUN_COLOR } from './Scenery.js';
+import { surface } from './surfaces.js';
 import { Post } from './Post.js';
+import { Around } from './Around.js';
+import { outdoors, roomful } from '../resort/skins.js';
+import { TERRACE } from '../resort/runs.js';
+import { Weather } from './Weather.js';
 
 export const VILLAGE_SUN = new THREE.Vector3(0.58, 0.28, 0.75).setLength(95); // about as low as the disc you see
 const PORTRAIT_SUN = new THREE.Vector3(0.58, 0.36, 0.75).setLength(95);        // a little higher for the title, where it is on her face
 
-const _warm = new THREE.Color(0xeae2ea);
+// Three scatters its shadow samples at random, which shows as dots on bare snow once the edge is soft. Nine in an even square blend cleanly.
+THREE.ShaderChunk.shadowmap_pars_fragment = THREE.ShaderChunk.shadowmap_pars_fragment.replace(/(getShadow\( sampler2DShadow[\s\S]*?)float phi = [\s\S]*?\) \* 0\.2;/, `$1
+  shadow = 0.0;
+  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) shadow += (i == 0 ? 2.0 : 1.0) * (j == 0 ? 2.0 : 1.0) * texture(shadowMap, vec3(shadowCoord.xy + vec2(i, j) * radius, shadowCoord.z));
+  shadow /= 16.0;`);
+
+const SPOT = new THREE.Vector3(1, TERRACE.y + 3, TERRACE.z + 78); // the middle of the village, a little above people's heads
+const _warm = new THREE.Color(0xeae2ea), _fog = new THREE.Color(0x9aa3bd);
 
 export class SceneRenderer {
   constructor(canvas, slope) {
@@ -19,7 +31,8 @@ export class SceneRenderer {
 
     this.camera = new THREE.PerspectiveCamera(65, 1, 0.3, 14000);
 
-    this.scene.add(new THREE.HemisphereLight(new THREE.Color(0.40, 0.56, 0.95), new THREE.Color(0.66, 0.62, 0.68), 1.4));
+    this.weather = new Weather();                       // what the light, the sky and the wind are like
+    this.scene.add(this.dome = new THREE.HemisphereLight(new THREE.Color(0.40, 0.56, 0.95), new THREE.Color(0.66, 0.62, 0.68), 1.4));
     const sun = new THREE.DirectionalLight(SUN_COLOR, 6.6);
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
@@ -27,6 +40,7 @@ export class SceneRenderer {
     sc.left = -15; sc.right = 15; sc.top = 15; sc.bottom = -15; sc.near = 1; sc.far = 90;
     sun.shadow.bias = -0.0005;
     sun.shadow.normalBias = 0.015;
+    sun.shadow.radius = 1.5;                            // soft at the edges, the sun being no point
     this.sun = sun;
     this.sunOffset = this.slopeSun = SUN_ON_SNOW.clone().multiplyScalar(45);
     this.scene.add(sun, sun.target);
@@ -37,11 +51,12 @@ export class SceneRenderer {
     this.scene.add(fill);
     this.fill = fill;
 
-    this.scenery = new Scenery(this.scene, this.renderer, slope);
+    this.scenery = new Scenery(this.scene, this.renderer, slope, surface('stone'));
     this.post = new Post(this.renderer, SUN);
     this.slow = 0;
+    this.forests = [];                                  // see Trees.js
     this.picture = 'auto';
-    this.air = 0;
+    this.air = 0; this.around = new Around(); this.close = 0;
     this.room = null;                                   // the scene to draw instead, when she is in a building
     this.resize();
     window.addEventListener('resize', () => this.resize());
@@ -49,7 +64,7 @@ export class SceneRenderer {
 
   /** On the slope the shadow is small and sharp and the sun skims the snow; the village needs a higher sun, and shade as `wide` as itself. `close` warms the fill for a portrait. */
   light(village, wide = village, close = 0) {
-    if (this.close !== close) { this.close = close; this.fill.intensity = 2.6 + 2 * close; this.fill.color.set(0xa9c2ff).lerp(_warm, close); }
+    if (this.close !== close) { this.close = close; this.toned = null; }
     if (village === this.lit && wide === this.wide) return;
     this.lit = village; this.wide = wide;
     const c = this.sun.shadow.camera, mix = THREE.MathUtils.lerp, w = mix(15, 42, wide);
@@ -58,6 +73,16 @@ export class SceneRenderer {
     this.sun.shadow.normalBias = mix(0.015, 0.09, wide);
     this.sunOffset = this.slopeSun.clone().lerp(PORTRAIT_SUN.clone().lerp(VILLAGE_SUN, wide), village);
     this.air = wide;                                    // the haze between the houses, and the beams of sun in it
+  }
+
+  /** Lights, sky and all that hangs on the weather. */
+  tone() {
+    const w = this.weather, s = w.state, { air } = s; w.write(); this.scenery.sky(w.was, w.kind, w.k);
+    if (this.toned === s) return; this.toned = s;
+    this.sun.color.setRGB(SUN_COLOR.r * air.sun[0], SUN_COLOR.g * air.sun[1], SUN_COLOR.b * air.sun[2]);
+    this.dome.color.setRGB(...s.dome); this.dome.groundColor.setRGB(...s.ground); this.fill.color.setRGB(...s.fill).lerp(_warm, this.close); this.fill.intensity = (2.6 + 2 * this.close) * (1 + 0.6 * air.night);
+    this.scene.fog.color.setRGB(...air.away).lerp(_fog, 1 - Math.min(1, Math.abs(air.thick - 1) + air.night)); this.scene.fog.near = 90 / air.thick; this.scene.fog.far = 1900 / air.thick;
+    this.scenery.look.uDisc.value.set(...s.disc); this.scenery.look.uHalo.value = s.halo; this.post.weather(s);
   }
 
   /** Keep the shadow-casting light centred on what the camera looks at. */
@@ -78,7 +103,7 @@ export class SceneRenderer {
 
   /** 'auto' starts sharp and gives way if it has to; 'sharp' and 'fast' stay as they are. */
   setPicture(how) {
-    this.picture = how; this.slow = 0;
+    this.picture = how; this.slow = 0; this.post.fine = how !== 'fast';
     this.scale = how === 'fast' ? 0.6 : Math.min(window.devicePixelRatio, 2);
     this.resize();
   }
@@ -91,14 +116,20 @@ export class SceneRenderer {
     this.slow = dt > 1 / 42 ? this.slow + dt : Math.max(0, this.slow - 2 * dt);
     if (this.picture !== 'auto' || this.slow < 2.5 || this.scale <= 0.6) return;
     this.slow = 0;
+    if (this.post.fine && this.scale <= 1) { this.post.fine = false; return; } // first the shade where things touch
     this.scale = Math.max(0.6, this.scale * 0.8);
     this.resize();
   }
 
   render(dt = 0) {
     this.watchSpeed();
-    if (this.room) { this.post.render(this.room, this.camera); return; } // indoors: a world of its own, and no sun
-    this.scenery.update(dt);
+    if (this.room) { Weather.indoors(); this.post.render(this.room, this.camera, null, 0, { reach: 0.5, dark: 0.95 }); return; } // indoors: a world of its own, and no sun
+    this.tone(); this.scenery.look.uFine.value = +this.post.fine; if (this.seen !== this.weather.version) { this.seen = this.weather.version; this.around.on = false; this.around.side = 0; } // look round again
+    this.scenery.update(dt); for (const f of this.forests) f.update(this.camera.position);
+    if (this.air > 0.99 && !this.around.on && this.around.step(this.renderer, this.scene, SPOT, { shadows: false })) outdoors(this.around, SPOT);
     this.post.render(this.scene, this.camera, this.sun, this.air);
   }
+
+  /** What the shiny things in a room mirror, taken as she goes in. */
+  roomLook(room, scene, hide) { roomful(room.around ??= new Around().all(this.renderer, scene, new THREE.Vector3(0, TERRACE.y + 1.5, TERRACE.z), { hide }), room); }
 }

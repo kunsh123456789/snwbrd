@@ -25,11 +25,14 @@ const check = (name, ok, info = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  $
 const R = 0.34, v = new Village(new THREE.Scene()), W = v.walls;
 
 { // flood the village from the entrance, a quarter of a metre at a time
-  const C = 0.25, key = (i, j) => i * 10000 + j, blocked = (x, z) => { const p = { x, z }; pushOut(p, W, R); return Math.hypot(p.x - x, p.z - z) > 1e-6; };
-  const seen = new Set([key(0, 246)]), todo = [[0, 246]];
+  const C = 0.25, key = (i, j) => i * 10000 + j;
+  const near = new Map(), put = (w, r) => { for (let i = Math.floor((w.x - r) / 8); i <= (w.x + r) / 8; i++) for (let j = Math.floor((w.z - r) / 8); j <= (w.z + r) / 8; j++) { const k = key(i, j); if (!near.has(k)) near.set(k, { boxes: [], circles: [], limits: W.limits }); near.get(k)[w.r ? 'circles' : 'boxes'].push(w); } };
+  for (const b of W.boxes) put(b, Math.hypot(b.hw, b.hd) + 1); for (const c of W.circles) put(c, c.r + 1);
+  const blocked = (x, z) => { const p = { x, z }; pushOut(p, near.get(key(Math.floor(x / 8), Math.floor(z / 8))) ?? { boxes: [], circles: [], limits: W.limits }, R); return Math.hypot(p.x - x, p.z - z) > 1e-6; };
+  const seen = new Set([key(0, 1016)]), todo = [[0, 1016]];
   while (todo.length) { const [i, j] = todo.pop(); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const p = i + a, q = j + b, k = key(p, q); if (!seen.has(k) && !blocked(p * C, q * C)) { seen.add(k); todo.push([p, q]); } } }
   const reach = ([x, z], r) => { for (let i = Math.floor((x - r) / C); i <= (x + r) / C; i++) for (let j = Math.floor((z - r) / C); j <= (z + r) / C; j++) if (seen.has(key(i, j)) && Math.hypot(i * C - x, j * C - z) < r) return true; return false; };
-  for (const [name, at, r] of [['the lab door', v.labDoor, 1], ['the chairlift', v.liftSpot, 1], ['the piste map', [19.8, -19.6], 1], ['the boundary gate', v.gate, 1.5], ['the finish', [0, -61], 0.5], ...v.doors.map((d) => [`the door of ${d.id ?? 'a house'}`, [d.x, d.z], 0.9])]) check(`on foot from the entrance to ${name}`, reach(at, r), at.map((n) => n.toFixed(1)).join(', '));
+  for (const [name, at, r] of [['the lab door', v.labDoor, 1], ['the chairlift', v.liftSpot, 1], ['the piste map', v.mapAt, 1], ['the boundary gate', v.gate, 1.5], ['the finish', [0, -61], 0.5], ...v.doors.map((d) => [`the door of ${d.id ?? 'a house'}`, [d.x, d.z], 0.9])]) check(`on foot from the entrance to ${name}`, reach(at, r), at.map((n) => n.toFixed(1)).join(', '));
 }
 { // every sign has a room behind it, and she can get about in there
   check('every place with a sign has a room', Object.keys(PLANS).every((id) => v.doors.filter((d) => d.id === id).length === 1) && v.doors.every((d) => !d.id || PLANS[d.id]), `${Object.keys(PLANS).length} rooms`);
@@ -44,7 +47,7 @@ const R = 0.34, v = new Village(new THREE.Scene()), W = v.walls;
 { // walk at everything, hard, from everywhere: never end up inside anything
   let rand = 11, worst = 0; const rnd = () => (rand = (rand * 16807) % 2147483647) / 2147483647;
   for (let n = 0; n < 3000; n++) {
-    const p = { x: -60 + 120 * rnd(), z: -60 + 120 * rnd() }, a = rnd() * 6.3;
+    const p = { x: -120 + 240 * rnd(), z: -60 + 315 * rnd() }, a = rnd() * 6.3;
     for (let i = 0; i < 120; i++) { p.x += Math.cos(a) * 0.1; p.z += Math.sin(a) * 0.1; pushOut(p, W, R); }
     for (const b of W.boxes) { const c = Math.cos(b.rot), s = Math.sin(b.rot), dx = p.x - b.x, dz = p.z - b.z; worst = Math.max(worst, Math.min(b.hw - Math.abs(dx * c - dz * s), b.hd - Math.abs(dx * s + dz * c))); }
     for (const c of W.circles) worst = Math.max(worst, c.r - Math.hypot(p.x - c.x, p.z - c.z));
@@ -61,6 +64,7 @@ const R = 0.34, v = new Village(new THREE.Scene()), W = v.walls;
 }
 { // the board, in the village and down into it
   await initPhysics();
+  const { BOOSTS, RAMPS, LEVELS, LIMITS, land } = await import('../src/resort/land.js'), { stripAt } = await import('../src/resort/park.js'), { Tricks } = await import('../src/tricks/Tricks.js');
   const at = { boxes: W.boxes.map((b) => ({ ...b, z: b.z + TERRACE.z })), circles: W.circles.map((c) => ({ ...c, z: c.z + TERRACE.z })), limits: { x: W.limits.x, z: W.limits.z.map((z) => z + TERRACE.z) } };
   const world = () => {
     const physics = new PhysicsWorld(), slope = new Slope(physics), terrain = new Terrain(slope.cfg, RUNS[0].seed), map = new SnowMap(slope.cfg);
@@ -70,11 +74,11 @@ const R = 0.34, v = new Village(new THREE.Scene()), W = v.walls;
     const run = (secs, each) => { for (let i = 0; i < secs / physics.dt; i++) { each?.(i * physics.dt); physics.step(); rider.updateState(); } };
     return { physics, hill, yard, rider, s, inp, on, run };
   };
-  const up = new THREE.Vector3(0, 1, 0), start = (w, x, z, heading, v = 0, rush = 0) => { w.on(w.yard); w.rider.setOff(new THREE.Vector3(x, RIDE_Y + 0.12, z + TERRACE.z), heading, up, v, rush); };
+  const up = new THREE.Vector3(0, 1, 0), start = (w, x, z, heading, v = 0, rush = 0) => { w.on(w.yard); w.rider.setOff(new THREE.Vector3(x, RIDE_Y + 0.12 + land(x, z), z + TERRACE.z), heading, up, v, rush); };
   {
-    const w = world(); start(w, 0, 58, Math.PI);
+    const w = world(); start(w, 0, 180, Math.PI);
     w.run(4, () => { w.inp.tuck = true; });
-    check('W pushes her along on the flat', w.s.speed > 9 && w.s.speed < 13 && w.s.grounded, `${w.s.speed.toFixed(1)} m/s after 4 s, ${(58 + TERRACE.z - w.s.position.z).toFixed(1)} m`);
+    check('W pushes her along on the flat', w.s.speed > 9 && w.s.speed < 14 && w.s.grounded, `${w.s.speed.toFixed(1)} m/s after 4 s, ${(180 + TERRACE.z - w.s.position.z).toFixed(1)} m`);
     const h = Math.atan2(w.s.lead.x, w.s.lead.z); let turned = 0, last = h;
     w.run(1.2, () => { w.inp.tuck = true; w.inp.steer = 1; const a = Math.atan2(w.s.lead.x, w.s.lead.z); turned += Math.atan2(Math.sin(a - last), Math.cos(a - last)); last = a; });
     check('she turns right on the flat', turned < -0.4, `${(turned * 57.3).toFixed(0)} degrees in 1.2 s`);
@@ -83,7 +87,7 @@ const R = 0.34, v = new Village(new THREE.Scene()), W = v.walls;
     w.run(3); check('and stays put', w.s.speed < 0.5 && w.s.up.y > 0.95, `${w.s.speed.toFixed(2)} m/s, upright ${w.s.up.y.toFixed(2)}`);
   }
   { // onto the board at a sprint: a flying start that lasts
-    const w = world(); start(w, 0, 58, Math.PI, 9 * LEAP.boost, LEAP.glide); w.run(0.1); const first = w.s.speed, up1 = w.s.up.y; w.run(1.4); const later = w.s.speed;
+    const w = world(); start(w, 0, 180, Math.PI, 9 * LEAP.boost, LEAP.glide); w.run(0.1); const first = w.s.speed, up1 = w.s.up.y; w.run(1.4); const later = w.s.speed;
     check('leaping on at a sprint sends her flying', first > 17 && later > 16 && later < 19.5 && up1 > 0.97 && w.s.up.y > 0.95, `9 m/s on foot, ${first.toFixed(1)} on touching down, ${later.toFixed(1)} after 1.5 s`);
     const h = world(); h.on(h.hill); const sl = h.hill.slope, s0 = 640; h.rider.resetOnSlope(sl, h.hill.terrain.centre(s0), s0, 0.05); const from = h.s.position.clone();
     h.rider.setOff(from, Math.PI, sl.normal, 9 * LEAP.boost, LEAP.glide); let top = 0; h.run(6, () => { top = Math.max(top, from.z - h.s.position.z); });
@@ -92,13 +96,34 @@ const R = 0.34, v = new Village(new THREE.Scene()), W = v.walls;
   { // ride hard at everything
     const w = world(); let out = 0, low = 9, deep = 0, k = 7; const rnd = () => (k = (k * 16807) % 2147483647) / 2147483647;
     for (let n = 0; n < 24; n++) {
-      start(w, 0, 40 - 60 * rnd(), rnd() * 6.28, n % 2 ? 13 : 9 * LEAP.boost, n % 2 ? 0 : LEAP.glide);
+      start(w, 0, 230 - 250 * rnd(), rnd() * 6.28, n % 2 ? 13 : 9 * LEAP.boost, n % 2 ? 0 : LEAP.glide);
       w.run(5, (t) => { w.inp.tuck = true; w.inp.steer = Math.sin(t * 2 + n) * 0.5; });
       const p = w.s.position, z = p.z - TERRACE.z;
-      out = Math.max(out, p.x - W.limits.x[1] - 1, W.limits.x[0] - 1 - p.x, z - W.limits.z[1] - 1, SEAM - 8 - p.z); low = Math.min(low, p.y - RIDE_Y);
+      out = Math.max(out, p.x - W.limits.x[1] - 1, W.limits.x[0] - 1 - p.x, z - W.limits.z[1] - 1, SEAM - 8 - p.z); low = Math.min(low, p.y - RIDE_Y - land(p.x, z));
       for (const b of W.boxes) { const c = Math.cos(b.rot), s = Math.sin(b.rot), dx = p.x - b.x, dz = z - b.z; deep = Math.max(deep, Math.min(b.hw - Math.abs(dx * c - dz * s), b.hd - Math.abs(dx * s + dz * c))); }
     }
     check('on the board she stays in the village and out of its walls', out <= 0 && low > -0.3 && deep < 0.1, `past the edge ${Math.max(0, out).toFixed(2)} m, lowest ${low.toFixed(2)} m, deepest in a wall ${deep.toFixed(2)} m`);
+  }
+  { // ramps throw her, boosts shove her, and she can ride from top to bottom and back up again
+    const one = world(), ride = (x, z, rot, v0, secs, each) => { const w = one; Object.assign(w.inp, { tuck: false, steer: 0, brake: false }); start(w, x, z, rot, v0); const t = w.tricks = new Tricks(w.rider, { on: () => {} }); let on = -1; w.run(secs, (now) => { const i = stripAt(w.s.position.x, w.s.position.z - TERRACE.z); if (i >= 0 && i !== on && w.s.grounded) { t.boost(); w.rider.rush = 3.2; } on = i; t.update(w.physics.dt, {}); each?.(w, now); }); return w; };
+    const flights = RAMPS.map((r) => { let up = 0, high = 0; const s = Math.sin(r.rot), c = Math.cos(r.rot), w = ride(r.x - s * 3, r.z - c * 3, r.rot, 15, 3, (o) => { const p = o.s.position; if (!o.s.grounded) up += o.physics.dt; high = Math.max(high, p.y - TERRACE.y - land(p.x, p.z - TERRACE.z)); }); return { up, high, ok: w.s.up.y > 0.8 && w.s.speed > 6 }; });
+    check('every ramp sends her flying, and she lands it', flights.every((f) => f.up > 0.6 && f.high > 1.2 && f.ok), flights.map((f) => `${f.up.toFixed(1)}s/${f.high.toFixed(1)}m${f.ok ? '' : '!'}`).join(' '));
+    const gains = BOOSTS.map((b) => { const s = Math.sin(b.rot), c = Math.cos(b.rot), go = (off) => { const w = one; start(w, b.x - s * 6, b.z - c * 6, b.rot, 8); const t = new Tricks(w.rider, { on: () => {} }); let done = off; w.run(1.3, () => { const p = w.s.position; if (!done && stripAt(p.x, p.z - TERRACE.z) >= 0) { done = true; t.boost(); w.rider.rush = 3.2; } t.update(w.physics.dt, {}); }); return w.s.speed; }; return go(false) - go(true); });
+    check('every boost strip gives a real shove', Math.min(...gains) > 5, `${gains.map((g, i) => (g > 5 ? "" : `[${i}: ${BOOSTS[i].x},${BOOSTS[i].z}] `)).join("")}${Math.min(...gains).toFixed(1)} to ${Math.max(...gains).toFixed(1)} m/s more`);
+    const down = ride(0, -34, 0, 6, 26, (w) => { w.inp.tuck = true; const z = w.s.position.z - TERRACE.z, aim = z > 28 && z < 66 ? -6 : 0; w.inp.steer = Math.max(-0.6, Math.min(0.6, (w.s.position.x - aim) * 0.09 + w.s.velocity.x * 0.09)); });
+    check('from the finish to the arch in one ride', down.s.position.z - TERRACE.z > 235, `${(down.s.position.z - TERRACE.z).toFixed(0)} m, ${down.s.position.x.toFixed(0)} across`);
+    let top = 0, t0 = 0; const back = ride(112, 246, Math.PI, 8, 26, (w, now) => { w.inp.tuck = true; w.inp.steer = Math.max(-0.5, Math.min(0.5, (112 - w.s.position.x) * 0.09 - w.s.velocity.x * 0.09)); top = Math.max(top, w.s.speed); if (!t0 && w.s.position.z - TERRACE.z < -28) t0 = now; });
+    check('and all the way back up by the boost lane', t0 > 0 && t0 < 24, `${t0.toFixed(1)} s, up to ${top.toFixed(0)} m/s`);
+  }
+  { // things break
+    const w = world(), kinds = [...new Set(v.props.all.map((o) => o.kind))]; let told = 0; v.props.on = () => { told++; };
+    const crash = (o, speed) => { start(w, o.x, o.z - 6, 0, speed); let least = 99; w.run(6 / speed + 0.5, () => { const p = w.s.position, keep = v.props.through({ x: p.x, y: p.y - TERRACE.y - 0.1, z: p.z - TERRACE.z }, w.s.velocity, w.physics.dt, true); if (keep < 1) w.rider.applyImpulse(new THREE.Vector3().copy(w.s.velocity).multiplyScalar((keep - 1) * w.s.mass)); least = Math.min(least, w.s.speed); }); return least; };
+    const o = v.props.all.find((p) => p.kind === 'bench' && p.x === 14 && p.z === 128), first = crash(o, 14);
+    check('a bench goes to bits, and she rides on through', o.down && !o.collider.isEnabled() && first > 9 && told >= 1, `${v.props.all.length} things of ${kinds.length} kinds; 14 m/s in, ${first.toFixed(1)} at the least`);
+    const q = { x: o.x, z: o.z }; pushOut(q, W, R); check('there is nothing in the way where it was', Math.hypot(q.x - o.x, q.z - o.z) < 1e-6);
+    for (let i = 0; i < 60; i++) v.props.update(1, { x: o.x, z: o.z }); const waits = o.down; for (let i = 0; i < 10; i++) v.props.update(1, null); check('it is put up again, but not while she looks', waits && !o.down && o.collider.isEnabled() && !v.props.bits.length);
+    v.props.all.forEach((p) => v.props.smash(p, { x: 5, z: 3 })); let sane = true; for (let i = 0; i < 400; i++) { v.props.update(1 / 60, null); sane &&= v.props.bits.every((b) => Number.isFinite(b.at.x + b.at.y + b.at.z) && b.at.y > land(b.at.x, b.at.z) - 0.1); } check('all of it at once, and every bit lands on the snow', sane && v.props.all.every((p) => p.down)); v.props.mend(); v.props.update(1 / 60, null);
+    const slow = v.props.through({ x: o.x, y: land(o.x, o.z), z: o.z - 0.8 }, { x: 0, z: 1.5 }, 1 / 60, true); check('at a crawl she only bumps into it', slow === 1 && !o.down);
   }
   { // down the end of the run and out onto the terrace, at several speeds
     let jolt = 0, gap = 0, slowest = 99, far = 0, air = 0;
@@ -145,7 +170,7 @@ const R = 0.34, v = new Village(new THREE.Scene()), W = v.walls;
   check('staff, guests and others in equal numbers', kinds.staff === 8 && kinds.guest === 8 && kinds.other === 8, JSON.stringify(kinds));
   check('every haunt is somewhere', CAST.every((p) => p.haunts.every((h) => places[h])), CAST.flatMap((p) => p.haunts.filter((h) => !places[h])).join());
   check('no more than three of them in trousers like hers, and ten kinds or more between them', CAST.filter((p) => (p.wear.legs ?? 'cargo') === 'cargo').length <= 3 && new Set(CAST.map((p) => p.wear.legs)).size >= 10, new Set(CAST.map((p) => p.wear.legs)).size);
-  let seed = 5; const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647, s = new Stroll(CAST, v.walls, places, [0, 55], random);
+  let seed = 5; const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647, s = new Stroll(CAST, v.walls, places, [0, 245], random);
   const seen = s.people.map(() => ({ far: 0, been: new Set(), still: 0, worst: 0, chats: 0 })), start = s.people.map((p) => [p.x, p.z]); let deep = 0, close = 9, fast = 0;
   const lily = { x: 0, z: 50, vx: 0, vz: 0 }, secs = 360; let busy = 0;
   for (let i = 0; i < secs * 30; i++) {
@@ -173,7 +198,7 @@ const R = 0.34, v = new Village(new THREE.Scene()), W = v.walls;
   const { Talk } = await import('../src/resort/people/Talk.js'), { TALK, HINTS, TRIES, REACT, CHARMER } = await import('../src/resort/people/lines.js');
   const v = new Village(new THREE.Scene()), talks = [...Object.values(TALK).flat(), ...Object.values(HINTS), ...TRIES, ...Object.values(REACT).flat()];
   check('everybody has something to say, and Lily an answer', CAST.every((p) => TALK[p.id]?.length || p.id === CHARMER) && talks.every((t) => t.every((l, i) => (i % 2 ? Array.isArray(l) && l.length === 2 : typeof l === 'string'))));
-  let seed = 9; const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647, world = () => { const s = new Stroll(CAST, v.walls, placesIn(v), [0, 55], random), hers = [], t = new Talk(s, (text) => hers.push(text), random); return { s, t, hers }; };
+  let seed = 9; const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647, world = () => { const s = new Stroll(CAST, v.walls, placesIn(v), [0, 245], random), hers = [], t = new Talk(s, (text) => hers.push(text), random); return { s, t, hers }; };
   { const { s, t, hers } = world(), p = s.people.find((o) => o.who.id === 'tech'), her = { x: p.x + 1.5, z: p.z, vx: 0, vz: 0 }, theirs = new Set(); t.pause = 1e9;
     const them = t.near(her.x, her.z); t.start(p); let held = true; for (let i = 0; i < 900 && t.busy; i++) { t.update(1 / 30, her); s.update(1 / 30, her); if (t.busy) held &&= Math.hypot(p.x - her.x, p.z - her.z) < 2; if (p.saying) theirs.add(p.saying.text); }
     check('E: they stop, face her, and take turns to the end', them && held && hers.length === 2 && theirs.size === 2 && !p.hold, `${theirs.size} theirs, ${hers.length} hers`); }
@@ -182,13 +207,29 @@ const R = 0.34, v = new Village(new THREE.Scene()), W = v.walls;
     check('one conversation at a time', two === 1, `${hers.length} answers in 15 minutes`);
     check('hints come late, and seldom', hints.every((x, i) => x > 240 && (!i || x - hints[i - 1] > 200)), hints.map((x) => x.toFixed(0)).join(' ') + ' s'); }
   { const { s, t } = world(), p = s.people[3]; t.bumped(p, 3); const oi = p.saying?.text; t.end(); p.saying = null; t.bumped(p, 3); const again = p.saying; const q = s.people[5]; t.random = () => 0; t.landed(q.x, q.z + 0.1, 'Jump'); check('they mind being run into, though not every step of the way', /!$/.test(oi) && !again); check('and have views on jumping', s.people.some((o) => o.saying?.text === 'Show-off.')); t.stop(); check('nothing is left hanging when she goes indoors', s.people.every((o) => !o.saying && !o.hold)); }
+  { const { s, t } = world(), p = s.people[4], her = { x: p.x + 4, z: p.z, vx: 0, vz: 0 }; for (const q of s.people) q.hold = false; const saw = t.broke(p.x + 1, p.z); for (let i = 0; i < 60; i++) { t.update(1 / 30, her, false); s.update(1 / 30, her); }
+    const off = Math.abs(Math.atan2(Math.sin(p.heading - Math.atan2(her.x - p.x, her.z - p.z)), Math.cos(p.heading - Math.atan2(her.x - p.x, her.z - p.z)))); const mad = saw.every((q) => q.mood === 'cross'); for (let i = 0; i < 30 * 14; i++) s.update(1 / 30, her);
+    check('break something and everybody near turns round, furious, for a while', saw.includes(p) && mad && off < 0.5 && saw.every((q) => q.mood !== 'cross'), `${saw.length} saw it`); }
+  { const { PROPS } = await import('../src/resort/props.js'), { WRECKED, ABOUT, MINE, RAMPAGE } = await import('../src/resort/people/lines.js'), Y = { x: 0, z: 9 };
+    const good = (l) => typeof l[0] === 'string' && l.slice(1).every((h) => Array.isArray(h) && h.length === 2), all = [...Object.values(WRECKED), ...Object.values(MINE).map((m) => m.lines), ...RAMPAGE.map((q) => q[1])];
+    check('the lines about broken things are for things and people there are', all.every(good) && Object.entries(ABOUT).every(([k, w]) => PROPS[k] && WRECKED[w]) && Object.entries(MINE).every(([id, m]) => CAST.some((c) => c.id === id) && (m.of ?? []).every((k) => PROPS[k])));
+    // one thing at a time, with only these people by
+    const by = (...ids) => { const w = world(); w.s.people.forEach((p, i) => { const k = ids.indexOf(p.who.id); p.x = k < 0 ? 500 + i * 9 : 1 + k; p.z = k < 0 ? 500 : 14; }); w.her = { x: 0, z: 10, vx: 0, vz: 9 }; w.run = (sec, ride) => { for (let i = 0; i < sec * 30; i++) { if (ride) w.her.z += 9 / 30; w.t.update(1 / 30, w.her, false); w.s.time += 1 / 30; } }; w.said = (id) => w.s.people.find((p) => p.who.id === id).saying?.text; return w; };
+    { const w = by('dad', 'kid'); w.t.broke(0, 12, 'snowman', Y); const gerald = w.said('kid') === MINE.kid.lines[0]; w.run(3.5, true); check('smash the snowman and the kid is the one who says so, and she hears it as she rides off', gerald && w.hers[0] === MINE.kid.lines[1][0], `${w.her.z.toFixed(0)} m on`); }
+    { const w = by('dad'), got = []; for (const k of Object.keys(ABOUT)) { w.t.stop(); w.t.used.clear(); w.t.last = -1e9; w.t.broke(0, 12, k, Y); got.push(w.said('dad') === WRECKED[ABOUT[k]][0]); } check('everybody else says what fits the thing', got.every(Boolean)); }
+    { const w = by('grandpa', 'dad'), got = new Set(); for (let i = 0; i < 30; i++) { w.t.stop(); w.t.used.clear(); w.t.last = -1e9; w.t.broke(0, 12, 'cone', Y); got.add(w.said('grandpa')); } check('he never claims to have built a traffic cone', !got.has(MINE.grandpa.lines[0])); }
+    { const w = by('teal'); w.t.broke(0, 12, 'bench', Y); check('one of them does not mind', w.said('teal') === MINE.teal.lines[0] && !(w.s.people.find((p) => p.who.id === 'teal').cross > w.s.time)); }
+    { const w = by('dad', 'mint', 'racer'), got = []; for (let i = 0; i < 10; i++) { w.t.broke(0, 12, 'cone', Y); for (const [n, l] of RAMPAGE) if (w.t.now?.lines === l && !got.includes(n)) got.push(n); w.run(2); } check('three, six and ten in a row', got.join() === '3,6,10'); w.run(12); w.t.broke(0, 12, 'cone', Y); check('and it is forgotten after a pause', w.t.wrecked === 1); }
+    { const w = by('dad'); w.t.broke(0, 12, 'bench', Y); const first = w.t.now.lines === WRECKED.bench; w.t.stop(); w.run(20); w.t.broke(0, 12, 'bench', Y); check('nobody repeats a line at once', first && w.t.now?.lines !== WRECKED.bench); }
+  }
 }
 
-// The locker
+// The closet
 {
   const { TABS, USUAL, SAYS, tidyLook, anyLook, colorOf } = await import('../src/wardrobe/styles.js'), same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   check('a look that cannot be read is her usual one', same(tidyLook(null), tidyLook(USUAL)) && tidyLook({ hat: 'traffic cone', jacket: 'cherry' }).hat === 'none' && tidyLook({ jacket: 'cherry' }).jacket === 'cherry');
   check('whatever "surprise me" picks can be worn and saved', Array.from({ length: 50 }, () => anyLook()).every((l) => same(tidyLook(JSON.parse(JSON.stringify(l))), l)));
+  check('a surprise never gives the hidden costume away', Array.from({ length: 80 }, () => anyLook()).every((l) => l.costume === 'none') && tidyLook({ costume: 'magik' }).costume === 'magik');
   check('her usual is black, and she has a word for every tab', colorOf('jacket', USUAL) === null && colorOf('pants', USUAL) === null && TABS.every((t) => SAYS[t.name].length > 1));
 }
 

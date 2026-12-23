@@ -196,7 +196,15 @@ const THINGS = {
   toque() { this.shell(C('#f1ece2'), line([0, 1.785], [PI, 1.75]), { thick: 0.02, top: 0.98, jitter: 0 }); this.add(new THREE.CylinderGeometry(0.112, 0.105, 0.1, 14).scale(0.95, 1, 1.1).translate(0, 1.87, -0.004), '#f1ece2', 'head', 0.03); for (let i = 0; i < 8; i++) this.ball(0.06, [Math.sin(i * 0.785) * 0.075, 1.935, Math.cos(i * 0.785) * 0.085], '#f7f3ea', 'head', [1, 0.8, 1]); this.ball(0.09, [0, 1.955, 0], '#f7f3ea', 'head', [1, 0.6, 1.1]); },
   pillbox(c, gold) { this.add(new THREE.CylinderGeometry(0.098, 0.103, 0.075, 16).scale(0.95, 1, 1.1).rotateZ(-0.09).scale(1.03, 1, 1.03).translate(0.008, 1.84, -0.008), c, 'head', 0.05).add(new THREE.CylinderGeometry(0.1055, 0.1065, 0.018, 16).scale(0.95, 1, 1.1).rotateZ(-0.09).scale(1.03, 1, 1.03).translate(0.005, 1.808, -0.008), gold, 'head', 0.05); },
   headband(c) { this.shell(C(c), line([0, 1.785], [PI, 1.715]), { thick: 0.026, top: 0.68, rings: 2, jitter: 0 }); },
-  headphones(c) { for (const s of [-1, 1]) this.add(new THREE.CylinderGeometry(0.04, 0.04, 0.034, 10).rotateZ(PI / 2).translate(s * 0.12, 1.69, -0.01), c, 'head', 0.04); this.tube(Array.from({ length: 9 }, (_, i) => { const a = -PI / 2 + i * PI / 8; return [Math.sin(a) * 0.123, 1.70 + Math.cos(a) * 0.19, -0.01]; }), 0.011, c); },
+  headphones(c) {
+    const arc = (n, w, h, y) => Array.from({ length: n }, (_, i) => { const a = -PI / 2 + i * PI / (n - 1); return [Math.sin(a) * w, y + Math.cos(a) * h, -0.01]; }), cup = [[0, 0.017], [0.026, 0.017], [0.034, 0.013], [0.039, 0.004], [0.039, -0.004], [0.034, -0.008]];
+    for (const s of [-1, 1]) {
+      this.add(new THREE.LatheGeometry(cup.map(([r, y]) => new THREE.Vector2(r, y)).reverse(), 20).rotateZ(-s * PI / 2).translate(s * 0.123, 1.69, -0.01), c, 'head', 0.03);
+      this.add(new THREE.TorusGeometry(0.029, 0.0115, 8, 20).rotateY(PI / 2).translate(s * 0.111, 1.69, -0.01), '#26262c', 'head', 0.03); // the soft part, against her ear
+      this.add(new THREE.CylinderGeometry(0.018, 0.018, 0.004, 16).rotateZ(PI / 2).translate(s * 0.141, 1.69, -0.01), '#d8d4cc', 'head', 0.02);
+    }
+    this.tube(arc(17, 0.127, 0.193, 1.70), 0.009, c); this.tube(arc(17, 0.121, 0.185, 1.70).slice(4, 13), 0.012, '#26262c');
+  },
   beard(c, long = 0) { const at = []; for (let i = 0; i < 9; i++) { const a = -1.3 + i * 0.325; at.push([a, 1.655 - 0.036 * Math.cos(a) ** 2]); } const row = (d, dy) => at.map(([a, y]) => new THREE.Vector3(Math.sin(a) * (0.082 + d), y - dy * (0.35 + 0.65 * Math.cos(a)), 0.002 + Math.cos(a) * (0.1 + d))); this.add(skinOf([row(-0.012, -0.004), row(0.012, 0.004), row(0.016, 0.025 + long * 0.5), row(-0.012, 0.045 + long), row(-0.045, 0.03 + long * 0.5)], false), c); },
   // ---- round the neck and body
   scarf(c, end = c) { this.round([[1.60, 0.078, 0.08, 0.005], [1.575, 0.108, 0.11, 0.008], [1.535, 0.116, 0.118, 0.008], [1.495, 0.105, 0.112, 0.006], [1.48, 0.07, 0.08, 0]], c, () => [['neck', 0.6], ['chest', 0.4]], { sides: 12 }); this.box([0.075, 0.24, 0.026], [0.05, 1.39, 0.142], end, 'chest', [-0.06, 0, 0.08]); },
@@ -216,10 +224,10 @@ const THINGS = {
 };
 
 /** The face: 32 by 40 squares, big enough to count, four expressions side by side. Smaller eyes than Lily's, and plainer. */
-export const LOOKS = ['calm', 'blink', 'smile', 'talk'];
+export const LOOKS = ['calm', 'blink', 'smile', 'talk', 'cross', 'shout'];
 const W = 32, H = 40;
 export function paintFace(who) {
-  const c = document.createElement('canvas'); c.width = W * 4; c.height = H;
+  const c = document.createElement('canvas'); c.width = W * LOOKS.length; c.height = H;
   const g = c.getContext('2d'), skin = C(who.skin), hex = (q) => `#${q.getHexString()}`, tone = (k, to = null, t = 0) => { const q = skin.clone().multiplyScalar(k); if (to) q.lerp(C(to), t); return hex(q); };
   const f = who.face ?? {}, hair = C(who.hair[1]).multiplyScalar(0.8), brow = f.brow ?? hex(hair), her = who.build === 'woman', old = f.old, ink = '#231713', lip = her ? tone(0.82, '#b03a40', 0.5) : tone(0.62, '#8a3430', 0.2), shade = tone(0.8), light = tone(1.1), pale = skin.r * 0.3 + skin.g * 0.6 + skin.b * 0.1, blush = tone(1.02, '#dd5a48', 0.12 + 0.5 * pale);
   LOOKS.forEach((look, n) => {
@@ -245,7 +253,9 @@ export function paintFace(who) {
       if (smile) { both(tone(1), 7, ey + 4, 5); both(shade, 8, ey + 4, 3); } else both(shade, 8, ey + 5, 3);
     }
     // brows
-    const b = ey - (smile ? 4 : 3), thick = f.thick ?? !her; both(brow, 7, b, 5); both(brow, 6, b + 1); if (thick) both(brow, 7, b + 1, 3); if (f.stern) { both(tone(1), 11, b); both(brow, 10, b + 1, 3); }
+    const b = ey - (smile ? 4 : 3), thick = f.thick ?? !her, mad = look === 'cross' || look === 'shout';
+    if (mad) { both(brow, 6, b - 1, 2, 2); both(brow, 8, b, 2, 2); both(brow, 10, b + 1, 3, 2); both(tone(0.62), 13, b + 1, 1, 3); both(tone(0.9, '#d8452f', 0.45), 5, 27, 5, 3); }
+    else { both(brow, 7, b, 5); both(brow, 6, b + 1); if (thick) both(brow, 7, b + 1, 3); if (f.stern) { both(tone(1), 11, b); both(brow, 10, b + 1, 3); } }
     if (old) { both(shade, 7, ey + 6, 4); both(shade, 5, ey + 1); both(shade, 5, ey + 4); both(shade, 10, 30, 1, 2); px(shade, 12, 13, 8); px(shade, 13, 11, 6); }
     if (f.glasses) { const G = f.glasses; for (const x of [6, 19]) { px(G, x, ey - 1, 7); px(G, x, ey + 6, 7); px(G, x, ey - 1, 1, 8); px(G, x + 6, ey - 1, 1, 8); } px(G, 13, ey + 1, 6); both(G, 3, ey + 1, 3); }
     // nose and mouth
@@ -253,8 +263,10 @@ export function paintFace(who) {
     const my = 32, mouth = '#5a1f24', teeth = '#f6efe9';
     if (smile) { px(lip, 11, my - 1); px(lip, 20, my - 1); px(mouth, 12, my, 8, 1); px(teeth, 13, my, 6, 1); px(mouth, 13, my + 1, 6, 1); px(lip, 14, my + 2, 4, 1); }
     else if (look === 'talk') { px(lip, 14, my - 1, 4); px(mouth, 13, my, 6, 2); px(teeth, 14, my, 4); px(lip, 14, my + 2, 4); }
+    else if (look === 'cross') { px(lip, 13, my, 6); both(lip, 12, my + 1); both(lip, 11, my + 2); px(shade, 14, my + 2, 4); }
+    else if (look === 'shout') { px(lip, 12, my - 2, 8); px(mouth, 11, my - 1, 10, 4); px(teeth, 12, my - 1, 8); px(lip, 12, my + 3, 8); }
     else { px(lip, 13, my, 6); px(lip, 12, my - (f.stern ? -1 : 1)); if (!f.stern) px(lip, 19, my - 1); if (her) px(tone(0.95, '#c8505a', 0.5), 14, my + 1, 4); else px(shade, 14, my + 2, 4); }
     if (f.moustache) { px(f.moustache, 12, my - 2, 8, 2); both(f.moustache, 10, my - 1, 3, 1); both(f.moustache, 9, my); for (const x of [12, 15, 18]) px(hex(C(f.moustache).multiplyScalar(0.7)), x, my - 1); }
   });
-  const t = new THREE.CanvasTexture(c); t.flipY = false; t.magFilter = THREE.NearestFilter; t.minFilter = THREE.LinearFilter; t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = false; t.repeat.set(0.25, 1); return t;
+  const t = new THREE.CanvasTexture(c); t.flipY = false; t.magFilter = THREE.NearestFilter; t.minFilter = THREE.LinearFilter; t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = false; t.repeat.set(1 / LOOKS.length, 1); return t;
 }

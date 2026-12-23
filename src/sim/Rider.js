@@ -4,6 +4,8 @@ import { BOARD, RIDER, PUSH } from '../config.js';
 import { blend } from './SnowMap.js';
 import { SnowContact } from './SnowContact.js';
 import { RiderControl } from './RiderControl.js';
+import { Carve } from './Carve.js';
+import { Grind } from './Grind.js';
 
 const _v = new THREE.Vector3();
 const _p = new THREE.Vector3();
@@ -14,6 +16,7 @@ const _q = new THREE.Quaternion();
  * with two colliders. Everything that moves it does so through forces and
  * torques, in this order each physics step:
  *
+ *   0. Grind         - while she slides along a rail, that has the say instead of 1 and 2
  *   1. SnowContact   - turning and skidding forces, air drag
  *   2. RiderControl  - lean, tail swing and balance torques, ollie impulse
  *   3. attachments   - whatever each mounted Attachment applies
@@ -53,6 +56,8 @@ export class Rider {
 
     this.snow = new SnowContact(this);
     this.control = new RiderControl(this);
+    this.grind = new Grind(this);
+    this.carve = new Carve(this);
     this.attachments = [];
     this.calm = 0;
 
@@ -136,6 +141,8 @@ export class Rider {
     this.prevRotation.copy(rotation);
     this.state.stance = 1;
     this.control.reset();
+    this.grind.reset();
+    this.carve.reset();
   }
 
   // ---------------------------------------------------------------- attachments
@@ -218,10 +225,12 @@ export class Rider {
   preStep(dt) {
     this.debugForces.length = 0;
     this.updateState();
+    if (this.grind.step(dt)) { for (const a of this.attachments) a.update(dt, this); this.input.jump = false; return; } // on a rail
     this.pushAlong(dt);
     this.holdBack();
     if (this.float && !this.state.grounded) this.applyImpulse(_v.set(0, -this.physics.gravity.y * this.float * this.state.mass * dt, 0));
     this.snow.apply(dt);
+    this.carve.update(dt);
     this.control.apply(dt);
     for (const a of this.attachments) a.update(dt, this);
     this.input.jump = false; // edge-triggered

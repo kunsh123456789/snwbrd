@@ -1,0 +1,19 @@
+/* what he can say or do: the title's black blocks, splinters and all. A thing he does instead of saying it leans. */
+#choice { position: fixed; left: 50%; bottom: max(28px, 6vh); z-index: 4; display: flex; gap: 46px; max-width: calc(100vw - 80px); translate: -50% 14px; opacity: 0; visibility: hidden; transition: opacity .16s, translate .28s cubic-bezier(.2, 1.7, .4, 1), visibility .16s; }
+#choice.on { opacity: 1; visibility: visible; translate: -50% 0; }
+#choice button { position: relative; isolation: isolate; display: flex; align-items: center; gap: 14px; min-height: 62px; padding: 10px 26px 11px 14px; border: 0; background: none; color: #fff; font: 500 18px/1.25 Unbounded, "Arial Black", sans-serif; letter-spacing: -.02em; text-align: left; cursor: pointer; filter: drop-shadow(0 0 1px rgba(248, 241, 234, .95)); transform-origin: 0 50%; transition: transform .2s cubic-bezier(.2, 1.7, .4, 1); }
+#choice button::before { content: ""; position: absolute; z-index: -1; inset: 0; background: var(--grain) right -5em top 0 / auto 100% no-repeat #23151a; clip-path: polygon(6px 0, 100% 9px, calc(100% - 3px) calc(100% - 5px), 0 100%); transition: background-position .28s ease-out; }
+#choice button::after { content: ""; position: absolute; left: calc(100% + 5px); top: 50%; width: 19px; height: min(100%, 62px); translate: 0 -50%; background: #23151a; clip-path: polygon(0 34%, 74% 0, 100% 0, 100% 41%, 8% 41%, 0 34%, 0 64%, 100% 64%, 80% 100%, 32% 70%, 0 64%); transform: scale(.8); transform-origin: 0 50%; transition: transform .24s cubic-bezier(.2, 1.9, .4, 1); }
+#choice button:is(:hover, :focus-visible) { transform: scale(1.06) rotate(-1.4deg); }
+#choice button:is(:hover, :focus-visible)::before { background-position: right 0 top 0; }
+#choice button:is(:hover, :focus-visible)::after { transform: translateX(3px) scale(1.2); }
+#choice button:active { transform: scale(.97); }
+#choice button:focus-visible { outline: 3px solid #ffb45e; outline-offset: 4px; }
+#choice kbd { flex: none; display: grid; place-items: center; width: 34px; height: 38px; background: #f8f1ea; color: #23151a; font: 800 18px/1 Unbounded, "Arial Black", sans-serif; clip-path: polygon(3px 0, 100% 3px, calc(100% - 3px) 100%, 0 calc(100% - 3px)); }
+#choice button[hidden], #choice.one kbd { display: none; }
+#choice.one button { padding-left: 26px; }
+#choice .act span { font-style: italic; }
+@media (max-width: 760px) { #choice { flex-direction: column; gap: 12px; width: calc(100vw - 64px); } #choice button { font-size: 16px; } }
+@media (prefers-reduced-motion: reduce) { #choice, #choice *, #choice *::before, #choice *::after { transition: none !important; } }
+#choice.three { gap: 38px; } #choice.three button { font-size: 16px; }
+@media (max-width: 1100px) { #choice.three { flex-direction: column; gap: 10px; } }

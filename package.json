@@ -14,8 +14,19 @@
     "test:intro": "node tests/intro.test.js",
     "test:movie": "node tests/movie.test.js",
     "test:tricks": "node tests/tricks.test.js",
+    "test:park": "node tests/park.test.js",
     "test:sound": "node tests/sound.test.js",
-    "test:save": "node tests/save.test.js"
+    "test:save": "node tests/save.test.js",
+    "test:weather": "node tests/weather.test.js",
+    "test:camera": "node tests/camera.test.js",
+    "test:hud": "node tests/hud.test.js",
+    "test:give": "node tests/give.test.js",
+    "test:story": "node tests/story.test.js",
+    "test:snowdrop": "node tests/snowdrop.test.js",
+    "test:her": "node tests/her.test.js",
+    "test:slopes": "node tests/slopes.test.js",
+    "test:rides": "node tests/rides.test.js",
+    "test:tow": "node tests/tow.test.js"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.21.0",

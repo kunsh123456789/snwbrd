@@ -56,3 +56,44 @@ export const REACT = {
   jump: [['Show-off.', ['Yes. And?', 'smug']], ['Show-off.']],
   leap: [['Okay, that was cool.', ['I know.', 'smug']], ['Okay, that was cool.']],
 };
+
+/** She broke something. What anybody grown-up says about it, by what it was (props.js), her answer after it if she has one. */
+export const WRECKED = {
+  sit: ['I was about to sit there!'],
+  bench: ['That bench was older than you!', ['Then it was time.', 'smug']],
+  table: ['My cocoa was on that!', ['Was.', 'smug']],
+  sign: ['Now how will anyone find the lodge?', ['Follow the screaming.', 'smug']],
+  slow: ['It said SLOW!', ['It\'s quieter now.', 'smug']],
+  gifts: ['Those were PRESENTS!', ['Surprise.', 'joy']],
+  rack: ['Those were all sorted by size!'],
+  mess: ['Somebody has to clean that up!', ['Somebody will. Not me.', 'eyeroll']],
+  gate: ['You go AROUND it!'],
+};
+const SEATS = ['chair', 'seat', 'stool', 'lounger'], WOOD = ['chair', 'stool', 'bench', 'sign', 'crate', 'barrel', 'rack'], FURNITURE = [...SEATS, 'bench', 'table', 'parasol'];
+/** Which of those goes with which prop. */
+export const ABOUT = { ...Object.fromEntries(SEATS.map((k) => [k, 'sit'])), bench: 'bench', table: 'table', sign: 'sign', slow: 'slow', gifts: 'gifts', rack: 'rack', barrel: 'mess', crate: 'mess', gate: 'gate', gateBlue: 'gate' };
+/** What one person says about it, and about which things if not about all of them. `calm`: not angry at all. */
+export const MINE = {
+  kid: { of: ['snowman'], lines: ['You killed Gerald!', ['...He had a good life. We\'ll build you a better one.', 'grimace']] },
+  girl: { of: ['snowman'], lines: ['He had a FAMILY!', ['Piggy. Apologise to the child.', 'grimace']] },
+  patrol: { lines: ['That\'s coming out of your lift pass!', ['Send the bill to piggy.', 'smug']] },
+  patrol2: { lines: ['That\'s coming out of your lift pass!', ['Send the bill to piggy.', 'smug']] },
+  barista: { lines: ['No marshmallows for a week!', ['...Okay, that one hurt.', 'grimace']] },
+  porter: { of: FURNITURE, lines: ['Miss. The furniture. Please.', ['It started it.', 'eyeroll']] },
+  tech: { of: [...FURNITURE, 'rack', 'sign', 'slow'], lines: ['I JUST fixed that!', ['And you\'ll do it so well again.', 'wink']] },
+  grandpa: { of: WOOD, lines: ['I built that with my own two hands!', ['...Sorry. It was a very nice one.', 'grimace']] },
+  grandma: { lines: ['Are you hurt, dear? No? Then I\'m FURIOUS.', ['Yes, ma\'am.', 'grimace']] },
+  woodsman: { of: WOOD, lines: ['That was good timber.', ['Now it\'s good firewood.', 'smug']] },
+  teen: { calm: true, lines: ['...sick.', ['Finally, a fan.', 'joy']] },
+  teal: { calm: true, lines: ['You can break my stuff anytime.', ['Tempting. Stand still.', 'smug']] },
+};
+export const CHILDREN = ['kid', 'girl'];
+/** When she does not stop: after this many, one straight after another. */
+export const RAMPAGE = [
+  [3, ['She\'s doing it on PURPOSE!', ['I\'m being steered, actually. Piggy?', 'smug']]],
+  [6, ['Somebody take that board off her!', ['Somebody try.', 'smug']]],
+  [10, ['HIDE THE CHAIRS!', ['Okay, piggy. That\'s enough. ...One more.', 'wink']]],
+];
+
+/** Grandma, when he has the print of a boot on his face. */
+export const NICE_ONE = ['Oh, that\'s a nice one, dear. Size six?'];

@@ -18,3 +18,34 @@ export const SKETCHY = [
   ['Ow. Let go a bit sooner next time, piggy.', 'eyeroll'],
   ['It\'s fine. Get up there and try again.', 'content'],
 ];
+/** A row of bumps that came to nothing. */
+export const BUMPY = [['Ooh, that\'s rough. ...Go again.', 'smug']];
+/** Every one of the ten at the bottom of Snowdrop. */
+export const BOWLED = [['Ten men on their backs. Slow day.', 'smug']];
+export const SHAVED = [
+  ['That tree touched my butt. Rude. Again?', 'wink'],
+  ['Any closer and it owes me dinner.', 'smug'],
+  ['I felt the breeze on that one.', 'whoa'],
+];
+/** A grab let go of with no time left at all. */
+export const LAST_SECOND = [
+  ['Pulled out just in time. As always.', 'smug'],
+  ['I like to hold on until the very end.', 'wink'],
+  ['Good boy. You *waited*.', 'smug'],
+];
+/** Five trees in a row. */
+export const SHAVED_FIVE = ['Five trees and *not one* got a hand on me. Losers.', 'smug'];
+export const GRINDING = [
+  ['Mmm. Nothing like a good grind.', 'smug'],
+  ['Long, hard and slippery. The rail, piggy.', 'wink'],
+  ['Straddling things is a core skill.', 'smug'],
+];
+export const ON_FIRE = [
+  ['I\'m so hot right now. Literally. Is that my board?', 'joy'],
+  ['Don\'t stop. Don\'t you dare stop.', 'joy'],
+  ['Somebody hose me down!', 'whoa'],
+];
+export const PIGGED = [
+  ['A golden pig! It looks just like you[, @].', 'joy'],
+  ['Gotcha, you greased little treasure.', 'smug'],
+];

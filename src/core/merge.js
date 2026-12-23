@@ -1,5 +1,8 @@
 const best = (a = {}, b = {}) => ({ points: Math.max(a.points ?? 0, b.points ?? 0), time: Math.min(a.time ?? 1e9, b.time ?? 1e9) });
 
+/** How far the story is in both: jumped about in later (`turn`) counts alone. */
+function tale(a, b) { if (!a || !b) return a ?? b ?? null; if ((a.turn ?? 0) !== (b.turn ?? 0)) return (a.turn ?? 0) > (b.turn ?? 0) ? a : b; return { ...b, ...a, at: Math.max(a.at ?? 0, b.at ?? 0), told: { ...b.told, ...a.told }, got: { ...b.got, ...a.got }, bag: { ...b.bag, ...a.bag }, ...((a.kept ?? b.kept) === undefined ? {} : { kept: !!(a.kept || b.kept) }) }; }
+
 /**
  * Two saves of the same game made one. Nothing done in either is lost, unless one of them started over since (`era`): then only that one counts.
  * What cannot be added up (the board, the settings) comes from the one written last (`at`).
@@ -11,5 +14,5 @@ export function merge(a, b) {
   if (ea !== eb) return { era: Math.max(ea, eb), at, settings, progress: (ea > eb ? a : b).progress };
   const p = last.progress ?? {}, q = first.progress ?? {}, runs = {};
   for (const id of new Set([...Object.keys(p.runs ?? {}), ...Object.keys(q.runs ?? {})])) runs[id] = best(p.runs?.[id], q.runs?.[id]);
-  return { era: ea, at, settings, progress: { ...q, ...p, introDone: !!(p.introDone || q.introDone), seenLab: !!(p.seenLab || q.seenLab), board: p.board ?? q.board ?? null, best: Math.max(p.best ?? 0, q.best ?? 0), runs } };
+  return { era: ea, at, settings, progress: { ...q, ...p, introDone: !!(p.introDone || q.introDone), seenLab: !!(p.seenLab || q.seenLab), secret: !!(p.secret || q.secret), board: p.board ?? q.board ?? null, best: Math.max(p.best ?? 0, q.best ?? 0), runs, story: tale(p.story, q.story) } };
 }

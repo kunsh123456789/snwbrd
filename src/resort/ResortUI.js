@@ -18,7 +18,7 @@ export class ResortUI {
     el('h2', null, sheet, 'Which run?');
     RUNS.forEach((r, i) => {
       const b = el('button', null, sheet); b.type = 'button';
-      const sign = el('i', null, b, r.sign); sign.style.color = r.color;
+      const sign = el('i', null, b, r.sign); sign.style.color = r.color; if (r.sign.length > 1) sign.className = 'two';
       const t = el('span', null, b); el('b', null, t, r.name); el('small', null, t, `${r.level}. ${r.about}`);
       el('kbd', null, b, String(i + 1));
       b.addEventListener('click', () => { b.blur(); onRun(r); });

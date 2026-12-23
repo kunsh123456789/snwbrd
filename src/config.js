@@ -92,7 +92,7 @@ export const CONTROL = {
   turnRadius: 9,              // m, turn radius at full lean at medium speed
   slowTurnRate: 0.9,          // rad/s, turn rate at full lean when slow
   maxTurnAccel: 10.5,         // m/s^2, so turns open up as she goes faster
-  tuckTurn: 0.7,              // tucked turns are wider but don't skid
+  tuckTurn: 0.75,             // tucked turns are this much of a free one
   traverseDeg: 78,            // deg from the fall line where a held turn settles into a traverse
 
   // Skidding

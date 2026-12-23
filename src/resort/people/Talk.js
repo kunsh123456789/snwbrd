@@ -1,7 +1,8 @@
-import { TALK, HINTS, CHARMER, TRIES, GIVEN_UP, REACT } from './lines.js';
+import { TALK, HINTS, CHARMER, TRIES, GIVEN_UP, REACT, WRECKED, ABOUT, MINE, CHILDREN, RAMPAGE, NICE_ONE } from './lines.js';
 
-const HEARS = 3.0, REACH = 2.1, LEFT = 6.5;              // m: from where they speak up, from where she can start it, and when they give up talking to her back
+const HEARS = 3.0, REACH = 2.1, LEFT = 6.5, SEES = 13;              // m: from where they speak up, from where she can start it, and when they give up talking to her back
 const COSY = 240, EERIE = 200;                          // s in the village before anybody hints at anything, and between two hints
+const EARSHOT = 45, RUN = 8, AGAIN = 90;                  // m a shout carries; s between two things broken for it to be one spree; s before a line about it is used again
 const PER_LETTER = 1 / 38;
 const between = (random, a, b) => a + random() * (b - a);
 
@@ -14,6 +15,7 @@ export class Talk {
   constructor(stroll, say, random = Math.random) {
     Object.assign(this, { stroll, say, random });
     this.time = 0; this.gap = 6; this.hinted = -1e9; this.tries = 0; this.suitor = stroll.people.find((p) => p.who.id === CHARMER); this.pause = 25;
+    this.wrecked = 0; this.last = -1e9; this.told = 0; this.used = new Map(); this.lost = 0; // how many in this spree, when the last one went, how much has been said of it
     this.now = null;                                    // { p, lines, i, wait }
     for (const p of stroll.people) { p.saying = null; p.quiet = 0; p.said = 0; }
   }
@@ -28,23 +30,24 @@ export class Talk {
   /** What this one has to say now. */
   choose(p) {
     const id = p.who.id;
+    if (id === 'grandma' && this.printed?.() && !this.admired) { this.admired = true; return NICE_ONE; }
     if (p === this.suitor) return this.tries < TRIES.length ? TRIES[this.tries++] : GIVEN_UP[p.said++ % GIVEN_UP.length];
     if (HINTS[id] && this.time > COSY && this.time - this.hinted > EERIE && this.random() < 0.4) { this.hinted = this.time; return HINTS[id]; }
     return TALK[id][p.said++ % TALK[id].length];
   }
   /** She goes up to somebody and talks. */
   start(p) { if (this.busy) return; if (p === this.suitor) this.pause = between(this.random, 45, 70); this.begin(p, this.choose(p), true); }
-  /** `stay`: they stop for it and turn to her. */
-  begin(p, lines, stay) {
+  /** `stay`: they stop for it and turn to her. `loud`: shouted after her, however fast she goes. */
+  begin(p, lines, stay, loud = false) {
     if (this.now) this.end();
-    this.now = { p, lines, i: -1, wait: 0, stay }; p.hold = stay; p.come = null; p.quiet = between(this.random, 45, 80); this.next();
+    this.now = { p, lines, i: -1, wait: 0, stay, loud }; p.hold = stay || loud; this.lost = 0; p.come = null; p.quiet = between(this.random, 45, 80); this.next();
   }
   next() {
     const n = this.now; n.i++;
     if (n.i >= n.lines.length) return this.end();
     const line = n.lines[n.i];
     if (n.i % 2) { this.say(...line); n.wait = 0.9 + line[0].length * 0.05; } // time to read it
-    else { n.p.saying = { text: line, shown: 0, left: 2.2 + line.length * 0.03 }; n.wait = 0.8 + line.length * (PER_LETTER + 0.018); }
+    else { n.p.saying = { text: line, shown: 0, left: 2.2 + line.length * 0.03, loud: n.loud }; n.wait = n.loud ? 0.7 + line.length * 0.03 : 0.8 + line.length * (PER_LETTER + 0.018); }
   }
   /** Get on with it. */
   hurry() { if (this.now) this.now.wait = 0; }
@@ -64,19 +67,41 @@ export class Talk {
   /** She landed at x, z after a 'Jump' or a 'Bound'. */
   landed(x, z, name) { const p = this.stroll.people.filter((o) => Math.hypot(o.x - x, o.z - z) < 3.8).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0]; if (p && this.random() < 0.7) this.react(p, name === 'Bound' ? 'leap' : 'jump'); }
 
+  /** Something was smashed at x, z, while she was going `v`. Everybody near turns on her with a face like thunder, and one of them says so. */
+  broke(x, z, kind = '', v = null) {
+    const t = this.stroll.time, speed = v ? Math.hypot(v.x, v.z) : 0;
+    const rank = (p) => { const dx = p.x - x, dz = p.z - z; return Math.hypot(dx, dz) - (speed > 1 ? 6 * (dx * v.x + dz * v.z) / speed / (Math.hypot(dx, dz) || 1) : 0); }; // rather one she is heading for than one she has left behind
+    const saw = this.stroll.people.filter((p) => Math.hypot(p.x - x, p.z - z) < SEES).sort((a, b) => rank(a) - rank(b));
+    this.wrecked = t - this.last < RUN ? this.wrecked + 1 : 1; if (this.wrecked === 1) this.told = 0; this.last = t;
+    for (const p of saw) { p.cross = Math.max(p.cross, t) + (p.cross > t ? 1.5 : 4 + 3 * this.random()); p.cross = Math.min(p.cross, t + 11); }
+    if (!saw.length) return saw;
+    const grown = saw.filter((p) => !CHILDREN.includes(p.who.id)), angry = grown.filter((p) => !MINE[p.who.id]?.calm);
+    const spree = RAMPAGE.findLast(([n]) => this.wrecked >= n);
+    if (spree && spree[0] > this.told && angry[0]) { this.told = spree[0]; if (spree === RAMPAGE.at(-1)) this.wrecked = this.told = 0; this.shout(angry[0], spree[1]); return saw; }
+    if (this.now?.loud) { const o = saw.find((p) => p !== this.now.p && !p.saying && !(p.sore > this.time) && !MINE[p.who.id]?.calm); if (o) { o.sore = this.time + 7; o.saying = { text: this.random() < 0.5 ? 'Oi!' : 'Hey!', shown: 0, left: 1.6, loud: true }; } return saw; }
+    const fresh = (lines) => lines && !(this.used.get(lines) > this.time - AGAIN);
+    const own = saw.filter((p) => { const m = MINE[p.who.id]; return m && (!m.of || m.of.includes(kind)) && fresh(m.lines); }), said = WRECKED[ABOUT[kind]];
+    const p = own.find((o) => MINE[o.who.id].of?.length === 1) ?? (own.length && (!fresh(said) || !angry.length || this.random() < 0.55) ? own[0] : null);
+    if (p) { if (MINE[p.who.id].calm) p.cross = 0; this.shout(p, MINE[p.who.id].lines); } else if (fresh(said) && angry[0]) this.shout(angry[0], said); else { const o = saw.find((q) => !MINE[q.who.id]?.calm); if (o) this.react(o, 'bump'); }
+    return saw;
+  }
+  shout(p, lines) { this.used.set(lines, this.time); p.sore = this.time + 7; this.begin(p, lines, false, true); }
+
   /** `her`: { x, z, vx, vz } if she is about on foot or on her board, else null. `free`: she is standing on her own feet with nothing else to do. */
   update(dt, her, free = true) {
     for (const p of this.stroll.people) { const s = p.saying; if (!s) continue; s.shown = Math.min(s.text.length, s.shown + dt / PER_LETTER); if (s.shown >= s.text.length && (s.left -= dt) < 0) p.saying = null; }
+    if (!her && this.now?.loud && (this.lost += dt) < 2) { if ((this.now.wait -= dt) <= 0) this.next(); return; } // only in the air
     if (!her) { if (this.now) this.stop(); if (this.suitor) this.suitor.come = null; return; }
     this.time += dt; this.gap -= dt; this.pause -= dt;
     const far = (p) => Math.hypot(p.x - her.x, p.z - her.z), speed = Math.hypot(her.vx, her.vz);
     if (this.now) {
-      if (far(this.now.p) > LEFT) this.end();
+      this.lost = 0; if (far(this.now.p) > (this.now.loud ? EARSHOT : LEFT)) this.end();
       else if ((this.now.wait -= dt) <= 0) this.next();
       return;
     }
     if (speed > 6) { const p = this.stroll.people.find((o) => far(o) < 1.9 && (o.x - her.x) * her.vx + (o.z - her.z) * her.vz > 0); if (p) return this.react(p, 'sprint'); }
     if (!free) return;
+    if (this.stroll.people.some((o) => o.cross > this.stroll.time && far(o) < 8)) return;
     if (this.court(dt, her, far, speed)) return;
     if (this.gap > 0 || speed > 5) return;
     const p = this.stroll.people.find((o) => o !== this.suitor && far(o) < HEARS && this.time > (o.next ?? 0));

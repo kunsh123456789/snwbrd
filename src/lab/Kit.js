@@ -48,6 +48,13 @@ export class Kit {
     return this;
   }
 
+  /** Everything in one lump, whatever it is made of, with its middle at the origin. Returns the shape and where that middle was. */
+  fuse() {
+    const geo = mergeGeometries(Object.values(this.lists).flat()), at = new THREE.Vector3();
+    geo.computeBoundingBox(); geo.boundingBox.getCenter(at); geo.translate(-at.x, -at.y, -at.z);
+    return { geo, at };
+  }
+
   build({ cast = true, receive = true } = {}) {
     const group = new THREE.Group();
     for (const [mat, list] of Object.entries(this.lists)) {

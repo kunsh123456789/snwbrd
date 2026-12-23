@@ -29,13 +29,13 @@ export class Bumps {
 
   /** How far the lumps alone carry her. `snow` is the kind of snow there: { powder, ice }. */
   lumps(x, s, snow) {
-    if (!this.on) return 0;
+    if (!this.on || (this.terrain && this.terrain.deck(x, s) !== null)) return 0;
     const lift = BUMPS.lift * (1 - snow.ice), size = (1 - 0.3 * snow.powder) * (1 - 0.9 * snow.ice) * (this.terrain ? this.terrain.style.groomed : 1);
     return Math.max(0, lift + size * rideLumpsAt(x, s));
   }
 
   /** Height in metres above the flat slope at x across, s downhill. */
-  height(x, s, snow) { return this.lumps(x, s, snow) + (this.terrain ? this.terrain.height(x, s) : 0); }
+  height(x, s, snow) { return this.lumps(x, s, snow) + (this.terrain ? this.terrain.ride(x, s) : 0); }
 
   /** The way the snow faces there, in the world. */
   normal(x, s, snow, out) {
@@ -51,7 +51,7 @@ export class Bumps {
     const T = this.terrain, D = 1.1, vs = this.slope.along(velocity), v2 = velocity.x ** 2 + vs ** 2;
     if (v2 < 4) return 0;
     const k = D / Math.sqrt(v2), a = velocity.x * k, b = vs * k;
-    return Math.max(0, Math.min(40, (v2 * (T.height(x + a, s + b) + T.height(x - a, s - b) - 2 * T.height(x, s))) / (D * D)));
+    return Math.max(0, Math.min(40, (v2 * (T.ride(x + a, s + b) + T.ride(x - a, s - b) - 2 * T.ride(x, s))) / (D * D)));
   }
 
   /** Height of a world position above the snow surface she rides on. */
@@ -60,11 +60,18 @@ export class Bumps {
   /** World position on the terrain. */
   point(x, s, out = new THREE.Vector3()) { return this.slope.surfacePoint(x, s, out).addScaledVector(this.slope.normal, this.terrain ? this.terrain.height(x, s) : 0); }
 
+  /** Height in the world of the terrain straight above or below x, z. */
+  level(x, z) {
+    const { slope } = this, up = slope.normal; let s = 0, h = 0;
+    for (let i = 0; i < 4; i++) { s = (z - slope.origin.z - h * up.z) / slope.downhill.z; h = this.terrain ? this.terrain.height(x, s) : 0; }
+    return slope.origin.y + s * slope.downhill.y + h * up.y;
+  }
+
   /** The way the ground faces under something in the air, over a longer stretch: what to land flat on. */
   landing(p, velocity, out) {
     const T = this.terrain;
     if (!T) return out.copy(this.slope.normal);
     const s = this.slope.distanceAlong(p) + 0.25 * this.slope.along(velocity), x = p.x + 0.25 * velocity.x, D = 1.5;
-    return out.copy(_n.set(-(T.height(x + D, s) - T.height(x - D, s)) / (2 * D), 1, -(T.height(x, s + D) - T.height(x, s - D)) / (2 * D)).normalize().applyQuaternion(this.slope.rotation));
+    return out.copy(_n.set(-(T.ride(x + D, s) - T.ride(x - D, s)) / (2 * D), 1, -(T.ride(x, s + D) - T.ride(x, s - D)) / (2 * D)).normalize().applyQuaternion(this.slope.rotation));
   }
 }

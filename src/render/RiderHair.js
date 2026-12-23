@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { WIND } from './air.js';
 
 /**
  * Swinging hair. Each bone is a little pendulum that wants to hang the way it was modelled and is
@@ -30,6 +31,7 @@ export class RiderHair {
     this.lastPos = new THREE.Vector3();
     this.lastVel = new THREE.Vector3();
     this.accel = new THREE.Vector3();
+    this.past = new THREE.Vector3();
     this.spheres = HEAD.map(([x, y, z, r]) => ({ at: new THREE.Vector3(x, y, z), r, world: new THREE.Vector3() }));
   }
 
@@ -45,6 +47,7 @@ export class RiderHair {
     this.lastVel.copy(_v);
     for (const s of this.spheres) this.head.localToWorld(s.world.copy(s.at));
 
+    const wind = WIND.value; velocity = this.past.set(velocity.x - 1.4 * wind.x, velocity.y, velocity.z - 1.4 * wind.z); // against the air, not the ground
     const speed = velocity.length();
     const gust = 1 - Math.exp(-speed / 13);
     const steps = Math.min(12, Math.max(1, Math.round(dt / STEP))), h = Math.min(dt, 0.1) / steps;

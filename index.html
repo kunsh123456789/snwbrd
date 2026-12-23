@@ -9,14 +9,41 @@
   </head>
   <body>
     <canvas id="game"></canvas>
-    <div id="hud"></div>
-    <div class="help help-village">
-      <b>W A S D</b> walk &nbsp;·&nbsp; <b>Shift</b> sprint &nbsp;·&nbsp; <b>Space</b> jump &nbsp;·&nbsp; <b>Q</b> board on / off &nbsp;·&nbsp; <b>click</b> to look with the mouse &nbsp;·&nbsp; <b>Esc</b> pause &nbsp;·&nbsp; <b>E</b> use &nbsp;·&nbsp; <b>L</b> lab
-    </div>
-    <div class="help help-ride">
-      <b>A / D</b> or <b>← / →</b> steer &nbsp;·&nbsp; <b>W</b> tuck, push on the flat &nbsp;·&nbsp; <b>Q</b> board off &nbsp;·&nbsp; <b>click</b> mouse look &nbsp;·&nbsp; <b>S</b> skid / stop (+ steer to powerslide) &nbsp;·&nbsp;
-      <b>Space</b> ollie (+ steer to spin) &nbsp;·&nbsp; <b>J K I U</b> tricks in the air, with W A S D (all of them under Esc) &nbsp;·&nbsp; <b>C</b> (hold) see her face &nbsp;·&nbsp; <b>T</b> snow type &nbsp;·&nbsp; <b>B</b> bumps on/off &nbsp;·&nbsp; <b>R</b> reset &nbsp;·&nbsp; <b>N</b> new hill &nbsp;·&nbsp; <b>F</b> force debug &nbsp;·&nbsp; <b>M</b> swap rider model &nbsp;·&nbsp; <b>V</b> village &nbsp;·&nbsp; <b>L</b> lab &nbsp;·&nbsp; <b>Esc</b> pause
-    </div>
+    <aside id="info">
+      <div id="hud"></div>
+      <dl class="help help-village">
+        <dt><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></dt><dd>walk</dd>
+        <dt><kbd>Shift</kbd></dt><dd>sprint</dd>
+        <dt><kbd>Space</kbd></dt><dd>jump</dd>
+        <dt><kbd>E</kbd></dt><dd>use</dd>
+        <dt><kbd>Q</kbd></dt><dd>board on or off</dd>
+        <dt><kbd>P</kbd></dt><dd>lab</dd>
+        <dt><kbd>M</kbd></dt><dd>map</dd>
+        <dt><kbd>H</kbd></dt><dd>next song in your headphones</dd>
+        <dt><kbd>Click</kbd></dt><dd>look with the mouse</dd>
+        <dt><kbd>Z</kbd></dt><dd>hold, or the right mouse button: look with his own eyes</dd>
+        <dt><kbd>Esc</kbd></dt><dd>pause</dd>
+        <dt><kbd>Tab</kbd></dt><dd>hide this</dd>
+      </dl>
+      <dl class="help help-ride">
+        <dt><kbd>A</kbd> <kbd>D</kbd></dt><dd>steer, spin in the air</dd>
+        <dt><kbd>W</kbd></dt><dd>tuck, push on the flat</dd>
+        <dt><kbd>S</kbd></dt><dd>brake; steer as well to powerslide</dd>
+        <dt><kbd>Space</kbd></dt><dd>jump, hold for higher</dd>
+        <dt><kbd>J</kbd> <kbd>K</kbd> <kbd>I</kbd> <kbd>L</kbd></dt><dd>grab, flip the board, flip yourself, wild</dd>
+        <dt><kbd>Q</kbd></dt><dd>board off</dd>
+        <dt><kbd>R</kbd></dt><dd>start again</dd>
+        <dt><kbd>C</kbd></dt><dd>see her face</dd>
+        <dt><kbd>G</kbd></dt><dd>hang on to her tow rope, or let go (once you know Harold's Leap)</dd>
+        <dt><kbd>V</kbd> <kbd>P</kbd></dt><dd>village, lab</dd>
+        <dt><kbd>H</kbd></dt><dd>next song in your headphones</dd>
+        <dt><kbd>N</kbd> <kbd>T</kbd> <kbd>B</kbd></dt><dd>new hill, snow type, bumps</dd>
+        <dt><kbd>M</kbd></dt><dd>map</dd>
+        <dt><kbd>F</kbd> <kbd>O</kbd></dt><dd>forces, rider model</dd>
+        <dt><kbd>Esc</kbd></dt><dd>pause, and every trick</dd>
+        <dt><kbd>Tab</kbd></dt><dd>hide this</dd>
+      </dl>
+    </aside>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

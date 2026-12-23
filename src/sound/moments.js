@@ -6,7 +6,7 @@ const SWISH = { near: 3.2, fast: 11 };
 
 /** Her on the board. */
 export class RideMoments {
-  constructor() { this.reset(); }
+  constructor() { this.hits = 0; this.reset(); } // `hits`: how often she has run into something hard
   reset() { this.last = null; this.act = this.whirl = this.press = null; this.half = 0; this.quiet = 0; this.passing = null; }
   /**
    * `r`: { state, ollie: s until she may jump again }, or null when she is not riding. `t`: the Tricks. `near`: { kind: 'tree' | 'rock', d, side } or null.
@@ -20,7 +20,7 @@ export class RideMoments {
     if (was) {
       const x = v.x - was.v.x, y = v.y - was.v.y, z = v.z - was.v.z, up = x * n.x + y * n.y + z * n.z, a = x - up * n.x, b = y - up * n.y, c = z - up * n.z, lost = Math.hypot(a, b, c), along = a * was.v.x + b * was.v.y + c * was.v.z;
       if (lost > BANG && along < 0.3 * lost * was.speed && this.quiet <= 0 && was.speed > 2.5 && lost < 60) {
-        const g = clamp(0.25 + lost / 14), kind = near && near.d < 2.4 ? near.kind : 'fence'; this.quiet = 0.35;
+        const g = clamp(0.25 + lost / 14), kind = near && near.d < 2.4 ? near.kind : 'fence'; this.quiet = 0.35; if (lost > 6) this.hits++;
         if (kind === 'tree') out.push(s('thud', g, 0.75), s('branch', 0.8 * g, 0.9), s('branch', 0.4 * g, 0.7, { delay: 0.18 }));
         else if (kind === 'rock') out.push(s('rock', g, 0.9), s('thud', 0.5 * g, 0.8));
         else out.push(s('fence', 0.8 * g, 0.85));
@@ -45,21 +45,62 @@ export class RideMoments {
 }
 
 /** A trick ridden away from, the moment the board is down: a stomp, heavier and with more ring to it the more there is in the combo. */
-export const stomp = (c) => { const n = Math.min(5, c.items.length), wild = c.items.some((i) => i.points >= 1000); return [s('thud', 0.4 + 0.07 * n, 0.85), s('pop', 0.3 + 0.06 * n, 0.7), s('drop', 0.3, 0.8), s('note', 0.07 + 0.012 * n, SCALE[Math.min(n, 4)] / 2), ...(n > 2 || wild ? [s('crack', 0.16 + 0.03 * n, 1.5)] : [])]; };
+export const stomp = (c) => [...weight(c), ...[0, 2, 4].slice(0, Math.min(3, c.items.length)).map((i) => s('bell', 0.05, step(i + Math.min(5, c.items.length - 1)), { delay: 0.02 }))];
+const weight = (c) => { const n = Math.min(5, c.items.length), wild = c.items.some((i) => i.points >= 1000); return [s('sub', 0.35 + 0.08 * n, 1), s('thud', 0.4 + 0.07 * n, 0.85), s('pop', 0.3 + 0.06 * n, 0.7), s('drop', 0.3, 0.8), s('note', 0.07 + 0.012 * n, SCALE[Math.min(n, 4)] / 2), ...(n > 2 || wild ? [s('crack', 0.16 + 0.03 * n, 1.5)] : [])]; };
+
+/** Out of a carve, the `n`-th in a row, with `c` (0..1) in it: the edge lets go, and a note that climbs from one to the next. */
+export const outOf = (n, c) => [s('scrape', 0.14 + 0.2 * c, 1.7), s('whoosh', 0.16 + 0.3 * c, 0.72 + 0.05 * Math.min(6, n)), s('snow', 0.2 + 0.25 * c, 0.9), ...(c > 0.6 || n > 1 ? [s('bell', 0.035 + 0.03 * c, step(Math.min(9, n - 1)), { delay: 0.03 })] : [])];
+
+/** The board hits the snow, `hard` 0..1: a pat, up to something you feel in your chest with the snow coming down after it. */
+export const thump = (hard) => [s('thud', 0.22 + 0.6 * hard, 0.95 - 0.3 * hard), s('land', 0.2 + 0.45 * hard, 0.85), ...(hard > 0.3 ? [s('sub', 0.2 + 0.6 * hard, 1.05 - 0.25 * hard), s('slap', 0.1 + 0.3 * hard, 0.7)] : []), ...(hard > 0.5 ? [s('snow', 0.5 * hard, 0.7, { delay: 0.07 }), s('cloth', 0.35 * hard, 0.75, { delay: 0.03 })] : [])];
 
 /** Down cleanly, and off she shoots: `v` m/s of it. */
 export const shove = (v) => { const k = clamp(v / 6); return [s('whoosh', 0.22 + 0.4 * k, 0.6 + 0.15 * k), s('scrape', 0.12 + 0.2 * k, 1.5), ...(k > 0.45 ? [s('whoosh', 0.3 * k, 0.85, { delay: 0.09 })] : [])]; };
 
+/** Something in the village has gone to bits: what it was made of, how fast she went through it, how loud it is from here. */
+export function smash(kind, speed, loud = 1) {
+  const g = clamp(0.35 + speed / 26) * loud, r = 0.88 + 0.24 * Math.random();
+  if (kind === 'metal') return [s('metal', 0.6 * g, 0.9 * r), s('fence', 0.55 * g, 1.1 * r), s('metal', 0.3 * g, 1.3 * r, { delay: 0.22 }), s('clip', 0.25 * g, 0.9, { delay: 0.45 })];
+  if (kind === 'snow') return [s('thud', 0.7 * g, 0.7 * r), s('cloth', 0.6 * g, 0.7), s('branch', 0.3 * g, 1.2 * r)];
+  if (kind === 'soft') return [s('thud', 0.45 * g, 1.2 * r), s('slap', 0.35 * g, 0.9 * r)];
+  return [s('crack', 0.6 * g, r), s('wood', 0.7 * g, 0.85 * r), s('wood', 0.4 * g, 1.1 * r, { delay: 0.16 }), s('branch', 0.35 * g, 0.9 * r, { delay: 0.05 })];
+}
+/** A boost strip: a rising rush. */
+export const boost = () => [s('whoosh', 0.6, 0.62), s('whoosh', 0.45, 0.95, { delay: 0.08 }), s('whoosh', 0.3, 1.3, { delay: 0.18 }), s('note', 0.1, 1), s('note', 0.1, 1.5, { delay: 0.07 }), s('note', 0.12, 2, { delay: 0.14 })];
+
 /** A combo has been counted: a thump, and a note for every trick in it, climbing. */
 export function banked(c, top) {
   if (c.sketchy) return [s('note', 0.1, 0.5), s('note', 0.08, 0.42, { delay: 0.1 })];
-  const n = Math.min(5, c.items.length), out = [s('thud', 0.35, 1.1)];
-  for (let i = 0; i < n; i++) out.push(s('note', 0.1, SCALE[i], { delay: 0.05 + 0.07 * i }));
-  return top ? out.concat(WIN(0.12 + 0.07 * n)) : out;
+  const n = Math.min(9, c.items.length), gap = n > 5 ? 0.05 : 0.07, out = [s('thud', 0.35, 1.1)];
+  for (let i = 0; i < n; i++) out.push(s('bell', 0.085, step(i), { delay: 0.05 + gap * i }));
+  return top ? out.concat(WIN(0.12 + gap * n)) : out;
 }
 const SCALE = [1, 1.125, 1.25, 1.5, 1.667, 2, 2.25, 2.5]; // five notes to an octave: any of them sound well together
+const step = (i) => { const n = Math.min(14, Math.max(0, i)); return SCALE[n % 5] * 2 ** Math.floor(n / 5); }; // up the same five notes for as long as you like
 const WIN = (delay) => [1.5, 2, 2.5].map((r, i) => s('note', 0.13, r, { delay: delay + 0.09 * i }));
 export const chime = { step: () => [s('note', 0.09, 1.25)], learnt: () => [s('note', 0.12, 1.5), s('note', 0.12, 2, { delay: 0.1 })], pip: () => [s('note', 0.1, 1, { delay: 0.35 }), s('note', 0.12, 1.5, { delay: 0.43 }), s('note', 0.12, 2, { delay: 0.51 })], empty: () => [s('thud', 0.2, 1.5)], win: () => WIN(0) };
+
+/** What rings while she is at it. `n`: how many tricks are in the combo, so every one is a step higher than the last. */
+export const ring = {
+  done: (n) => [s('bell', 0.12, step(n)), s('bell', 0.06, step(n + 2), { delay: 0.05 })],
+  round: (n, k) => [s('bell', 0.13, step(n + k)), s('whoosh', 0.25, 0.7 + 0.12 * k)],
+  spun: (half) => [s('bell', 0.07, step(half - 1))],
+  perfect: (n = 1) => [s('sub', 0.5, 1.2), s('crack', 0.16, 1.7), ...[5, 7, 9, 10].map((i, k) => s('bell', 0.09, step(i + Math.min(4, n - 1)), { delay: 0.04 + 0.045 * k }))],
+  special: () => [s('wild', 0.55, 1.1), ...[0, 2, 4, 5, 7, 10].map((i, k) => s('bell', 0.1, step(i), { delay: 0.05 * k }))],
+  pig: () => [s('wild', 0.5, 0.9), ...[5, 7, 9, 10, 12, 14].map((i, k) => s('bell', 0.12, step(i), { delay: 0.07 * k })), s('sub', 0.4, 1.4)],
+  /** Holding a grab with the snow coming up: now. */
+  soon: () => [s('tick', 0.3, 1.5), s('tick', 0.34, 2, { delay: 0.09 })],
+  /** The hand comes off the board. `late`: just in time. */
+  let: (late) => (late ? [s('clip', 0.4, 1.9), s('pop', 0.3, 1.5)] : [s('clip', 0.12, 1.5)]),
+  late: (k, last) => [s('clip', 0.45, 1.6), s('crack', 0.12 + 0.12 * k, 2), s('bell', 0.13, step(9)), s('bell', 0.11, step(last ? 14 : 11), { delay: 0.05 })],
+  rail: (steel) => (steel ? [s('metal', 0.4, 1.7), s('clip', 0.4, 1.2), s('sub', 0.3, 1.3)] : [s('wood', 0.7, 0.8), s('thud', 0.5, 0.9), s('sub', 0.3, 1)]),
+  offRail: (steel) => [steel ? s('clip', 0.3, 1.4) : s('wood', 0.35, 1.1), s('whoosh', 0.2, 0.9)],
+  /** `k`: how close, 0..1; `n`: in a row, and the bell climbs. */
+  near: (side = 0, k = 0.3, n = 1) => [s('whoosh', 0.35 + 0.3 * k, 0.8 + 0.35 * k + 0.03 * Math.min(6, n), { pan: 0.7 * side }), ...(k > 0.6 ? [s('branch', 0.14 + 0.2 * k, 1.25, { pan: 0.6 * side })] : []), s('bell', 0.07 + 0.05 * k, step(8 + Math.min(7, n)), { delay: 0.04 })],
+  charged: () => [s('rise', 0.1, 1), s('bell', 0.07, step(7), { delay: 0.3 })],
+  hot: () => [s('rise', 0.2, 0.8), s('boom', 0.35, 1.5, { delay: 0.38 }), s('sub', 0.6, 0.9, { delay: 0.38 }), ...[5, 7, 9, 10].map((i) => s('bell', 0.07, step(i), { delay: 0.4 }))],
+  hurry: (left) => [s('tick', 0.16 + 0.2 * (1 - left), 1.1 + 0.7 * (1 - left))],
+};
 
 /** The total on the results sheet counting up, and what it lands on. */
 export class CountMoments {

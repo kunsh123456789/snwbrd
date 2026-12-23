@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Kit } from '../lab/Kit.js';
+import { Kit } from './Kit.js';
 import { hillside } from './runs.js';
 import { calm } from './calm.js';
 
@@ -51,10 +51,16 @@ export class Lift {
 
   buildStation(z, way) {
     const k = new Kit(), RED = '#a63d2f', WOOD = '#6b4a34';
-    k.cyl(HALF, HALF, 0.22, '#39434d', { at: [0, RIDE_HIGH, 0], sides: 24, mat: 'metal' }).cyl(HALF * 0.82, HALF * 0.82, 0.24, '#5d6873', { at: [0, RIDE_HIGH, 0], sides: 24 }).cyl(0.3, 0.3, RIDE_HIGH + 0.9, '#39434d', { at: [0, RIDE_HIGH / 2 + 0.4, 0], mat: 'metal' });
+    k.torus(HALF, 0.09, '#23262c', { at: [0, RIDE_HIGH, 0], rot: [Math.PI / 2, 0, 0], sides: 32, tube: 8 }).cyl(HALF, HALF, 0.22, '#39434d', { at: [0, RIDE_HIGH, 0], sides: 24, mat: 'metal' }).cyl(HALF * 0.82, HALF * 0.82, 0.24, '#5d6873', { at: [0, RIDE_HIGH, 0], sides: 24 }).cyl(0.3, 0.3, RIDE_HIGH + 0.9, '#39434d', { at: [0, RIDE_HIGH / 2 + 0.4, 0], mat: 'metal' });
     const back = way * 3.1;                             // the machine house stands behind the wheel
-    k.box([7.4, 2.5, 3.4], RED, { at: [0, RIDE_HIGH + 1.75, back * 0.42], vary: 0.05 }).box([7.8, 0.34, 6.2], '#eef2f6', { at: [0, RIDE_HIGH + 3.14, back * 0.42] }).box([7.45, 0.16, 3.45], '#e9dfc8', { at: [0, RIDE_HIGH + 0.62, back * 0.42] });
+    k.box([7.4, 2.5, 3.4], RED, { at: [0, RIDE_HIGH + 1.75, back * 0.42], skin: 'sheet' }).box([7.8, 0.34, 6.2], '#eef2f6', { at: [0, RIDE_HIGH + 3.14, back * 0.42] }).box([7.45, 0.16, 3.45], '#e9dfc8', { at: [0, RIDE_HIGH + 0.62, back * 0.42] });
     k.box([5.4, 0.8, 0.05], '#ffd89a', { at: [0, RIDE_HIGH + 2, back * 0.42 - way * 1.72], mat: 'glow', vary: 0.02 });
+    { // its steel frame, a walkway with a rail under the machinery, vents, a lamp each side, and the motor showing below
+      const y = RIDE_HIGH + 0.5, zc = back * 0.42; for (const s of [-1, 1]) for (const q of [-1, 1]) k.box([0.16, 2.6, 0.16], '#39434d', { at: [s * 3.72, RIDE_HIGH + 1.78, zc + q * 1.72] });
+      for (const q of [-1, 1]) k.box([7.6, 0.22, 0.2], '#39434d', { at: [0, y, zc + q * 1.72] }).box([7.6, 0.14, 0.2], '#39434d', { at: [0, RIDE_HIGH + 2.96, zc + q * 1.76] });
+      for (const s of [-1, 1]) { k.box([0.06, 0.9, 1.3], '#2c343d', { at: [s * 3.74, RIDE_HIGH + 1.8, zc] }); for (let i = 0; i < 6; i++) k.box([0.1, 0.05, 1.2], '#8a949e', { at: [s * 3.77, RIDE_HIGH + 1.45 + i * 0.14, zc], rot: [0, 0, s * -0.5] }); k.box([0.5, 0.05, 2.6], '#8a949e', { at: [s * 4.05, y, zc] }); for (const q of [-1.25, 0, 1.25]) k.pipe([[s * 4.28, y, zc + q], [s * 4.28, y + 1, zc + q]], 0.022, '#39434d'); for (const h of [0.5, 1]) k.pipe([[s * 4.28, y + h, zc - 1.25], [s * 4.28, y + h, zc + 1.25]], 0.022, '#39434d'); k.box([0.16, 0.16, 0.1], '#fff0cf', { at: [s * 3.2, RIDE_HIGH + 0.75, zc - way * 1.86], mat: 'glow' }); }
+      k.box([1.5, 0.7, 1.0], '#4a5663', { at: [0, RIDE_HIGH + 0.38, 0] }).cyl(0.34, 0.34, 1.1, '#4a5663', { at: [1.1, RIDE_HIGH + 0.4, 0], rot: [0, 0, Math.PI / 2], sides: 16 }); for (let i = 0; i < 14; i++) { const a = i * 0.449; k.box([HALF * 0.92, 0.1, 0.09], '#8a949e', { at: [Math.cos(a) * HALF * 0.5, RIDE_HIGH - 0.14, Math.sin(a) * HALF * 0.5], rot: [0, -a, 0] }); } k.cyl(0.72, 0.6, 0.5, '#8d8f94', { at: [0, 0.2, 0], sides: 16 });
+    }
     for (const s of [-1, 1]) k.box([0.36, RIDE_HIGH + 0.6, 0.36], WOOD, { at: [s * 3.3, (RIDE_HIGH + 0.6) / 2, back * 0.8] });
     k.box([2.1, 2.5, 1.9], WOOD, { at: [-5.2, 1.2, back * 0.3], vary: 0.09 }).box([2.5, 0.22, 2.3], '#eef2f6', { at: [-5.2, 2.55, back * 0.3] }).box([1.3, 0.75, 0.05], '#ffd89a', { at: [-5.2, 1.65, back * 0.3 - 0.97], mat: 'glow' }).box([1.3, 0.75, 0.05], '#ffd89a', { at: [-5.2, 1.65, back * 0.3 + 0.97], mat: 'glow' });
     const g = k.build();
@@ -68,6 +74,7 @@ export class Lift {
     k.pipe([[0, 0, 0], [0, -0.7, 0], [0, -0.95, -0.42], [0, -1.55, -0.42]], 0.04, pipe, { mat: 'metal' }).pipe([[-0.62, -1.55, -0.42], [0.62, -1.55, -0.42]], r, pipe, { mat: 'metal' });
     for (const s of [-1, 1]) k.pipe([[s * 0.62, -1.55, -0.42], [s * 0.62, -2.5, -0.34], [s * 0.62, -2.52, 0.12]], r, pipe, { mat: 'metal' }).pipe([[s * 0.62, -2.18, -0.36], [s * 0.62, -2.2, 0.1]], r, pipe, { mat: 'metal' });
     for (const [y, z] of [[-1.72, -0.4], [-1.96, -0.38], [-2.2, -0.36]]) k.box([1.26, 0.15, 0.035], seat, { at: [0, y, z], rot: [0.08, 0, 0] });
+    for (const s of [-1, 1]) k.pipe([[s * 0.62, -1.9, -0.38], [s * 0.62, -1.96, 0.1], [s * 0.62, -2.02, 0.3]], 0.018, pipe, { mat: 'metal' }); k.pipe([[-0.62, -2.02, 0.3], [0.62, -2.02, 0.3]], 0.018, pipe, { mat: 'metal' }); // the bar across their laps
     for (const z of [-0.26, -0.1, 0.06]) k.box([1.26, 0.035, 0.13], seat, { at: [0, -2.5, z] });
     this.count = Math.floor(LOOP / GAP);
     this.pitch = LOOP / this.count;

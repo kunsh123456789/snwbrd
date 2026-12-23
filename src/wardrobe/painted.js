@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { FLAP } from '../render/air.js';
 
 /**
  * The painted look: big square brush marks over her clothes, hair and board, and an ink line round everything, as if she had a
@@ -12,13 +13,32 @@ const KINDS = { // cell: m, one square of paint; low, high: how far it goes dark
   folk: { cell: 0.0135, low: 0.55, high: 0.75, tint: 0.3, tall: 1 }, crowd: { cell: 0.0165, low: 0.6, high: 0.6, tint: 0.25, tall: 1 }, // everybody else: a plainer hand than hers
   leather: { cell: 0.0105, low: 0.4, high: 1.1, tint: 0.6, tall: 1 }, skin: { cell: 0.0095, low: 0.9, high: 0.1, tint: 0.1, tall: 1 }, board: { cell: 0.0135, low: 0.72, high: 0.3, tint: 0.25, tall: 1 },
 };
+/** Loose cloth in the wind: pressed flat on the side it comes from, standing off on the other, with folds running along it. The same for the cloth and the line round it, and only ever outward. */
+const LOOSE = ['#include <skinning_vertex>', `#include <skinning_vertex>
+  #ifdef USE_SKINNING
+    float blow = length(uFlap.xyz);
+    if (blow > 0.4 && dot(smoothed, smoothed) > 0.5) {
+      vec3 out_ = (skinMatrix * vec4(smoothed, 0.0)).xyz; float lee = 0.5 + 0.5 * dot(normalize(mat3(modelMatrix) * out_), uFlap.xyz / blow), hard = 1.0 - exp(-blow / 11.0);
+      float run = sin(dot(position, vec3(37.0, 29.0, 33.0)) - uFlap.w) + 0.6 * sin(dot(position, vec3(-21.0, 47.0, 26.0)) - uFlap.w * 1.7 + 2.0);
+      transformed += out_ * hard * (0.011 * lee * lee + 0.0052 * (0.25 + 0.75 * lee) * (1.0 + 0.62 * run));
+    }
+  #endif`];
 const kindOf = (o) => (/^HAIR/.test(o.name) ? 'hair' : /BOOT|GLOVE/.test(o.name) ? 'leather' : /EAR|NECK|SKIN|HAND|BODY|LEGS?$/.test(o.name) && !/PANTS/.test(o.name) ? 'skin' : /^SHEET_board/.test(o.material.name) ? 'board' : 'cloth');
+
+/** Whoever is drawn, not lit like a thing: in the picture's fourth number, which tells the finishing touches to go easy on them (render/Post.js). */
+const DRAWN = ['#include <dithering_fragment>', '#include <dithering_fragment>\n#ifdef AIR_\n gl_FragColor.rgb += diffuseColor.rgb * vec3(0.085, 0.095, 0.125) * uAir[5].z;\n#endif\n gl_FragColor.a = 0.22; // never lost in the dark'];
+export function drawn(material) {
+  const before = material.onBeforeCompile, key = before.toString();
+  material.onBeforeCompile = (sh, gl) => { before.call(material, sh, gl); sh.fragmentShader = sh.fragmentShader.replace(...DRAWN); };
+  material.customProgramCacheKey = () => `drawn-${key}`; return material;
+}
 
 /** `folk` geometry says for every corner how bare it is (skin is painted softly) and whose it is, so no two wear the same marks: see `folk` below. */
 function brush(material, kind) {
   const k = KINDS[kind], before = material.onBeforeCompile, f = (n) => n.toFixed(4);
   material.onBeforeCompile = (sh, gl) => {
     before?.call(material, sh, gl); sh.uniforms.uPainted = painted.on;
+    if (kind === 'cloth') { sh.uniforms.uFlap = FLAP; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 smoothed; uniform vec4 uFlap;').replace(...LOOSE); }
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vPaintP, vPaintN; varying vec2 vPaintWho; ${kind === 'folk' ? 'attribute vec2 paintWho;' : ''}`).replace('#include <begin_vertex>', '#include <begin_vertex>\nvPaintP = position; vPaintN = normal; vPaintWho = ' + ({ folk: 'paintWho', crowd: 'vec2(0.0, float(gl_InstanceID) * 3.0)' }[kind] ?? 'vec2(0.0)') + ';');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
       varying vec3 vPaintP, vPaintN; varying vec2 vPaintWho; uniform float uPainted;
@@ -41,9 +61,9 @@ function brush(material, kind) {
         tone *= mix(vec3(1.0), mix(vec3(0.90, 0.96, 1.14), vec3(1.10, 1.02, 0.90), v), ${f(k.tint)}); // cool where it is dark, warm where it is light
         tone *= mix(vec3(1.0), vec3(0.74, 1.10, 0.88), moss * ${f(0.8 * k.tint)}); tone *= mix(vec3(1.0), vec3(1.34, 0.92, 0.74), rust * ${f(0.7 * k.tint)});
         diffuseColor.rgb = mix(tone, diffuseColor.rgb * (0.95 + 0.1 * v), vPaintWho.x);
-      }`);
+      }`).replace(...DRAWN);
   };
-  material.customProgramCacheKey = () => `painted-${kind}-${material.name}`;
+  material.userData.loose = kind === 'cloth'; material.customProgramCacheKey = () => `painted-${kind}-${material.name}`;
   return material;
 }
 
@@ -57,19 +77,22 @@ function smooth(geometry) {
   for (let i = 0; i < p.count; i++) { const [x, y, z] = sum.get(keys[i]), l = Math.hypot(x, y, z) || 1; out[i * 3] = x / l; out[i * 3 + 1] = y / l; out[i * 3 + 2] = z / l; }
   geometry.setAttribute('smoothed', new THREE.BufferAttribute(out, 3));
 }
-const ink = new THREE.MeshBasicMaterial({ color: '#0c090d', side: THREE.BackSide }); ink.name = 'INK';
+const inked = (loose) => { const ink = new THREE.MeshBasicMaterial({ color: '#0c090d', side: THREE.BackSide }); ink.name = 'INK'; ink.customProgramCacheKey = () => `ink-${loose}`;
 ink.onBeforeCompile = (sh) => {
+  if (loose) { sh.uniforms.uFlap = FLAP; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform vec4 uFlap;').replace(...LOOSE); }
+  sh.fragmentShader = sh.fragmentShader.replace(...DRAWN);
   sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 smoothed;').replace('#include <begin_vertex>', `#include <begin_vertex>
     vec4 at = vec4(position, 1.0);
     #ifdef USE_INSTANCING
       at = instanceMatrix * at;
     #endif
     transformed += smoothed * clamp(-(modelViewMatrix * at).z * 0.0015, 0.0016, 0.0085);`);
-};
+}; return ink; };
+const INKS = [inked(false), inked(true)];
 /** An ink line round a mesh: the same mesh a hair bigger, inside out and black. It moves with it by itself. */
 export function outline(mesh) {
   if (!mesh.geometry.attributes.normal) return null;
-  smooth(mesh.geometry);
+  smooth(mesh.geometry); const ink = INKS[+!!mesh.material.userData?.loose];
   let l; if (mesh.isSkinnedMesh) { l = new THREE.SkinnedMesh(mesh.geometry, ink); l.bind(mesh.skeleton, mesh.bindMatrix); } else l = new THREE.Mesh(mesh.geometry, ink);
   if (mesh.isInstancedMesh) { l = new THREE.InstancedMesh(mesh.geometry, ink, mesh.count); l.instanceMatrix = mesh.instanceMatrix; }
   if (mesh.morphTargetInfluences) { l.morphTargetInfluences = mesh.morphTargetInfluences; l.morphTargetDictionary = mesh.morphTargetDictionary; }
@@ -87,7 +110,7 @@ export function paint(...roots) {
       const kind = kindOf(o); if (o.material.name.startsWith('SHEET_board')) brush(o.material, kind);
       else { const was = o.material; o.material = made[kind] ??= brush(Object.assign(was.clone(), { onBeforeCompile: was.onBeforeCompile }), kind); }
       o.material.needsUpdate = true;
-    }
+    } else { drawn(o.material); o.material.needsUpdate = true; }
     outline(o);
   }
 }

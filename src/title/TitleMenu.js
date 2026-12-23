@@ -9,7 +9,7 @@ const button = (parent, text, click, cls) => { const b = el('button', cls, paren
 
 /** The words of the title screen: the game's name, the buttons, and the sheets behind Settings and Restart. */
 export class TitleMenu {
-  constructor({ save, onPlay, onFirst, onRestart, onSetting, onRandomHill, onLocker, onResume, onAgain, onLeave, onSkip, onTitle }) {
+  constructor({ bag, save, onPlay, onFirst, onRestart, onSetting, onRandomHill, onResume, onAgain, onLeave, onSkip, onUnwear, onTitle, story = null }) {
     this.save = save;
     const root = this.root = el('div', null, document.body); root.id = 'title';
     el('h1', 'float', root, 'snwbrd');
@@ -19,7 +19,6 @@ export class TitleMenu {
     page.style.setProperty('--corner', halftone(320, 300, 14, '#e9dccf', (x, y) => 1.1 - Math.hypot(1 - x, 1 - y) * 1.2));           // on paper, thick in the bottom right corner
     const nav = this.nav = el('nav', 'float', root); nav.setAttribute('aria-label', 'Menu');
     button(nav, 'Play', onPlay, 'play');
-    this.lockerButton = button(nav, 'Locker', onLocker);
     this.settingsButton = button(nav, 'Settings', () => this.open(this.settings));
     this.restartButton = button(nav, 'Restart', () => { if (save.begun) this.open(this.sure); else onRestart(); });
 
@@ -30,6 +29,8 @@ export class TitleMenu {
     this.resumeButton = button(pause, 'Resume', () => this.resume(true));
     const leaving = (text, go) => button(pause, text, () => { this.resume(false); go(); });
     this.againButton = leaving('Restart this run', onAgain); this.leaveButton = leaving('Village', onLeave); this.skipButton = leaving('Skip tutorial slope', onSkip);
+    this.earButton = leaving('Take off headphones', onUnwear);
+    this.bagButton = button(pause, 'The bag', () => this.open(this.bag));
     button(pause, 'Tricks', () => this.open(this.tricks));
     button(pause, 'Settings', () => this.open(this.settings));
     leaving('Title screen', onTitle);
@@ -51,6 +52,9 @@ export class TitleMenu {
     const mine = this.nameBox(row('Your name'));
     mine.addEventListener('input', () => { save.set('name', tidy(mine.value)); onSetting('name', save.settings.name); });
     (this.marks ??= []).push(() => { if (document.activeElement !== mine) mine.value = save.settings.name ?? ''; }); mine.value = save.settings.name ?? '';
+    choice('Weather', 'weather', [['auto', 'Auto'], ['sunset', 'Sunset'], ['snow', 'Snow'], ['night', 'Night'], ['day', 'Day']]);
+    choice('Camera', 'camera', [['held', 'Handheld'], ['steady', 'Steady']]);
+    choice('Her boot print', 'print', [['full', 'Full'], ['faint', 'Faint']]);
     choice('Picture', 'picture', [['auto', 'Auto'], ['sharp', 'Sharp'], ['fast', 'Fast']]);
     choice('Painted characters', 'painted', [[true, 'On'], [false, 'Off']]);
     choice('Sound', 'sound', [[true, 'On'], [false, 'Off']]);
@@ -68,7 +72,7 @@ export class TitleMenu {
     button(el('div', 'acts', s), 'Done', () => this.close(), 'main');
 
     const list = this.tricks = this.sheet('Tricks'); list.classList.add('wide', 'tall');
-    el('p', null, list, 'In the air, push a direction and press a key. Hold Space to jump higher, and A or D to spin at the same time. On the snow, hold J to ride on one end of the board and keep a combo going. Landed tricks fill the bars that wild ones use up.');
+    el('p', null, list, 'In the air, push a direction and press a key. Hold Space to jump higher, and A or D to spin at the same time. Keep I held to go round again. On the snow, hold J to ride on one end of the board, or S and a direction to powerslide: both keep a combo going. Ride or drop onto a rail, a log or the side fence to grind it, and push a direction to turn on it. Every trick makes the combo multiply; when its bar runs out the points are yours. Landed tricks fill the bars that wild ones use up.');
     trickTable(list);
     button(el('div', 'acts', list), 'Done', () => this.close(), 'main');
 
@@ -78,10 +82,15 @@ export class TitleMenu {
     button(acts, 'Keep playing', () => this.close(), 'main');
     button(acts, 'Start over', () => { this.close(); onRestart(); });
 
+    const b = this.bag = this.sheet('The bag'), rows = el('div', null, b); this.marks.push(() => { const all = bag(); this.bagButton.hidden = !all.length; rows.replaceChildren(); for (const [name, how] of all) { const r = el('div', 'row', rows); el('span', null, r, name); el('span', null, r, how).style.opacity = 0.65; } });
+    button(el('div', 'acts', b), 'Done', () => this.close(), 'main');
+
+    if (story) this.storySheet(story);
     this.refresh();
 
     window.addEventListener('keydown', (e) => {
       if (!this.on) return;
+      if (story && !this.sheetOpen && e.key?.length === 1) { this.typed = ((this.typed ?? '') + e.key.toLowerCase()).slice(-5); if (this.typed === 'story' && story.free()) { this.typed = ''; e.stopImmediatePropagation(); this.open(this.tales); return; } } // a secret, for trying things out
       if (e.code === 'Escape' && this.sheetOpen) { e.stopImmediatePropagation(); this.close(); }
       else if (this.paused) { if (e.code === 'Escape' && !e.repeat && performance.now() - this.paused > 250) this.resume(false); if (e.code !== 'Enter' && e.code !== 'Space' && e.code !== 'Tab') e.stopImmediatePropagation(); } // some browsers send the very Esc that let the mouse go as well
       const step = { ArrowDown: 1, KeyS: 1, ArrowUp: -1, KeyW: -1 }[e.code];
@@ -91,14 +100,25 @@ export class TitleMenu {
 
   get on() { return !!this.paused || document.body.classList.contains('at-title'); }
   /** `run`: she is on a run that can be started again. `away`: she is somewhere the village can be gone back to from. */
-  pause({ run, away, intro }) {
+  pause({ run, away, intro, worn }) {
     if (this.paused) return;
-    this.paused = performance.now(); this.againButton.hidden = !run; this.leaveButton.hidden = !away; this.skipButton.hidden = !intro;
+    this.paused = performance.now(); this.againButton.hidden = !run; this.leaveButton.hidden = !away; this.skipButton.hidden = !intro; this.earButton.hidden = !worn;
     this.refresh(); document.body.classList.add('paused'); this.resumeButton.focus({ preventScroll: true });
   }
   /** `click`: the mouse did it, so the game may have it back. */
   resume(click) { if (!this.paused) return; this.close(); this.paused = 0; document.activeElement?.blur(); document.body.classList.remove('paused'); this.onResume(click); }
   sheet(name) { const s = el('section', 'sheet', this.root); s.setAttribute('role', 'dialog'); s.setAttribute('aria-label', name); el('h2', null, s, name); return s; }
+  /** Every chapter and scene, to go straight to: type the word story on the title screen or while paused. */
+  storySheet({ chapters, scenes, now, told, onJump, onPlay }) {
+    const s = this.tales = this.sheet('Story'); s.classList.add('tall'); const acts = (go) => () => { this.close(); go(); };
+    el('p', null, s, 'For trying things out. Going to a chapter forgets what happened in it and after it.');
+    chapters.forEach((c, i) => {
+      const r = el('div', 'row', s), name = el('span', null, r, c.name); if (!c.ready) { name.style.opacity = 0.65; el('span', null, r, 'not made yet').style.opacity = 0.65; return; }
+      const b = button(r, '', () => { onJump(i); this.refresh(); }); this.marks.push(() => { b.textContent = now() === i ? 'You are here' : 'Go'; b.setAttribute('aria-pressed', now() === i); });
+      for (const t of scenes.filter((x) => x.from === i)) { const q = el('div', 'row', s), n = el('span', null, q); button(q, 'Play', acts(() => onPlay(t))); this.marks.push(() => { const v = told(t.id); n.textContent = `Scene: ${t.name}${v === undefined ? '' : v ? `, picked ${v}` : ', seen'}`; }); }
+    });
+    button(el('div', 'acts', s), 'Done', () => this.close(), 'main');
+  }
   /** Somewhere to type a name. The game must not take the letters for its keys. */
   nameBox(parent) {
     const i = el('input', null, parent); i.type = 'text'; i.maxLength = LONGEST; i.autocomplete = 'off'; i.spellcheck = false; i.setAttribute('aria-label', 'Your name');

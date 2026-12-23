@@ -9,6 +9,7 @@ export class Input {
     target.addEventListener('keydown', (e) => {
       if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
       if (!e.repeat) this.pressed.add(e.code);
+      if (!e.repeat) this.down.delete(e.code); // `down` keeps them in the order they were pressed
       this.down.add(e.code);
     });
     target.addEventListener('keyup', (e) => this.down.delete(e.code));
@@ -22,6 +23,13 @@ export class Input {
     return codes.some((c) => this.down.has(c));
   }
 
+  /** -1 left, 1 right. With both held the one pressed last counts: going from one to the other there is never a moment without either. */
+  side() {
+    let way = 0;
+    for (const c of this.down) if (c === 'KeyA' || c === 'ArrowLeft') way = -1; else if (c === 'KeyD' || c === 'ArrowRight') way = 1;
+    return way;
+  }
+
   /** True once per key press. */
   consume(code) {
     const hit = this.pressed.has(code);
@@ -30,9 +38,7 @@ export class Input {
   }
 
   applyTo(riderInput) {
-    const left = this.has('KeyA', 'ArrowLeft');
-    const right = this.has('KeyD', 'ArrowRight');
-    riderInput.steer = (right ? 1 : 0) - (left ? 1 : 0);
+    riderInput.steer = this.side();
     riderInput.tuck = this.has('KeyW', 'ArrowUp');
     riderInput.brake = this.has('KeyS', 'ArrowDown');
     if (this.consume('Space')) riderInput.jump = true;
@@ -57,9 +63,9 @@ export class Input {
     const hit = (name, i, ...codes) => { const was = (this.padWas ??= {})[name], now = btn(i); this.padWas[name] = now; return codes.map((c) => this.consume(c)).some(Boolean) || (now && !was); };
     const one = (a, b, more, less) => (more === less ? '' : more ? a : b);
     return {
-      dir: one('W', 'S', this.has('KeyW', 'ArrowUp') || y < -0.5, this.has('KeyS', 'ArrowDown') || y > 0.5) + one('A', 'D', this.has('KeyA', 'ArrowLeft') || x < -0.5, this.has('KeyD', 'ArrowRight') || x > 0.5),
-      grab: hit('grab', 2, 'KeyJ', 'Mouse0'), flip: hit('flip', 3, 'KeyK', 'Mouse2'), whirl: hit('whirl', 5, 'KeyI'), wild: hit('wild', 4, 'KeyU'),
-      holding: this.has('KeyJ', 'Mouse0') || btn(2), jump: this.has('Space') || btn(0),
+      dir: one('W', 'S', this.has('KeyW', 'ArrowUp') || y < -0.5, this.has('KeyS', 'ArrowDown') || y > 0.5) + one('A', 'D', this.side() < 0 || x < -0.5, this.side() > 0 || x > 0.5),
+      grab: hit('grab', 2, 'KeyJ', 'Mouse0'), flip: hit('flip', 3, 'KeyK', 'Mouse2'), whirl: hit('whirl', 5, 'KeyI'), wild: hit('wild', 4, 'KeyL'),
+      holding: this.has('KeyJ', 'Mouse0') || btn(2), whirling: this.has('KeyI') || btn(5), jump: this.has('Space') || btn(0),
     };
   }
 }

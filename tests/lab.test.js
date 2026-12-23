@@ -11,6 +11,7 @@ import * as THREE from 'three';
 // The lab brings its styles and models along; the board's bookkeeping needs neither.
 registerHooks({ load: (url, ctx, next) => (/\.(css|glb|png|jpg|woff2)(\?.*)?$/.test(url) ? { format: 'module', source: 'export default ""', shortCircuit: true } : next(url, ctx)) });
 const { Lab } = await import('../src/lab/Lab.js');
+const { Pan, AREAS, BENCH } = await import('../src/lab/Pan.js');
 
 let failed = 0;
 const check = (name, ok, info = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}  ${info}`); if (!ok) failed++; };
@@ -90,7 +91,7 @@ const board = () => { const b = new LabBoard(); return { b, at: (id) => b.socket
   // Only the building, without the room and the screen around it.
   const lab = () => Object.assign(Object.create(Lab.prototype), {
     board: new LabBoard(), parts: ['weight', 'weight', 'fin'].map(part), sendHome(p) { if (p) { p.socket.part = null; p.socket = null; } },
-    ui: { marks: { length() {}, flex() {}, edges() {} }, setStats() {} },
+    shine() {}, ui: { marks: { length() {}, flex() {}, edges() {}, wax() {}, stance() {}, weight() {} }, setStats() {} },
   });
   const a = lab(), at = (id) => a.board.sockets.find((s) => s.id === id);
   put(a.parts[1], at('nose')); put(a.parts[0], a.parts[1].top); put(a.parts[2], at('under the tail')); a.board.choice.length = 2; a.board.shape(); a.board.weigh();
@@ -98,6 +99,38 @@ const board = () => { const b = new LabBoard(); return { b, at: (id) => b.socket
   check('a saved board comes back the same, stack and all', JSON.stringify(b.saved) === JSON.stringify(saved) && near(b.board.stats.mass, a.board.stats.mass) && near(b.board.stats.toNose, a.board.stats.toNose), `${b.board.stats.mass} kg`);
   b.restore({ choice: { length: 99 }, parts: [[42, 'nose'], [0, 'no such place'], [0, 1]] }); check('a damaged save gives a bare board', b.board.mounted.length === 0);
   a.restore(null); check('starting over leaves it bare', a.board.mounted.length === 0);
+}
+{ // looking round the lab
+  const pull = (p, m, s, still = false) => { p.grab(); for (let i = 0; i < 10; i++) p.drag(m / 10, s / 10); return p.release(still); };
+  const rest = (p) => { for (let i = 0; i < 240; i++) p.update(1 / 60); return p; };
+  check('a drag follows the hand', (() => { const p = new Pan(); p.grab(); p.drag(-0.5, 0.02); return near(p.x, AREAS[BENCH].x - 0.5); })());
+  check('a slow nudge comes back', pull(new Pan(), 0.4, 1, true) === BENCH);
+  check('a fair drag goes to the next area', pull(new Pan(), 1.4, 0.6, true) === BENCH + 1 && pull(new Pan(), -1.4, 0.6, true) === BENCH - 1);
+  check('a flick goes there from a short pull', pull(new Pan(), -0.6, 0.06) === BENCH - 1);
+  const p = new Pan(); pull(p, -1.4, 0.4); let low = p.x; for (let i = 0; i < 240; i++) { p.update(1 / 60); low = Math.min(low, p.x); }
+  check('it settles on the area and does not swing past', p.x === AREAS[BENCH - 1].x && low > p.x - 0.35 && !p.moving, low.toFixed(2));
+  const end = new Pan(); end.jump(0); end.grab(); for (let i = 0; i < 50; i++) end.drag(-1, 0.02);
+  check('the ends only give a little', end.x > AREAS[0].x - 0.51 && end.release() === 0 && rest(end).x === AREAS[0].x);
+  const slow = new Pan(); slow.go(0); slow.update(3); check('one long frame does no harm', near(slow.x, AREAS[0].x, 0.01));
+}
+{ // everything there is to press has words, and all the words are used
+  const { readFileSync, readdirSync } = await import('node:fs'), src = readdirSync(new URL('../src/lab/bays/', import.meta.url)).map((f) => readFileSync(new URL(`../src/lab/bays/${f}`, import.meta.url), 'utf8')).join('') + readFileSync(new URL('../src/lab/Lab.js', import.meta.url), 'utf8');
+  const ids = [...src.matchAll(/\bitem\('(\w+)'/g)].map((m) => m[1]);
+  const { POSTERS } = await import('../src/lab/bays/posters.js'); ids.push(...[...src.matchAll(/\b(?:poster|toy)\(b, '(\w+)'/g)].map((m) => m[1])); // posters and toys are put up by name
+  check('every poster is up somewhere, once', [...Object.keys(POSTERS), 'page'].every((p) => ids.filter((i) => i === p).length === 1));
+  check('each thing in the lab has a line, and each line a thing', ids.length > 25 && ids.every((i) => SAY.THINGS[i]?.length) && Object.keys(SAY.THINGS).every((i) => ids.includes(i)) && AREAS.every((a, i) => i === BENCH || SAY.VISIT[a.id]), `${ids.length} things`);
+}
+{ // where Lily goes, and how she sits there
+  const { readFileSync, readdirSync } = await import('node:fs'), { STANCES } = await import('../src/lab/stances.js'), { POSES, SLOTS, solve, strike } = await import('../src/wardrobe/poses.js'), THREE = await import('three');
+  const used = readdirSync(new URL('../src/lab/bays/', import.meta.url)).map((f) => readFileSync(new URL(`../src/lab/bays/${f}`, import.meta.url), 'utf8')).join('');
+  check('every room asks for a stance there is', ['bed', 'carpet', 'chair', 'tub', 'stir', 'round', 'lounge', 'warming', 'bopping'].every((s) => STANCES[s] && used.includes(`'${s}'`)));
+  check('the poses tab has room for more', POSES.length >= 1 && SLOTS > POSES.length);
+  // a skeleton of a few bones: an aimed limb points where it is told, whatever its parents do
+  const bone = (n, p, x, y, z) => { const b = new THREE.Bone(); b.name = n; b.position.set(x, y, z); p?.add(b); return b; }, root = bone('root', null, 0, 0, 0), hips = bone('hips', root, 0, 0.9, 0), thigh = bone('thighL', hips, 0.1, 0, 0), shin = bone('shinL', thigh, 0, -0.4, 0), foot = bone('footL', shin, 0, -0.4, 0);
+  root.updateWorldMatrix(true, true); const mesh = new THREE.SkinnedMesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial()); mesh.add(root); mesh.bind(new THREE.Skeleton([root, hips, thigh, shin, foot]));
+  strike(solve(mesh, { hips: [0, 0.2, 0], turn: { hips: [0.4, 0.3, 0] }, aim: { 'thigh.L': [0, 0, 1], 'shin.L': [1, 0, 0] } })); mesh.updateWorldMatrix(true, true);
+  const at = (b) => b.getWorldPosition(new THREE.Vector3()), t1 = at(shin).sub(at(thigh)), t2 = at(foot).sub(at(shin));
+  check('a limb points where the pose says', near(t1.z, 0.4, 1e-6) && near(t2.x, 0.4, 1e-6) && near(at(hips).y, 0.2, 1e-6), `${t1.toArray().map((v) => v.toFixed(2))} ${t2.toArray().map((v) => v.toFixed(2))}`);
 }
 console.log(failed ? `\n${failed} failed` : '\nall passed');
 process.exit(failed ? 1 : 0);
