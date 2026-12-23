@@ -94,7 +94,7 @@ export class Resort {
   /** Another hill: its trees are in her way too, and it is what you see from below. */
   newHill() {
     const { bumps, terrain, fx } = this.hill, w = this.open;
-    w.limits.z[0] = 22;                                 // on foot she can climb almost all the way
+    w.limits.z[0] = 3;                                  // on foot she can climb almost all the way: past where a run begins, for she may get off there
     w.circles = this.village.walls.circles.map(inWorld);
     for (const t of terrain.things) { const p = bumps.point(t.x, t.s); w.circles.push({ x: p.x, z: p.z, r: (t.kind === 'tree' ? 0.25 : 0.5) * t.size }); }
     fx.field.refresh(); this.far.rebuild();

@@ -254,6 +254,8 @@ const R = 0.34, v = new Village(new THREE.Scene()), W = v.walls;
     check('at a run it is a bound, and she keeps her pace', b.name === 'Bound' && b.z > 5.5 && b.v > 8.5, `${b.z.toFixed(1)} m long, lands at ${b.v.toFixed(1)} m/s`);
     check('downhill she comes down on the slope, later', c.t > b.t && Math.abs(c.y + 0.3 * c.z) < 0.01, `${c.t.toFixed(2)} s`);
     check('as high on a slow computer', Math.abs(d.top - a.top) < 0.06, `${d.top.toFixed(2)} m`);
+    const w = Object.assign(Object.create(Walker.prototype), { position: new THREE.Vector3(0, 0, 16), velocity: new THREE.Vector3(0, 0, 2) }); w.held(0, 0, 1 / 60); check('put out of a wall sixteen metres deep, she is no faster for it', Math.abs(w.velocity.length() - 2) < 1e-6, `${w.velocity.length().toFixed(1)} m/s`);
+    w.velocity.set(0, 0, 3); w.position.set(0, 0, 0); w.held(0, 0, 1 / 60); check('and walking into one she stands', w.velocity.length() === 0);
   }
 }
 console.log(failed ? `\n${failed} failed` : '\nall passed');
