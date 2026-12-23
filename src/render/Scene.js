@@ -1,7 +1,8 @@
 import * as THREE from 'three';
-import { Scenery, SUN, SUN_ON_SNOW, SUN_COLOR } from './Scenery.js';
+import { Scenery, HEIGHT_GLSL, SUN, SUN_ON_SNOW, SUN_COLOR } from './Scenery.js';
 import { surface } from './surfaces.js';
 import { Post } from './Post.js';
+import { CloudSea, within } from './CloudSea.js';
 import { Around } from './Around.js';
 import { outdoors, roomful } from '../resort/skins.js';
 import { TERRACE } from '../resort/runs.js';
@@ -52,6 +53,7 @@ export class SceneRenderer {
     this.fill = fill;
 
     this.scenery = new Scenery(this.scene, this.renderer, slope, surface('stone'));
+    this.sea = new CloudSea(this.scene, this.renderer, this.scenery.height, HEIGHT_GLSL());
     this.post = new Post(this.renderer, SUN);
     this.slow = 0;
     this.forests = [];                                  // see Trees.js
@@ -77,11 +79,13 @@ export class SceneRenderer {
 
   /** Lights, sky and all that hangs on the weather. */
   tone() {
-    const w = this.weather, s = w.state, { air } = s; w.write(); this.scenery.sky(w.was, w.kind, w.k);
-    if (this.toned === s) return; this.toned = s;
+    const w = this.weather, s = w.state, { air } = s; w.cloud = s.sea * within(this.camera.position.y); w.write(); this.scenery.sky(w.was, w.kind, w.k);
+    const c = w.cloud; this.scenery.look.uCloud.value = Math.min(1, c * 1.3);
+    if (this.toned === s && this.clouded === c) return; this.toned = s; this.clouded = c;
     this.sun.color.setRGB(SUN_COLOR.r * air.sun[0], SUN_COLOR.g * air.sun[1], SUN_COLOR.b * air.sun[2]);
+    this.sun.intensity = 6.6 * (1 - 0.5 * c); this.dome.intensity = 1.4 * (1 + 0.5 * c);
     this.dome.color.setRGB(...s.dome); this.dome.groundColor.setRGB(...s.ground); this.fill.color.setRGB(...s.fill).lerp(_warm, this.close); this.fill.intensity = (2.6 + 2 * this.close) * (1 + 0.6 * air.night);
-    this.scene.fog.color.setRGB(...air.away).lerp(_fog, 1 - Math.min(1, Math.abs(air.thick - 1) + air.night)); this.scene.fog.near = 90 / air.thick; this.scene.fog.far = 1900 / air.thick;
+    this.scene.fog.color.setRGB(...air.away).lerp(_fog, 1 - Math.min(1, Math.abs(air.thick - 1) + air.night)); const thick = air.thick + (34 - air.thick) * c * c; this.scene.fog.near = 90 / thick; this.scene.fog.far = 1900 / thick;
     this.scenery.look.uDisc.value.set(...s.disc); this.scenery.look.uHalo.value = s.halo; this.post.weather(s);
   }
 
@@ -96,6 +100,7 @@ export class SceneRenderer {
     const h = window.innerHeight;
     this.renderer.setPixelRatio(this.scale);
     this.renderer.setSize(w, h, false);
+    this.sea.resize(this.renderer.domElement.width, this.renderer.domElement.height);
     this.post.resize(this.renderer.domElement.width, this.renderer.domElement.height);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
@@ -125,6 +130,7 @@ export class SceneRenderer {
     this.watchSpeed();
     if (this.room) { Weather.indoors(); this.post.render(this.room, this.camera, null, 0, { reach: 0.5, dark: 0.95 }); return; } // indoors: a world of its own, and no sun
     this.tone(); this.scenery.look.uFine.value = +this.post.fine; if (this.seen !== this.weather.version) { this.seen = this.weather.version; this.around.on = false; this.around.side = 0; } // look round again
+    this.sea.update(dt, this.camera, this.weather.state.sea, this.post.fine);
     this.scenery.update(dt); for (const f of this.forests) f.update(this.camera.position);
     if (this.air > 0.99 && !this.around.on && this.around.step(this.renderer, this.scene, SPOT, { shadows: false })) outdoors(this.around, SPOT);
     this.post.render(this.scene, this.camera, this.sun, this.air);

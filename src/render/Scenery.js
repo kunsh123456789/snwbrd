@@ -75,6 +75,8 @@ const HEIGHT_PASS = `${COMMON}${HILL}
     gl_FragColor = vec4(mix(hillHeight(p, d), far, smoothstep(90.0, 620.0, d)), 0.0, 0.0, 1.0);
   }`;
 
+/** The land as it was carved, for whoever has to know how high it is. */
+export const HEIGHT_GLSL = () => `const float SIZE = ${SIZE.toFixed(1)}; const vec2 CENTER = vec2(${CENTER.map((v) => v.toFixed(1)).join(',')});${READ_HEIGHT}`;
 const READ_HEIGHT = `
   uniform highp sampler2D uHeight;
   float heightAt(vec2 p) {
@@ -181,7 +183,7 @@ export class Scenery {
     this.renderer = renderer;
     this.height = bake(renderer, HEIGHT_PASS, MAP, MAP, { type: THREE.FloatType, format: THREE.RedFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }).texture;
     [this.light, this.share] = bake(renderer, LIGHT_PASS, MAP, MAP, { count: 2, type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, anisotropy: 8 }, { uHeight: { value: this.height } }).textures;
-    this.skies = []; this.look = { uSkyMap: { value: null }, uSkyNext: { value: null }, uTurn: { value: 0 }, uDisc: { value: new THREE.Vector3() }, uHalo: { value: 1 }, uAir: AIR, uFine: { value: 1 } }; this.sky('sunset', 'sunset', 1);
+    this.skies = []; this.look = { uSkyMap: { value: null }, uSkyNext: { value: null }, uTurn: { value: 0 }, uDisc: { value: new THREE.Vector3() }, uHalo: { value: 1 }, uAir: AIR, uFine: { value: 1 }, uCloud: { value: 0 } }; this.sky('sunset', 'sunset', 1);
     this.time = { value: 0 }; this.shift = { value: new THREE.Vector3() }; this.away = { value: 0 }; this.clear = { value: new THREE.Vector4(1, 1, 0, 0) }; // how far the mountains have come along with her, and whether she is out there
     this.buildSky();
     this.buildPeaks();
@@ -192,7 +194,7 @@ export class Scenery {
     this.dome = new THREE.Mesh(new THREE.SphereGeometry(100, 48, 24), new THREE.ShaderMaterial({
       side: THREE.BackSide, depthWrite: false, depthTest: false, uniforms: this.look,
       vertexShader: 'varying vec3 vDir; void main() { vDir = position; gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.0); }',
-      fragmentShader: `${COMMON.replace(/const vec3 SUN = .*\n/, '')} varying vec3 vDir; uniform sampler2D uSkyMap, uSkyNext; uniform float uTurn, uHalo, uFine; uniform vec3 uDisc; uniform vec4 uAir[6]; const vec3 SUN = vec3(${SUN.toArray().map((v) => v.toFixed(5)).join(',')});
+      fragmentShader: `${COMMON.replace(/const vec3 SUN = .*\n/, '')} varying vec3 vDir; uniform sampler2D uSkyMap, uSkyNext; uniform float uTurn, uHalo, uFine, uCloud; uniform vec3 uDisc; uniform vec4 uAir[6]; const vec3 SUN = vec3(${SUN.toArray().map((v) => v.toFixed(5)).join(',')});
         vec3 stars(vec3 d) {
           vec3 sum = vec3(0.0); vec3 a = abs(d); vec2 f = a.y > max(a.x, a.z) ? d.xz / d.y : a.x > a.z ? d.zy / d.x + 7.0 : d.xy / d.z + 13.0; // on the sides of a cube, so that they are round everywhere
           for (int k = 0; k < 2; k++) {
@@ -228,6 +230,7 @@ export class Scenery {
             disc = mix(disc, (1.0 - smoothstep(0.94, 1.02, length(q))) * (1.0 - 0.42 * seas) * sqrt(max(0.0, 1.0 - 0.35 * dot(q, q))), moon);
           }
           c += warm * (26.0 * disc + 7.0 * exp(-a * 24.0) * mix(1.0, 0.35, moon) + 1.0 * exp(-a * 4.6) * mix(1.0, 0.25, moon));
+          if (uCloud > 0.0) { float s = max(dot(d, SUN), 0.0); c = mix(c, mix(uAir[0].rgb, uAir[1].rgb, uAir[1].a * pow(s, 5.0)), uCloud); } // no sky to be seen from inside a cloud
           gl_FragColor = vec4(c, 1.0);
         }`,
     }));
