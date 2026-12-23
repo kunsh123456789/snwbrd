@@ -56,6 +56,7 @@ export class SceneRenderer {
     this.sea = new CloudSea(this.scene, this.renderer, this.scenery.height, HEIGHT_GLSL());
     this.post = new Post(this.renderer, SUN);
     this.slow = 0;
+    this.sprays = [];                                   // see SnowFX.js
     this.forests = [];                                  // see Trees.js
     this.picture = 'auto';
     this.air = 0; this.around = new Around(); this.close = 0;
@@ -131,6 +132,7 @@ export class SceneRenderer {
     if (this.room) { Weather.indoors(); this.post.render(this.room, this.camera, null, 0, { reach: 0.5, dark: 0.95 }); return; } // indoors: a world of its own, and no sun
     this.tone(); this.scenery.look.uFine.value = +this.post.fine; if (this.seen !== this.weather.version) { this.seen = this.weather.version; this.around.on = false; this.around.side = 0; } // look round again
     this.sea.update(dt, this.camera, this.weather.state.sea, this.post.fine);
+    for (const s of this.sprays) s.fine = this.post.fine;
     this.scenery.update(dt); for (const f of this.forests) f.update(this.camera.position);
     if (this.air > 0.99 && !this.around.on && this.around.step(this.renderer, this.scene, SPOT, { shadows: false })) outdoors(this.around, SPOT);
     this.post.render(this.scene, this.camera, this.sun, this.air);

@@ -35,6 +35,7 @@ export class CameraRig {
     this.aside = 0;                // m it has stepped to its left or right for one of them
     this.stepping = 0;             // m/s, how fast it does
     this.above = 0;                // 0 to 1: she is high in the air, so it looks down to where she will land
+    this.vista = this.viewing = 0; // 0 to 1: how much of a big view there is here, and how far it has drawn back to show it
     this._q = new THREE.Quaternion(); this._side = new THREE.Vector3();
     this.snap();
   }
@@ -84,7 +85,8 @@ export class CameraRig {
       this.heading.lerp(this._dir, snap ? 1 : 1 - Math.exp(-4 * dt)).normalize();
     }
 
-    this._desired.copy(pos).addScaledVector(this.heading, -this.distance - 1.1 * this.kick).addScaledVector(UP, this.height);
+    this.viewing += (this.vista - this.viewing) * (snap ? 1 : 1 - Math.exp(-2.2 * dt)); const wide = this.viewing;
+    this._desired.copy(pos).addScaledVector(this.heading, -this.distance - 1.1 * this.kick - 1.7 * wide).addScaledVector(UP, this.height + 1.7 * wide);
     const k = snap ? 1 : 1 - Math.exp(-6 * dt);
     this.camera.position.copy(this.at.lerp(this._desired, k));
     this.target.copy(pos).addScaledVector(this.heading, this.lookAhead).addScaledVector(UP, 0.8);
@@ -130,7 +132,7 @@ export class CameraRig {
     const s = rider.state;
     this.roll += (-(0.07 + 0.075 * (this.dig ?? 0)) * (s.grounded ? s.lean : 0) - this.roll) * (snap ? 1 : 1 - Math.exp(-5 * dt));
     this.camera.rotateZ(this.roll);
-    const fov = this.baseFov + 13 * THREE.MathUtils.smoothstep(s.speed, 6, 26) + 5 * THREE.MathUtils.smoothstep(s.speed, 17, 29) + 9 * this.kick; this.kick = snap ? 0 : this.kick * Math.exp(-2.6 * dt); if (snap) this.shake = 0;
+    const fov = this.baseFov + 13 * THREE.MathUtils.smoothstep(s.speed, 6, 26) + 5 * THREE.MathUtils.smoothstep(s.speed, 17, 29) + 9 * this.kick + 4 * wide; this.kick = snap ? 0 : this.kick * Math.exp(-2.6 * dt); if (snap) this.shake = 0;
     this.camera.fov += (fov - this.camera.fov) * (snap ? 1 : 1 - Math.exp(-(3 + 7 * this.kick) * dt));
     this.camera.updateProjectionMatrix();
   }

@@ -101,6 +101,7 @@ export class Terrain {
     for (let j = 0; j < this.rows; j++) for (let i = 0; i < this.cols; i++)
       this.heights[j * this.cols + i] = this.shapeAt((i + 0.5) * CELL - this.width / 2, (j + 0.5) * CELL);
     this.placeThings(rand);
+    this.findViews();
     this.placeSnow(rand, between);
     this.version++;
   }
@@ -203,13 +204,25 @@ export class Terrain {
     return h + this.runOut(s);
   }
 
+  /**
+   * The big views: where she comes over a lip high up and the whole valley lies before her. One near the top, one just above the clouds, one with the village below.
+   * Nothing that grew there by itself stands in the way, least of all toward the sun, which is on her left.
+   */
+  findViews() {
+    const lips = this.features.filter((f) => f.type !== 'rollers' && f.type !== 'quarter' && Math.abs(f.lane ?? 0) < 0.8).map((f) => f.s + f.run);
+    this.views = [[70, 210], [225, 345], [450, 630]].map(([a, b]) => lips.find((s) => s >= a && s <= b) ?? (a + b) / 2);
+    this.things = this.things.filter((t) => t.slalom || t.laid || t.kind === 'rock' || !this.views.some((v) => { const on = t.s - v, x = t.x - this.centre(v); return on > -4 && on < 75 && x > -(9 + 0.35 * Math.max(0, on)) && x < 14 + 0.75 * Math.max(0, on); }));
+  }
+  /** How much of a view there is at s: opens as she comes up to the lip, closes slowly behind it. 0..1 */
+  view(s) { let k = 0; for (const v of this.views) k = Math.max(k, step(v - 22, v + 2, s) * (1 - step(v + 24, v + 62, s))); return k; }
+
   /** Trees and rocks: thick beside the run, a few rocks to dodge on it, never down the middle or where jumps land. */
   placeThings(rand) {
     this.things = []; this.poles = [];
     const free = (x, s, r) => s > 24 && Math.abs(x) < this.width / 2 - 4 && this.things.every((t) => Math.hypot(t.x - x, t.s - s) > r + t.size) && this.tubes.every((t) => s < t.from - 45 || s > t.to + 30) && this.splits.every((b) => Math.hypot(b.x - x, b.s - s) > b.size + 4)
       && this.features.every((f) => s < f.s - 12 || s > f.s + f.length + 26 || Math.abs(x - this.middle(f, s)) > f.half + 5);
     for (const c of this.laid?.cables ?? []) for (const d of this.towers(c.long, c.every)) this.poles.push([this.lane(c.lane, c.s + d) - 1.6, c.s + d]);
-    for (const [x, s, size, slalom] of this.laid?.trees ?? []) this.things.push({ kind: 'tree', x, s, size, turn: rand() * 6.28, slalom: !!slalom });
+    for (const [x, s, size, slalom] of this.laid?.trees ?? []) this.things.push({ kind: 'tree', x, s, size, turn: rand() * 6.28, slalom: !!slalom, laid: true });
     for (let i = 0; i < 4000 && this.things.length < 260; i++) {
       const s = 20 + rand() * (this.length - 40), x = (rand() - 0.5) * this.width, beside = Math.abs(x - this.centre(s)) - this.half(s);
       if (beside < (this.style.rails ? 5 : 2.5) || this.noise(x, s, 26) + 0.1 < rand() * 0.35 - 0.1) continue; // in stands, not evenly spread

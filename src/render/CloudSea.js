@@ -12,6 +12,9 @@ export const within = (y) => (1 - smoothstep(y, SEA - 7, SEA + 5)) * smoothstep(
 /** How much of its top can be seen from height `y`: all from above, nothing once she has come out underneath. */
 export const above = (y) => smoothstep(y, SEA - 11, SEA - 4);
 
+/** How much of its underside is over her: torn, with the sky and the peaks in the gaps. */
+export const under = (y) => 1 - smoothstep(y, SEA - 34, SEA - 13);
+
 const V3 = (a) => `vec3(${a.map((v) => v.toFixed(5)).join(',')})`;
 const QUAD = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
 /** Round heads, small ones on the shoulders of big ones; it repeats, so that one small picture does for the whole valley. */
@@ -33,19 +36,29 @@ export class CloudSea {
     const paint = new FullScreenQuad(new THREE.ShaderMaterial({ vertexShader: QUAD, fragmentShader: PUFFS })), was = renderer.getRenderTarget(); renderer.setRenderTarget(puffs); paint.render(renderer); renderer.setRenderTarget(was); paint.material.dispose(); paint.dispose();
 
     this.target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false, count: 2 }); // colour and how thick; how far off
-    const u = this.uniforms = { uAir: AIR, uPuffs: { value: puffs.texture }, uHeight: { value: height }, uToWorld: { value: new THREE.Matrix4() }, uEye: { value: new THREE.Vector3() }, uDrift: { value: 0 }, uShow: { value: 0 }, uSteps: { value: 56 }, uFlash: { value: 0 } };
+    const u = this.uniforms = { uAir: AIR, uPuffs: { value: puffs.texture }, uHeight: { value: height }, uToWorld: { value: new THREE.Matrix4() }, uEye: { value: new THREE.Vector3() }, uDrift: { value: 0 }, uShow: { value: 0 }, uUnder: { value: 0 }, uSteps: { value: 56 }, uFlash: { value: 0 } };
     this.march = new FullScreenQuad(new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: u, depthTest: false, depthWrite: false, vertexShader: QUAD, fragmentShader: `
       layout(location = 0) out vec4 seen_; layout(location = 1) out vec4 far_; varying vec2 vUv;
       const float SEA = ${SEA.toFixed(1)}; const vec3 SUN = ${V3(SUN.toArray())}; ${HAZE_GLSL}${readHeight}${HILLSIDE_GLSL}
-      uniform sampler2D uPuffs; uniform mat4 uToWorld; uniform vec3 uEye; uniform float uDrift, uShow; uniform int uSteps;
+      uniform sampler2D uPuffs; uniform mat4 uToWorld; uniform vec3 uEye; uniform float uDrift, uShow, uUnder; uniform int uSteps;
       float puff(vec2 p, float lod) { return textureLod(uPuffs, p, lod).r - 0.42; }
       float rolls(vec2 p, float far) { // its top, over SEA; flat where she goes through it
         float wild = mix(0.05, 1.0, smoothstep(60.0, 430.0, length(vec2(p.x, max(p.y - 470.0, 0.0))))), l = log2(max(far, 1.0) * 0.0011 * 0.75);
         return wild * (120.0 * puff(p / 6400.0 + uDrift * vec2(0.4, 0.1), l - 3.4) + 125.0 * puff(p.yx / 2700.0 + uDrift, max(l - 1.9, 0.0)) + 40.0 * puff(p / 900.0 - uDrift * vec2(1.6, -0.9), max(l, 0.0))) + 7.0 * puff(p.yx / 210.0 + uDrift * vec2(3.0, 1.0), max(l + 1.6, 0.0));
       }
       float land(vec2 p) { return abs(p.x) < 60.0 && p.y > -40.0 ? hillside(p.y) + 1.4 : heightAt(p); }
+      void below(vec3 dir) { // seen from underneath: one flat look at it, no need to walk
+        if (dir.y < 0.012) return; float t = (SEA + 34.0 - uEye.y) / dir.y; if (t > 9000.0) return;
+        vec2 p = uEye.xz + dir.xz * t; float l = max(log2(max(t, 1.0) * 0.0011 / max(dir.y, 0.05) * 0.2), 0.0), to = max(dot(dir, SUN), 0.0);
+        float big = puff(p / 2300.0 + uDrift, l), mid = puff(p.yx / 640.0 - uDrift * 1.7, l + 0.5), fine = puff(p / 190.0 + uDrift * 4.0, l + 1.5), body = 1.5 * big + 0.62 * mid + 0.24 * fine;
+        float open_ = 0.20 + 0.75 * pow(to, 7.0), k = smoothstep(open_ - 0.12, open_ + 0.42, body + 0.10); // open round the sun
+        vec3 sun = ${V3(SUN_COLOR.toArray())} * uAir[3].rgb, c = vec3(0.36, 0.40, 0.56) * uAir[4].rgb * (1.05 - 0.45 * k);
+        c += sun * (0.10 + 0.55 * pow(to, 3.0) + 1.6 * pow(to, 12.0)) * mix(1.0, 0.30, k) + uAir[1].rgb * 0.12; // thin at the edges, and there the light comes through
+        c = mix(c, hazeColor(dir), 1.0 - exp(-t * uAir[0].a / 3800.0));
+        seen_ = vec4(c, k * 0.86 * uUnder * smoothstep(0.012, 0.075, dir.y)); far_ = vec4(t);
+      }
       void main() {
-        vec4 q = uToWorld * vec4(vUv * 2.0 - 1.0, 1.0, 1.0); vec3 dir = normalize(q.xyz / q.w - uEye); seen_ = vec4(0.0); far_ = vec4(13000.0);
+        vec4 q = uToWorld * vec4(vUv * 2.0 - 1.0, 1.0, 1.0); vec3 dir = normalize(q.xyz / q.w - uEye); seen_ = vec4(0.0); far_ = vec4(13000.0); if (uUnder > 0.0) { below(dir); return; }
         const float HIGH = 115.0; float t = uEye.y > SEA + HIGH ? (uEye.y - SEA - HIGH) / max(-dir.y, 1e-5) : 0.0;
         if (dir.y > 0.02 && uEye.y > SEA + HIGH || t > 9000.0) return;
         float was = t, over = 0.0, close_ = 1e3; bool hit = false; t += 12.0; was = t;
@@ -90,10 +103,10 @@ export class CloudSea {
   resize(w, h) { this.size = [w, h]; }
   /** Before every picture. `much`: how much of it there is in this weather, 0 to 1. `fine`: whether there is time for it to be sharp. */
   update(dt, camera, much, fine) {
-    this.time += dt; const show = much * above(camera.position.y); this.mesh.visible = show > 0.003; if (!this.mesh.visible) return;
+    this.time += dt; const show = much * above(camera.position.y), low = much * under(camera.position.y); this.mesh.visible = show + low > 0.003; if (!this.mesh.visible) return;
     const [w, h] = this.size, d = fine ? 2 : 4, W = Math.max(1, Math.round(w / d)), H = Math.max(1, Math.round(h / d)); this.target.setSize(W, H);
     camera.updateMatrixWorld(); const u = this.uniforms, m = this.mesh.material.uniforms;
-    u.uToWorld.value.copy(camera.matrixWorld).multiply(camera.projectionMatrixInverse); u.uEye.value.setFromMatrixPosition(camera.matrixWorld); u.uDrift.value = this.time * 0.0009; u.uShow.value = show; u.uSteps.value = fine ? 56 : 36;
+    u.uToWorld.value.copy(camera.matrixWorld).multiply(camera.projectionMatrixInverse); u.uEye.value.setFromMatrixPosition(camera.matrixWorld); u.uDrift.value = this.time * 0.0009; u.uShow.value = show; u.uUnder.value = low; u.uSteps.value = fine ? 56 : 36;
     m.uToView.value.copy(camera.projectionMatrix); m.uBack.value.copy(camera.projectionMatrixInverse);
     const gl = this.renderer, was = gl.getRenderTarget(); gl.setRenderTarget(this.target); this.march.render(gl); gl.setRenderTarget(was);
   }
