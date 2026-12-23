@@ -20,7 +20,7 @@ export class Mash {
 /** Do it when Lily says so, and only then. */
 export class Says {
   constructor({ rounds = 10 } = {}, random = Math.random) {
-    const ways = Object.keys(WAYS); let last = null; this.list = Array.from({ length: rounds }, (_, i) => { let way; do way = ways[Math.floor(random() * 4)]; while (way === last); last = way; return { way, says: i < 2 || random() < 0.62 }; });
+    const ways = Object.keys(WAYS); let last = null; this.list = Array.from({ length: rounds }, (_, i) => { let way; do way = ways[Math.floor(random() * 4)]; while (way === last); last = way; return { way, says: i < 3 || random() < 0.62 }; });
     if (this.list.every((c) => c.says)) this.list[3].says = false; this.i = -1; this.gap = 0.5; this.wrong = this.rebel = 0; this.now = null; this.right = 0;
   }
   get long() { return 2.1 - 0.1 * Math.min(9, this.i); }
