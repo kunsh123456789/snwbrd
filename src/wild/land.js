@@ -7,7 +7,7 @@ import { YARD, land } from '../resort/land.js';
  * The graphics card does the same sums for what is far off (WILD_GLSL), so the two must stay alike.
  */
 export const BOX = { x: YARD.half, z0: TERRACE.z + YARD.z0, z1: TERRACE.z + YARD.z1 };   // the village's own snow (Yard.js)
-const PISTE = { x: 55, z0: -320, z1: 760 };
+const PISTE = { x: 55, z0: -112, z1: 760, top: 1 }; // `top`: from there down the hill's own snow lies on it (sim/Terrain.js), and this must keep under it
 const GRADE = 0.27, START = 0.05, BEND = 0.0026, EASE = (GRADE - START) / (2 * BEND); // how steep it is in the end, and at first; m until it is. At first it goes as the shoulders of the hill do (render/Scenery.js)
 const ROLLS = [[620, 60, 1], [210, 16, 2], [74, 5, 3], [27, 1.5, 4]];   // m across, m high, and a number of its own
 const BLEND = 60, RIDGE = 600;                          // m over which hill and village run together; m in which the hill's flank dies away
@@ -30,7 +30,7 @@ export const fall = (d) => (d < EASE ? d * (START + BEND * d) : GRADE * d - BEND
 export function ground(x, z, fine = ROLLS.length) {
   if (inVillage(x, z)) return RIDE_Y + land(x, z - TERRACE.z);
   const d = outside(x, z), level = Math.max(z, PISTE.z0), base = hillside(level), foot = Math.min(base, RIDE_Y), wide = step(8, 120, d);
-  let h = foot + (base - foot) * Math.exp(-d / RIDGE) + 0.9 * step(0, 3, Math.max(Math.abs(x) - 123, z - TERRACE.z - 259)) * (1 - step(0, 45, d)) - fall(d) - 3 * step(0, 4, -box(x, z, PISTE.x, PISTE.z0, PISTE.z1));
+  let h = foot + (base - foot) * Math.exp(-d / RIDGE) + 0.9 * step(0, 3, Math.max(Math.abs(x) - 123, z - TERRACE.z - 259)) * (1 - step(0, 45, d)) - fall(d) - 3 * step(0, 4, -box(x, z, PISTE.x, PISTE.top, PISTE.z1));
   for (let i = 0; i < fine; i++) { const [size, high, n] = ROLLS[i]; h += wide * high * noise(x, z, size, n); }
   return h;
 }
@@ -63,7 +63,7 @@ export const WILD_GLSL = `${HILLSIDE_GLSL}
   float wOutside(vec2 p) { float a = wVillage(p), b = wPiste(p), h = max(${f(BLEND)} - abs(a - b), 0.0) / ${f(BLEND)}; return max(0.0, min(a, b) - h * h * ${f(BLEND / 4)}); }
   float wGround(vec2 p, float d, float px) { // px: how big a pixel or a vertex cell is here; anything finer is left out
     float base = hillside(max(p.y, ${f(PISTE.z0)})), foot = min(base, ${f(RIDE_Y)}), wide = smoothstep(8.0, 120.0, d);
-    float h = foot + (base - foot) * exp(-d / ${f(RIDGE)}) + 0.9 * smoothstep(0.0, 3.0, max(abs(p.x) - 123.0, p.y - ${f(TERRACE.z + 259)})) * (1.0 - smoothstep(0.0, 45.0, d)) - (d < ${f(EASE)} ? d * (${f(START)} + ${BEND} * d) : ${f(GRADE)} * d - ${f(BEND * EASE * EASE)}) - 3.0 * smoothstep(0.0, 4.0, -wPiste(p));
+    float h = foot + (base - foot) * exp(-d / ${f(RIDGE)}) + 0.9 * smoothstep(0.0, 3.0, max(abs(p.x) - 123.0, p.y - ${f(TERRACE.z + 259)})) * (1.0 - smoothstep(0.0, 45.0, d)) - (d < ${f(EASE)} ? d * (${f(START)} + ${BEND} * d) : ${f(GRADE)} * d - ${f(BEND * EASE * EASE)}) - 3.0 * smoothstep(0.0, 4.0, -wBox(p, ${f(PISTE.x)}, ${f(PISTE.top)}, ${f(PISTE.z1)}));
     ${ROLLS.map(([size, high, n]) => `if (px < ${f(size * 0.5)}) h += wide * ${f(high)} * wNoise(p, ${f(size)}, ${n}u) * (1.0 - smoothstep(${f(size * 0.2)}, ${f(size * 0.5)}, px));`).join('\n    ')}
     return h;
   }

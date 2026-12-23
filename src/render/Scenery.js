@@ -41,7 +41,7 @@ export const HAZE_GLSL = hazeGlsl(SUN.toArray().map((v) => v.toFixed(5)).join(',
 const HILL = `${HILLSIDE_GLSL}
   float boxDist(vec2 q) { return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0); }
   float hillDist(vec2 p) { // from the piste, or from the terrace the resort stands on
-    return min(boxDist(abs(p - vec2(0.0, 300.0)) - vec2(${(SLOPE.width / 2).toFixed(1)}, 620.0)), boxDist(abs(p - vec2(0.0, ${TERRACE.mid.toFixed(1)})) - vec2(${TERRACE.half.map((v) => v.toFixed(1)).join(', ')})));
+    return min(boxDist(abs(p - vec2(0.0, 404.0)) - vec2(${(SLOPE.width / 2).toFixed(1)}, 516.0)), boxDist(abs(p - vec2(0.0, ${TERRACE.mid.toFixed(1)})) - vec2(${TERRACE.half.map((v) => v.toFixed(1)).join(', ')})));
   }
   float hillHeight(vec2 p, float d) {
     float out_ = max(d, 0.0);
@@ -49,6 +49,10 @@ const HILL = `${HILLSIDE_GLSL}
       + smoothstep(4.0, 60.0, d) * (14.0 * (fbm(p / 70.0) - 0.5) + 5.0 * abs(fbm(p / 22.0 + 9.0) - 0.5));
   }`;
 
+/** The peaks may stand turned round the mountain, `uTurn` rad: so that every side of it looks out on others. The mountain itself stays, and what lies between goes part of the way. */
+const TURN_GLSL = `uniform float uTurn;
+  float turnBy(vec2 p) { vec2 q = max(abs(p - vec2(0.0, 404.0)) - vec2(${(SLOPE.width / 2).toFixed(1)}, 516.0), 0.0); return uTurn * smoothstep(90.0, 520.0, length(q)); }
+  vec2 turned(vec2 p, float a) { p.y -= 400.0; return vec2(p.x * cos(a) - p.y * sin(a), p.x * sin(a) + p.y * cos(a) + 400.0); }`;
 const HEIGHT_PASS = `${COMMON}${HILL}
   varying vec2 vUv;
   float peaks(vec2 p) {
@@ -76,7 +80,7 @@ const HEIGHT_PASS = `${COMMON}${HILL}
   }`;
 
 /** The land as it was carved, for whoever has to know how high it is. */
-export const HEIGHT_GLSL = () => `const float SIZE = ${SIZE.toFixed(1)}; const vec2 CENTER = vec2(${CENTER.map((v) => v.toFixed(1)).join(',')});${READ_HEIGHT}`;
+export const HEIGHT_GLSL = () => `${TURN_GLSL} const float SIZE = ${SIZE.toFixed(1)}; const vec2 CENTER = vec2(${CENTER.map((v) => v.toFixed(1)).join(',')});${READ_HEIGHT}`;
 const READ_HEIGHT = `
   uniform highp sampler2D uHeight;
   float heightAt(vec2 p) {
@@ -184,7 +188,7 @@ export class Scenery {
     this.height = bake(renderer, HEIGHT_PASS, MAP, MAP, { type: THREE.FloatType, format: THREE.RedFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }).texture;
     [this.light, this.share] = bake(renderer, LIGHT_PASS, MAP, MAP, { count: 2, type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, anisotropy: 8 }, { uHeight: { value: this.height } }).textures;
     this.skies = []; this.look = { uSkyMap: { value: null }, uSkyNext: { value: null }, uTurn: { value: 0 }, uDisc: { value: new THREE.Vector3() }, uHalo: { value: 1 }, uAir: AIR, uFine: { value: 1 }, uCloud: { value: 0 }, uNorth: { value: 0 }, uShoot: { value: [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()] } }; this.sky('sunset', 'sunset', 1);
-    this.time = { value: 0 }; this.shift = { value: new THREE.Vector3() }; this.away = { value: 0 }; this.clear = { value: new THREE.Vector4(1, 1, 0, 0) }; // how far the mountains have come along with her, and whether she is out there
+    this.time = { value: 0 }; this.shift = { value: new THREE.Vector3() }; this.away = { value: 0 }; this.turn = { value: 0 }; this.clear = { value: new THREE.Vector4(1, 1, 0, 0) }; // how far the mountains have come along with her, and whether she is out there
     this.buildSky();
     this.buildPeaks();
     this.buildRocks(slope, stone);
@@ -265,22 +269,23 @@ export class Scenery {
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     geo.setIndex(index);
     const mesh = new THREE.Mesh(geo, new THREE.ShaderMaterial({
-      uniforms: { uHeight: { value: this.height }, uLight: { value: this.light }, uShare: { value: this.share }, uAir: AIR, uLumps: { value: lumpTexture() }, uTime: this.time, uShift: this.shift, uAway: this.away, uClear: this.clear },
-      vertexShader: `${COMMON}${HILL}${READ_HEIGHT} varying vec3 vP; uniform vec3 uShift; uniform vec4 uClear; uniform float uAway;
+      uniforms: { uHeight: { value: this.height }, uLight: { value: this.light }, uShare: { value: this.share }, uAir: AIR, uLumps: { value: lumpTexture() }, uTime: this.time, uShift: this.shift, uAway: this.away, uClear: this.clear, uTurn: this.turn },
+      vertexShader: `${COMMON}${HILL}${READ_HEIGHT}${TURN_GLSL} varying vec3 vP; varying vec2 vGo; uniform vec3 uShift; uniform vec4 uClear; uniform float uAway;
         void main() {
           float d = hillDist(position.xz);
           vP = vec3(position.x, d < 60.0 ? hillHeight(position.xz, d) : heightAt(position.xz), position.z);
           // Below the shoulders of the hill other land lies here, and goes on for ever (wild/). This makes room for it, and comes along with her.
-          float side = boxDist(abs(position.xz - vec2(0.0, 300.0)) - vec2(${(SLOPE.width / 2).toFixed(1)}, 620.0)), under = max(uAway, max(smoothstep(40.0, 110.0, side), smoothstep(738.0, 758.0, position.z)));
+          float side = boxDist(abs(position.xz - vec2(0.0, 404.0)) - vec2(${(SLOPE.width / 2).toFixed(1)}, 516.0)), under = max(uAway, max(smoothstep(40.0, 110.0, side), smoothstep(738.0, 758.0, position.z)));
           vec2 inner = min(position.xz - uClear.xy, uClear.zw - position.xz); if (min(inner.x, inner.y) > 4.0) under = 1.0; // where she has better snow round her
+          vGo = turned(vP.xz, turnBy(vP.xz)) - vP.xz;
           vP.y -= 260.0 * under * (1.0 - smoothstep(500.0, 1200.0, d));
-          gl_Position = projectionMatrix * viewMatrix * vec4(vP + uShift, 1.0);
+          gl_Position = projectionMatrix * viewMatrix * vec4(vP + uShift + vec3(vGo.x, 0.0, vGo.y), 1.0);
         }`,
-      fragmentShader: `${COMMON}${HAZE_GLSL}${LUMP_GLSL} uniform sampler2D uLight, uShare; uniform float uTime; uniform vec3 uShift; varying vec3 vP;
+      fragmentShader: `${COMMON}${HAZE_GLSL}${LUMP_GLSL} uniform sampler2D uLight, uShare; uniform float uTime; uniform vec3 uShift; varying vec3 vP; varying vec2 vGo;
         void main() {
           vec4 base = texture2D(uLight, (vP.xz - CENTER) / SIZE + 0.5);
           float own = texture2D(uShare, (vP.xz - CENTER) / SIZE + 0.5).r; vec3 direct = vec3(1.357, 1.004, 0.638) * own, open = vec3(0.659, 0.878, 1.463) * (1.0 - own); base.rgb *= (direct * uAir[3].rgb + open * uAir[4].rgb) / (direct + open); // sun and sky, in today's colours
-          vec3 to = vP + uShift - cameraPosition; float dist = length(to); vec3 dir = to / dist;
+          vec3 to = vP + uShift + vec3(vGo.x, 0.0, vGo.y) - cameraPosition; float dist = length(to); vec3 dir = to / dist;
           // Close by, the map is too coarse: lay the same lumps as the piste over it.
           float near = 1.0 - smoothstep(150.0, 700.0, dist), px = max(length(dFdx(vP.xz)), length(dFdy(vP.xz)));
           vec3 col = base.rgb;

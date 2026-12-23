@@ -1,7 +1,7 @@
 /* The whole mountain, on the same crooked block as the small map */
 #full-map { position: fixed; inset: 0; z-index: 8; display: grid; place-items: center; background: rgba(24, 14, 18, .55); opacity: 0; visibility: hidden; transition: opacity .16s, visibility .16s; color: #fff; font-family: Unbounded, "Arial Black", sans-serif; }
 #full-map.on { opacity: 1; visibility: visible; }
-#full-map .page { position: relative; isolation: isolate; padding: 18px 26px 22px; --tall: min(calc(100vh - 170px), calc((100vw - 110px) / 1.0)); }
+#full-map .page { position: relative; isolation: isolate; padding: 18px 26px 22px; --tall: min(calc(100vh - 170px), calc((100vw - 130px) / 1.9)); }
 #full-map .page::before { content: ""; position: absolute; z-index: -1; inset: 0; background: var(--grain) right 0 top 0 / auto 46% no-repeat #23151a; clip-path: polygon(0 0, 100% 12px, calc(100% - 8px) 100%, 8px calc(100% - 9px)); }
 #full-map header { display: flex; align-items: baseline; gap: 22px; margin-bottom: 12px; }
 #full-map h2 { margin: 0; font: 800 24px/1.1 Unbounded, "Arial Black", sans-serif; letter-spacing: -.04em; }
@@ -14,13 +14,15 @@
 #full-map .place[hidden] { display: none; }
 #full-map .her { position: absolute; z-index: 2; width: 26px; height: 30px; margin: -15px 0 0 -13px; background: #23151a; clip-path: polygon(50% 0, 100% 100%, 50% 80%, 0 100%); }
 #full-map .her::after { content: ""; position: absolute; inset: 6px 5px 5px; background: #ff7a2a; clip-path: polygon(50% 0, 100% 100%, 50% 78%, 0 100%); }
+#full-map .her.small { width: 20px; height: 20px; margin: -10px 0 0 -10px; clip-path: circle(50%); } #full-map .her.small::after { inset: 4px; clip-path: circle(50%); }
+#full-map :is(.her, figure)[hidden] { display: none; }
 #full-map .way { position: absolute; z-index: 3; width: 0; height: 0; } #full-map .way i { position: absolute; left: -9px; top: -9px; width: 18px; height: 18px; background: #ff7a2a; border: 3px solid #23151a; box-sizing: border-box; rotate: 45deg; }
 #full-map .way::before { content: ""; position: absolute; left: -9px; top: -9px; width: 18px; height: 18px; border: 3px solid #ff7a2a; box-sizing: border-box; rotate: 45deg; animation: way-ring 1.5s ease-out infinite; }
 #full-map .way span { position: absolute; left: 17px; top: -12px; padding: 5px 9px 6px; background: #ff7a2a; color: #23151a; font-size: 13px; font-weight: 800; line-height: 1; letter-spacing: -.03em; white-space: nowrap; } #full-map .way.left span { left: auto; right: 17px; }
 #full-map button { position: absolute; right: 26px; top: 14px; min-height: 40px; padding: 8px 18px; border: 0; background: #f8f1ea; color: #23151a; font: 500 14px/1.2 Unbounded, "Arial Black", sans-serif; letter-spacing: -.02em; clip-path: polygon(4px 0, 100% 5px, calc(100% - 3px) calc(100% - 3px), 0 100%); cursor: pointer; }
 #full-map button:hover { background: #ffb27d; } #full-map button:focus-visible { outline: 3px solid #ffb45e; outline-offset: -5px; }
 @keyframes way-ring { to { scale: 3.2; opacity: 0; } }
-@media (max-width: 700px) { #full-map .page { padding: 16px 14px 20px; --tall: calc((100vw - 54px) / 1.0); } #full-map .maps { gap: 10px; } #full-map header { display: block; padding-right: 100px; } #full-map .place { font-size: 9px; padding: 2px 4px; } }
+@media (max-width: 700px) { #full-map .page { padding: 16px 14px 20px; --tall: calc((100vw - 54px) / 1.0); } #full-map .maps { gap: 10px; flex-wrap: wrap; max-height: calc(100vh - 150px); overflow-y: auto; } #full-map header { display: block; padding-right: 100px; } #full-map .place { font-size: 9px; padding: 2px 4px; } }
 @media (prefers-reduced-motion: reduce) { #full-map .way::before { animation: none; } #full-map { transition: none; } }
 
 /* Out in the world: over the place itself, or at the edge of the picture on the side it lies */

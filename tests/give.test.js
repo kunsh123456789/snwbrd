@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { Give } from '../src/render/Give.js';
 import { Shed } from '../src/render/Shed.js';
-import { Forest, shaken } from '../src/render/Trees.js';
+import { Forest, shaken, MANY } from '../src/render/Trees.js';
 import { Weather } from '../src/render/Weather.js';
 import { collar } from '../src/wardrobe/Wardrobe.js';
 import { WIND, FLAP, flutter } from '../src/render/air.js';
@@ -26,7 +26,7 @@ const go = (g, secs, v, how, dt = 1 / 60) => { let low = 0, tilt = 0, arms = 0, 
 const forest = (() => { const m = (x, z, s) => new THREE.Matrix4().compose(new V(x, 0, z), new THREE.Quaternion(), new V(s, s, s)), p = new THREE.Group(); p.position.set(0, 0, 100); const f = new Forest(p, 12); f.set([m(0, 0, 1), m(6, 0, 1.2), m(-4, 20, 0.9)]); return f; })();
 { const v = new V(0, 0, 14), hits = []; for (let z = 94; z < 106; z += 0.2) hits.push(...forest.touch(new V(1.1, 0, z), v)); check('brushing past a fir is noticed, once', hits.length === 1 && hits[0].x === 0); check('going by with room is not', !Array.from({ length: 60 }, (_, i) => forest.touch(new V(2.9, 0, 94 + i * 0.2), v).length).some(Boolean)); check('nor flying over it', !Array.from({ length: 60 }, (_, i) => forest.touch(new V(0, 5.5, 94 + i * 0.2), v).length).some(Boolean)); }
 { shaken.clear(); const t = forest.shake(forest.at[0], 0, 3, 0.8); let far = 0; for (let i = 0; i < 60; i++) { shaken.update(1 / 60); far = Math.max(far, Math.abs(shaken.list[0].dz)); } check('it swings', far > 0.15 && far <= 0.75, `${far.toFixed(2)} m`); for (let i = 0; i < 300; i++) shaken.update(1 / 60); check('and is still again, without its snow', Math.abs(shaken.list[0].dz) < 0.01 && shaken.list[0].bare > 0.75); check('where it stands in the world', t.z === 100);
-  for (let i = 0; i < 20; i++) shaken.push(i * 9, 0, 1, 0, 1); check('no more than the picture can take', shaken.list.length === 6); }
+  for (let i = 0; i < 20; i++) shaken.push(i * 9, 0, 1, 0, 1); check('no more than the picture can take', shaken.list.length === MANY); }
 { const s = new Shed(), fx = { n: 0, bad: 0, spray: { spawn: (p, v) => { fx.n++; if (!(p.y > 0.2 && p.y < 6 && Math.hypot(p.x, p.z) < 3 && v.y < 0)) fx.bad++; } }, lumps: { spawn: () => { fx.n++; } } }; s.add({ x: 0, y: 0, z: 0, s: 1 }, 1, new V(0, 0, 14)); for (let i = 0; i < 200; i++) s.update(1 / 60, fx); check('its snow comes down, all from the tree', fx.n > 200 && fx.n < 420 && !fx.bad, `${fx.n}`); check('and then no more', s.falls.length === 0); }
 { // her collar: bones 0 chest, 1 neck; one corner low on the hood, one half way up, one at the very top
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0, 1.4, -0.1, 0, 1.53, 0.1, 0, 1.59, 0.1], 3)); g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute([0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0], 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute([1, 0, 0, 0, 0.8, 0.2, 0, 0, 0.6, 0.4, 0, 0], 4));
