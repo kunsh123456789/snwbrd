@@ -141,7 +141,7 @@ export class Rider {
     this.prevRotation.copy(rotation);
     this.state.stance = 1;
     this.control.reset();
-    this.grind.reset(); this.tube?.reset();
+    this.grind.reset(); this.tube?.reset(); this.gear?.reset();
     this.carve.reset();
   }
 

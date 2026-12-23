@@ -1,0 +1,67 @@
+/**
+ * How the parts of the board are earned: by doing things out there. What has been done is counted in the save (`progress.deeds`), and
+ * from that alone it follows which parts he has. The rest of the parts have been in the lab from the start.
+ *   need   { what: how many of it }
+ *   how    what to do, for the tag of a part he has not got
+ */
+const DEED = (what, n, how, unit = null) => ({ what, n, how, unit });
+export const EARNED = {
+  outrigger: DEED('runs', 1, 'Finish a run'),
+  claw: DEED('falls', 3, 'Land badly 3 times'),
+  spoiler: DEED('fast', 80, 'Reach 80 km/h on a run', 'km/h'),
+  spring: DEED('tricks', 25, 'Land 25 tricks'),
+  bell: DEED('smashed', 5, 'Break 5 things in the village'),
+  runner: DEED('icebox', 1, 'Finish The Icebox'),
+  heater: DEED('powder', 1000, 'Ride 1000 m through powder', 'm'),
+  magnet: DEED('rails', 10, 'Slide 10 rails'),
+  gyro: DEED('perfect', 5, 'Make 5 perfect landings'),
+  balloon: DEED('pigs', 1, 'Catch a golden pig'),
+  chute: DEED('air', 2.5, 'Stay in the air for 2.5 seconds', 's'),
+  wing: DEED('spun', 1, 'Land a 540'),
+  fan: DEED('far', 1000, 'Ride 1 km out of the village', 'm'),
+  plough: DEED('snowmen', 10, 'Knock over 10 snowmen'),
+  flywheel: DEED('slides', 5, 'Hold 5 full powerslides'),
+  rocket: DEED('marked', 3, 'Finish 3 different runs'),
+};
+const MOST = new Set(['fast', 'air', 'far']);          // of these the best counts, of the others all together
+
+/** What is known from elsewhere in the save, so that nobody has to do again what they have done. */
+function known(p) {
+  const ids = Object.keys(p.runs ?? {}); return { runs: ids.length, marked: ids.length, icebox: ids.includes('black') ? 1 : 0, far: p.far ?? 0 };
+}
+export class Deeds {
+  /** `save`: core/Save.js. `on(id)`: a part has just been earned. */
+  constructor(save, on = () => {}) { this.save = save; this.on = on; this.pending = {}; this.look(); }
+  get counts() { return this.save.progress.deeds ?? {}; }
+  /** Read again after the save has changed underneath. Whoever built a board before parts had to be earned keeps what is on it. */
+  look(ids = []) {
+    const p = this.save.progress; if (!p.deeds && ids.length) this.save.note({ deeds: { kept: Object.fromEntries(ids.map((id) => [id, 1])) } });
+    this.had = new Set(Object.keys(EARNED).filter((id) => this.has(id)));
+  }
+  count(what) { return Math.max(this.counts[what] ?? 0, known(this.save.progress)[what] ?? 0) + (MOST.has(what) ? 0 : this.pending[what] ?? 0); }
+  has(id) { const e = EARNED[id]; return !e || !!this.counts.kept?.[id] || this.count(e.what) >= e.n; }
+  /** Earned, and not looked at yet. */
+  fresh(id) { return !!EARNED[id] && this.has(id) && !this.counts.seen?.[id] && !this.counts.kept?.[id]; }
+  seen(id) { if (this.fresh(id)) this.write({ seen: { ...this.counts.seen, [id]: 1 } }); }
+  /** For the tag: "Finish 3 different runs (1 of 3)". */
+  how(id) { const e = EARNED[id]; if (!e) return ''; const n = Math.min(e.n, this.count(e.what)), at = e.unit === 's' ? n.toFixed(1) : Math.floor(n); return e.n === 1 ? e.how : `${e.how} (${at} of ${e.n}${e.unit ? ` ${e.unit}` : ''})`; }
+  /** Something was done, `n` times or by so much. Small amounts are gathered and written down now and then (`flush`). */
+  did(what, n = 1, later = false) {
+    if (MOST.has(what)) { if (!(n > this.count(what))) return; if (later && !this.nears(what, n)) return; this.write({ [what]: n }); }
+    else if (later && !this.nears(what, this.count(what) + n)) { this.pending[what] = (this.pending[what] ?? 0) + n; return; }
+    else { const now = (this.counts[what] ?? 0) + (this.pending[what] ?? 0) + n; this.pending[what] = 0; this.write({ [what]: Math.max(now, (known(this.save.progress)[what] ?? 0)) }); }
+    this.check();
+  }
+  /** Whether that is the moment one of them is earned. */
+  nears(what, n) { return Object.values(EARNED).some((e) => e.what === what && this.count(what) < e.n && n >= e.n); }
+  flush() { const more = {}; for (const [k, n] of Object.entries(this.pending)) if (n) more[k] = (this.counts[k] ?? 0) + n; this.pending = {}; if (Object.keys(more).length) this.write(more); }
+  write(change) { this.save.note({ deeds: { ...this.counts, ...change } }); }
+  /** Tells of what has been earned since the last look. */
+  check() { for (const id of Object.keys(EARNED)) if (!this.had.has(id) && this.has(id)) { this.had.add(id); this.on(id); } }
+}
+/** Two counts of the same game: nobody loses anything. */
+export function together(a, b) {
+  if (!a || !b) return a ?? b ?? null; const out = {};
+  for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) out[k] = k === 'kept' || k === 'seen' ? { ...b[k], ...a[k] } : Math.max(a[k] ?? 0, b[k] ?? 0);
+  return out;
+}

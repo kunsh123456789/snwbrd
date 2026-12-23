@@ -9,18 +9,27 @@ import { settle } from '../resort/skins.js';
  * Models are built around their mounting point, +Y pointing away from the board. On the edges, +X points down.
  *   fits  which sockets take it: top, side (the edges), under
  *   size  bounding box [x, y, z] in metres, for its own inertia
+ *   handed it has a front, so on the right edge it is the mirror image (see `hand`)
  *   stack height of a socket on its own top, so other parts can go on it
+ *   only  the places it goes, where not every one of its kind will do
+ *   drawer which part of the bench it lies in; `use`: it does something when E is pressed (sim/Gear.js)
+ * What each of them does on the hill is in sim/Gear.js, and what has to be done to get it in deeds.js.
+ * New ones go at the end: a saved board counts them.
  */
+export const DRAWERS = [{ id: 'weight', name: 'Weight' }, { id: 'grip', name: 'Grip' }, { id: 'speed', name: 'Speed' }, { id: 'air', name: 'Air' }];
 const IRON = '#454b54', BRASS = '#c4933f', TEAL = '#1f7a7a', ORANGE = '#e0703c', STEEL = '#aeb6bf', CREAM = '#efe6d2';
+
+/** One round bar bent through a list of points. */
+const coil = (at, r, n) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(at.map((p) => new THREE.Vector3(...p))), n, r, 8, false);
 
 export const PARTS = {
   weight: {
-    name: 'Brass weight', mass: 3, size: [0.15, 0.05, 0.15], fits: ['top'], stack: 0.056, count: 3,
+    name: 'Brass weight', drawer: 'weight', mass: 3, size: [0.15, 0.05, 0.15], fits: ['top'], stack: 0.056, count: 3,
     about: 'Just weight. Where you put it is the whole trick.',
     make(k) { k.cyl(0.062, 0.062, 0.012, IRON, { at: [0, 0.006, 0], mat: 'metal' }).cyl(0.075, 0.075, 0.036, BRASS, { at: [0, 0.03, 0], sides: 48, mat: 'metal', vary: 0.04 }).torus(0.0735, 0.0035, BRASS, { at: [0, 0.048, 0], rot: [Math.PI / 2, 0, 0], sides: 48, mat: 'metal' }).torus(0.0735, 0.0035, BRASS, { at: [0, 0.0125, 0], rot: [Math.PI / 2, 0, 0], sides: 48, mat: 'metal' }).cyl(0.05, 0.05, 0.008, '#8f6a2b', { at: [0, 0.05, 0], sides: 40, mat: 'metal' }).cyl(0.02, 0.02, 0.012, IRON, { at: [0, 0.05, 0], sides: 6, mat: 'metal' }); },
   },
   tank: {
-    name: 'Water tank', mass: 5, size: [0.17, 0.13, 0.22], fits: ['top'], stack: 0.146, count: 1,
+    name: 'Water tank', drawer: 'weight', mass: 5, size: [0.17, 0.13, 0.22], fits: ['top'], stack: 0.146, count: 1,
     about: 'Heavy, and the water keeps moving after you stop.',
     make(k) {
       for (const s of [-1, 1]) k.cyl(0.066, 0.066, 0.022, BRASS, { at: [0, 0.076, s * 0.105], rot: [Math.PI / 2, 0, 0], sides: 44, mat: 'metal' }).box([0.13, 0.03, 0.022], IRON, { soft: 0.004, at: [0, 0.015, s * 0.07] }).torus(0.064, 0.006, BRASS, { at: [0, 0.076, s * 0.045], sides: 20, mat: 'metal' });
@@ -39,7 +48,7 @@ export const PARTS = {
     },
   },
   fin: {
-    name: 'Tail fin', mass: 0.8, size: [0.014, 0.12, 0.17], fits: ['under'], count: 2, lie: [0, 0, Math.PI / 2],
+    name: 'Tail fin', drawer: 'grip', mass: 0.8, size: [0.014, 0.12, 0.17], fits: ['under'], count: 2, lie: [0, 0, Math.PI / 2],
     about: 'Digs in and keeps the board pointing straight.',
     make(k) {
       const s = new THREE.Shape([[-0.075, 0.01], [0.075, 0.01], [0.04, 0.06], [-0.02, 0.105], [-0.07, 0.125], [-0.055, 0.07]].map((p) => new THREE.Vector2(...p)));
@@ -49,7 +58,7 @@ export const PARTS = {
     },
   },
   outrigger: {
-    name: 'Outrigger', mass: 1.6, size: [0.06, 0.24, 0.42], fits: ['side'], count: 2, lie: [0, 0, -Math.PI / 2],
+    name: 'Outrigger', drawer: 'grip', mass: 1.6, size: [0.06, 0.24, 0.42], fits: ['side'], count: 2, lie: [0, 0, -Math.PI / 2],
     about: 'A little side ski. It stops you tipping, but you can\'t lean as far.',
     make(k) {
       k.box([0.03, 0.024, 0.13], IRON, { soft: 0.005, at: [0, 0.012, 0], mat: 'metal' });
@@ -60,7 +69,7 @@ export const PARTS = {
     },
   },
   spoiler: {
-    name: 'Spoiler', mass: 1.2, size: [0.34, 0.17, 0.1], fits: ['top'], count: 1,
+    name: 'Spoiler', drawer: 'speed', mass: 1.2, size: [0.34, 0.17, 0.1], fits: ['top'], count: 1,
     about: 'Fast air pushes it down, so you grip harder at speed.',
     make(k) {
       k.box([0.13, 0.014, 0.09], IRON, { soft: 0.004, at: [0, 0.007, 0], mat: 'metal' });
@@ -69,11 +78,130 @@ export const PARTS = {
     },
   },
   claw: {
-    name: 'Drag claw', mass: 1.4, size: [0.1, 0.15, 0.09], fits: ['side', 'under'], count: 1, lie: [0, 0, -Math.PI / 2],
+    name: 'Drag claw', drawer: 'grip', mass: 1.4, size: [0.1, 0.15, 0.09], fits: ['side', 'under'], count: 1, lie: [0, 0, -Math.PI / 2],
     about: 'Bites the snow on one side, so you pivot around it.',
     make(k) {
       k.box([0.03, 0.02, 0.1], IRON, { soft: 0.005, at: [0, 0.01, 0], mat: 'metal' }).cyl(0.02, 0.02, 0.09, ORANGE, { at: [0, 0.035, 0], rot: [Math.PI / 2, 0, 0] });
       for (const z of [-0.032, 0, 0.032]) k.pipe([[0, 0.035, z], [-0.012, 0.09, z], [0.02, 0.135, z]], 0.009, STEEL, { mat: 'metal' }).cyl(0.01, 0.001, 0.05, STEEL, { at: [0.042, 0.136, z], rot: [0, 0, -Math.PI / 2 - 0.35], sides: 6, mat: 'metal' });
+    },
+  },
+  rocket: {
+    name: 'Rocket booster', drawer: 'speed', use: 'Rocket', mass: 3.2, size: [0.12, 0.13, 0.32], fits: ['top'], count: 1,
+    about: 'Hold E to fire. Works in the air too. Fills up again while you ride on snow.',
+    make(k) {
+      for (const z of [-0.07, 0.07]) k.box([0.1, 0.03, 0.022], IRON, { soft: 0.004, at: [0, 0.015, z] }).torus(0.05, 0.006, BRASS, { at: [0, 0.075, z], sides: 24, mat: 'metal' });
+      k.cyl(0.048, 0.048, 0.2, ORANGE, { at: [0, 0.075, 0.01], rot: [Math.PI / 2, 0, 0], sides: 40, vary: 0.03 }).cyl(0.048, 0.004, 0.07, CREAM, { at: [0, 0.075, 0.145], rot: [Math.PI / 2, 0, 0], sides: 40 });
+      k.cyl(0.044, 0.026, 0.05, IRON, { at: [0, 0.075, -0.112], rot: [Math.PI / 2, 0, 0], sides: 32, open: true, mat: 'metal' });
+      for (const a of [0, 1, 2]) { const t = Math.PI / 2 + a * 2.094; k.box([0.05, 0.006, 0.06], CREAM, { soft: 0.002, at: [0.066 * Math.cos(t), 0.075 + 0.066 * Math.sin(t), -0.07], rot: [0, 0, t] }); }
+    },
+  },
+  wing: {
+    name: 'Wing', drawer: 'air', mass: 1.1, size: [0.03, 0.42, 0.22], fits: ['side'], count: 2, handed: true, lie: [0, 0, -Math.PI / 2],
+    about: 'Carries you further off a jump. With only one you drift to the side.',
+    make(k) {
+      k.box([0.03, 0.03, 0.15], IRON, { soft: 0.005, at: [0, 0.015, 0], mat: 'metal' });
+      const s = new THREE.Shape([[0.09, 0], [0.085, 0.2], [0.02, 0.42], [-0.05, 0.43], [-0.07, 0.2], [-0.1, 0]].map((p) => new THREE.Vector2(...p))), g = new THREE.ExtrudeGeometry(s, { depth: 0.008, bevelEnabled: true, bevelSize: 0.004, bevelThickness: 0.004, bevelSegments: 2 }); g.translate(0, 0.02, -0.004); g.rotateY(-Math.PI / 2); g.rotateZ(0.1);
+      k.add(g, ORANGE, { vary: 0.03 });
+      for (const y of [0.1, 0.2, 0.3]) k.box([0.016, 0.012, 0.165 - y * 0.1], CREAM, { soft: 0.003, at: [-0.1 * y, y + 0.02, 0.01 - y * 0.06], rot: [0, 0, 0.1] });
+    },
+  },
+  spring: {
+    name: 'Jump spring', drawer: 'air', mass: 0.9, size: [0.09, 0.075, 0.09], fits: ['under'], count: 2, lie: [Math.PI, 0, 0],
+    about: 'Higher jumps. It wobbles a little in hard turns.',
+    make(k) {
+      const turns = 4.5, at = Array.from({ length: 46 }, (_, i) => { const t = i / 45, a = t * turns * 6.283; return [0.032 * Math.cos(a), 0.014 + 0.046 * t, 0.032 * Math.sin(a)]; });
+      k.cyl(0.044, 0.044, 0.012, IRON, { at: [0, 0.006, 0], sides: 32, mat: 'metal' }).add(coil(at, 0.0055, 120), STEEL, { mat: 'metal', vary: 0.02 }).cyl(0.046, 0.04, 0.014, ORANGE, { at: [0, 0.068, 0], sides: 32 });
+    },
+  },
+  chute: {
+    name: 'Drag chute', drawer: 'air', use: 'Chute', mass: 1.3, size: [0.15, 0.1, 0.13], fits: ['top'], only: ['tail', 'middle'], count: 1,
+    about: 'E opens it and E folds it. Slows you on the snow, and lets you float in the air.',
+    make(k) {
+      k.box([0.14, 0.02, 0.12], IRON, { soft: 0.005, at: [0, 0.01, 0] }).box([0.135, 0.06, 0.115], TEAL, { skin: 'cloth', soft: 0.02, at: [0, 0.05, 0] }).box([0.14, 0.066, 0.022], ORANGE, { soft: 0.006, at: [0, 0.05, 0] }).torus(0.016, 0.004, BRASS, { at: [0, 0.092, 0], sides: 20, mat: 'metal' });
+    },
+  },
+  fan: {
+    name: 'Propeller', drawer: 'speed', mass: 1.8, size: [0.26, 0.28, 0.12], fits: ['top'], count: 1,
+    about: 'Keeps pushing where the hill is flat. Holds you back a bit at high speed.',
+    make(k) {
+      k.box([0.09, 0.018, 0.09], IRON, { soft: 0.004, at: [0, 0.009, 0], mat: 'metal' }).box([0.022, 0.12, 0.05], STEEL, { soft: 0.005, at: [0, 0.07, 0], mat: 'metal' }).cyl(0.026, 0.026, 0.09, ORANGE, { at: [0, 0.145, 0], rot: [Math.PI / 2, 0, 0] });
+      k.torus(0.128, 0.006, BRASS, { at: [0, 0.145, -0.055], sides: 44, mat: 'metal' }); for (const a of [0.785, 2.356]) k.box([0.25, 0.006, 0.006], BRASS, { at: [0, 0.145, -0.048], rot: [0, 0, a], mat: 'metal' });
+    },
+    extra(group) {
+      const k = new Kit(); k.cyl(0.016, 0.02, 0.026, BRASS, { rot: [Math.PI / 2, 0, 0], mat: 'metal' }); for (const a of [0, 1, 2]) { const t = a * 2.094; k.box([0.1, 0.034, 0.006], CREAM, { soft: 0.002, at: [0.062 * Math.cos(t), 0.062 * Math.sin(t), 0], rot: [0.45, 0, t] }); }
+      const spin = k.build(); spin.position.set(0, 0.145, -0.062); group.add(spin); return { spin };
+    },
+  },
+  gyro: {
+    name: 'Gyroscope', drawer: 'weight', mass: 4, size: [0.17, 0.17, 0.17], fits: ['top'], stack: 0.178, count: 1,
+    about: 'Hard to knock over. Forgives crooked landings, but you spin slower.',
+    make(k) {
+      k.cyl(0.055, 0.065, 0.014, IRON, { at: [0, 0.007, 0], sides: 36, mat: 'metal' }).torus(0.076, 0.006, BRASS, { at: [0, 0.092, 0], sides: 44, mat: 'metal' }).torus(0.076, 0.006, BRASS, { at: [0, 0.092, 0], rot: [0, Math.PI / 2, 0], sides: 44, mat: 'metal' }).cyl(0.022, 0.022, 0.008, IRON, { at: [0, 0.172, 0], sides: 24, mat: 'metal' });
+    },
+    extra(group) {
+      const k = new Kit(); k.cyl(0.056, 0.056, 0.02, '#8f6a2b', { sides: 44, mat: 'metal' }).torus(0.056, 0.01, BRASS, { rot: [Math.PI / 2, 0, 0], sides: 44, mat: 'metal' }).cyl(0.006, 0.006, 0.15, STEEL, { mat: 'metal' }); for (const a of [0, 1.571, 3.142, 4.712]) k.cyl(0.009, 0.009, 0.022, ORANGE, { at: [0.034 * Math.cos(a), 0, 0.034 * Math.sin(a)], sides: 12 });
+      const wheel = k.build(); wheel.position.y = 0.092; wheel.rotation.z = 0.3; group.add(wheel); return { wheel };
+    },
+  },
+  magnet: {
+    name: 'Rail magnet', drawer: 'grip', mass: 2.2, size: [0.12, 0.08, 0.1], fits: ['under'], count: 1, lie: [Math.PI / 2, 0, 0],
+    about: 'Pulls you onto metal rails from further away.',
+    make(k) {
+      k.box([0.07, 0.014, 0.08], IRON, { soft: 0.004, at: [0, 0.007, 0], mat: 'metal' }).torus(0.036, 0.013, '#b8392f', { at: [0, 0.048, 0], rot: [Math.PI, 0, 0], arc: Math.PI, sides: 24, tube: 10 });
+      const s = [-1, 1]; for (const x of s) k.cyl(0.013, 0.013, 0.02, '#b8392f', { at: [x * 0.036, 0.057, 0] }).cyl(0.0135, 0.0135, 0.014, STEEL, { at: [x * 0.036, 0.071, 0], mat: 'metal' });
+    },
+  },
+  runner: {
+    name: 'Ice runner', drawer: 'grip', mass: 0.9, size: [0.02, 0.07, 0.3], fits: ['under'], count: 2, lie: [0, 0, Math.PI / 2],
+    about: 'A skate blade. Holds on blue ice, but sinks into powder.',
+    make(k) {
+      k.box([0.05, 0.012, 0.16], IRON, { soft: 0.004, at: [0, 0.006, 0], mat: 'metal' }); for (const z of [-0.055, 0.055]) k.cyl(0.01, 0.014, 0.03, ORANGE, { at: [0, 0.026, z] });
+      const s = new THREE.Shape(); s.moveTo(-0.14, 0.034); s.lineTo(0.12, 0.034); s.quadraticCurveTo(0.165, 0.034, 0.165, 0.012); s.quadraticCurveTo(0.15, 0.07, 0.1, 0.07); s.lineTo(-0.13, 0.07); s.closePath();
+      const g = new THREE.ExtrudeGeometry(s, { depth: 0.005, bevelEnabled: true, bevelSize: 0.0015, bevelThickness: 0.0015, bevelSegments: 1 }); g.translate(0, 0, -0.0025); g.rotateY(-Math.PI / 2); k.add(g, STEEL, { mat: 'metal', vary: 0.02 });
+    },
+  },
+  plough: {
+    name: 'Snow plough', drawer: 'speed', mass: 3.4, size: [0.36, 0.14, 0.14], fits: ['top'], only: ['nose'], count: 1,
+    about: 'Straight through snowmen, snowballs and benches without slowing down. Goes on the nose.',
+    make(k) {
+      k.box([0.12, 0.016, 0.1], IRON, { soft: 0.004, at: [0, 0.008, 0], mat: 'metal' });
+      for (const s of [-1, 1]) {
+        k.pipe([[s * 0.03, 0.018, 0], [s * 0.05, 0.05, 0.07], [s * 0.06, 0.05, 0.13]], 0.008, STEEL, { mat: 'metal' });
+        const g = new THREE.CylinderGeometry(0.11, 0.11, 0.2, 18, 1, true, 0.5, 1.7); g.rotateZ(Math.PI / 2);
+        k.add(g, '#e0a02c', { at: [s * 0.088, 0.055, 0.235], rot: [0, s * 0.5, 0], vary: 0.03 }).box([0.2, 0.016, 0.02], IRON, { soft: 0.003, at: [s * 0.088, -0.032, 0.165], rot: [0, s * 0.5, 0] });
+      }
+    },
+  },
+  balloon: {
+    name: 'Pig balloon', drawer: 'air', mass: 0.3, size: [0.1, 0.08, 0.1], fits: ['top'], count: 1,
+    about: 'Takes some of the weight off. Longer jumps, less grip.',
+    make(k) { k.cyl(0.04, 0.046, 0.014, IRON, { at: [0, 0.007, 0], sides: 32, mat: 'metal' }).cyl(0.02, 0.02, 0.05, '#d98ba0', { at: [0, 0.038, 0], sides: 24 }).cyl(0.027, 0.027, 0.008, BRASS, { at: [0, 0.064, 0], sides: 24, mat: 'metal' }).torus(0.01, 0.003, BRASS, { at: [0, 0.076, 0], sides: 16, mat: 'metal' }); },
+  },
+  heater: {
+    name: 'Hot plate', drawer: 'grip', mass: 2.4, size: [0.16, 0.05, 0.2], fits: ['under'], count: 1, lie: [0, 0, Math.PI / 2],
+    about: 'Melts its way through deep and sticky snow. Makes ice even slicker.',
+    make(k) {
+      k.box([0.15, 0.022, 0.19], IRON, { soft: 0.006, at: [0, 0.011, 0], mat: 'metal' }); const at = [[-0.055, 0.03, -0.075]]; for (let i = 0; i < 5; i++) { const z = -0.07 + i * 0.035, s = i % 2 ? -1 : 1; at.push([s * 0.05, 0.03, z], [s * 0.05, 0.03, z + 0.03]); }
+      k.add(coil(at, 0.0065, 90), '#ff6a2a', { mat: 'glow', vary: 0 }); for (const x of [-1, 1]) for (const z of [-1, 1]) k.cyl(0.007, 0.007, 0.012, BRASS, { at: [x * 0.066, 0.026, z * 0.086], sides: 6, mat: 'metal' });
+    },
+  },
+  flywheel: {
+    name: 'Flywheel', drawer: 'speed', use: 'Flywheel', mass: 4.2, size: [0.1, 0.2, 0.2], fits: ['top'], count: 1,
+    about: 'Braking and skidding wind it up. E gives the speed back.',
+    make(k) {
+      k.box([0.11, 0.018, 0.12], IRON, { soft: 0.004, at: [0, 0.009, 0], mat: 'metal' }); for (const s of [-1, 1]) k.box([0.012, 0.11, 0.045], STEEL, { soft: 0.004, at: [s * 0.045, 0.065, 0], mat: 'metal' }).cyl(0.017, 0.017, 0.014, ORANGE, { at: [s * 0.054, 0.108, 0], rot: [0, 0, Math.PI / 2] });
+    },
+    extra(group) {
+      const k = new Kit(); k.torus(0.076, 0.015, BRASS, { rot: [0, Math.PI / 2, 0], sides: 48, tube: 12, mat: 'metal' }).cyl(0.02, 0.02, 0.05, IRON, { rot: [0, 0, Math.PI / 2], mat: 'metal' }); for (let i = 0; i < 3; i++) k.box([0.014, 0.145, 0.016], '#8f6a2b', { soft: 0.004, rot: [(i * Math.PI) / 3, 0, 0], mat: 'metal' });
+      const wheel = k.build(); wheel.position.y = 0.108; group.add(wheel); return { wheel };
+    },
+  },
+  bell: {
+    name: 'Cow bell', drawer: 'weight', mass: 0.7, size: [0.1, 0.11, 0.07], fits: ['top', 'side', 'under'], count: 1,
+    about: 'Rings when you land. That\'s all it does.',
+    make(k) {
+      k.box([0.12, 0.01, 0.04], IRON, { soft: 0.003, at: [0, 0.005, 0], mat: 'metal' }).pipe([[-0.052, 0.008, 0], [-0.052, 0.106, 0], [0.052, 0.106, 0], [0.052, 0.008, 0]], 0.0055, IRON, { mat: 'metal' });
+      k.cyl(0.042, 0.022, 0.066, BRASS, { at: [0, 0.062, 0], sides: 36, mat: 'metal', scale: [1, 1, 0.76] }).torus(0.041, 0.004, '#8f6a2b', { at: [0, 0.03, 0], rot: [Math.PI / 2, 0, 0], sides: 36, mat: 'metal', scale: [1, 0.76, 1] }).ball(0.01, IRON, { at: [0, 0.024, 0], mat: 'metal' });
     },
   },
 };
@@ -129,9 +257,10 @@ export const onBench = (o) => { settle(o, { x: 0, half: 3.7, back: -2.3, top: 3.
 export function buildPart(id) {
   const def = PARTS[id], k = new Kit();
   def.make(k);
-  const model = k.build();
+  const body = k.build(), extra = def.extra?.(body) ?? {}, model = new THREE.Group(); model.add(body);
   onBench(model);
-  const extra = def.extra?.(model) ?? {};
   model.traverse((o) => { if (o.isMesh) o.castShadow = !o.material.transparent; });
-  return { model, ...extra };
+  return { model, body, ...extra };
 }
+/** Turned the right way round for where it is. */
+export const hand = (part, def, root) => { part.body.scale.z = def.handed && root === 'right edge' ? -1 : 1; };

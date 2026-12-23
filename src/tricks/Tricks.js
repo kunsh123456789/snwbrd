@@ -53,7 +53,7 @@ export class Tricks {
   }
 
   /** How much a landing may be off: a bendy board and a wide stance forgive, a stiff one and a narrow one do not, and teeth bite when she comes down sideways. */
-  get mercy() { const r = this.rider; return [1.35, 1, 0.8][r.flex ?? 1] * (r.teeth ? 0.88 : 1) * [0.88, 1, 1.18][r.stance ?? 1]; }
+  get mercy() { const r = this.rider; return [1.35, 1, 0.8][r.flex ?? 1] * (r.teeth ? 0.88 : 1) * [0.88, 1, 1.18][r.stance ?? 1] * (r.gear?.mercy ?? 1); }
   get busy() { return !!(this.act || this.whirl || this.press || this.rail || this.combo); }
   /** What the combo is multiplied by. */
   get times() { return this.combo ? Math.min(MOST_TIMES, Math.max(1, Math.floor(this.combo.times + 1e-6))) : 1; }
@@ -64,6 +64,7 @@ export class Tricks {
 
   /** Seconds until she comes down, if gravity is `g` times what it is. */
   timeLeft(g = 1) {
+    g *= 1 - (this.rider.gear?.lift ?? 0);
     const { state: s, physics } = this.rider, { bumps, slope } = physics, dt = 0.04, fall = physics.gravity.y * g;
     _p.copy(s.position); _v.copy(s.velocity).addScaledVector(s.groundNormal, this.rider.control.rise * CONTROL.ollieLift); // and what a held jump has yet to give
     for (let t = 0; t < 4; t += dt) {
