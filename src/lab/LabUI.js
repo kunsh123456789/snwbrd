@@ -2,7 +2,7 @@ const el = (tag, cls, parent, text) => { const e = document.createElement(tag); 
 
 /** The paper on top of the workshop: Lily's speech bubble, the test sheet and a few buttons. */
 export class LabUI {
-  constructor({ choices, choice, onChoose, onStrip, onRide, onSound, onBubble, areas, onArea, onDress, onTune }) {
+  constructor({ choices, choice, onChoose, onStrip, onRide, onSound, onBubble, areas, onArea, onDress, onTune, onHelp, onStopWax }) {
     const root = (this.root = el('div', null, document.body));
     root.id = 'lab';
 
@@ -28,7 +28,7 @@ export class LabUI {
       el('span', null, row, c.name);
       const set = el('div', null, row);
       const buttons = c.options.map((o, i) => { const b = el('button', null, set, o.label); b.type = 'button'; b.addEventListener('click', () => { if (onChoose(key, i) !== false) mark(i); }); return b; });
-      const mark = (n) => buttons.forEach((b, i) => b.setAttribute('aria-pressed', i === n));
+      const mark = (n) => buttons.forEach((b, i) => { b.setAttribute('aria-pressed', i === n); b.textContent = i !== n && c.options[i].todo || c.options[i].label; });
       mark(choice[key]);
       (this.marks ??= {})[key] = mark; if (c.earned) { (this.earned ??= {})[key] = row; row.hidden = true; const n = el('i', 'lab-new', row.firstChild, 'New'); n.hidden = true; }
     }
@@ -48,6 +48,15 @@ export class LabUI {
     const sound = this.sound = el('button', null, bar, 'Sound on'); sound.type = 'button'; sound.addEventListener('click', () => { this.setSound(onSound()); });
     const ride = el('button', null, bar, 'Leave the lab'); ride.type = 'button'; ride.addEventListener('click', () => { ride.blur(); onRide(); });
 
+    // waxing the board: what to do, and which stretches are still dry
+    const wax = this.waxBox = el('section', 'lab-wax', root); wax.setAttribute('aria-label', 'Wax the board'); wax.hidden = true;
+    this.waxHead = el('h2', null, wax, 'Wax the board'); this.waxText = el('p', null, wax);
+    const ends = el('div', 'lab-wax-ends', wax); el('span', null, ends, 'nose'); this.waxCount = el('b', null, ends); el('span', null, ends, 'tail');
+    this.waxCells = el('div', 'lab-wax-cells', wax); this.waxCells.setAttribute('aria-hidden', 'true'); for (let i = 0; i < 12; i++) el('i', null, el('span', null, this.waxCells));
+    const row = el('div', 'lab-wax-row', wax), button = (text, f) => { const b = el('button', null, row, text); b.type = 'button'; b.addEventListener('click', () => { b.blur(); f(); }); return b; };
+    this.waxHelp = button('Lily, show me', onHelp); button('Stop', onStopWax);
+    this.ask = el('button', 'lab-ask', root, 'Show me how to wax'); this.ask.type = 'button'; this.ask.hidden = true; this.ask.addEventListener('click', () => { this.ask.blur(); onHelp(); });
+
     this.hint = el('p', 'lab-hint', root);
     this.label = el('div', 'lab-tag', root);
     this.labelName = el('b', null, this.label); this.labelText = el('span', null, this.label);
@@ -63,6 +72,12 @@ export class LabUI {
 
   /** Choices she has to be given first. `tools`: { wax, edges, flex }, which of them there are; `fresh`: the one there is since just now. */
   earn(tools, fresh = null) { for (const [key, r] of Object.entries(this.earned)) { r.hidden = !tools[key]; r.classList.toggle('new', key === fresh); r.querySelector('.lab-new').hidden = key !== fresh; } }
+  /** `w`: { cells, n, text, head, showing }, or null when nobody is waxing. */
+  waxing(w) {
+    this.waxBox.hidden = !w; this.root.classList.toggle('waxing', !!w); if (!w) return;
+    if (this.waxText.textContent !== w.text) this.waxText.textContent = w.text; this.waxHead.textContent = w.head; this.waxCount.textContent = `${Math.floor(w.n * 100)}%`; this.waxHelp.hidden = w.showing;
+    [...this.waxCells.children].forEach((c, i) => { c.firstChild.style.transform = `scaleY(${w.cells[i].toFixed(3)})`; c.classList.toggle('full', w.cells[i] >= 1); });
+  }
   setSound(on) { this.sound.textContent = on ? 'Sound on' : 'Sound off'; }
   setNarrow(on, small) { this.narrow = on; this.root.classList.toggle('narrow', on); this.root.classList.toggle('small', small && !on); }
 
@@ -76,11 +91,13 @@ export class LabUI {
   setMore(on) { this.more.textContent = on ? 'next' : 'ok'; }
 
   /** `side`: she is out of sight to the left (-1) or right (1) and says it from there, or (2) is being dressed, and the corner is free. */
-  moveBubble(head, { w, h: H }, side = 0) {
+  moveBubble(head, size, side = 0) { this.putBubble(head, size, side); if (this.ask.hidden) return; const b = this.speech, up = b.classList.contains('on'), x = up ? b.offsetLeft : head.x - 120, y = up ? b.offsetTop + b.offsetHeight + 14 : head.y; this.ask.style.left = `${Math.max(12, Math.min(size.w - this.ask.offsetWidth - 34, x))}px`; this.ask.style.top = `${Math.max(12, y)}px`; }
+  putBubble(head, { w, h: H }, side) {
     this.speech.classList.toggle('from-left', side < 0); this.speech.classList.toggle('corner', side === 2);
     if (this.narrow) { this.speech.style.left = this.speech.style.top = ''; return; }
     const width = this.speech.offsetWidth, h = this.speech.offsetHeight, gap = Math.max(46, w * 0.042);
-    if (!side && head.x - width - gap < 12) { // no room on that side of her
+    const free = this.waxBox.hidden ? 12 : this.waxBox.offsetLeft + this.waxBox.offsetWidth + 40;
+    if (!side && head.x - width - gap < free) { // no room on that side of her
       this.speech.classList.add('from-left'); this.speech.style.left = `${Math.min(w - width - 12, head.x + gap)}px`; this.speech.style.top = `${Math.max(12, head.y - h * 0.35)}px`; return;
     }
     this.speech.style.left = `${side === 2 ? w - width - 16 : side < 0 ? 24 : side > 0 ? w - width - 24 : Math.max(12, Math.min(w - width - 12, head.x - width - gap))}px`;

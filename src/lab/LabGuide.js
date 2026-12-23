@@ -9,6 +9,7 @@ import { Kit as Plain } from './Kit.js';
 import { solve, strike } from '../wardrobe/poses.js';
 import { STANCES } from './stances.js';
 import { turnTo } from '../resort/Walker.js';
+import { bend } from '../render/limbs.js';
 import { BENCH_TOP } from './LabRoom.js';
 
 const SEATED = true; // false: on her feet, clipboard on her arm (also change SEATED in tools/lab_clips.py and rebuild her)
@@ -100,7 +101,9 @@ export class LabGuide {
     hand.attach(b);
   }
 
-  play(name) {
+  /** `own`: from whoever sent her on an `errand`; nobody else moves her body meanwhile. */
+  play(name, own = false) {
+    if (this.errand && !own) return;
     if (this.spot?.walking && name !== 'Stomp' && !this.loose) return; // she can talk while she walks
     const next = this.actions[name];
     if (!next || next === this.current) return;
@@ -136,7 +139,7 @@ export class LabGuide {
   }
   /** Her bones into the stance she is in, easing over from the last one and to and from her clips. */
   hold(dt) {
-    const s = this.stance, k = this.now ? 1 - Math.exp(-7 * dt) : 1; this.grip += ((s ? 1 : 0) - this.grip) * (1 - Math.exp(-9 * dt)); if (this.grip < 0.01 && !s) { this.now = null; return; }
+    const s = this.stance, k = this.now ? 1 - Math.exp(-7 * dt) : 1; this.grip ??= 0; this.grip += ((s ? 1 : 0) - this.grip) * (1 - Math.exp(-9 * dt)); if (this.grip < 0.01 && !s) { this.now = null; return; }
     if (s) {
       const want = s.solved ??= solve(this.group, s);
       if (!this.now) { this.now = new Map([...want].map(([b, q]) => [b, q.clone()])); this.now.hips = { bone: want.hips.bone, at: want.hips.at.clone() }; }
@@ -170,6 +173,12 @@ export class LabGuide {
     foot.quaternion.copy(foot.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(q.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(t.pitch ?? 0, t.yaw ?? 0, 0, 'YXZ'))).multiply(rest))); foot.updateWorldMatrix(false, true);
   }
 
+  /** Her right wrist at `reach.at`, in the room, elbow out and down; her hand stays turned the way her stance has it. */
+  stroke() {
+    const r = this.reach; if (!r || !this.head) return; this.arm ??= ['upper_armR', 'forearmR', 'handR'].map((n) => this.group.getObjectByName(n)); this.group.updateWorldMatrix(true, true);
+    bend(this.arm, this.arm[2].getWorldPosition(new THREE.Vector3()).lerp(r.at, r.mix), new THREE.Vector3(-0.8, -0.55, -0.15).applyQuaternion(this.group.getWorldQuaternion(new THREE.Quaternion())));
+  }
+
   /** Stop whatever errand she is on, where she is, for as long as somebody wants her. `yes`: { turn, stance, at: [x, z] } to stand like that meanwhile, and there. `idle` and `pause` belong to the spot. */
   stay(yes) { this.staying = yes; if (!yes) this.tread = null; if (yes && this.spot?.pause) this.landed = this.spot.pause(this.landed); }
 
@@ -193,7 +202,7 @@ export class LabGuide {
   update(dt) {
     if (!this.mixer) return;
     this.time += dt;
-    this.mixer.update(dt); this.put(dt); this.hold(dt); this.step(); this.tools(this.staying && STANCES[this.staying.stance]);
+    this.mixer.update(dt); this.put(dt); this.hold(dt); this.step(); this.stroke(); this.tools(this.staying && STANCES[this.staying.stance]);
     if (this.name === 'Idle' && (this.fidget -= dt) < 0) { this.fidget = 9 + Math.random() * 9; this.play('Fidget'); }
     // turn her head toward what the player is doing, on top of the clip
     let yaw = 0, pitch = 0;

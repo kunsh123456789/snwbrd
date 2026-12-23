@@ -94,7 +94,7 @@ The last row is what the joke is for: by then the player knows that she likes be
 
 ### Her trademark: The Stamp (decided)
 
-"Down." The camera drops, the sole of her boot comes, *thump*. The bootprint stays on the screen for the whole of the next run. "Wear it. It suits you."
+"Down." The camera drops, the sole of her boot comes, *thump*. The bootprint stays on the screen for about 40 seconds and then fades, or until the next run is over. "Wear it. It suits you."
 
 *Suggested*
 - For: talking back too often, crashing her board, staring too long, breaking her things.
@@ -206,6 +206,10 @@ Why she did it (*suggested*): the last assistant who found out ran straight up t
 - "Push. Harder. Little to the left... *there*. God, finally, someone who listens."
 - "It won't fit just because you want it to. Ask anyone I've dated."
 - "Get it nice and wet, then rub until it shines. Did I say stop?"
+- Asking her how to wax: "Fine. Watch my hands. My *hands*, piggy." Again: "Again? You just like watching me do it."
+- While she shows it: "Long strokes. Nose to tail. Don't look at me like that, it's a *board*."
+- Handing it back: "There. I did the hard part. Now finish it off."
+- Choosing a wide stance: "Wider? You only had to ask."
 - Wax finished: "Look at that. I can see my face in it. Lucky board."
 - "Stiff is faster, but soft is more forgiving. Don't take it personally."
 - "Good piggy. See how nice I am when you do as you're told?"
@@ -223,6 +227,12 @@ Why she did it (*suggested*): the last assistant who found out ran straight up t
 - Small part: "Smaller than I remember. I'm used to that."
 - Handing over the crank: "You carried it in your *mouth*? ...No? Shame."
 - Handing over the fan blade: "You carried that all the way down? In your *hands*? ...I'd have used a bag."
+- Handing over the big spring: "It's big, it's stiff and it bounces back. Take notes, piggy."
+- Handing over the snow nozzle: "Don't blow in it. ...You've already blown in it."
+- Riding all the roofs: "Four roofs, and nobody asked me in. Rude."
+- Three pipe walls in a row: "Up, down, up, down. *Finally*, somebody with rhythm. Me."
+- Jumping the groomer: "I just went over a man at *work*. He'll be thinking about that all day."
+- Grabbing the tow rope: "Comfy down there? Don't answer. Your mouth's full of snow."
 - Making it over the ice bridge: "It held *me*. It gave up when it saw you."
 - Hitting a branch: "That's called a *branch*, piggy. We go over them."
 - Stuck on the flats without wax: "Did you forget to wax? You never forget to wax."

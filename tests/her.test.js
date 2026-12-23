@@ -12,9 +12,10 @@ import { Dodge } from '../src/resort/Dodge.js';
 import { inside } from '../src/resort/walls.js';
 import { SlopeStub, lines } from './her.stub.js';
 
+const { ONCE } = await import('../src/tricks/lines.js'), { SHOWN } = await import('../src/lab/lines.js'), { SCENES } = await import('../src/story/scenes.js'), { CHOICES } = await import('../src/lab/parts.js');
 let failed = 0;
 const check = (name, ok, info = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}  ${info}`); if (!ok) failed++; };
-const file = readFileSync(new URL('../docs/STORY.md', import.meta.url), 'utf8'), words = [...Object.values(GAZE).flat().filter(Array.isArray), ...Object.values(SAID), ...FINDS.map((f) => f.says), ['Relax. I only hit things on *purpose*.'], ['It held *me*. It gave up when it saw you.'], ['That\'s called a *branch*, piggy. We go over them.'], ['Did you forget to wax? You never forget to wax.'], ...lines()].map((l) => l[0]);
+const file = readFileSync(new URL('../docs/STORY.md', import.meta.url), 'utf8'), words = [...Object.values(GAZE).flat().filter(Array.isArray), ...Object.values(SAID), ...FINDS.map((f) => f.says), ['Relax. I only hit things on *purpose*.'], ['It held *me*. It gave up when it saw you.'], ['That\'s called a *branch*, piggy. We go over them.'], ['Did you forget to wax? You never forget to wax.'], ...lines(), ...Object.values(ONCE), ...Object.values(SHOWN), ...SCENES.filter((s) => s.id === 'spring' || s.id === 'nozzle').flatMap((s) => s.play.filter((p) => p.say).map((p) => p.say)), [CHOICES.stance.options[2].say]].map((l) => l[0]);
 const strange = words.filter((w) => !file.includes(w)); check('every word is in the story file', !strange.length, strange.join(' | '));
 
 const look = (g, what, secs, talking = false) => { const out = []; for (let t = 0; t < secs; t += 0.05) { const r = g.update(0.05, what, talking); if (r) out.push(r.boot ? 'boot' : r.n); } return out.join(); };

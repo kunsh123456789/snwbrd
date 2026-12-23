@@ -2,8 +2,9 @@ import * as THREE from 'three';
 import { SLAPPED } from './lines.js';
 import { BENCH } from './Pan.js';
 
-const UP = { time: 20 / 24, on: 0.40 };       // LabUp: how long, and how far in front of the stool she ends up (tools/walk_clips.py)
-const PACE = 1.76, HURRY = 1.35;              // m one loop of LabStomp carries her, and how much faster than that she goes
+export const UP = { time: 20 / 24, on: 0.40 };       // LabUp: how long, and how far in front of the stool she ends up (tools/walk_clips.py)
+export const PACE = 1.76;
+const HURRY = 1.35;              // m one loop of LabStomp carries her, and how much faster than that she goes
 const HIT = 37 / 24;                        // s into LabSlap when her hand crosses the lens
 const REACH = 0.80;                           // m from the lens she stops at
 const FADE = 0.35;                            // as in LabGuide

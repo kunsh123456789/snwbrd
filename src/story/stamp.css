@@ -5,3 +5,5 @@
 #stamp.worn.faint canvas:first-child { opacity: .35; }
 #stamp .boot { position: absolute; left: 50%; top: 50%; width: 190vmax; height: 190vmax; opacity: 0; will-change: transform; }
 :is(.at-title, .in-lab, .in-movie, .opening, .at-results) #stamp { display: none; }
+#stamp .dark { position: absolute; inset: 0; opacity: 0; background: radial-gradient(circle at 50% 55%, rgba(16, 8, 12, .9), rgba(16, 8, 12, .55)); }
+#stamp.kick { z-index: 9; }

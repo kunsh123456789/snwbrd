@@ -103,17 +103,16 @@ export const CHOICES = {
       { label: 'Toothed', teeth: true, say: 'Teeth. They bite ice. They also bite when you land sideways. So land straight. You can do it.' },
     ],
   },
-  /** What she thinks of these two is not written yet: they are fitted without a word. */
   stance: {
     name: 'Stance', start: 1, earned: true,
-    options: [{ label: 'Narrow', apart: 0.74 }, { label: 'Medium', apart: 1 }, { label: 'Wide', apart: 1.24 }],
+    options: [{ label: 'Narrow', apart: 0.74 }, { label: 'Medium', apart: 1 }, { label: 'Wide', apart: 1.24, say: 'Wider? You only had to ask.' }],
   },
   weight: {
     name: 'Ballast', start: 1, earned: true,
     options: [{ label: 'Nose', brass: 1 }, { label: 'None', brass: 0 }, { label: 'Tail', brass: -1 }],
   },
   /** It has to be rubbed on, see Lab.rubIn(). */
-  wax: { name: 'Wax', start: 0, earned: true, options: [{ label: 'Bare' }, { label: 'Waxed', rub: true }] },
+  wax: { name: 'Wax', start: 0, earned: true, options: [{ label: 'Bare' }, { label: 'Waxed', todo: 'Wax it', rub: true }] },
 };
 
 /** By the light of the workbench, in their own true colours: what is made of brass or painted orange has to look it. */

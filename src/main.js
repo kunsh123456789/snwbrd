@@ -84,13 +84,14 @@ import { Waypoint } from './hud/Waypoint.js';
 import { Gaze, GAZE } from './story/gaze.js';
 import { Orders, SAID } from './story/Orders.js';
 import { Stamp } from './story/Stamp.js';
+import { Stomp } from './story/Stomp.js';
 import { FINDS, WHAT } from './story/bag.js';
 import { ChoiceBox } from './story/ChoiceBox.js';
 import { CHILDREN } from './resort/people/lines.js';
 import { Dodge } from './resort/Dodge.js';
 import { Lying } from './resort/Lying.js';
 import { PLANS } from './resort/rooms/plans.js';
-import { GOOD, WILD_LANDED, SKETCHY, SHAVED, SHAVED_FIVE, LAST_SECOND, GRINDING, ON_FIRE, PIGGED, BUMPY, BOWLED } from './tricks/lines.js';
+import { GOOD, WILD_LANDED, SKETCHY, SHAVED, SHAVED_FIVE, ONCE, LAST_SECOND, GRINDING, ON_FIRE, PIGGED, BUMPY, BOWLED } from './tricks/lines.js';
 import { Finale } from './movie/Finale.js';
 import { Story, CHAPTERS } from './story/Story.js';
 import { SCENES } from './story/scenes.js';
@@ -164,7 +165,7 @@ const snowSound = new SnowSound(), villageSound = new VillageSound(snowSound), f
 buttons(fx, (b) => b.closest('.dyes, .styles')); // the closet's own have the sound of what they put on
 // Her and him: she notices what he looks at, she gives orders on the way down, and there is always the boot.
 const gaze = new Gaze(), orders = new Orders(); let owed = null, spared = 0, shy = 0; // what he has coming, s until he can get another, and s that she looks away
-const stamp = new Stamp({ say: (l) => lily(l), still: () => calmly.matches, thump: () => fx.all([{ name: 'thud', gain: 1.1, rate: 0.8 }, { name: 'slap', gain: 0.7, rate: 0.75 }, { name: 'land', gain: 0.6 }]) });
+const stamp = new Stamp({ say: (l) => lily(l), still: () => calmly.matches, thump: () => fx.all([{ name: 'thud', gain: 1.1, rate: 0.8 }, { name: 'slap', gain: 0.7, rate: 0.75 }, { name: 'land', gain: 0.6 }]), grind: () => fx.all([{ name: 'snow', gain: 0.7, rate: 0.7 }, { name: 'cloth', gain: 0.5, rate: 0.6 }]), boot: () => herBoot.seen(gfx.camera) });
 /** Her words at once, over whatever she was saying. */
 const lily = ([text, face]) => chatter.say(text.replace(/\*/g, ''), face);
 const score = new RunScore(); // of the ride down she is on
@@ -179,6 +180,8 @@ const shake = (m) => { if (!calmly.matches) cam.shake = Math.max(cam.shake, m); 
 const brag = (lines, chance = 1) => { if (boast <= 0 && !intro.on && !chatter.line && Math.random() < chance) { chatter.say(...chatter.pick(lines)); boast = 14; } };
 const feet = () => _feet.copy(rider.state.position), _feet = new THREE.Vector3();
 /** He has done as he was told. */
+let said = {}, roofs = 0, dragged = 0; // what she has said on this run already, how many roofs she has been over, and s he has been on her rope
+const once = (what) => { if (said[what] || intro.on) return; said[what] = true; lily(ONCE[what]); boast = 8; };
 const obeyed = () => { tricks.burst(5); fx.all(ring.special()); trickHud.shout('Boost', 'praise', 3, 1.2); lily(SAID.good); boast = 6; };
 let timed = 0, lessons = 0;     // grabs let go of at the last moment, and how often he was told when
 function trickNews(what, v) {
@@ -202,11 +205,11 @@ function trickNews(what, v) {
     case 'wall': fx.all(ring.done(3)); trickHud.shout('High wall', v > 0.7 ? 'praise' : 'small', 2, 1); if (!calmly.matches) cam.kick = Math.max(cam.kick, 0.3 + 0.6 * v); break;
     case 'branch': fx.all(ring.near()); trickHud.shout('Branch hopped', 'small', 1, 0.8); break;
     case 'bridged': fx.all(ring.special()); trickHud.shout('Ice bridge', 'praise', 4, 1.6); if (!calmly.matches) cam.kick = 1; break;
-    case 'piped': fx.all(ring.done(Math.min(8, v))); trickHud.shout(v > 1 ? `Pipe wall × ${v}` : 'Pipe wall', v > 2 ? 'praise' : 'small', 2, 1); if (!calmly.matches) cam.kick = Math.max(cam.kick, Math.min(0.8, 0.2 + 0.1 * v)); break;
+    case 'piped': fx.all(ring.done(Math.min(8, v))); trickHud.shout(v > 1 ? `Pipe wall × ${v}` : 'Pipe wall', v > 2 ? 'praise' : 'small', 2, 1); if (!calmly.matches) cam.kick = Math.max(cam.kick, Math.min(0.8, 0.2 + 0.1 * v)); if (v === 3) once('pipe'); break;
     case 'linked': fx.all(ring.done(Math.min(8, v + 1))); trickHud.shout(`Rail line × ${v}`, v > 2 ? 'praise' : 'small', 2, 1); break;
     case 'quarter': fx.all(ring.near()); trickHud.shout('Quarter-pipe', 'small', 1, 0.9); break;
-    case 'roofed': fx.all(ring.special()); trickHud.shout('Rooftop', 'praise', 3, 1.2); break;
-    case 'groomed': fx.all(ring.special()); trickHud.shout('Over the groomer', 'praise', 4, 1.6); linger(0.3, 0.35); if (!calmly.matches) cam.kick = 1; break;
+    case 'roofed': fx.all(ring.special()); trickHud.shout('Rooftop', 'praise', 3, 1.2); if (++roofs === terrain.features.filter((f) => f.type === 'roof').length) once('roofs'); break;
+    case 'groomed': fx.all(ring.special()); trickHud.shout('Over the groomer', 'praise', 4, 1.6); once('groomer'); linger(0.3, 0.35); if (!calmly.matches) cam.kick = 1; break;
     case 'folded': fx.play({ name: 'wood', gain: 0.6, rate: 0.7 }); shake(0.1); hint('fold', 'The board folded. A stiff one holds'); break;
     case 'near': {
       const { k, n, needle } = v, word = needle ? 'Squeezed through' : k > 0.72 ? 'Paper thin' : 'Close shave';
@@ -327,7 +330,7 @@ function standOn(on) {
 }
 
 function reset() {
-  offWanted = crossed = false;
+  offWanted = crossed = false; said = {}; roofs = 0;
   tricks.reset(); park.reset(); orders.reset(); pump.reset(); bridge.reset(); bridgeView.reset(); banks.reset(); pipe.reset(); lips.reset(); groomer.reset(); tow.let(); tow.mix = 0; tow.see(0, gfx.camera, rider.state.position, true, () => 9); flying = 0; hopped.s = 0; snowmen.reset(); lie(); sparks.clear(); shave.reset();
   homeAgain(); standOn(hill);
   rider.resetOnSlope(slope, START.position.x, START.position.z, START.heightAboveSurface);
@@ -454,10 +457,10 @@ function hillRide(dt) {
   if (up) flying = tricks.air; else if (flying) { if (orders.landed(flying, d)) obeyed(); flying = 0; }
   if (rider.grind.snag) { rider.grind.snag = false; fx.all([{ name: 'branch', gain: 0.9 }, { name: 'wood', gain: 0.8, rate: 0.9 }]); tricks.tripped(); if (boast <= 0 && !intro.on) { lily(['That\'s called a *branch*, piggy. We go over them.', 'smug']); boast = 14; } }
   if (up) for (const l of park.lines) if (l.branches && d > l.from && d < l.to) for (const b of l.branches) { const at = l.from + b * (l.to - l.from) / l.total, x = terrain.lane(0, at); if ((hopped.s - at) * (d - at) <= 0 && hopped.s < d && Math.abs(p.x - x) < 1.3 && bumps.above(p, s.snow) > 0.8) tricks.branch(); } hopped.s = d;
-  if (rider.stuck > 0.5 && s.speed < 13 && !sticky && !intro.on) { sticky = true; trickHud.shout('Old snow. It sticks to a board without wax', 'small', 2, 3); lily(['Did you forget to wax? You never forget to wax.', 'whoa']); boast = 8; }
+  if (rider.stuck > 0.5 && s.speed < 13 && !sticky && !intro.on) { sticky = true; trickHud.shout('Old snow sticks to a bare board. Wax it in the lab', 'small', 2, 3); lily(['Did you forget to wax? You never forget to wax.', 'whoa']); boast = 8; }
   pipe.update(dt, terrain); lips.update(terrain); const shove = groomer.update(dt, p.x, d, slope.heightOf(p)); if (shove) { const b = rider.body.translation(); rider.body.setTranslation({ x: b.x + shove, y: b.y, z: b.z }, true); }
   if (rider.shaken > 0 && s.grounded && s.speed > 8) { shake(0.022 * rider.shaken * Math.min(1, s.speed / 20)); if (rider.shaken > 0.5) hint('rough', 'Ripples. A wide stance rides over them'); }
-  if (tow.held) towed(dt); else if (roped() && score.on && s.speed > 6) hint('rope', 'G: grab her tow rope');
+  if (tow.held) { towed(dt); if ((dragged += dt) > 3) once('rope'); } else if (roped() && score.on && s.speed > 6) hint('rope', 'G: grab her tow rope');
   if (run && score.on && !intro.on && !offWanted) {
     const what = orders.update(dt, { lines: park.lines, jumps: leaps(), racks: terrain.racks.map((m) => m[0]), x: p.x, s: d, speed: s.speed, busy: !!tricks.rail });
     if (SAID[what]) { lily(SAID[what]); fx.play({ name: 'click', gain: 0.5 }); } else if (what && orders.cheek >= 3) owed = 'cheek';
@@ -677,11 +680,13 @@ resort.say = (text, face) => chatter.say(text, face);
 const bagBox = new ChoiceBox((i) => { const f = lying.now; bagBox.show(null); if (!f) return; story.keep(f.id, i ? 'hidden' : 'shown'); lying.now = resort.held = null; lying.rebuild(); fx.play({ name: i ? 'cloth' : 'paper', gain: 0.6 }); look.lock(); if (!i) lily(f.says); });
 const lying = new Lying(resort, FINDS, (id) => !story.state.bag[id]);
 resort.onFind = (spot) => { lying.now = spot.find; resort.held = spot.find.name; fx.play({ name: 'paper', gain: 0.6 }); look.free(); bagBox.show(WHAT); };
+const herBoot = new Stomp(resort.walker, stamp, () => resort.his.eye());
 resort.people.talk.printed = () => stamp.prints > 0; stamp.show(story.state.prints);
 /** On foot in the village, once a frame. */
 function herAndHim(dt) {
   const w = resort.walker, foot = resort.active && resort.mode === 'foot' && !resort.title && !resort.opening && !resort.room && !lab?.active && !resort.ui.fading && !resort.ui.choosing && !results.on && !finale.on;
-  if (!foot) { stamp.stop(); resort.kneeling = false; gaze.rest(); if (!resort.talk.on) w.glance = null; if (lying.now) { lying.now = resort.held = null; bagBox.show(null); } return; }
+  if (stamp.wear(dt) === 'gone') story.put({ prints: 0 });
+  if (!foot) { stamp.stop(); resort.his.knock = 0; resort.kneeling = false; gaze.rest(); if (!resort.talk.on) w.glance = null; if (lying.now) { lying.now = resort.held = null; bagBox.show(null); } return; }
   spared -= dt; const busy = stamp.on || resort.people.talk.busy, what = gaze.update(dt, busy ? null : resort.his.seen(resort.people.stroll.people.filter((p) => !CHILDREN.includes(p.who.id)).map((p) => ({ x: p.x, z: p.z + TERRACE.z })), resort.shutThings), !!chatter.line);
   if (what?.boot) { if (spared < 0) owed = 'stare'; } else if (what) {
     const line = GAZE[what.what][what.n]; if (Array.isArray(line)) lily(line); else if (line.act === 'change') lily([chatter.pick(ANYTIME), 'grimace']); else if (line.act === 'away') shy = 2.6;
@@ -689,7 +694,7 @@ function herAndHim(dt) {
   }
   w.glance = (shy -= dt) > 0 ? { yaw: 1.1, pitch: 0.12 } : null;
   if (owed && spared < 0 && !busy && !chatter.line && !lying.now && !w.busy && !w.air && (owed === 'stare' || w.still > 0.8)) { stamp.start(owed === 'stare'); owed = null; spared = 45; }
-  resort.kneeling = stamp.low > 0; if (stamp.update(dt) === 'hit') story.put({ prints: stamp.prints });
+  resort.kneeling = stamp.low > 0; if (stamp.update(dt) === 'hit') story.put({ prints: stamp.prints }); const leg = stamp.leg; resort.his.drop = 0.42 * Math.max(0, leg.up); resort.his.knock = stamp.knock; w.mood = stamp.on ? 'smug' : w.mood === 'smug' ? null : w.mood;
 }
 for (const n of ['keydown', 'pointerdown', 'mousemove', 'wheel']) window.addEventListener(n, () => chatter.poke());
 let flap = 0, swung = 0;      // swung: pixels the player has turned the camera since she stopped
@@ -830,7 +835,7 @@ const loop = new Loop({
     if (input.consume('KeyV') && !resort.ui.fading) { resort.ui.fade(() => toVillage('finish')); }
     if (place === wild && ['KeyQ', 'KeyE'].map((k) => input.consume(k)).some(Boolean)) { if (!chatter.line) lily(chatter.pick(NO_WALK)); }
     if (input.consume('KeyQ') || (place === yard && input.consume('KeyE'))) { if (!offWanted || !score.done) offWanted = !offWanted; }
-    if (input.consume('KeyG')) { if (tow.held) tow.let(); else if (roped()) { tow.grab(rider.state.position, rider.state.velocity); fx.play({ name: 'cloth', gain: 0.5 }); told1.rope = true; hint('let', 'G: let go'); } }
+    if (input.consume('KeyG')) { if (tow.held) tow.let(); else if (roped()) { tow.grab(rider.state.position, rider.state.velocity); fx.play({ name: 'cloth', gain: 0.5 }); told1.rope = true; dragged = 0; hint('let', 'G: let go'); } }
     if (input.consume('KeyR')) reset();
     if (input.consume('KeyX') && run) switchGhost();
     if (input.consume('KeyN')) newHill();
