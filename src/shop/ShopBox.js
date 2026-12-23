@@ -29,7 +29,7 @@ export class ShopBox {
     const was = document.activeElement?.dataset?.id; this.money.textContent = num(this.purse.left); this.list.replaceChildren();
     this.shop.goods.forEach((g, i) => {
       const why = this.purse.why(g.id), b = el('button', why ?? '', this.list); b.type = 'button'; b.dataset.id = g.id; el('kbd', null, b, String(i + 1)); const t = el('span', null, b); el('b', null, t, g.name); el('small', null, t, g.about);
-      el('em', null, b, why === 'have' ? 'Yours' : why === 'eaten' && this.purse.snack === g.id ? 'Eaten' : num(g.price)); b.setAttribute('aria-disabled', !!why); b.addEventListener('click', () => this.pick(g));
+      el('em', null, b, why === 'have' ? 'Yours' : why === 'eaten' && this.purse.snack === g.id ? 'Finished' : num(g.price)); b.setAttribute('aria-disabled', !!why); b.addEventListener('click', () => this.pick(g));
     });
     if (was) this.list.querySelector(`[data-id="${was}"]`)?.focus({ preventScroll: true });
   }
