@@ -32,7 +32,7 @@ export class Show {
     if (!this.on) return;
     const { lab } = this, g = lab.guide, was = this.t, t = this.t += dt;
     if (this.phase === 'up') {
-      g.hang(smooth(t, 0.25, 0.65)); g.watch = lab.camera.position;
+      g.watch = lab.camera.position;
       if (t >= UP.time) this.enter('walk', 'Stomp');
     } else if (this.phase === 'walk' || this.phase === 'back') {
       const back = this.phase === 'back', way = back ? -1 : 1; g.watch = null; g.actions.Stomp.setEffectiveTimeScale(HURRY);
@@ -50,7 +50,7 @@ export class Show {
       g.reach = { at: _b.copy(lab.block.position).add(STANCES.waxing.over).clone(), mix: smooth(t, 0, 0.4) };
       if (t > RUBS) this.done(true);
     } else { // sitting down again: the way she got up, backwards
-      const k = Math.min(1, t / FADE); g.group.position.copy(this.sat).addScaledVector(_b.set(Math.sin(this.y0), 0, Math.cos(this.y0)), -UP.on * k); g.hang(1 - smooth(t, 0.1, 0.5));
+      const k = Math.min(1, t / FADE); g.group.position.copy(this.sat).addScaledVector(_b.set(Math.sin(this.y0), 0, Math.cos(this.y0)), -UP.on * k);
       if (t > UP.time / 1.1) this.stop();
     }
   }

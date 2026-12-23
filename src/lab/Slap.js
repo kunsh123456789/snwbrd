@@ -48,7 +48,6 @@ export class Slap {
     const t = this.t;
     g.watch = this.lab.view.position;
     if (this.phase === 'up') {
-      g.hang(smooth(t, 0.25, 0.65));
       if (t >= UP.time) { this.enter('walk', 'Stomp'); g.actions.Stomp.setEffectiveTimeScale(HURRY); this.y0 = g.group.rotation.y; }
     } else if (this.phase === 'walk') {
       // the clip hands over from standing in front of the stool to standing on the spot, and the group takes over the difference

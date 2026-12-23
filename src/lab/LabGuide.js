@@ -10,6 +10,7 @@ import { solve, strike } from '../wardrobe/poses.js';
 import { STANCES } from './stances.js';
 import { turnTo } from '../resort/Walker.js';
 import { bend } from '../render/limbs.js';
+import { Coat } from './Coat.js';
 import { BENCH_TOP } from './LabRoom.js';
 
 const SEATED = true; // false: on her feet, clipboard on her arm (also change SEATED in tools/lab_clips.py and rebuild her)
@@ -41,11 +42,10 @@ export class LabGuide {
       if (!o.isMesh) return;
       o.castShadow = o.receiveShadow = true;
       if (o.isSkinnedMesh) o.frustumCulled = false;
-      if (o.morphTargetDictionary?.up !== undefined) this.coat = o; // the tails lie on the stool until she gets up
+      if (o.name === 'TOP') this.skin = o;
       if (o.material.name === 'SHEET_face') this.face = new RiderFace(o.material);
     });
     this.group.add(model);
-    this.hang(0);
     this.head = model.getObjectByName('head'); this.palm = model.getObjectByName('handR') ?? model.getObjectByName('hand.R');
     this.mixer = new THREE.AnimationMixer(model);
     for (const src of gltf.animations) {
@@ -59,6 +59,7 @@ export class LabGuide {
     this.mixer.update(0);
     this.group.updateWorldMatrix(true, true);
     if (SEATED) this.stool();
+    this.coat = new Coat(this.group, this.skin);
     this.clipboard(model.getObjectByName('handL') ?? model.getObjectByName('hand.L'));
     this.hair = new RiderHair(model);
     wardrobe.add(model, null, true);     // she keeps her lab clothes on, but her hair is her hair
@@ -120,7 +121,7 @@ export class LabGuide {
     this.spot?.act?.(0, this);
     const s = this.spot = spot ?? this.bench; (to ?? this.bench.to).add(this.group);
     if (this.seat) this.seat.visible = !!s.stool;
-    this.hang(s.stool ? 0 : 1); this.landed = 0; this.now = null; this.grip = s.stance ? 1 : 0; this.put(0);
+    this.landed = 0; this.now = null; this.grip = s.stance ? 1 : 0; this.put(0);
     if (this.name === 'Stomp') this.play('Idle');
   }
   /** Where she is and what she is doing: a little bounce as she sits down, wherever her chair rolls, or whatever errand (`act`) she is on. */
@@ -191,12 +192,10 @@ export class LabGuide {
 
   /** Off her stool: it stays where it is while she goes somewhere. */
   getUp() { this.loose = true; this.home = { position: this.group.position.clone(), y: this.group.rotation.y }; if (this.seat) this.group.parent.attach(this.seat); }
-  /** 0 the coat lies on the stool, 1 it hangs. */
-  hang(k) { if (this.coat) this.coat.morphTargetInfluences[this.coat.morphTargetDictionary.up] = k; }
   /** Back on it, at once. */
   sitDown() {
     if (!this.loose) return;
-    this.loose = false; this.watch = null; this.hang(0);
+    this.loose = false; this.watch = null;
     this.group.position.copy(this.home.position); this.group.rotation.y = this.home.y; this.group.updateWorldMatrix(true, true);
     if (this.seat) this.group.attach(this.seat);
     this.mixer.stopAllAction(); this.current = null; this.play('Idle');
@@ -231,6 +230,7 @@ export class LabGuide {
     }
     this.group.updateWorldMatrix(true, true);
     this.hair.update(dt, STILL);
+    this.coat.update(dt, this.seat?.visible ? this.seat : null, this.stance?.on);
     this.expression(dt);
   }
 
