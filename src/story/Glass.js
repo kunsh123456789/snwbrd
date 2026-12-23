@@ -14,6 +14,8 @@ export class Glass {
     for (let i = 0; i < 26; i++) { const a = (i / 26) * 6.283, ex = w / 2 + 0.72 * w * Math.cos(a), ey = h / 2 + 0.72 * h * Math.sin(a), px = Math.min(w, Math.max(0, ex)), py = Math.min(h, Math.max(0, ey)); twig(px, py, Math.atan2(h / 2 - py, w / 2 - px) + 0.5 * (Math.random() - 0.5), h * 0.07, 3); }
     this.show('ice', 2.6);
   }
+  /** The lights are out, but for a candle; or something down there shines pink. Until `clear`. */
+  stay(what) { this.show(what, Infinity); }
   update(dt) { if (this.left > 0 && (this.left -= dt) <= 0) this.root.className = ''; }
   clear() { this.left = 0; this.root.className = ''; }
 }
