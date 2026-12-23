@@ -16,7 +16,7 @@ export class Jukebox {
     const audio = this.audio = new Audio(), g = this.g = ctx.createGain(), all = this.all = ctx.createGain(), f = this.f = ctx.createBiquadFilter(), ear = this.ear = ctx.createAnalyser(); this.ctx = ctx;
     audio.preload = 'auto'; g.gain.value = 0; all.gain.value = this.strength; f.type = 'lowpass'; f.Q.value = 0.4; ear.fftSize = 512; ear.smoothingTimeConstant = 0.55; this.bins = new Uint8Array(ear.frequencyBinCount);
     const src = ctx.createMediaElementSource(audio); src.connect(ear); src.connect(g).connect(all).connect(f); this.way = airway(ctx); f.connect(this.way.in); this.way.out.connect(out);
-    audio.addEventListener('ended', () => { if (this.song.parts[this.part + 1]) { this.load(this.part + 1); this.start(); } else this.step(1); });
+    audio.addEventListener('ended', () => this.over());
     audio.addEventListener('loadedmetadata', () => { if (this.goTo) audio.currentTime = this.goTo; this.goTo = 0; });
     audio.addEventListener('error', () => this.fetched(this.song?.parts[this.part]).catch(() => { if (this.wanted) { this.broken = this.song?.id; this.pause(); } }));
     const follow = () => { if (ctx.state !== 'running') audio.pause(); else if (this.wanted && audio.paused && this.place !== 'none') this.start(); };
@@ -59,6 +59,8 @@ export class Jukebox {
   at(id) { return this.shelf.ids.indexOf(id); }
   /** Out of the lab, where there is only what is in the headphones. */
   outside() { const { queue } = this.shelf; if (!this.worn || !queue.length) return; this.from = 'queue'; if (this.playing && !queue.includes(this.song.id)) this.step(1); }
+  /** This part is over: on to the next one, or the whole song again, or another. */
+  over() { if (this.song.parts[this.part + 1]) { this.load(this.part + 1); this.start(); } else if (this.shelf.loop) { this.load(0); this.start(); } else this.step(1); }
   /** The next one, or the one before; going back early in a song, or late: from its start. */
   step(way) { if (way < 0 && this.time > 4) return this.seek(0); const i = this.at(this.shelf.next(this.from, this.song?.id, way)); if (i < 0) return this.pause(); if (i === this.i && this.audio) this.load(0); this.play(i); }
   seek(u) {

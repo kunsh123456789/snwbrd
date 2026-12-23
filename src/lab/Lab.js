@@ -22,6 +22,8 @@ import { living } from './bays/living.js';
 import { JukeboxUI } from './JukeboxUI.js';
 import { turnTo } from '../resort/Walker.js';
 import { Telling } from '../story/Telling.js';
+import { SCENES } from '../story/scenes.js';
+import { about } from '../sound/songs.js';
 import { Body, BRINGS, Lamp } from '../story/Body.js';
 import { Desk } from '../story/Desk.js';
 import { PlayBox } from '../story/PlayBox.js';
@@ -49,7 +51,7 @@ const ease = (t) => 1 - (1 - t) ** 3;
 
 /** The workshop: pick parts off the bench, snap them to the board, and hear what Lily makes of it. */
 export class Lab {
-  constructor(renderer, { post, fx = null, jukebox = null, onRide, onDress = () => {}, secret = () => false, onSecret = () => {}, onChange = () => {}, onSound = () => {}, saved = null, sound = true, call = (text) => text, story = null, folded = false, onFold }) {
+  constructor(renderer, { post, fx = null, jukebox = null, onRide, onDress = () => {}, secret = () => false, onSecret = () => {}, onChange = () => {}, onSound = () => {}, saved = null, sound = true, call = (text) => text, story = null, folded = false, onFold, quests = () => null }) {
     this.story = story; this.tale = null; this.eye = null; // the scene that is playing (src/story), and where his eyes are in it
     this.call = call;                    // puts the player's name into what she says
     this.onChange = onChange;
@@ -78,11 +80,12 @@ export class Lab {
     this.body = new Body(this.sound); this.body.onSlam = () => this.slam(); this.body.guide = this.guide; this.body.onTread = (hard) => { this.sound.rec('crack', hard ? 0.7 : 0.45, hard ? 0.7 : 1.2); this.sound.rec('snow', 0.5, 0.6); if (hard) { this.sound.rec('thud', 1, 0.6); this.sound.rec('wood', 0.5, 0.6); this.bang = 0; } }; this.scream = new YellBox(); this.desk = new Desk(this.sound, this.body.hands); this.desk.guide = this.guide; this.glass = new Glass(); this.turned = { x: 0, y: 0, tx: 0, ty: 0 };
     this.playing = new PlayBox({ word: (word) => this.story?.put({ word }), wet: () => this.squirt(), glance: (x, y) => { this.turned.tx = x; this.turned.ty = y; }, tick: (kind, how) => { if (kind === 'says') { if (how === 'new') this.sound.voice(); else if (how === 'yes') this.sound.tone(700, 1050, 0.12, 0.06, 'triangle'); } else this.desk.tick(kind, how); } });
     this.oil = new Lamp(0.55, BENCH_TOP, 0); this.scene.add(this.oil.group, this.oil.bits);
+    this.quests = quests; this.onRide = onRide;
     this.choices = new ChoiceBox((i) => { this.sound.clunk(0.5); this.tale?.pick(i); });
     this.ui = new LabUI({
       choices: CHOICES,
       choice: this.board.choice,
-      folded, onFold,
+      folded, onFold, onQuest: () => this.progress(),
       onChoose: (key, i) => { const o = CHOICES[key].options[i]; if (o.rub && this.board.choice[key] !== i) { this.rubIn(); return false; } const wet = key === 'wax'; if (wet) this.stopWaxing(); this.board.choose(key, i); if (wet) { this.shine(i); this.showHint(); } this.sound.clunk(0.6); this.ui.setStats(this.board.stats); if (key === 'edges' && i && this.story?.told('gauge') !== undefined) this.story.find('teeth'); if (key === 'flex' && this.story?.told('blade') !== undefined) this.story.find('bend'); if (key === 'stance') this.story?.find('feet'); if (key === 'weight' && i !== 1) this.story?.find('brass'); if (key === 'shape' && i) this.story?.find('bow'); if (key === 'lamp' && i) this.story?.find('beam'); if (this.story) this.earned(); this.onChange(this.saved); if (o.say) this.tell(o.say, i % 2 ? 'happy' : 'smug', 'Talk'); return true; },
       onStrip: () => this.strip(),
       onRide,
@@ -95,7 +98,7 @@ export class Lab {
     });
     if (jukebox) {
       this.tuner = new JukeboxUI(jukebox, { onRest: (yes) => { if (this.tuned) this.tuned.rest = yes; }, onClose: () => { this.tuned = null; }, onPress: () => this.sound.clunk(0.5) });
-      jukebox.onSong = (song) => { if (this.active) { this.sound.rec('needle', 0.5); this.sound.rec('jukebox', 0.35); } if (this.active && !this.slap.on && !this.tale && !this.tuned?.rest && !(this.heardOf ??= new Set()).has(song.id)) { this.heardOf.add(song.id); this.aside(song.hers ?? this.turn('own', SAY.OWN_SONG)); } };
+      jukebox.onSong = (song) => { if (this.active) { this.sound.rec('needle', 0.5); this.sound.rec('jukebox', 0.35); } if (this.active && !this.slap.on && !this.tale && !this.tuned?.rest && ((this.heardOf ??= {})[song.id] ?? 0) < (about(song)?.length ?? 1)) { const n = this.heardOf[song.id] ?? 0; this.heardOf[song.id] = n + 1; this.aside(about(song)?.[n] ?? this.turn('own', SAY.OWN_SONG)); } };
     }
     this.ui.setArea(BENCH, true);
     this.seen = new Set();               // areas she has said something about
@@ -263,7 +266,7 @@ export class Lab {
   /** Part of the way (`zoom`) from where the camera is to that. */
   mirror() {
     const cam = this.camera, c = this.close, u = this.zoom * this.zoom * (3 - 2 * this.zoom); if (!c) return;
-    const was = _q.copy(cam.quaternion); cam.position.lerp(c.from, u); _m.lookAt(c.from, c.at, cam.up); cam.quaternion.setFromRotationMatrix(_m); cam.quaternion.slerpQuaternions(was, cam.quaternion.clone(), u);
+    const was = _q.copy(cam.quaternion); cam.position.lerp(c.from, u); _m.lookAt(c.from, c.at, cam.up); cam.quaternion.setFromRotationMatrix(_m); cam.quaternion.slerpQuaternions(was, cam.quaternion.clone(), u); if (this.roll && this.eye && !this.calm) cam.rotateZ(this.roll * u);
     cam.fov = THREE.MathUtils.lerp(this.fov, c.fov ?? 40, u); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
   }
   get atBench() { return this.pan.at === BENCH && !this.below; }
@@ -339,7 +342,7 @@ export class Lab {
     this.aim(); this.follow();
     const id = this.below ? 'basement' : this.pan.area.id;
     if (!this.pan.moving && this.depth === (this.below ? 1 : 0) && SAY.VISIT[id] && !this.seen.has(id) && !this.line && !this.queue.length && !this.tale) { this.seen.add(id); this.say([SAY.VISIT[id]]); }
-    this.cue(id);
+    this.cue(id); this.ui.quest(this.quests());
     const { music } = this.lounge, box = this.jukebox; music.on = !!box?.playing; music.loud = box?.loud ?? 0; music.beat = box?.beat.count ?? 0; this.tuner?.update(dt);
     this.sight.setFromProjectionMatrix(_m.multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse));
     for (const b of this.bays) { b.seen = this.sight.intersectsBox(b.box) && (b !== this.cellar || this.depth > 0); if (b.seen) b.update(dt); }
@@ -454,6 +457,14 @@ export class Lab {
     if (this.tale || !this.story || !this.ready || this.line || this.queue.length || this.quiet < 3 || this.held || this.rub || this.show.on || this.roam || this.pan.moving || this.slap.on || this.dressing || this.tuned || (SAY.VISIT[id] && !this.seen.has(id)) || (this.guide.spot?.idle && !this.guide.spot.idle(this.guide.landed))) return;
     const scene = this.story.waiting(id); if (scene) this.perform(scene);
   }
+  /** What there is to do next in the story, pressed, on its block or (with something for her) on Lily herself: he does it, or goes where it is. */
+  progress() {
+    const q = this.quests()?.next; if (!q || !this.ready || !this.guide.mixer || this.slap.on || this.tale || this.wanted || this.held || this.dressing || this.tuned || this.show.on) return false;
+    if (q.scene) { this.wanted = SCENES.find((s) => s.id === q.scene); return true; }
+    if (q.wax) { if (!this.rub) this.rubIn(); return true; }
+    if (q.set || q.pick) { this.go(BENCH); if (q.set) this.ui.choose(...q.set); else this.ui.point(q.pick); return true; }
+    this.onRide(); return true;
+  }
   /** Play a scene, now. What she was in the middle of explaining comes after it. */
   perform(scene) {
     this.stopWaxing(); this.ask(false); this.breakOff(); this.letGo(); this.drop(); this.press = this.spin = null; if (this.dressing || this.tuned) return;
@@ -463,12 +474,12 @@ export class Lab {
     if (BRINGS.includes(scene.id)) this.body.bringing = scene.id; this.body.enter(this.bays.find((b) => b.id === scene.where)?.scene ?? this.scene, AREAS[i].x); if (scene.id === 'punished') this.oil.whole(true); this.desk.enter(this.stage?.scene ?? this.scene, AREAS[i].x); this.desk.sign = this.call('[@]');
     const words = (l) => (scene.fill && this.story ? [scene.fill(l[0], this.story.save.progress), ...l.slice(1)] : l);
     this.tale = new Telling(scene, {
-      get line() { return lab.line; }, say: (line) => this.say([words(line)]), act: (name) => { if (MISSIONS.includes(scene)) this.desk.act(name); else this.body.act(name); }, game: (spec, done) => { if (spec) this.playing.start(spec, done); else this.playing.stop(); }, wet: () => this.squirt(), ice: () => this.glass.ice(), tap: () => { this.patted = 1.08; this.sound.rec('clip', 0.7, 1.5); this.sound.rec('metal', 0.25, 2.1); }, tongue: () => { this.story?.put({ tongue: true }); this.sound.rec('pop', 0.8, 0.8); }, laugh: () => { this.guide.mood = 'joy'; [420, 455, 400, 365].forEach((hz, n) => this.sound.tone(hz, hz * 0.9, 0.1, 0.07, 'triangle', 0.09 + 0.13 * n)); }, pose: (s) => { this.guide.staying.stance = s; }, music: (on) => { this.silent = !on; if (!on) this.sound.rec('needle', 0.8, 1.6); }, below: (text) => { this.scream.show(text, 0); this.sound.mmf(); }, hum: () => this.sound.hum(), pat: () => { this.patted = 0; for (const d of [0.15, 0.55, 0.95]) this.sound.rec('cloth', 0.45, 1.3, d); },
+      get line() { return lab.line; }, say: (line) => this.say([words(line)]), act: (name) => { if (MISSIONS.includes(scene)) this.desk.act(name); else this.body.act(name); }, game: (spec, done) => { if (spec) this.playing.start(spec, done); else this.playing.stop(); }, wet: () => this.squirt(), ice: () => this.glass.ice(), whistle: () => { this.sound.tone(1500, 2500, 0.28, 0.12, 'sine'); this.sound.tone(2500, 1700, 0.34, 0.12, 'sine', 0.36); }, tap: () => { this.patted = 1.08; this.sound.rec('clip', 0.7, 1.5); this.sound.rec('metal', 0.25, 2.1); }, tongue: () => { this.story?.put({ tongue: true }); this.sound.rec('pop', 0.8, 0.8); }, laugh: () => { this.guide.mood = 'joy'; [420, 455, 400, 365].forEach((hz, n) => this.sound.tone(hz, hz * 0.9, 0.1, 0.07, 'triangle', 0.09 + 0.13 * n)); }, pose: (s) => { this.guide.staying.stance = s; }, music: (on) => { this.silent = !on; if (!on) this.sound.rec('needle', 0.8, 1.6); }, below: (text) => { this.scream.show(text, 0); this.sound.mmf(); }, hum: () => this.sound.hum(), pat: () => { this.patted = 0; for (const d of [0.15, 0.55, 0.95]) this.sound.rec('cloth', 0.45, 1.3, d); },
       yell: (text, loud) => { if (loud) this.hush(); this.scream.show(text, loud); this.sound.yell(loud); if (loud) this.body.pain = 0.55 + 0.25 * loud; }, ask: (o) => { if (o) this.scream.hide(); else this.hush(); this.choices.show(o?.length === 1 && this.story?.state.tongue ? [{ ...o[0], text: 'Thowwy, Lily.' }] : o); },
-      eye: (name, fall, fast) => { this.eye = name ? { ...scene.shots[name], x: AREAS[i].x, fall, fast, t: 0 } : null; if (fall) { this.sound.rec('cloth', 0.3, 1.2); this.sound.rec('thud', 0.8, 0.8); } },
+      eye: (name, fall, fast) => { const s = name && scene.shots[name]; this.eye = s ? { ...s, dash: s.dash && scene.shots[s.dash], x: AREAS[i].x, fall, fast, t: 0 } : null; if (fall) { this.sound.rec('cloth', 0.3, 1.2); this.sound.rec('thud', 0.8, 0.8); } },
     }, (picked) => { this.story?.tell(scene.id, picked); this.curtain(); this.earned(); if (scene.id === 'crank') { this.onChange(this.saved); this.rubIn(); } else if (BRINGS.includes(scene.id)) this.onChange(this.saved); else if (after.length) this.say(after); });
   }
-  curtain() { this.silent = false; this.playing.stop(); this.desk.act(null); this.turned.tx = this.turned.ty = 0; this.body.act(null); this.scream.hide(); this.stage?.pause?.(false); this.stage = null; this.patted = undefined; for (const p of this.parts) if (p.nudge) { p.nudge = null; if (!p.socket) this.glide(p); } if (this.story?.told('punished') === undefined) this.oil.whole(true); this.tale = null; this.eye = null; this.guide.stay(false); this.ui.root.classList.remove('telling'); }
+  curtain() { this.silent = false; this.playing.stop(); this.desk.act(null); this.turned.tx = this.turned.ty = 0; this.roll = 0; this.body.act(null); this.scream.hide(); this.stage?.pause?.(false); this.stage = null; this.patted = undefined; for (const p of this.parts) if (p.nudge) { p.nudge = null; if (!p.socket) this.glide(p); } if (this.story?.told('punished') === undefined) this.oil.whole(true); this.tale = null; this.eye = null; this.guide.stay(false); this.ui.root.classList.remove('telling'); }
   /** His hands come down on the bench: what lies there jumps, and the lamp has had it. */
   slam() {
     this.sound.slap(); this.sound.rec('wood', 0.8, 0.7); this.sound.rec('thud', 0.8, 0.75); this.oil.smash(); this.bang = 0;
@@ -483,7 +494,7 @@ export class Lab {
     const e = this.eye, tall = this.camera.aspect < 1, rate = this.calm ? 30 : e.fall || e.fast ? 13 : 5, k = 1 - Math.exp(-rate * dt); e.t += dt; this.zoom += (1 - this.zoom) * k;
     const dip = e.fall && !this.calm ? 0.07 * Math.exp(-7 * e.t) * Math.sin(24 * e.t) : this.bang !== undefined && !this.calm ? 0.02 * Math.exp(-8 * (this.bang += dt)) * Math.sin(55 * this.bang) : 0; // his knees hit the tiles, or his hands the bench
     if (this.patted < 1.3) { this.patted += dt; this.nod = this.calm ? 0 : -0.045 * Math.max(0, Math.sin(this.patted * 15.7)); } else this.nod = 0; const ow = this.calm ? 0 : 0.011 * this.body.pain, jx = ow * Math.sin(e.t * 71), jy = ow * Math.sin(e.t * 59 + 1) + this.nod;
-    const own = tall && e.tall, at = (own || e).at, to = (own || e).to; _v.set(e.x + at[0] + jx, at[1] + dip + jy, at[2] + (tall && !own ? 0.7 : 0)); const l = this.turned, lk = 1 - Math.exp(-14 * dt); l.x += (l.tx - l.x) * lk; l.y += (l.ty - l.y) * lk; _w.set(e.x + to[0] - jx + 0.95 * l.x, to[1] + dip + 0.6 * jy + 0.7 * l.y, to[2]);
+    const own = tall && e.tall, at = (own || e).at; let to = (own || e).to; _v.set(e.x + at[0] + jx, at[1] + dip + jy, at[2] + (tall && !own ? 0.7 : 0)); const l = this.turned, lk = 1 - Math.exp(-14 * dt); l.x += (l.tx - l.x) * lk; l.y += (l.ty - l.y) * lk; if (e.dash) { const n = e.dash.at, u = this.dash ?? 0, w = u * u * (3 - 2 * u); _v.lerp(new THREE.Vector3(e.x + n[0], n[1] + (this.calm ? 0 : 0.035 * Math.abs(Math.sin(u * 22))), n[2]), u); to = to.map((v, q) => v + (e.dash.to[q] - v) * w); } _w.set(e.x + to[0] - jx + 0.95 * l.x, to[1] + dip + 0.6 * jy + 0.7 * l.y, to[2]);
     if (!this.close) this.close = { from: _v.clone(), at: _w.clone() }; else { this.close.from.lerp(_v, k); this.close.at.lerp(_w, k); }
     this.close.fov = own?.fov ?? (tall ? 62 : 50);
   }
@@ -541,7 +552,7 @@ export class Lab {
 
   /** Clicked on: she wants to know what you want. If she was in the middle of explaining something, she goes back to it. */
   poke() {
-    if (this.slap.on || this.tale || this.show.on) return; if (this.rub) return this.help(); if (this.dry) this.ask(true);
+    if (this.slap.on || this.tale || this.show.on) return; if (this.rub) return this.help(); if (this.quests()?.next?.scene && this.progress()) return; // he has something for her if (this.dry) this.ask(true);
     const p = (this.poked ??= { n: 0, at: -99 });
     if (this.time - p.at > 7) p.n = 0;
     p.at = this.time;
@@ -811,7 +822,7 @@ export class Lab {
     }
 
     if (this.slap.on) this.slap.update(dt); else if (this.tale) { this.quiet = 0; this.tale.update(dt); } else if (!this.show.on) this.stare(dt); this.show.update(dt); if (this.asking > 0 && (this.asking -= dt) <= 0) this.ask(false);
-    this.scream.update(dt); this.body.update(dt, this.camera); this.desk.update(dt, this.camera); if (this.tale) { const m = this.playing.game; if (m && this.playing.kind === 'mash') this.desk.u = m.u; if (m && this.playing.kind === 'beat') this.desk.shine = m.shine; this.playing.update(dt); } this.glass.update(dt); if (this.oil.update(dt, this.time)) this.sound.glass();
+    this.scream.update(dt); this.body.update(dt, this.camera); this.desk.update(dt, this.camera); if (this.tale) { const m = this.playing.game; if (m && this.playing.kind === 'mash') this.desk.u = m.u; if (m && this.playing.kind === 'beat') this.desk.shine = m.shine; if (m && this.playing.kind === 'tap') this.desk.press(this.playing.part, m.u); this.dash = m && this.playing.kind === 'run' ? m.u : 0; if (m && this.playing.kind === 'still') { this.turned.x = this.turned.tx = 0.22 * m.x; this.roll = 0.16 * m.x; } else this.roll = 0; this.playing.update(dt); } this.glass.update(dt); if (this.oil.update(dt, this.time)) this.sound.glass();
     this.guide.update(dt);
     this.speak(dt);
     const face = this.screen(this.guide.headPoint(_w));

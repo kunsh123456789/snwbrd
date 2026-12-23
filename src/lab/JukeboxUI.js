@@ -8,6 +8,7 @@ const ICONS = {
   heart: '<path class="shape" d="M12 20.4 3.9 12.3a5 5 0 0 1 7.1-7.1l1 1 1-1a5 5 0 0 1 7.1 7.1z"/>',
   ear: '<path class="line" d="M4 15v-3a8 8 0 0 1 16 0v3"/><path class="shape" d="M3.4 13.6h4.2v6.8H5.2a1.8 1.8 0 0 1-1.8-1.8zM20.6 13.6h-4.2v6.8h2.4a1.8 1.8 0 0 0 1.8-1.8z"/>',
   ban: '<path class="line" d="M12 3.4a8.6 8.6 0 1 0 0 17.2 8.6 8.6 0 0 0 0-17.2zM6 6l12 12"/>',
+  loop: '<path class="line" d="M4 11.5V10a4 4 0 0 1 4-4h11M15.6 2.4 19.4 6l-3.8 3.6M20 12.5V14a4 4 0 0 1-4 4H5M8.4 21.6 4.6 18l3.8-3.6"/>',
   grip: '<path d="M4 6h16v2.4H4zM4 10.8h16v2.4H4zM4 15.6h16V18H4z"/>', out: '<path class="line" d="m6 6 12 12M18 6 6 18"/>',
 };
 const icon = (parent, name, label, click, cls = '') => { const b = button(parent, undefined, click, `icon ${cls}`); draw(b, name); b.setAttribute('aria-label', label); b.title = label; return b; };
@@ -31,6 +32,7 @@ export class JukeboxUI {
     const mine = (which) => () => this.do(() => box.song && this.toggle(which, box.song.id));
     const keys = el('div', 'keys', root); this.like = icon(keys, 'heart', 'Favourite', mine('favs'), 'heart'); icon(keys, 'back', 'Back', () => this.do(() => box.step(-1))); this.go = icon(keys, 'play', 'Play', () => this.do(() => box.toggle()), 'go'); icon(keys, 'next', 'Next', () => this.do(() => box.step(1))); this.ear = icon(keys, 'ear', 'Add to headphones', mine('queue'));
     const tabs = el('div', 'tabs', root); tabs.setAttribute('role', 'tablist'); this.tabs = TABS.map(([id, name]) => { const b = button(tabs, name, () => this.do(() => this.show(id))); b.setAttribute('role', 'tab'); return b; });
+    this.loop = button(root, undefined, () => this.do(() => box.shelf.again()), 'loop'); this.loop.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS.loop}</svg>`; el('span', null, this.loop, 'Loop this song');
     this.list = el('ol', null, root); this.none = el('p', 'none', root);
     const acts = el('div', 'acts', root); this.rest = button(acts, 'Just listen', () => this.listen(true), 'main'); const file = el('input', null, acts); file.type = 'file'; file.accept = 'audio/*,.mp3,.m4a,.ogg,.wav,.flac'; file.multiple = true; file.hidden = true; button(acts, 'Add your own', () => file.click()); button(acts, 'Close', () => this.close());
     file.addEventListener('change', () => { if (box.add(file.files)) { this.show('all'); this.list.lastElementChild.scrollIntoView({ block: 'nearest' }); } file.value = ''; });
@@ -51,7 +53,7 @@ export class JukeboxUI {
     const { queue, favs } = this.box.shelf; this.tabs.forEach((b, i) => { const [id, name] = TABS[i], n = { queue, favs }[id]?.length; b.textContent = name; if (n) el('sup', null, b, String(n)); b.setAttribute('aria-selected', id === this.tab); });
   }
   fill() {
-    const { box, tab } = this, { shelf } = box, ids = tab === 'all' ? shelf.ids : shelf[tab], q = tab === 'queue'; this.drop?.(); this.count(); this.list.replaceChildren(); this.list.classList.toggle('queue', q);
+    const { box, tab } = this, { shelf } = box, ids = tab === 'all' ? shelf.ids : shelf[tab], q = tab === 'queue'; this.drop?.(); this.count(); this.list.replaceChildren(); this.list.classList.toggle('queue', q); this.loop.hidden = !q || !ids.length;
     this.none.textContent = NONE[tab] ?? ''; this.none.hidden = this.list.hidden = false; this.none.hidden = !!ids.length; this.list.hidden = !ids.length;
     this.rows = ids.map((id, n) => {
       const i = shelf.ids.indexOf(id), s = box.songs[i], li = el('li', null, this.list), r = { id, li };
@@ -92,7 +94,7 @@ export class JukeboxUI {
     if (!this.on) return; const b = this.box, s = b.song, put = (e, t) => { if (e.textContent !== t) e.textContent = t; }, liked = (id) => b.shelf.favs.includes(id), worn = (id) => b.shelf.queue.includes(id);
     const mark = (h, e, id) => { press(h, liked(id)); call(h, liked(id) ? 'Take out of favourites' : 'Add to favourites'); press(e, worn(id)); call(e, worn(id) ? 'Take out of headphones' : 'Add to headphones'); };
     put(this.name, s ? s.name : 'Pick a record'); put(this.by, b.broken ? 'This one won\'t play here' : s ? s.by : 'It\'s free. For you.'); draw(this.go, b.playing ? 'pause' : 'play'); call(this.go, b.playing ? 'Pause' : 'Play');
-    mark(this.like, this.ear, s?.id); this.like.disabled = this.ear.disabled = !s;
+    press(this.loop, b.shelf.loop); mark(this.like, this.ear, s?.id); this.like.disabled = this.ear.disabled = !s;
     put(this.at, clock(b.time)); put(this.end, clock(b.long)); if ((this.pulled = Math.max(0, (this.pulled ?? 0) - dt)) === 0) this.seek.value = b.long ? 1000 * b.time / b.long : 0; this.seek.style.setProperty('--u', `${this.seek.value / 10}%`);
     for (const r of this.rows) { const on = r.id === s?.id; press(r.b, on); r.li.classList.toggle('playing', on); const not = b.shelf.banned.includes(r.id); r.li.classList.toggle('banned', not); if (r.heart) { mark(r.heart, r.ear, r.id); press(r.ban, not); call(r.ban, not ? 'Never plays by itself: allow it again' : 'Don\'t play this one'); } }
     if (b.playing && !this.resting && (this.idle += dt) > REST) this.listen(true);

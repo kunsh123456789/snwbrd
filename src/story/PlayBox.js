@@ -35,6 +35,29 @@ export class Says {
     this.now = this.list[this.i]; this.left = this.long; this.how = null; return null;
   }
 }
+/** Again and again. `need`: how often, `slips`: how much of it goes back in a second. */
+export class Tap {
+  constructor({ need = 10, slips = 0 } = {}) { this.need = need; this.slips = slips; this.n = 0; }
+  get u() { return clamp(this.n / this.need, 0, 1); }
+  hit() { this.n = Math.min(this.need, this.n + 1); }
+  update(dt) { if (this.n >= this.need) return (this.wait = (this.wait ?? 0.35) - dt) <= 0 ? 'done' : null; this.n = Math.max(0, this.n - this.slips * dt); return null; }
+}
+/** One foot after the other, to her. The same foot twice is a stumble. */
+export class Run {
+  constructor() { this.u = 0; this.v = 0; this.foot = null; this.steps = 0; }
+  hit(way) { if (way !== 'left' && way !== 'right') return false; const ok = way !== this.foot; this.foot = way; this.steps++; this.v = ok ? Math.min(0.95, this.v + 0.17) : this.v * 0.5; return ok; }
+  update(dt) { this.v *= Math.exp(-1.5 * dt); this.u = Math.min(1, this.u + this.v * dt); return this.u >= 1 ? 'there' : null; }
+}
+/** A piece of furniture does not move. `x`: how far he leans, -1 to 1; what goes wrong around him pushes. */
+export const WRONG = [{ at: 2.2, what: 'fly', push: 0.55 }, { at: 5.2, what: 'mug', push: -1 }, { at: 8.2, what: 'sheet', push: 0.7 }, { at: 11, what: 'heel', push: -1.15 }];
+export class Still {
+  constructor() { this.x = 0.12; this.v = 0; this.t = 0; this.i = 0; this.falls = 0; }
+  hit(way) { this.v += way === 'left' ? -0.42 : way === 'right' ? 0.42 : 0; }
+  update(dt) {
+    this.t += dt; const w = WRONG[this.i]; if (w && this.t > w.at) { this.i++; this.v += w.push; this.onWrong?.(w.what); }
+    this.v += (1.5 * this.x + 0.35 * Math.sin(this.t * 1.7) - 1.1 * this.v) * dt; this.x += this.v * dt; if (Math.abs(this.x) > 1) { this.falls++; this.x *= 0.3; this.v = 0; this.onWrong?.('fell'); } return this.t > 14 ? 'held' : null;
+  }
+}
 /** On the beat. `shine`: how much of it he got right. */
 export class Beat {
   constructor({ beats = 14, quick = false } = {}) { this.gap = quick ? 0.44 : 0.62; this.t = -1.6; this.beats = Array.from({ length: beats }, (_, i) => ({ at: (i + (i % 4 === 3 ? 0.5 : 0)) * this.gap, hit: null })); this.last = 0; }
@@ -50,7 +73,8 @@ export class PlayBox {
     window.addEventListener('keydown', (e) => {
       if (!this.game || e.ctrlKey || e.metaKey || e.altKey || document.body.classList.contains('paused') || e.code === 'Escape' || e.code === 'Tab') return;
       if (this.kind === 'word') { if (e.target === this.input) e.stopPropagation(); if (e.code === 'Enter' && e.target === this.input) { e.preventDefault(); e.stopImmediatePropagation(); this.say(); } return; }
-      if (this.kind === 'says' ? KEYS[e.code] : e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) this.hit(KEYS[e.code]); }
+      const way = KEYS[e.code], ways = { says: ['up', 'down', 'left', 'right'], run: ['left', 'right'], still: ['left', 'right'] }[this.kind] ?? (this.way ? [this.way] : null);
+      if (ways ? ways.includes(way) : e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) this.hit(KEYS[e.code]); }
     }, true);
   }
   start(spec, done) {
@@ -59,6 +83,10 @@ export class PlayBox {
     if (spec.kind === 'mash') { this.game = new Mash(spec); this.game.onOther = () => this.on.tick('mash', 'other'); this.head.textContent = spec.how === 'limp' ? 'Letting her win' : 'Push!'; const m = el('div', 'meter', this.body); el('span', null, m, 'Lily'); this.mark = el('i', null, el('div', null, m)); el('span', null, m, 'You'); this.key = spec.how === 'limp' ? null : button([key('Space'), 'As fast as you can'], () => this.hit()); }
     if (spec.kind === 'says') { this.game = new Says(spec); this.head.textContent = 'Only when Lily says so'; this.text = el('p', null, this.body); const pad = el('div', 'pad', this.body); this.pads = Object.fromEntries(Object.entries(WAYS).map(([w, [name]]) => [w, button([key({ up: 'W', down: 'S', left: 'A', right: 'D' }[w])], () => this.hit(w), pad, w)])); for (const [w, b] of Object.entries(this.pads)) b.setAttribute('aria-label', WAYS[w][0]); this.time = el('i', null, el('div', 'time', this.body)); this.shown = undefined; }
     if (spec.kind === 'beat') { this.game = new Beat(spec); this.head.textContent = 'Polish on the beat'; this.track = el('div', 'track', this.body); this.ring = el('b', null, this.track); this.dots = this.game.beats.map(() => el('i', null, this.track)); this.key = button([key('Space'), 'Polish'], () => this.hit()); }
+    this.way = spec.way; const pair = (l, r) => { const pad = el('div', 'pad', this.body); button([key('A'), l], () => this.hit('left'), pad); button([key('D'), r], () => this.hit('right'), pad); };
+    if (spec.kind === 'tap') { this.game = new Tap(spec); this.part = spec.part; this.head.textContent = spec.head; if (spec.count) this.text = el('p', null, this.body, '0'); else this.time = el('i', null, el('div', 'time thick', this.body)); button([key(spec.way ? { up: 'W', down: 'S', left: 'A', right: 'D' }[spec.way] : 'Space'), spec.text], () => this.hit(spec.way)); }
+    if (spec.kind === 'run') { this.game = new Run(); this.head.textContent = 'Run!'; this.time = el('i', null, el('div', 'time thick', this.body)); pair('Left foot', 'Right foot'); }
+    if (spec.kind === 'still') { this.game = new Still(); this.game.onWrong = (w) => this.on.tick('still', w); this.head.textContent = 'You are a footrest. Hold still'; const m = el('div', 'meter level', this.body); this.mark = el('i', null, el('div', null, m)); this.time = el('i', null, el('div', 'time', this.body)); pair('Left', 'Right'); }
     if (spec.kind === 'word') { this.game = {}; this.head.textContent = 'Your safe word'; const f = el('div', 'word', this.body); this.input = el('input', null, f); Object.assign(this.input, { type: 'text', maxLength: 28, autocomplete: 'off', spellcheck: false }); this.input.setAttribute('aria-label', 'Your safe word'); button(['Say it'], () => this.say(), f); setTimeout(() => this.input.focus(), 60); }
   }
   say() { const word = this.input.value.replace(/\s+/g, ' ').trim(); if (!word) { this.input.focus(); return; } this.input.blur(); this.on.word(word); this.end(rate(word)); }
@@ -66,12 +94,15 @@ export class PlayBox {
     const g = this.game; if (!g) return;
     if (this.kind === 'mash') { g.hit(); this.on.tick('mash', 'hit'); }
     else if (this.kind === 'beat') { const k = g.hit(); this.on.tick('beat', k); this.ring.classList.remove('hit', 'miss'); void this.ring.offsetWidth; this.ring.classList.add(k ? 'hit' : 'miss'); }
+    else if (this.kind === 'tap') { g.hit(); this.on.tick('tap', this.part ?? 'pull'); } else if (this.kind === 'run') this.on.tick('run', g.hit(way) ? 'step' : 'trip'); else if (this.kind === 'still') g.hit(way);
     else if (this.kind === 'says' && g.now) { const [, x, y] = WAYS[way], ok = g.hit(way); this.on.glance(x, y); this.on.tick('says', ok ? 'yes' : 'no'); if (!ok) this.on.wet(); }
   }
   end(how) { const f = this.done; this.stop(); f?.(how); }
   stop() { this.game = null; this.done = null; this.root.classList.remove('on'); this.root.inert = true; }
   update(dt) {
     const g = this.game; if (!g || this.kind === 'word') return; const asked = g.now, how = g.update(dt);
+    if (this.kind === 'tap') { if (this.time && !this.text?.isConnected) this.time.style.transform = `scaleX(${g.u})`; else { const n = String(Math.round(g.n)); if (this.text.textContent !== n) this.text.textContent = n; } }
+    if (this.kind === 'run') this.time.style.transform = `scaleX(${g.u})`; if (this.kind === 'still') { this.mark.style.left = `${50 + 50 * g.x}%`; this.time.style.transform = `scaleX(${clamp(1 - g.t / 14, 0, 1)})`; }
     if (this.kind === 'mash') this.mark.style.left = `${50 + 50 * g.u}%`;
     if (this.kind === 'beat') g.beats.forEach((b, i) => { const d = this.dots[i], x = (b.at - g.t) / 1.6; d.style.left = `${16 + 84 * x}%`; d.style.opacity = b.hit !== null ? 0 : clamp((1.05 - x) * 6, 0, 1); });
     if (this.kind === 'says') {
