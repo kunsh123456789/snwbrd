@@ -1,5 +1,5 @@
 import './jukebox.css';
-import { el, button, icon, draw, press, call, clock, dragging } from './bits.js';
+import { ICONS, el, button, icon, draw, press, call, clock, dragging } from './bits.js';
 
 const TABS = [['all', 'Records'], ['favs', 'Favourites'], ['queue', 'Headphones']], NONE = { favs: 'Press the heart on a record and it is kept here.', queue: 'Press the headphones on a record to take it up the mountain.' };
 const REST = 14; // s without a touch, while something plays, until everything but the room goes away
