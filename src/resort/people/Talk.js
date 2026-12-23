@@ -30,6 +30,7 @@ export class Talk {
   /** What this one has to say now. */
   choose(p) {
     const id = p.who.id;
+    if (this.stroll.day?.id === id) return this.stroll.day.how === 'won' ? ['Yes, mommy.'] : [null, ['Yes, mommy.', 'eyeroll']]; // whoever lost the race says it all day: story/errands.js
     if (id === 'grandma' && this.printed?.() && !this.admired) { this.admired = true; return NICE_ONE; }
     if (p === this.suitor) return this.tries < TRIES.length ? TRIES[this.tries++] : GIVEN_UP[p.said++ % GIVEN_UP.length];
     if (HINTS[id] && this.time > COSY && this.time - this.hinted > EERIE && this.random() < 0.4) { this.hinted = this.time; return HINTS[id]; }
@@ -49,6 +50,7 @@ export class Talk {
     if (n.i >= n.lines.length) return this.end();
     const line = n.lines[n.i];
     if (n.i % 2) { this.say(...line); n.wait = 0.9 + line[0].length * 0.05; } // time to read it
+    else if (line === null) { n.p.sign = { what: 'laugh', until: this.stroll.time + 1.5 }; n.wait = 1; }
     else { n.p.saying = { text: line, shown: 0, left: 2.2 + line.length * 0.03, loud: n.loud }; n.wait = n.loud ? 0.7 + line.length * 0.03 : 0.8 + line.length * (PER_LETTER + 0.018); }
   }
   /** Held for one of story/errands.js, by somebody or by Lily alone (null): nobody else speaks up until it is over. */

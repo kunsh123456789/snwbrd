@@ -76,6 +76,13 @@ Records: the live page may hold 256 MiB in all, so the long ones (nanaiendo, c41
 
 Y, or the button beside the time under the map: `src/hud/LilyTime.js`, a ring to pull the sun round, clear/snow/fog, and time stopped, running or racing. The ride waits; `Weather.hold()` has the sky follow (`skyAt(t, what)` in `render/Weather.js`), `let()` gives it back. Kept as the setting `sky`. The Quiet Side and the film keep weather of their own (`allow`). A weather picked in the settings lets go of it. `npm run test:weather`.
 
+## Village missions
+
+`src/story/errands.js` has the words and the steps, `src/resort/Errands.js` runs them; those that are more than going to people have a file of their own (`errands-yes.js`, `errands-room.js`, `errands-bet.js`, `errands-auction.js`). Children are kept well away.
+
+- Loser's Bet: against the racer from the finish line down through the village to a red gate. She keeps close (`Racer.update`: a little quicker behind, slower in front). `stroll.day` remembers until the page is closed who lost, and the loser says it whenever Lily and the racer talk.
+- The Auction: seen with his own eyes (`HisEyes`, `staged`). Three things to try, and the bids go 10, 6, 3, 1. The receipt sticks out of the drawer of her desk in the study from then on.
+
 ## Sussy
 
 A setting, on to begin with (`sus`). Off: no boot in his face and no print of it (`story/Stamp.js`), and the lab's list of side missions is empty (`Story.jobs`: all of `missions.js` and `errands.js`). The main story does not need any of them.

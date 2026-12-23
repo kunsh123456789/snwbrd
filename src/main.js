@@ -723,7 +723,7 @@ function swim(dt, at, s) {
   if (first) { fx.all([{ name: 'snow', gain: 0.8, rate: 0.5 }, { name: 'whoosh', gain: 0.5, rate: 0.6 }, { name: 'thud', gain: 0.35, rate: 0.6 }]); if (eggs.find('bikini')) { foundOutside('bikini', BATH); setTimeout(postcard, 7500); } else if (!wet) lily(chatter.pick(BATHED)); wet = 9; }
 }
 function villageRide(dt) {
-  wreck.step(dt, rider, yard.trees);
+  wreck.step(dt, rider, yard.trees); if (errands.held) { const v = rider.body.linvel(); rider.body.setLinvel({ x: 0, y: Math.min(0, v.y), z: 0 }, true); rider.body.setAngvel({ x: 0, y: 0, z: 0 }, true); }
   { const s = rider.state, over = s.speed - 22; if (over > 0 && s.grounded && s.position.z - SEAM < 70) { rider.applyImpulse(new THREE.Vector3(s.velocity.x, 0, s.velocity.z).multiplyScalar(-Math.min(0.9 * over, 26) / s.speed * dt * s.mass)); if (Math.random() < dt * 14) yard.fx.spray.burst(riderView.group, s, 2 + over / 8); } } // the deep snow past the finish: she may come down very fast
   const s = rider.state, at = { x: s.position.x, y: s.position.y - TERRACE.y - 0.1, z: s.position.z - TERRACE.z }, by = dodge.step(dt, at, s.velocity, !tricks.rail && !rider.input.brake && !resort.ui.fading);
   if (by) { const b = rider.body.translation(); rider.body.setTranslation({ x: b.x + by.x, y: b.y, z: b.z + by.z }, true); }
@@ -1010,7 +1010,8 @@ const chatter = new Chatter((text) => naming.say(text)), chatterBox = new Chatte
 resort.talk = new LiftTalk({ camera: gfx.camera, scene: gfx.scene, walker: resort.walker, chatter, fx, still: () => calmly.matches });
 resort.say = (text, face) => chatter.say(text, face);
 /** The side missions out here. */
-const carry = new Carry(gfx.scene), errands = resort.task = new Errands({ resort, carry, chatter, fx, look, onDone: (id) => story.tell(id, '') });
+const carry = new Carry(gfx.scene), errands = resort.task = new Errands({ resort, carry, chatter, fx, look, onDone: (id) => story.tell(id, ''), shout: (text, glad) => { trickHud.shout(text, glad ? 'praise' : 'fail', 2, 2.2); if (glad) fx.all(chime.learnt()); },
+  ride: (x, z) => { const g = resort.groundAt(x, z), p = new THREE.Vector3(x, g.y, z), n = g.normal.clone(); if (resort.active) resort.leave(); else tricks.bank(); resort.onBoard(p, 0, n, 0, 0, 0); } });
 function startErrand(id) { resort.ui.fade(() => { closet.close(); if (lab?.active) lab.leave(); toVillage('lab'); errands.begin(id); }); }
 /** After the camera: his hands, and whether it can go on. */
 function errand(dt) {
@@ -1072,7 +1073,7 @@ function herAndHim(dt) {
   const w = resort.walker, foot = resort.active && resort.mode === 'foot' && !resort.title && !resort.opening && !resort.room && !lab?.active && !resort.ui.fading && !resort.ui.choosing && !results.on && !finale.on && !toyRace.on && !cookieBox.on;
   if (stamp.wear(dt) === 'gone') story.put({ prints: 0 });
   if (!foot) { stamp.stop(); resort.his.knock = 0; resort.kneeling = false; gaze.rest(); if (!resort.talk.on) w.glance = null; if (lying.now) { lying.now = resort.held = null; bagBox.show(null); } return; }
-  spared -= dt; const busy = stamp.on || resort.people.talk.busy, what = gaze.update(dt, busy ? null : resort.his.seen(resort.people.stroll.people.filter((p) => !CHILDREN.includes(p.who.id)).map((p) => ({ x: p.x, z: p.z + TERRACE.z })), resort.shutThings), !!chatter.line);
+  spared -= dt; const busy = stamp.on || resort.people.talk.busy || errands.talking, what = gaze.update(dt, busy ? null : resort.his.seen(resort.people.stroll.people.filter((p) => !CHILDREN.includes(p.who.id)).map((p) => ({ x: p.x, z: p.z + TERRACE.z })), resort.shutThings), !!chatter.line);
   if (what?.boot) { if (spared < 0) owed = 'stare'; } else if (what) {
     const line = GAZE[what.what][what.n]; if (Array.isArray(line)) lily(line); else if (line.act === 'change') lily([chatter.pick(ANYTIME), 'grimace']); else if (line.act === 'away') shy = 2.6;
     else { const h = resort.his, d = h.dir(); resort.cut = { t: 0, x: h.x + d.x * 1.9, z: h.z + d.z * 1.9 }; }

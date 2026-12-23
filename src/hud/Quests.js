@@ -18,7 +18,7 @@ export class Quests {
 
   /** `list`: from story/quests.js; `list.jobs`: the side missions that can be played, [{ name, out }], `out` for those in the village. */
   update(dt, list) {
-    const jobs = list.jobs ?? [], key = JSON.stringify([list.id, list.steps.map((s) => [s.text, s.done]), jobs.map((j) => j.name), !!list.bar, list.note]), same = key === this.key;
+    const jobs = list.jobs || [], key = JSON.stringify([list.id, list.steps.map((s) => [s.text, s.done]), jobs.map((j) => j.name), !!list.bar, list.note]), same = key === this.key;
     if (this.glow > 0 && (this.glow -= dt) <= 0) for (const li of this.body.querySelectorAll('.just')) li.classList.remove('just');
     if (same) { if (list.bar) this.bar.style.transform = `scaleX(${list.bar.u})`; if (!list.over || this.past || (this.left -= dt) >= 0) return; }
     const first = !this.key, was = this.shown?.id === list.id ? this.shown.steps : []; this.key = key; this.shown = list; if (!same) this.left = 7;
