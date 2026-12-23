@@ -1,3 +1,4 @@
+import { OffBoard } from './hud/OffBoard.js';
 import * as THREE from 'three';
 import { inLight, inShade } from './render/Weather.js';
 import { lamplight } from './resort/lamplight.js';
@@ -70,7 +71,7 @@ import { GhostTag } from './hud/GhostTag.js';
 import { Aloft } from './sound/aloft.js';
 import { Music } from './sound/Music.js';
 import { Jukebox } from './sound/Jukebox.js';
-import { where } from './sound/songs.js';
+import { where, crackle } from './sound/songs.js';
 import { Headphones } from './lab/Headphones.js';
 import { VillageSound } from './sound/VillageSound.js';
 import { Tricks, LATE } from './tricks/Tricks.js';
@@ -284,8 +285,10 @@ const play = async (b) => {
 const setting = {
   mouse: (v) => { look.speed = v; }, picture: (v) => gfx.setPicture(v), sound: (v) => { lab?.setSound(v); finale.sound.on = v; snowSound.set(v); },
   music: (v) => { music.set(v); jukebox.set(v); }, name: (v) => naming.set(v), painted: (v) => painted.set(v),
+  folded: (v) => lab?.ui.fold(v), records: (v) => jukebox.shelf.recall(v),
   bumps: (v) => { wild.bumps.on = yard.bumps.on = bumps.on = v; }, weather: (v) => { gfx.weather.choose(v); blow(0); }, ghost: (v) => { haunt.on = v; resort.ui.haunt(v); }, print: (v) => stamp.set(v), camera: (v) => { hold.steady = v === 'steady' || calmly.matches; },
 };
+jukebox.shelf.onChange = () => save.set('records', jukebox.shelf.kept);
 const menu = new TitleMenu({
   story: { chapters: CHAPTERS, scenes: [...LIFTS, ...SCENES], now: () => story.state.at, told: (id) => story.told(id), free: () => !intro.on && !finale.on, onJump: (n) => { story.jump(n); waxed(); lie(); lying.rebuild(); stamp.show(0); }, onPlay: (scene) => playScene(scene) },
   bag: () => FINDS.filter((f) => story.state.bag[f.id]).map((f) => [f.name, story.state.bag[f.id] === 'hidden' ? 'Lily doesn\'t know' : 'Lily has it']),
@@ -320,6 +323,7 @@ function pause() {
 }
 window.addEventListener('pointerdown', () => window.focus());
 
+const offBoard = new OffBoard();
 let offWanted = false; // she has been told to take the board off, and is stopping to do it
 function standOn(on) {
   riderView.lean = 0;
@@ -372,7 +376,7 @@ function newHill(seed = 1 + Math.floor(Math.random() * 9999), marked = null) {
 // The workshop is its own scene; the slope waits, frozen, while it is open.
 let lab = null;
 function openLab() {
-  lab ??= new Lab(gfx.renderer, { post: gfx.post, fx, jukebox, call: (text) => naming.say(text), story, onRide: closeLab, onDress: (how) => closet.open(how), saved: save.progress.board, secret: () => !!save.progress.secret, onSecret: () => save.note({ secret: true }), sound: save.settings.sound, onChange: (board) => { save.note({ board }); waxed(); }, onSound: (on) => { save.set('sound', on); setting.sound(on); } });
+  lab ??= new Lab(gfx.renderer, { folded: save.settings.folded, onFold: (v) => save.set('folded', v), post: gfx.post, fx, jukebox, call: (text) => naming.say(text), story, onRide: closeLab, onDress: (how) => closet.open(how), saved: save.progress.board, secret: () => !!save.progress.secret, onSecret: () => save.note({ secret: true }), sound: save.settings.sound, onChange: (board) => { save.note({ board }); waxed(); }, onSound: (on) => { save.set('sound', on); setting.sound(on); } });
   look.free();
   lab.enter();
   document.body.classList.remove('in-resort');
@@ -608,8 +612,8 @@ function film(dt, { still, indoors, ...how }, soft = 0, her = null) {
   q.focus.value.set(her ? Math.max(1, gfx.camera.position.distanceTo(her)) : 5, q.fine ? soft : 0); q.wet.value.set(resort.active ? hold.wet : hold.wet * (1 - cam.frontMix), hold.time); // never on her face
 }
 function hearMoments(dt) {
-  const from = where({ lab: lab?.active ? (lab.inLiving ? 'living' : 'lab') : null, worn: jukebox.worn, paused: menu.paused, film: finale.on }), record = from !== 'none' && jukebox.playing;
-  jukebox.update(lab?.silent ? 'none' : from, dt); headphones.update(dt, !lab?.active && !finale.on);
+  const ears = { lab: lab?.active ? (lab.inLiving ? 'living' : 'lab') : null, worn: jukebox.worn, paused: menu.paused, film: finale.on }, from = where(ears), record = from !== 'none' && jukebox.playing;
+  jukebox.update(lab?.silent ? 'none' : from, dt, crackle(ears)); headphones.update(dt, !lab?.active && !finale.on);
   music.update(lab?.active && lab.silent ? 'cut' : record ? 'jukebox' : menu.paused ? 'paused' : lab?.active ? 'lab' : finale.on ? (finale.i < 4 ? 'village' : 'none') : resort.active ? (resort.mode === 'lift' ? 'lift' : resort.room ? 'inside' : 'village') : 'ride');
   const how = aloft.update(!menu.paused && !lab?.active && !resort.active && !finale.on && !intro.waiting && !rider.state.grounded && !tricks.rail, dt); if (how) { music.air(how); jukebox.air(how); } // under in the air, and back when she lands
   const open = !!(menu.sheetOpen || menu.paused || closet.on || resort.ui.choosing || results.on);
@@ -805,8 +809,8 @@ const loop = new Loop({
     if (trickHud.update(frameTime, tricks, !resort.active && !lab?.active && !finale.on && !intro.filming, rider.state.speed) && (ticking -= frameTime) <= 0) { ticking = 0.055; fx.play({ name: 'tick', gain: 0.1, rate: 1.5 }); }
     mapOut(Math.min(frameTime, 0.1));
     boast -= frameTime; slow = Math.max(0, slow - frameTime); loop.rate += ((slow > 0 ? slowTo : 1) - loop.rate) * (1 - Math.exp(-(slow > 0 ? 40 : 9) * frameTime)); if (loop.rate > 0.995) loop.rate = 1;
-    if (!resort.active && !lab?.active && (tricks.busy || !rider.state.grounded)) for (const k of ['KeyP', 'KeyQ', 'KeyE']) input.consume(k); // a finger beside the trick keys must not end the run
-    if (jukebox.worn && jukebox.playing && !finale.on && input.consume('KeyH')) jukebox.play((jukebox.i + 1) % jukebox.songs.length);
+    if (!resort.active && !lab?.active && (tricks.busy || !rider.state.grounded)) for (const k of ['KeyP', 'KeyE']) input.consume(k); // a finger beside the trick keys must not end the run
+    if (jukebox.worn && jukebox.playing && !finale.on && input.consume('KeyH')) jukebox.step(1);
     if (input.consume('KeyM')) openMap();
     if (resort.talk.on || stamp.on || lying.now) input.consume('KeyP');
     if (input.consume('KeyP') && !results.on && !resort.opening && !resort.ui.fading && !finale.on) { if (resort.title) { menu.close(); resort.enter('lab'); } if (lab?.active) closeLab(); else openLab(); }
@@ -834,7 +838,7 @@ const loop = new Loop({
     }
     if (input.consume('KeyV') && !resort.ui.fading) { resort.ui.fade(() => toVillage('finish')); }
     if (place === wild && ['KeyQ', 'KeyE'].map((k) => input.consume(k)).some(Boolean)) { if (!chatter.line) lily(chatter.pick(NO_WALK)); }
-    if (input.consume('KeyQ') || (place === yard && input.consume('KeyE'))) { if (!offWanted || !score.done) offWanted = !offWanted; }
+    if (offBoard.update(frameTime, input, place !== wild && !finale.on && !intro.waiting && !crossed && !score.done && !resort.ui.fading, offWanted, rider.state.grounded && !tricks.busy) || (place === yard && input.consume('KeyE'))) { if (!offWanted || !score.done) offWanted = !offWanted; }
     if (input.consume('KeyG')) { if (tow.held) tow.let(); else if (roped()) { tow.grab(rider.state.position, rider.state.velocity); fx.play({ name: 'cloth', gain: 0.5 }); told1.rope = true; dragged = 0; hint('let', 'G: let go'); } }
     if (input.consume('KeyR')) reset();
     if (input.consume('KeyX') && run) switchGhost();

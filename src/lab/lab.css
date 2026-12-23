@@ -139,3 +139,21 @@
 .narrow.waxing .lab-sheet { translate: 0 130%; }
 .slapping .lab-ask { display: none; }
 @media (prefers-reduced-motion: reduce) { #lab .lab-ask { transition: none; } }
+/* the board's sheet, folded away to its title */
+#lab .lab-fold { position: absolute; z-index: 1; right: 6px; top: 12px; width: 44px; height: 44px; padding: 10px; color: #23151a; background: none; border: 0; cursor: pointer; }
+.lab-fold svg { display: block; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 3.4; transition: rotate .2s; }
+#lab .lab-fold:hover { color: #b03a0c; }
+.lab-sheet h2 { cursor: pointer; }
+.folded .lab-fold svg { rotate: 180deg; }
+.lab-sheet.folded > :not(h2, .lab-fold) { display: none; }
+#lab .lab-sheet.folded { padding-bottom: 12px; }
+#lab .lab-sheet.folded h2 { display: block; margin-bottom: 0; }
+.lab-sheet.folded:has(.lab-choice.new:not([hidden])) .lab-fold::after { content: ""; position: absolute; right: 6px; top: 6px; width: 10px; height: 10px; border-radius: 50%; background: #c8410c; }
+#lab:is(.small, .narrow) .lab-sheet { padding-right: 44px; }
+#lab:is(.small, .narrow) .lab-fold { top: 0; right: 0; }
+.narrow .lab-sheet.folded { right: auto; width: 236px; }
+@media (prefers-reduced-motion: reduce) { .lab-fold svg { transition: none; } }
+/* it is warm in here: firelight in from the edges, breathing */
+.lab-warm { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(120% 105% at 50% 42%, rgb(255 150 60 / .1) 30%, rgb(255 118 30 / .26) 72%, rgb(236 78 12 / .52) 100%); animation: lab-warm 5.3s ease-in-out infinite; }
+@keyframes lab-warm { 0%, 100% { opacity: .82; } 22% { opacity: 1; } 37% { opacity: .88; } 61% { opacity: .97; } 78% { opacity: .8; } }
+@media (prefers-reduced-motion: reduce) { .lab-warm { animation: none; } }

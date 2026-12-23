@@ -2,9 +2,9 @@ const el = (tag, cls, parent, text) => { const e = document.createElement(tag); 
 
 /** The paper on top of the workshop: Lily's speech bubble, the test sheet and a few buttons. */
 export class LabUI {
-  constructor({ choices, choice, onChoose, onStrip, onRide, onSound, onBubble, areas, onArea, onDress, onTune, onHelp, onStopWax }) {
+  constructor({ choices, choice, onChoose, onStrip, onRide, onSound, onBubble, areas, onArea, onDress, onTune, onHelp, onStopWax, folded = false, onFold = () => {} }) {
     const root = (this.root = el('div', null, document.body));
-    root.id = 'lab';
+    root.id = 'lab'; el('div', 'lab-warm', root); // the light of the fire, over the room and under the paper
 
     this.speech = el('button', 'lab-bubble', root);
     this.speech.type = 'button';
@@ -21,7 +21,8 @@ export class LabUI {
 
     const sheet = (this.sheet = el('section', 'lab-sheet', root));
     sheet.setAttribute('aria-label', 'Your board');
-    el('h2', null, sheet, 'Your board');
+    const title = el('h2', null, sheet, 'Your board'), fold = this.foldKey = el('button', 'lab-fold', sheet); fold.type = 'button'; fold.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 15 7-7 7 7"/></svg>'; // out of the way, but for its name
+    for (const b of [title, fold]) b.addEventListener('click', () => { fold.blur(); this.fold(!this.folded); onFold(this.folded); }); this.fold(folded);
     for (const [key, c] of Object.entries(choices)) {
       const row = el('div', 'lab-choice', sheet);
       row.setAttribute('role', 'group'); row.setAttribute('aria-label', c.name);
@@ -61,6 +62,9 @@ export class LabUI {
     this.label = el('div', 'lab-tag', root);
     this.labelName = el('b', null, this.label); this.labelText = el('span', null, this.label);
   }
+
+  /** The sheet about the board down to its title, or all of it. */
+  fold(yes) { this.folded = yes; this.sheet.classList.toggle('folded', yes); this.foldKey.setAttribute('aria-expanded', !yes); this.foldKey.setAttribute('aria-label', this.foldKey.title = yes ? 'Show your board' : 'Hide your board'); }
 
   /** Which part of the lab is in front of you. The test sheet belongs to the bench. */
   setArea(n, bench, extra = null, hint = null) {

@@ -49,16 +49,10 @@ All from Freesound, all Creative Commons 0 (public domain): no credit is require
 
 Music (assets/audio/music.mp3, and in the jukebox can-ye, release-my-friend, below-a-tree, bring-me-home, coldman, merry-christmas, wonderful-times, santa-speak, santa-hear, nanaiendo and c417): supplied by the game's owner.
 
-The other records in the jukebox (assets/audio/jukebox) are Creative Commons 0 too, evened out in loudness:
+The other record in the jukebox (assets/audio/jukebox), evened out in loudness:
 
 | File | Music | By |
 |---|---|---|
-| campfire.mp3 | [Hillbilly Bliss Campfire Blues.wav](https://freesound.org/people/BaDoink/sounds/563129/) | BaDoink |
-| jazz.mp3 | [Acoustic Jazz Loop.wav](https://freesound.org/people/BaDoink/sounds/548171/) | BaDoink |
-| lofi.mp3 | [Lofi Beat Song Thing](https://freesound.org/people/Seth_Makes_Sounds/sounds/668377/) | Seth_Makes_Sounds |
-| dusty.mp3 | [Dusty Lofi Song Thingy](https://freesound.org/people/Seth_Makes_Sounds/sounds/666721/) | Seth_Makes_Sounds |
-| chill.mp3 | [FiLo-Chillare-AR04-2_46.mp3](https://freesound.org/people/AngeloRizzo/sounds/652558/) | AngeloRizzo |
-| neon.mp3 | [7 soundtrack.wav](https://freesound.org/people/CarnotaurusTeam/sounds/505284/) | CarnotaurusTeam |
 | winter.mp3 | the earlier music below, both layers together | |
 
 Earlier music (../music, now only in the jukebox): written for this game by tools/music.py, with Jingle Bells (James Pierpont, 1857) and Deck the Halls (traditional) in it, both in the public domain. Played with the FluidR3 GM sound font, copyright 2000-2002, 2008 Frank Wen, MIT licence.

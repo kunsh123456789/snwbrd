@@ -1,0 +1,10 @@
+/* Getting off the board: a crooked dark block, as everywhere else, that fills up while it is held */
+#off-board { position: fixed; right: 22px; top: 76px; z-index: 2; display: none; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px 2px 16px; border: 0; color: #fff; background: #23151a; clip-path: polygon(6px 0, 100% 6px, calc(100% - 4px) calc(100% - 3px), 0 100%); font: 500 14px/1.2 Unbounded, "Arial Black", sans-serif; letter-spacing: -.02em; white-space: nowrap; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; transition: scale .2s cubic-bezier(.2, 1.7, .4, 1), rotate .2s cubic-bezier(.2, 1.7, .4, 1); }
+#off-board.on { display: flex; }
+#off-board i { position: absolute; inset: 0; background: #c8410c; scale: 0 1; transform-origin: 0 50%; }
+#off-board :is(span, kbd) { position: relative; }
+#off-board kbd { padding: 5px 8px 6px; color: #23151a; background: #f8f1ea; clip-path: polygon(2px 0, 100% 2px, calc(100% - 2px) 100%, 0 calc(100% - 2px)); font: 800 14px/1 Unbounded, "Arial Black", sans-serif; }
+#off-board:hover { scale: 1.05; rotate: -1.5deg; }
+:is(.at-title, .in-lab, .in-resort, .opening, .in-movie, .at-results, .paused) #off-board { display: none; }
+@media (max-width: 700px) { #off-board { right: 12px; padding: 0 12px 2px 11px; font-size: 12px; } }
+@media (prefers-reduced-motion: reduce) { #off-board { transition: none; } }
