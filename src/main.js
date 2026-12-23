@@ -87,7 +87,7 @@ import { CHILDREN } from './resort/people/lines.js';
 import { Dodge } from './resort/Dodge.js';
 import { Lying } from './resort/Lying.js';
 import { PLANS } from './resort/rooms/plans.js';
-import { GOOD, WILD_LANDED, SKETCHY, SHAVED, SHAVED_FIVE, LAST_SECOND, GRINDING, ON_FIRE, PIGGED, BUMPY, BOWLED } from './tricks/lines.js';
+import { GOOD, WILD_LANDED, SKETCHY, SHAVED, SHAVED_FIVE, ONCE, LAST_SECOND, GRINDING, ON_FIRE, PIGGED, BUMPY, BOWLED } from './tricks/lines.js';
 import { Finale } from './movie/Finale.js';
 import { Story, CHAPTERS } from './story/Story.js';
 import { SCENES } from './story/scenes.js';
@@ -176,6 +176,8 @@ const shake = (m) => { if (!calmly.matches) cam.shake = Math.max(cam.shake, m); 
 const brag = (lines, chance = 1) => { if (boast <= 0 && !intro.on && !chatter.line && Math.random() < chance) { chatter.say(...chatter.pick(lines)); boast = 14; } };
 const feet = () => _feet.copy(rider.state.position), _feet = new THREE.Vector3();
 /** He has done as he was told. */
+let said = {}, roofs = 0, dragged = 0; // what she has said on this run already, how many roofs she has been over, and s he has been on her rope
+const once = (what) => { if (said[what] || intro.on) return; said[what] = true; lily(ONCE[what]); boast = 8; };
 const obeyed = () => { tricks.burst(5); fx.all(ring.special()); trickHud.shout('Boost', 'praise', 3, 1.2); lily(SAID.good); boast = 6; };
 let timed = 0, lessons = 0;     // grabs let go of at the last moment, and how often he was told when
 function trickNews(what, v) {
@@ -199,11 +201,11 @@ function trickNews(what, v) {
     case 'wall': fx.all(ring.done(3)); trickHud.shout('High wall', v > 0.7 ? 'praise' : 'small', 2, 1); if (!calmly.matches) cam.kick = Math.max(cam.kick, 0.3 + 0.6 * v); break;
     case 'branch': fx.all(ring.near()); trickHud.shout('Branch hopped', 'small', 1, 0.8); break;
     case 'bridged': fx.all(ring.special()); trickHud.shout('Ice bridge', 'praise', 4, 1.6); if (!calmly.matches) cam.kick = 1; break;
-    case 'piped': fx.all(ring.done(Math.min(8, v))); trickHud.shout(v > 1 ? `Pipe wall × ${v}` : 'Pipe wall', v > 2 ? 'praise' : 'small', 2, 1); if (!calmly.matches) cam.kick = Math.max(cam.kick, Math.min(0.8, 0.2 + 0.1 * v)); break;
+    case 'piped': fx.all(ring.done(Math.min(8, v))); trickHud.shout(v > 1 ? `Pipe wall × ${v}` : 'Pipe wall', v > 2 ? 'praise' : 'small', 2, 1); if (!calmly.matches) cam.kick = Math.max(cam.kick, Math.min(0.8, 0.2 + 0.1 * v)); if (v === 3) once('pipe'); break;
     case 'linked': fx.all(ring.done(Math.min(8, v + 1))); trickHud.shout(`Rail line × ${v}`, v > 2 ? 'praise' : 'small', 2, 1); break;
     case 'quarter': fx.all(ring.near()); trickHud.shout('Quarter-pipe', 'small', 1, 0.9); break;
-    case 'roofed': fx.all(ring.special()); trickHud.shout('Rooftop', 'praise', 3, 1.2); break;
-    case 'groomed': fx.all(ring.special()); trickHud.shout('Over the groomer', 'praise', 4, 1.6); linger(0.3, 0.35); if (!calmly.matches) cam.kick = 1; break;
+    case 'roofed': fx.all(ring.special()); trickHud.shout('Rooftop', 'praise', 3, 1.2); if (++roofs === terrain.features.filter((f) => f.type === 'roof').length) once('roofs'); break;
+    case 'groomed': fx.all(ring.special()); trickHud.shout('Over the groomer', 'praise', 4, 1.6); once('groomer'); linger(0.3, 0.35); if (!calmly.matches) cam.kick = 1; break;
     case 'folded': fx.play({ name: 'wood', gain: 0.6, rate: 0.7 }); shake(0.1); hint('fold', 'The board folded. A stiff one holds'); break;
     case 'near': {
       const { k, n, needle } = v, word = needle ? 'Squeezed through' : k > 0.72 ? 'Paper thin' : 'Close shave';
@@ -326,7 +328,7 @@ function standOn(on) {
 }
 
 function reset() {
-  offWanted = crossed = false;
+  offWanted = crossed = false; said = {}; roofs = 0;
   tricks.reset(); park.reset(); orders.reset(); pump.reset(); bridge.reset(); bridgeView.reset(); banks.reset(); pipe.reset(); lips.reset(); groomer.reset(); tow.let(); tow.mix = 0; tow.see(0, gfx.camera, rider.state.position, true, () => 9); flying = 0; hopped.s = 0; snowmen.reset(); lie(); sparks.clear(); shave.reset();
   standOn(hill);
   rider.resetOnSlope(slope, START.position.x, START.position.z, START.heightAboveSurface);
@@ -454,7 +456,7 @@ function hillRide(dt) {
   if (rider.stuck > 0.5 && s.speed < 13 && !sticky && !intro.on) { sticky = true; trickHud.shout('Old snow sticks to a bare board. Wax it in the lab', 'small', 2, 3); lily(['Did you forget to wax? You never forget to wax.', 'whoa']); boast = 8; }
   pipe.update(dt, terrain); lips.update(terrain); const shove = groomer.update(dt, p.x, d, slope.heightOf(p)); if (shove) { const b = rider.body.translation(); rider.body.setTranslation({ x: b.x + shove, y: b.y, z: b.z }, true); }
   if (rider.shaken > 0 && s.grounded && s.speed > 8) { shake(0.022 * rider.shaken * Math.min(1, s.speed / 20)); if (rider.shaken > 0.5) hint('rough', 'Ripples. A wide stance rides over them'); }
-  if (tow.held) towed(dt); else if (roped() && score.on && s.speed > 6) hint('rope', 'G: grab her tow rope');
+  if (tow.held) { towed(dt); if ((dragged += dt) > 3) once('rope'); } else if (roped() && score.on && s.speed > 6) hint('rope', 'G: grab her tow rope');
   if (run && score.on && !intro.on && !offWanted) {
     const what = orders.update(dt, { lines: park.lines, jumps: leaps(), racks: terrain.racks.map((m) => m[0]), x: p.x, s: d, speed: s.speed, busy: !!tricks.rail });
     if (SAID[what]) { lily(SAID[what]); fx.play({ name: 'click', gain: 0.5 }); } else if (what && orders.cheek >= 3) owed = 'cheek';
@@ -799,7 +801,7 @@ const loop = new Loop({
     }
     if (input.consume('KeyV') && !resort.ui.fading) { resort.ui.fade(() => toVillage('finish')); }
     if (input.consume('KeyQ') || (place === yard && input.consume('KeyE'))) { if (!offWanted || !score.done) offWanted = !offWanted; }
-    if (input.consume('KeyG')) { if (tow.held) tow.let(); else if (roped()) { tow.grab(rider.state.position, rider.state.velocity); fx.play({ name: 'cloth', gain: 0.5 }); told1.rope = true; hint('let', 'G: let go'); } }
+    if (input.consume('KeyG')) { if (tow.held) tow.let(); else if (roped()) { tow.grab(rider.state.position, rider.state.velocity); fx.play({ name: 'cloth', gain: 0.5 }); told1.rope = true; dragged = 0; hint('let', 'G: let go'); } }
     if (input.consume('KeyR')) reset();
     if (input.consume('KeyX') && run) switchGhost();
     if (input.consume('KeyN')) newHill();
