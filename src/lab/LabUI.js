@@ -8,7 +8,7 @@ export class LabUI {
 
     this.speech = el('button', 'lab-bubble', root);
     this.speech.type = 'button';
-    el('b', null, this.speech, 'Lily');
+    this.who = el('b', null, this.speech, 'Lily');
     this.words = el('span', 'lab-words', this.speech);
     this.said = el('span', null, this.words);
     this.unsaid = el('span', 'lab-unsaid', this.words); // keeps the bubble its final size while she talks
@@ -115,6 +115,7 @@ export class LabUI {
     this.unsaid.textContent = text.slice(shown);
     this.speech.classList.toggle('done', shown >= text.length);
   }
+  setWho(name = 'Lily') { this.who.textContent = name; }
   setMore(on) { this.more.textContent = on ? 'next' : 'ok'; }
 
   /** `side`: she is out of sight to the left (-1) or right (1) and says it from there, or (2) is being dressed, and the corner is free. */
