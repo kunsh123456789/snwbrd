@@ -60,7 +60,7 @@ export class TitleMenu {
     choice('Picture', 'picture', [['auto', 'Auto'], ['sharp', 'Sharp'], ['fast', 'Fast']]);
     choice('Painted characters', 'painted', [[true, 'On'], [false, 'Off']]);
     choice('Sound', 'sound', [[true, 'On'], [false, 'Off']]);
-    slider('Music', 'music', 0, 1, 0.05);
+    slider('Music', 'volume', 0, 2, 0.05);
     choice('Lumpy snow', 'bumps', [[true, 'On'], [false, 'Off']]);
     if (document.fullscreenEnabled) {
       const full = button(row('Full screen'), 'Off', () => { (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {}); });

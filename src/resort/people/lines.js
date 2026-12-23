@@ -3,6 +3,9 @@
  * Hers are [words, face]. "piggy" and square brackets work as in core/naming.js. The keys are the ids in cast.js.
  */
 export const TALK = {
+  // --- the shops
+  dealer: [['Fell off a lift. Don\'t ask who was on it.'], ['No refunds. No receipts. No witnesses.']],
+  wool: [['All hand-knitted. Mostly by my husband. He\'s not allowed out.']],
   patrol: [['Helmet? No? Of course not.', ['And hide this hair? Be serious.', 'smug']]],
   patrol2: [['Slow zone. That means you.', ['I am slow. This is me being slow.', 'eyeroll']]],
   instructor: [['Want a lesson? First one\'s free.', ['Want one from me? They\'re not free. They\'re worth it.', 'smug']]],
@@ -101,3 +104,13 @@ export const RAMPAGE = [
 
 /** Grandma, when he has the print of a boot on his face. */
 export const NICE_ONE = ['Oh, that\'s a nice one, dear. Size six?'];
+
+/** What a seller says to him when he buys something: for `good.id`. */
+export const SOLD_WITH = { party: 'Point it away from your face. Either end.', 'hat.pig': 'For the lady? Or for you, love?' };
+/** What Lily says about it. Him: `who` 'You'. */
+export const BOUGHT = {
+  snack: [[['Half is mine. The other half is also mine, I\'m just being nice.', 'smug']], [['Open. Good piggy. That one fell on the floor.', 'wink']]],
+  punch: [[['You warm the cup, I drink it. Teamwork!', 'joy']]],
+  bags: [[['Carry them higher. They cost more than you.', 'smug']], [['Look at you, all loaded up. My little donkey piggy.', 'happy']], [['My arms have gone numb.', null, 'You'], ['Good. Then they don\'t hurt.', 'smug']]],
+  'hat.pig': [[['You bought me your own face to wear? ...I love it.', 'joy']]],
+};

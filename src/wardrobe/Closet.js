@@ -20,7 +20,7 @@ export class Closet {
     this.tabs = TABS.map((t, i) => { const b = button(tabs, t.name, () => this.show(i)); b.setAttribute('role', 'tab'); return b; });
     this.rows = el('div', 'rows', root); this.rows.setAttribute('role', 'tabpanel');
     const acts = el('div', 'acts', root);
-    button(acts, 'Done', () => this.close(), 'main'); button(acts, 'Surprise me', () => this.set(anyLook(Math.random, this.bought), 'random')); button(acts, 'Her usual', () => this.set({ ...USUAL }, 'usual'));
+    button(acts, 'Done', () => this.close(), 'main'); button(acts, 'Surprise me', () => this.set({ ...anyLook(Math.random, this.bought), ride: this.look.ride }, 'random')); button(acts, 'Her usual', () => this.set({ ...USUAL }, 'usual'));
     root.addEventListener('keydown', (e) => { if (e.code !== 'Escape') e.stopPropagation(); });   // the keys work the buttons here, not Lily
     window.addEventListener('keydown', (e) => { if (this.on && e.code === 'Escape') { e.stopImmediatePropagation(); e.preventDefault(); this.close(); } }, true);
     this.tab = 0;
@@ -57,8 +57,8 @@ export class Closet {
       const set = el('div', r.dyes ? 'dyes' : 'styles', this.rows); set.setAttribute('role', 'group'); set.setAttribute('aria-label', r.name);
       const name = el('p', null, set, r.name);
       for (const [id, text, color] of r.dyes ?? r.options) {
-        const b = button(set, r.dyes ? '' : r.key === 'costume' && this.shut(id) ? '???' : text, () => this.set({ [r.key]: id }, r.key === 'mask' ? 'mask' : id !== 'none' && (r.key === 'costume' || id === 'piggy') ? id : undefined)), on = this.look[r.key] === id;
-        if (this.unpaid(r.key, id)) { b.disabled = true; b.classList.add('unpaid'); el('small', null, b, 'Sold at Woollens'); }
+        const b = button(set, r.dyes ? '' : r.key === 'costume' && this.shut(id) ? '???' : text, () => this.set({ [r.key]: id }, r.key === 'mask' ? 'mask' : id !== 'none' && (r.key === 'costume' || id === 'piggy' || id === 'pig') ? id : undefined)), on = this.look[r.key] === id;
+        if (this.unpaid(r.key, id)) { b.disabled = true; b.classList.add('unpaid'); el('small', null, b, r.key === 'ride' ? 'Sold at Toys' : 'Sold at Woollens'); }
         b.dataset.id = `${r.key}.${id}`; b.setAttribute('aria-pressed', on);
         if (r.key === 'board') { b.classList.add('deck'); const i = el('i'), art = deckIcon(id); if (art) i.style.backgroundImage = `url(${art})`; b.prepend(i); }
         if (r.dyes) { b.style.setProperty('--c', color ?? (r.key === 'hair' ? '#4a2c1c' : '#24242a')); b.title = text; b.setAttribute('aria-label', text); if (on) el('span', null, name, text); }

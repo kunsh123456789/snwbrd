@@ -12,11 +12,13 @@ export class Purse {
   earn(points) { this.save.note({ earned: Math.round(this.earned + Math.max(0, points)) }); }
   has(id) { return !!this.p.bought?.[id]; }
   /** 'have', 'eaten' (a snack is still at work), 'short' or null: why it cannot be bought now. */
-  why(id) { const g = good(id); return g.kind === 'snack' ? (this.snack ? 'eaten' : this.left < g.price ? 'short' : null) : this.has(id) ? 'have' : this.left < g.price ? 'short' : null; }
+  why(id) { const g = good(id); const short = this.left < g.price ? 'short' : null; return g.kind === 'snack' ? (this.snack ? 'eaten' : short) : g.kind === 'bake' ? short : this.has(id) ? 'have' : this.left < g.price ? 'short' : null; }
   buy(id) {
     if (this.why(id)) return false; const g = good(id), paid = { earned: this.earned, spent: (this.p.spent ?? 0) + g.price };
-    this.save.note(g.kind === 'snack' ? { ...paid, snack: id } : { ...paid, bought: { ...this.p.bought, [id]: 1 } }); return true;
+    this.save.note(g.kind === 'bake' ? paid : g.kind === 'snack' ? { ...paid, snack: id } : { ...paid, bought: { ...this.p.bought, [id]: 1 } }); return true;
   }
+  /** For something that is not on a list: a print from the photo booth. */
+  pay(n) { if (this.left < n) return false; this.save.note({ earned: this.earned, spent: (this.p.spent ?? 0) + n }); return true; }
   /** The run is over. */
   digest() { if (this.snack) this.save.note({ snack: null }); }
 }

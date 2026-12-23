@@ -51,11 +51,11 @@ export function cosy(v, board) {
       for (let i = 0; i < 9; i++) k.box([w / 9 + 0.004, 0.035, 0.78], i % 2 ? CREAM : h.a, { at: [-w / 2 + (i + 0.5) * w / 9, 2.38, d / 2 + 0.32], rot: [0.42, 0, 0], skin: 'cloth' }).ball(w / 18, i % 2 ? CREAM : h.a, { at: [-w / 2 + (i + 0.5) * w / 9, 2.21, d / 2 + 0.67], scale: [1, 0.75, 0.16], skin: 'cloth' });
       for (let i = 0; i < 9; i++) k.ball(0.045, HUES[i % 5], { at: [-w / 2 + 0.1 + i * (w - 0.2) / 8, 2.52 - 0.05 * (i % 2), d / 2 + 0.09], mat: 'glow' }); k.box([0.12, 0.17, 0.12], GLOW, { at: [-0.1, 2.2, 0.1], mat: 'glow' });
       GOODS[h.id](k); const g = v.put(k, h.x, h.z - 80, h.rot, [w / 2 + 0.1, d / 2 + 0.05, 2.8]), s = board(h.sign, 2.2, 0.38, DARK, CREAM); s.position.set(0, 2.78, d / 2 + 0.32); g.add(s);
-      c.spots[h.id] = { x: h.x + Math.sin(h.rot) * 0.05, z: h.z + Math.cos(h.rot) * 0.05, heading: h.rot }; if (h.id !== 'ginger' && h.id !== 'toys') c.counters[h.id] = { x: h.x + Math.sin(h.rot) * 2, z: h.z + Math.cos(h.rot) * 2 };
+      c.spots[h.id] = { x: h.x + Math.sin(h.rot) * 0.05, z: h.z + Math.cos(h.rot) * 0.05, heading: h.rot }; c.counters[h.id] = { x: h.x + Math.sin(h.rot) * 2, z: h.z + Math.cos(h.rot) * 2 };
       if (h.id === 'chestnut') { const st = steam({ size: 0.16, high: 1.5, thick: 0.4, sway: 0.09, n: 9 }); st.object.position.set(-0.7, 1.65, 0.72); g.add(st.object); c.steams.push(st); }
     }
     for (const [a, b] of [[HUTS[0], HUTS[2]], [HUTS[1], HUTS[3]], [HUTS[1], HUTS[2]]]) string(lines, [a.x, 3.35, a.z - 80], [b.x, 3.35, b.z - 80], 0.32, 26);
-    v.here.add(lines.build()); dealer(v, c, board);
+    v.here.add(lines.build()); dealer(v, c, board); booth(v, c, board);
   });
   Object.assign(c.places, { market: { x: 0.8, z: 81, r: 4.6 }, rink: { x: RINK.x + 1, z: RINK.z - 8.2, r: 3 }, chat: { x: 15.5, z: 47, r: 2 } });
 
@@ -103,6 +103,19 @@ export function cosy(v, board) {
   c.busy = (x, z) => (Math.abs(x - RINK.x) < RINK.rx + 3 && Math.abs(z - RINK.z) < RINK.rz + 4.5) || c.fires.some((f) => Math.hypot(f.x - x, f.z - z) < 3);
   c.seat = () => { for (const p of v.props.all) { const s = SEATS[p.kind]; if (s && !p.taken) for (const u of s[1]) c.seats.push({ x: p.x + u * Math.cos(p.rot), z: p.z - u * Math.sin(p.rot), rot: p.rot, high: s[0], prop: p }); } };
   c.update = (t, her) => { for (const f of c.fires) if ((f.group.visible = !her || Math.hypot(f.x - her.x, f.z - her.z) < 120)) f.f.set(t + f.x, 1 + 0.12 * Math.sin(t * 7 + f.x)); for (const s of c.steams) s.rise(t, 0.2); };
+}
+
+/** The photo booth, at the end of the row: a curtain, a stool, a flash, and strips of other people's faces outside. */
+export const BOOTH = { x: -8.2, z: 88.4, rot: H };
+function booth(v, c, board) {
+  const k = new Kit(), { x, z, rot } = BOOTH, w = 2.1, d = 1.3, h = 2.35, A = '#c2432f', B = '#f3e9d8';
+  k.box([w, 0.22, d], DARK, { at: [0, 0.08, 0] }).box([w, h, 0.08], A, { at: [0, h / 2, -d / 2 + 0.04] }).box([w + 0.1, 0.1, d + 0.1], B, { at: [0, h + 0.05, 0] }).box([w + 0.2, 0.22, d + 0.2], SNOW, { at: [0, h + 0.2, 0] });
+  for (const s of [-1, 1]) k.box([0.08, h, d], A, { at: [s * (w / 2 - 0.04), h / 2, 0] }); k.box([0.86, h, 0.07], A, { at: [0.62, h / 2, d / 2 - 0.035] }).box([0.86, 0.07, 0.08], B, { at: [0.62, 0.82, d / 2 - 0.03] }).box([1.24, 0.46, 0.07], A, { at: [-0.43, h - 0.23, d / 2 - 0.035] });
+  k.pipe([[-1.0, 1.86, d / 2 - 0.02], [0.18, 1.86, d / 2 - 0.02]], 0.014, GOLD, M); for (let i = 0; i < 9; i++) k.cyl(0.052, 0.062, 1.42, i % 2 ? '#2f6b6d' : '#27595b', { at: [-0.94 + i * 0.088, 1.13, d / 2 - 0.04 + 0.018 * (i % 2)], skin: 'cloth', sides: 10 }); // drawn most of the way
+  k.cyl(0.17, 0.17, 0.05, DARK, { at: [-0.02, 0.62, -0.05] }).cyl(0.03, 0.03, 0.55, IRON, { at: [-0.02, 0.34, -0.05], ...M });
+  k.box([0.62, 0.86, 0.02], B, { at: [0.62, 1.42, d / 2 + 0.01] }); for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) { const u = 0.43 + i * 0.19, y = 1.74 - j * 0.2; k.box([0.15, 0.17, 0.012], ['#5a7f95', '#9a6a86', '#7f8f5a', '#b58a4a'][(i * 2 + j) % 4], { at: [u, y, d / 2 + 0.024], vary: 0 }).ball(0.043, ['#edc6a8', '#c98f6a', '#f1d3ba'][(i + j) % 3], { at: [u + 0.01 * (j % 3 - 1), y - 0.005, d / 2 + 0.026], scale: [0.9, 1.1, 0.2], detail: 2, vary: 0 }).add(new THREE.SphereGeometry(0.047, 12, 6, 0, 6.3, 0, H), [RED, '#3a2720', GOLD, TEAL][(i + 3 * j) % 4], { at: [u + 0.01 * (j % 3 - 1), y + 0.01, d / 2 + 0.024], scale: [0.95, 1.1, 0.24], vary: 0 }); }
+  k.box([0.24, 0.2, 0.02], '#23262c', { at: [0.62, 0.66, d / 2 + 0.006] }).box([0.15, 0.03, 0.03], '#8d949c', { at: [0.62, 0.64, d / 2 + 0.012], ...M }); for (const s of [-1, 1]) for (let i = 0; i < 2; i++) k.ball(0.055, GLOW, { at: [s * 0.96, h + 0.4 + 0.14 * i, d / 2 - 0.1], mat: 'glow' }); k.box([1.86, 0.5, 0.1], DARK, { at: [0, h + 0.47, d / 2 - 0.12] });
+  const g = v.put(k, x, z - 80, rot, [w / 2, d / 2, 2.6]), s = board('PHOTOS', 1.75, 0.4, DARK, CREAM); s.position.set(0, h + 0.47, d / 2 - 0.06); g.add(s); c.counters.photo = { x: x + Math.sin(rot) * 1.6, z: z + Math.cos(rot) * 1.6 };
 }
 
 /** A plank on crates under a patched sheet, and what fell off the back of something. */

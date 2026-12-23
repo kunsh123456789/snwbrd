@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { Kit, picture } from './Kit.js';
 import { flames } from '../../render/flames.js';
 import { Bay, BACK, HAND } from './Bay.js';
+import { TALL } from '../../shop/cookie.js';
+import { drawCookie } from '../../shop/bake.js';
 import * as F from '../../resort/rooms/furniture.js';
 
 const { WOOD, DARK, PLANK, PALE, IRON, CREAM, RED, TEAL, GOLD, STEEL } = F, COPPER = '#b8673a', M = { mat: 'metal' }, G = { mat: 'glow', vary: 0 };
@@ -95,6 +97,21 @@ export function living(x) {
   b.fairy([[-2.95, 2.74, BACK + 0.28], [-1.0, 2.82, BACK + 0.28], [1.0, 2.82, BACK + 0.28], [2.95, 2.72, BACK + 0.28]]);
   b.scene.add(new THREE.HemisphereLight(0x8f8fb8, 0x7a4228, 0.7));
   b.lamp(0.6, 2.85, 1.5, 0.1, -1.1, 26, 0xffc48a, 1.05); b.glowAt(rx - 0.1, 1.45, rz + 0.35, 0xffc27a, 1.6, 2.4);
+
+  // --- between the sign and the jukebox: what he hangs there himself
+  const mine = new THREE.Group(); b.hang(mine, 0, 0, 0); const slots = [[0.5, 1.875], [0.98, 1.89], [0.52, 1.56], [1.0, 1.575]], tilt = [-0.03, 0.025, 0.02, -0.035]; const hung = { prints: new THREE.Group(), cookie: new THREE.Group() }; mine.add(hung.prints, hung.cookie);
+  const empty = (g) => { for (const o of [...g.children]) { g.remove(o); o.traverse((m) => { if (m.isMesh) { m.geometry.dispose(); m.material.map?.dispose(); } }); } };
+  /** Prints from the photo booth ({ img, name } or null, four of them), and a gingerbread Lily. */
+  b.showPrints = (list) => {
+    empty(hung.prints); list.forEach((p, i) => {
+      if (!p?.img) return; const [x, y] = slots[i], g = new THREE.Group(), f = new Kit(), w = 0.4, h = 0.267; f.box([w + 0.05, h + 0.05, 0.024], [GOLD, DARK, RED, PLANK][i], { at: [0, 0, -0.014] }); g.add(f.build()); const t = new THREE.Texture(); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: t, roughness: 0.7 })); m.position.z = 0.002; g.add(m);
+      const im = new Image(); im.onload = () => { t.image = im; t.needsUpdate = true; }; im.src = p.img; g.position.set(x, y, wall + 0.05); g.rotation.z = tilt[i]; hung.prints.add(g);
+    });
+  };
+  b.showCookie = (d) => {
+    empty(hung.cookie); if (!d) return; const w = 0.36, m = picture(400, Math.round(400 * TALL), w, w * TALL, (c) => drawCookie(c, 400, d)); m.material.transparent = false; m.material.alphaTest = 0.5; m.material.roughness = 0.75; m.position.set(1.42, 1.62, wall + 0.05); m.rotation.z = 0.03; m.castShadow = true; hung.cookie.add(m);
+    hung.cookie.add(new Kit().pipe([[1.41, 1.62 + w * TALL * 0.46, wall + 0.045], [1.41, 1.62 + w * TALL * 0.46 + 0.1, wall + 0.03]], 0.004, RED).ball(0.012, GOLD, { at: [1.41, 1.62 + w * TALL * 0.46 + 0.1, wall + 0.03] }).build());
+  };
 
   b.item('fire', 'The fire', [fx, 0.6, fz], [1.1, 1.0, 1.0], () => { stoked = 1.6; b.sound?.rec('whoosh', 0.35, 0.55); b.sound?.rec('wood', 0.3, 0.8); });
   b.item('jukebox', 'Jukebox', [jx, 0.75, jz], [0.95, 1.5, 0.8], () => b.onJukebox?.());

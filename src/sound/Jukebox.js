@@ -9,13 +9,13 @@ const LOUD = 0.95;
 /** The jukebox: one record at a time, one after the other for as long as you like. Plays through the board's output (`base`, a SnowSound). */
 export class Jukebox {
   constructor(base) {
-    this.base = base; this.songs = SONGS.map((s) => ({ ...s, parts: s.parts ?? [{ url: s.url }] })); this.shelf = new Shelf(this.songs.map((s) => s.id)); this.from = 'all'; this.part = 0; this.beat = new Beat(); this.i = -1; this.wanted = false; this.worn = false; this.hush = false; this.lead = null; this.volume = 0.7; this.place = null; this.loud = 0; this.onSong = () => {};
+    this.base = base; this.songs = SONGS.map((s) => ({ ...s, parts: s.parts ?? [{ url: s.url }] })); this.shelf = new Shelf(this.songs.map((s) => s.id)); this.from = 'all'; this.part = 0; this.beat = new Beat(); this.i = -1; this.wanted = false; this.worn = false; this.hush = false; this.lead = null; this.volume = 1; this.place = null; this.loud = 0; this.onSong = () => {};
     base.guests.push((ctx, out) => this.build(ctx, out));
   }
   async build(ctx, out) {
     const audio = this.audio = new Audio(), g = this.g = ctx.createGain(), all = this.all = ctx.createGain(), f = this.f = ctx.createBiquadFilter(), ear = this.ear = ctx.createAnalyser(); this.ctx = ctx;
     audio.preload = 'auto'; g.gain.value = 0; all.gain.value = this.strength; f.type = 'lowpass'; f.Q.value = 0.4; ear.fftSize = 512; ear.smoothingTimeConstant = 0.55; this.bins = new Uint8Array(ear.frequencyBinCount);
-    const src = ctx.createMediaElementSource(audio); src.connect(ear); src.connect(g).connect(all).connect(f); this.way = airway(ctx); f.connect(this.way.in); this.way.out.connect(out);
+    const src = ctx.createMediaElementSource(audio); src.connect(ear); src.connect(g).connect(all).connect(f); this.way = airway(ctx); f.connect(this.way.in); this.way.out.connect(this.base.tunes);
     audio.addEventListener('ended', () => this.over());
     audio.addEventListener('loadedmetadata', () => { if (this.goTo) audio.currentTime = this.goTo; this.goTo = 0; });
     audio.addEventListener('error', () => this.fetched(this.song?.parts[this.part]).catch(() => { if (this.wanted) { this.broken = this.song?.id; this.pause(); } }));
@@ -86,7 +86,7 @@ export class Jukebox {
   /** Records of your own, off this computer: they are played from where they are, and forgotten when the page closes. */
   add(files) { const from = this.songs.length; for (const f of files) if (/^(audio|video)\//.test(f.type) || /\.(mp3|m4a|ogg|wav|flac|opus)$/i.test(f.name)) this.songs.push({ id: `own${this.songs.length}`, name: f.name.replace(/\.\w+$/, '').slice(0, 60), by: 'yours', own: true, parts: [{ url: URL.createObjectURL(f) }] }); this.shelf.ids = this.songs.map((s) => s.id); if (this.songs.length > from) this.play(from, 'all'); return this.songs.length - from; }
 
-  set(volume) { this.volume = volume; this.all?.gain.setTargetAtTime(this.strength, this.ctx.currentTime, 0.1); }
+  set(volume) { this.volume = Math.min(1, volume); this.all?.gain.setTargetAtTime(this.strength, this.ctx.currentTime, 0.1); }
   /** `blaze`: how loud the fire is. `place`: living, lab (any other part of it), paused headphones, or none: there it stops where it is, and goes on when you come back. */
   update(place, dt, blaze = 0) {
     if (!this.ctx) return;

@@ -1,3 +1,4 @@
+import { sledge, SEAT } from './sledge.js';
 import { GearView } from './GearView.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -157,7 +158,14 @@ export class RiderView {
       if (RiderHair.supports(model)) this.hair = new RiderHair(model);
       wardrobe.add(model);
     }
+    if (this.sat) this.sit(true);
     this.gear = new GearView(); this.gear.on(boardNode); this.gear.dress(this.fitted?.saved, this.fitted?.can);
+  }
+
+  /** In the village she can sit on a sledge instead (render/sledge.js). */
+  sit(on) {
+    if (on && !this.sledge) { this.sledge = sledge(); this.frame.add(this.sledge); }
+    this.sat = on && !!this.trickPose; if (this.sledge) this.sledge.visible = this.sat; if (this.trickPose) { this.trickPose.board.visible = !this.sat; this.trickPose.seat = this.sat ? SEAT : null; }
   }
 
   /** What is on her board, from the lab. */
@@ -200,6 +208,7 @@ export class RiderView {
       this.tilt.children[0].position.z = z;
       this.tilt.rotation.x = -lead * (NOSE_LIFT * this.pose.s.brake + this.float);
     }
+    if (this.sat && this.trickPose) { this.trickPose.way = this.rider.state.stance; this.sledge.rotation.y = this.rider.state.stance < 0 ? Math.PI : 0; }
     if (this.trickPose && this.tricks) { this.trickPose.turn(this.tricks, this.group); this.group.updateMatrixWorld(true); }
     if (this.pose) this.pose.update(dt, this.rider);
     if (this.tricks) { this.trickPose?.apply(); this.trickPose?.skim(dt, this.rider); }

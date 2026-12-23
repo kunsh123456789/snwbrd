@@ -2,7 +2,7 @@ import { merge } from './merge.js';
 
 /** What the game remembers between visits: how far you are, and how you like it set up. */
 const KEY = 'snwbrd', START = { introDone: false, seenLab: false, board: null, best: 0, far: 0, runs: {}, deeds: null, story: null, earned: null, spent: 0, bought: null, snack: null };
-const SETTINGS = { mouse: 1, picture: 'auto', sound: true, music: 0.7, bumps: true, name: null, look: null, painted: true, weather: 'auto', camera: 'held', print: 'full', ghost: true, records: null, folded: false }; // the player's name; null until they have been asked. What Lily wears (src/wardrobe). `records`: liked, and in the headphones (src/sound/Shelf.js)
+const SETTINGS = { mouse: 1, picture: 'auto', sound: true, volume: 1, bumps: true, name: null, look: null, painted: true, weather: 'auto', camera: 'held', print: 'full', ghost: true, records: null, folded: false }; // the player's name; null until they have been asked. What Lily wears (src/wardrobe). `volume`: of the music, 0 to 2. `records`: liked, and in the headphones (src/sound/Shelf.js)
 const PAUSE = 1500; // ms of quiet before it goes to the account
 
 /** Kept in this browser at once, and in the player's own corner of the account (`cloud`, see account.js) soon after, where there is one. */
@@ -13,7 +13,7 @@ export class Save {
     try { d = JSON.parse(this.store?.getItem(KEY) ?? '{}') ?? {}; } catch { /* unreadable: begin again */ }
     this.take(d); this.early = []; this.cloud = null; this.ready = Promise.resolve(false);
   }
-  take(d) { this.at = d.at ?? 0; this.era = d.era ?? 0; this.progress = { ...START, ...d.progress }; this.settings = { ...SETTINGS, ...d.settings }; }
+  take(d) { this.at = d.at ?? 0; this.era = d.era ?? 0; this.progress = { ...START, ...d.progress }; const { music, ...s } = d.settings ?? {}; if (music !== undefined && music !== 0.7) s.volume ??= music; this.settings = { ...SETTINGS, ...s }; } // `music`: the slider from before, up to 1. Left alone at 0.7 it now starts in the middle
   get all() { return { at: this.at, era: this.era, progress: this.progress, settings: this.settings }; }
   keep() { try { this.store?.setItem(KEY, JSON.stringify(this.all)); } catch { /* full or not allowed */ } }
   write(change) { this.at = Date.now(); this.early?.push(change); this.keep(); this.soon(); }

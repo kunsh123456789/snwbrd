@@ -18,6 +18,8 @@ export const HELLO = [
 export const FIRST_SNAP = [['Yes! Good job[, @]! See, I knew I picked a good one. Pull it off again if you change your mind.', 'joy', 'Flip']];
 
 export const ON_SNAP = {
+  whoopee: ['You bought my board a fart cushion. I\'ve never been so annoyed. Do it again.', 'joy', 'Flip'],
+  rusty: ['It\'s rusty, it squeaks and it lets me down. I\'ll call it Piggy.', 'smug', 'Talk'],
   weight: {
     nose: ['Weight on the nose. Holds a line beautifully, but it\'ll dive off jumps. Lean back for me, okay?', 'content', 'Think'],
     tail: ['Weight on the tail, so the nose floats in powder. Yes! That\'s exactly what I\'d do.', 'happy', 'Talk'],
