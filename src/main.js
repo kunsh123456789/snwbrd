@@ -49,6 +49,7 @@ import { Things } from './render/Things.js';
 import { Operator } from './render/Operator.js';
 import { aimOf, rushOf } from './render/speed.js';
 import { Smash, BREAKS } from './sim/Smash.js';
+import { Bop } from './hud/Bop.js';
 import { Smashed } from './render/Smashed.js';
 import { CameraRig } from './render/CameraRig.js';
 import { ForceDebug } from './render/ForceDebug.js';
@@ -401,9 +402,10 @@ const play = async (b) => {
 const setting = {
   mouse: (v) => { look.speed = v; }, picture: (v) => gfx.setPicture(v), sound: (v) => { lab?.setSound(v); finale.sound.on = v; snowSound.set(v); },
   volume: (v) => { music.set(v); jukebox.set(v); snowSound.blast(v); }, name: (v) => naming.set(v), painted: (v) => painted.set(v),
-  folded: (v) => lab?.ui.fold(v), records: (v) => jukebox.shelf.recall(v),
+  folded: (v) => lab?.ui.fold(v), records: (v) => jukebox.shelf.recall(v), bop: (v) => { bop.on = v; },
   bumps: (v) => { wild.bumps.on = yard.bumps.on = bumps.on = v; }, weather: (v) => { gfx.weather.choose(v); blow(0); }, ghost: (v) => { haunt.on = v; resort.ui.haunt(v); }, print: (v) => stamp.set(v), camera: (v) => { hold.steady = v === 'steady' || calmly.matches; },
 };
+const bop = new Bop(), _right = new THREE.Vector3(); // the firs and the screen, to the beat
 jukebox.shelf.onChange = () => save.set('records', jukebox.shelf.kept);
 const menu = new TitleMenu({
   story: { chapters: CHAPTERS, scenes: [...LIFTS, ...SCENES], now: () => story.state.at, told: (id) => story.told(id), free: () => !intro.on && !finale.on, onJump: (n) => { story.jump(n); waxed(); lie(); lying.rebuild(); stamp.show(0); }, onPlay: (scene) => playScene(scene) },
@@ -453,7 +455,7 @@ window.addEventListener('pointerdown', () => window.focus());
 
 /** H held: Lily's iPod (hud/IPod.js). She waits where she is, even in the air, and the music plays on. */
 const ipod = new IPod(jukebox, {
-  volume: () => save.settings.volume / 2, onVolume: (u) => { const v = Math.round(u * 200) / 100; if (v === save.settings.volume) return; setting.volume(v); save.set('volume', v); }, calm: () => calmly.matches,
+  volume: () => save.settings.volume / 2, onVolume: (u) => { const v = Math.round(u * 200) / 100; if (v === save.settings.volume) return; setting.volume(v); save.set('volume', v); }, calm: () => calmly.matches, bop: () => save.settings.bop, onBop: (v) => { setting.bop(v); save.set('bop', v); },
   onPress: () => fx.play({ name: 'click', gain: 0.4, rate: 1.7 }),
   onClose: (click) => { halt = false; still = 0; look.take(); input.down.clear(); input.pressed.clear(); if (hadLook) look.lock(); if (click) window.focus(); },
 }), podKey = new Held();
@@ -895,6 +897,8 @@ function hearMoments(dt) {
   const ears = { lab: lab?.active ? (lab.inLiving ? 'living' : 'lab') : null, worn: jukebox.worn, paused: menu.paused, film: finale.on }, from = where(ears), record = from !== 'none' && (jukebox.playing || (jukebox.hush && from !== 'living' && from !== 'lab'));
   jukebox.update(lab?.silent ? 'none' : from, dt, crackle(ears)); headphones.update(dt, !lab?.active && !finale.on);
   music.update(lab?.active && lab.silent ? 'cut' : record ? 'jukebox' : menu.paused ? 'paused' : lab?.active ? 'lab' : finale.on ? (finale.i < 4 ? 'village' : 'none') : inDark() ? 'none' : resort.active ? (resort.mode === 'lift' ? 'lift' : resort.room ? 'inside' : 'village') : 'ride');
+  music.hear(dt); const tune = jukebox.heard || (jukebox.playing && from === 'living') ? jukebox : music.heard ? music : null;
+  bop.update(dt, calmly.matches || menu.paused || photo.on || finale.on || lab?.silent ? null : tune, _right.setFromMatrixColumn(gfx.camera.matrixWorld, 0).setY(0).normalize());
   const how = aloft.update(!menu.paused && !photo.on && !ipod.on && !lab?.active && !resort.active && !finale.on && !intro.waiting && !rider.state.grounded && !tricks.rail, dt); if (how) { music.air(how); jukebox.air(how); } // under in the air, and back when she lands
   const open = !!(menu.sheetOpen || menu.paused || closet.on || resort.ui.choosing || results.on);
   if (open !== heard.open) { heard.open = open; if (closet.on) fx.play({ name: 'cloth', gain: 0.5 }); else if (!results.on) fx.play({ name: 'paper', gain: 0.35, rate: open ? 1 : 1.2 }); }
@@ -1268,4 +1272,4 @@ Promise.all([within(seen(4), 25000), within(music.fetched, 8000)]).then(() => lo
 
 // Handy for poking at the sim from the browser console.
 gfx.night.on = () => { if (!resort.title && !intro.on && !finale.on && !lab?.active && !chatter.line && !errands.talking && boast <= 0) { lily(chatter.pick(WISHES)); boast = 20; } };
-window.snwbrd = { wreckList: () => obstacles.list, ipod, wreck, wrecks, snaps, toyRace, cookieBox, sledge, photo, openPhoto, purse, shopBox, deeds, dial, bolted, trail, toSummit, offBy, gateOf, aboard, hero, birds, lanterns, eggs, postcard, swim, animals, animalsView, feat, rockets, errands, carry, startErrand, goto: (id) => { const r = RUNS.find((o) => o.id === id); newHill(r.seed, r); riding(true); reset(); }, loading, tube, balls, icicles, slide, gaps, wildsView, headlamp, wildView, roam, wild, ghosts, ghostView, haunt, aloft, pipe, lips, groomer, ridesView, tow, bridge, banks, SCENES, LIFTS, quests, gaze, orders, dodge, stamp, lying, fullMap, openMap, whereTo, owe: (why) => { owed = why; spared = -1; }, pump, snowmen, partView, minimap, shaken, shed, story, park, things, terrain, parkView, sparks, loop, music, jukebox, fx, heard, score, results, snowSound, villageSound, save, closet, wardrobe, finale, intro, firstSlope, menu, toTitle, gfx, cam, hold, physics, slope, snowMap, bumps, terrain, newHill, resort, toVillage, RUNS, input, look, chatter, get place() { return place === wild ? 'wild' : place === yard ? 'yard' : 'hill'; }, yard, hill, hopOff, rider, riderView, reset, tricks, trickHud, MOVES, camera: gfx.camera, get lab() { return lab; } };
+window.snwbrd = { bop, wreckList: () => obstacles.list, ipod, wreck, wrecks, snaps, toyRace, cookieBox, sledge, photo, openPhoto, purse, shopBox, deeds, dial, bolted, trail, toSummit, offBy, gateOf, aboard, hero, birds, lanterns, eggs, postcard, swim, animals, animalsView, feat, rockets, errands, carry, startErrand, goto: (id) => { const r = RUNS.find((o) => o.id === id); newHill(r.seed, r); riding(true); reset(); }, loading, tube, balls, icicles, slide, gaps, wildsView, headlamp, wildView, roam, wild, ghosts, ghostView, haunt, aloft, pipe, lips, groomer, ridesView, tow, bridge, banks, SCENES, LIFTS, quests, gaze, orders, dodge, stamp, lying, fullMap, openMap, whereTo, owe: (why) => { owed = why; spared = -1; }, pump, snowmen, partView, minimap, shaken, shed, story, park, things, terrain, parkView, sparks, loop, music, jukebox, fx, heard, score, results, snowSound, villageSound, save, closet, wardrobe, finale, intro, firstSlope, menu, toTitle, gfx, cam, hold, physics, slope, snowMap, bumps, terrain, newHill, resort, toVillage, RUNS, input, look, chatter, get place() { return place === wild ? 'wild' : place === yard ? 'yard' : 'hill'; }, yard, hill, hopOff, rider, riderView, reset, tricks, trickHud, MOVES, camera: gfx.camera, get lab() { return lab; } };

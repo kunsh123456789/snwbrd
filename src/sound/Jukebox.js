@@ -14,7 +14,7 @@ export class Jukebox {
   }
   async build(ctx, out) {
     const audio = this.audio = new Audio(), g = this.g = ctx.createGain(), all = this.all = ctx.createGain(), f = this.f = ctx.createBiquadFilter(), ear = this.ear = ctx.createAnalyser(); this.ctx = ctx;
-    audio.preload = 'auto'; g.gain.value = 0; all.gain.value = this.strength; f.type = 'lowpass'; f.Q.value = 0.4; ear.fftSize = 512; ear.smoothingTimeConstant = 0.55; this.bins = new Uint8Array(ear.frequencyBinCount);
+    audio.preload = 'auto'; g.gain.value = 0; all.gain.value = this.strength; f.type = 'lowpass'; f.Q.value = 0.4; ear.fftSize = 512; ear.smoothingTimeConstant = 0.55; ear.maxDecibels = -8; this.bins = new Uint8Array(ear.frequencyBinCount);
     const src = ctx.createMediaElementSource(audio); src.connect(ear); src.connect(g).connect(all).connect(f); this.way = airway(ctx); f.connect(this.way.in); this.way.out.connect(this.base.tunes);
     audio.addEventListener('ended', () => this.over());
     audio.addEventListener('loadedmetadata', () => { if (this.goTo) audio.currentTime = this.goTo; this.goTo = 0; });

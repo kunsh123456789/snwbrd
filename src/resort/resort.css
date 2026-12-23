@@ -2,7 +2,7 @@
 .in-resort #resort { display: block; }
 .in-resort #hud { display: none; }
 #resort, #resort button { font-family: "Trebuchet MS", "Gill Sans", sans-serif; color: #f4ecd9; }
-.resort-goal { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); margin: 0; padding: 8px 16px; border-radius: 6px; background: rgba(35, 38, 44, .82); font-size: 15px; text-align: center; pointer-events: none; }
+.resort-goal { position: fixed; top: 14px; left: 50%; translate: -50% 0; margin: 0; padding: 8px 16px; border-radius: 6px; background: rgba(35, 38, 44, .82); font-size: 15px; text-align: center; pointer-events: none; }
 .resort-prompt { position: fixed; left: 50%; bottom: 22%; transform: translateX(-50%); display: none; align-items: center; gap: 10px; min-height: 44px; padding: 8px 16px 8px 10px; border: 0; border-radius: 6px; background: rgba(35, 38, 44, .92); font-size: 17px; cursor: pointer; }
 .resort-prompt.on { display: flex; }
 #resort kbd { display: inline-grid; place-items: center; min-width: 26px; height: 26px; border-radius: 4px; background: #f4ecd9; color: #23262c; font: 700 14px/1 "Trebuchet MS", sans-serif; }

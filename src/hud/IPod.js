@@ -24,14 +24,15 @@ export class Held {
 /** Lily's iPod: what is on, what comes next, and every record there is. The game waits meanwhile and the music does not. */
 export class IPod {
   /** `box`: a Jukebox. `volume()`, `onVolume(v)`: 0 to 1. `onClose(click)`: whether the mouse did it. */
-  constructor(box, { volume, onVolume, onPress, onClose, calm = () => false }) {
-    Object.assign(this, { box, volume, onVolume, onPress, onClose, calm, on: false, tab: 'queue', rows: [] });
+  constructor(box, { volume, onVolume, bop, onBop, onPress, onClose, calm = () => false }) {
+    Object.assign(this, { box, volume, onVolume, bop, onBop, onPress, onClose, calm, on: false, tab: 'queue', rows: [] });
     const root = this.root = el('section', null, document.body); root.id = 'ipod'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', 'Lily\'s iPod'); root.inert = true;
     const body = el('div', 'body', root), screen = el('div', 'screen', body), top = el('p', 'top', screen); this.state = el('span', null, top); this.place = el('span', null, top);
     this.name = el('b', null, screen); this.name.setAttribute('role', 'status'); this.bars = el('div', 'bars', screen); this.bars.setAttribute('aria-hidden', 'true'); for (let i = 0; i < BARS; i++) el('i', null, this.bars);
     const range = (parent, label, go) => { const r = el('input', null, parent); r.type = 'range'; r.min = 0; r.max = 1000; r.setAttribute('aria-label', label); r.addEventListener('input', () => go(r.value / 1000)); return r; };
     const line = el('div', 'line', screen); this.at = el('span', null, line, '0:00'); this.seek = range(line, 'Place in the song', (u) => { this.pulled = 0.4; box.seek(u); }); this.end = el('span', null, line, '0:00');
     const vol = el('div', 'line', screen), v = el('span', 'sign', vol); draw(v, 'loud'); this.vol = range(vol, 'Volume', (u) => this.loud(u)); this.level = el('span', null, vol);
+    this.bopping = button(screen, 'Bop to the beat', () => this.do(() => onBop(!bop())), 'bop'); el('i', null, this.bopping); this.bopping.title = 'Trees and signs bop along with the music';
 
     const wheel = this.wheel = el('div', 'wheel', body); wheel.title = 'Turn it for the volume'; const at = (cls, sign, label, go) => icon(wheel, sign, label, () => { if (!this.spun) this.do(go); }, cls);
     this.loop = at('up', 'loop', 'Loop this song', () => box.shelf.again()); at('left', 'back', 'Back', () => box.step(-1)); at('right', 'next', 'Next song', () => this.skip()); this.like = at('low', 'heart', 'Favourite', () => { if (box.song) { box.shelf.toggle('favs', box.song.id); if (this.tab === 'favs') this.fill(); else this.count(); } }); this.go = at('mid', 'play', 'Play', () => box.flip());
@@ -95,6 +96,7 @@ export class IPod {
     put(this.state, b.broken ? 'Won\'t play here' : b.heard ? 'Now playing' : s ? 'Paused' : 'Hello, piggy'); put(this.place, n >= 0 ? `${n + 1} of ${queue.length}` : ''); put(this.name, s ? s.name : 'Pick a song');
     draw(this.go, b.heard ? 'pause' : 'play'); call(this.go, b.heard ? 'Pause' : 'Play'); press(this.loop, loop); press(this.like, !!s && favs.includes(s.id)); this.like.disabled = !s; this.off.hidden = !b.worn;
     put(this.at, clock(b.time)); put(this.end, clock(b.long)); if ((this.pulled = Math.max(0, (this.pulled ?? 0) - dt)) === 0) this.seek.value = b.long ? 1000 * b.time / b.long : 0; this.seek.style.setProperty('--u', `${this.seek.value / 10}%`);
+    press(this.bopping, this.bop()); this.bopping.hidden = this.calm(); // with less motion asked for nothing bops
     this.vol.value = 1000 * v; this.vol.style.setProperty('--u', `${100 * v}%`); put(this.level, String(Math.round(100 * v)));
     const still = this.calm(), k = 1 - Math.exp(-16 * dt); [...this.bars.children].forEach((e, i) => { const w = !b.heard || !b.bins ? 0.06 : still ? 0.5 : 0.06 + 0.94 * (b.bins[1 + Math.round(i ** 1.6 * 1.7)] ?? 0) / 255; e.h = (e.h ?? 0.06) + (w - (e.h ?? 0.06)) * k; e.style.scale = `1 ${e.h.toFixed(3)}`; });
     for (const r of this.rows) { const on = r.id === s?.id; r.li.classList.toggle('playing', on); r.b.setAttribute('aria-current', on); if (r.add) { const into = queue.includes(r.id); draw(r.add, into ? 'tick' : 'add'); press(r.add, into); call(r.add, into ? 'Take out of the queue' : 'Add to the queue'); } }

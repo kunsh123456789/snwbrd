@@ -43,16 +43,20 @@ export function firGeometry(seed, far = false) {
 export const MANY = 9;                 // firs that shake, or have lost their snow, at one time: the last ones touched
 const SHAKE = { value: Array.from({ length: MANY }, () => new THREE.Vector4(1e6, 1e6, 0, 0)) }, BARE = { value: new Float32Array(MANY) }; // where it stands, how far its top is bent over; how much of its snow is gone
 
+/** To the beat of the music (hud/Bop.js): how far the top leans (x, z in the world, m), how much lower it is. */
+export const BOP = { value: new THREE.Vector4() };
 /** Bends with the wind, more the higher up, each in its own time, and with whatever ran into it. */
 const SWAY = `
-  uniform vec4 uWind, uShake[${MANY}]; uniform float uBare[${MANY}]; varying float vBare;
+  uniform vec4 uBop, uWind, uShake[${MANY}]; uniform float uBare[${MANY}]; varying float vBare;
   vec3 swayed(vec3 p, mat4 at) {
     vec3 root = (modelMatrix * at[3]).xyz; float t = uWind.w, v = length(uWind.xz), h = max(p.y, 0.0) / 5.0, own = dot(root.xz, vec2(0.13, 0.17)) ; vec2 way = v > 0.01 ? uWind.xz / v : vec2(1.0, 0.0), move = vec2(0.0); vBare = 0.0;
     float hard = 1.0 - exp(-v / 5.0), gust = 0.5 + 0.5 * sin(own * 0.6 - t * 0.9);
     move += way * h * h * hard * (0.22 * gust + 0.13 * sin(t * 2.1 + own * 9.0) * (0.4 + gust)) + vec2(-way.y, way.x) * h * h * hard * 0.07 * sin(t * 1.7 + own * 13.0);
     for (int i = 0; i < ${MANY}; i++) if (abs(root.x - uShake[i].x) + abs(root.z - uShake[i].y) < 0.1) { move += uShake[i].zw * pow(h, 1.4); vBare = uBare[i]; }
+    float lively = 0.75 + 0.5 * fract(own * 7.3); move += uBop.xy * lively * length(at[0].xyz) * h * h;
     float bough = length(p.xz); vec3 o = vec3(move.x, 0.0, move.y); mat3 m = mat3(at); o = transpose(m) * o / dot(m[0], m[0]);
     o.y += bough * bough * (0.035 * hard * sin(t * 5.3 + own * 20.0 + atan(p.z, p.x) * 2.0 + p.y * 3.0) - 0.10 * length(o.xz)); // the tips of the branches nod
+    o.y -= p.y * uBop.z * lively; o.xz += p.xz * uBop.z * lively * 0.9; o.y -= bough * bough * uBop.z * 0.6; // down on the beat, and wider
     return p + o;
   }`;
 
@@ -62,7 +66,7 @@ export function firMaterial() {
   const map = new THREE.Texture(); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4; map.generateMipmaps = true; map.minFilter = THREE.LinearMipmapLinearFilter;
   const mat = made = new THREE.MeshStandardMaterial({ map, vertexColors: true, roughness: 0.9, side: THREE.DoubleSide, alphaTest: 0.42, alphaToCoverage: true });
   mat.onBeforeCompile = (sh) => {
-    sh.uniforms.uWind = WIND; sh.uniforms.uShake = SHAKE; sh.uniforms.uBare = BARE;
+    sh.uniforms.uWind = WIND; sh.uniforms.uBop = BOP; sh.uniforms.uShake = SHAKE; sh.uniforms.uBare = BARE;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${SWAY}`).replace('#include <begin_vertex>', '#include <begin_vertex>\n#ifdef USE_INSTANCING\n transformed = swayed(transformed, instanceMatrix);\n#endif');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying float vBare;')

@@ -10,6 +10,6 @@
 #ghost.bad b { color: #ffb27d; }
 #ghost:focus-visible { outline: 3px solid #ffb45e; outline-offset: -3px; }
 :is(.at-title, .in-lab, .in-resort, .opening, .in-movie, .at-results) #ghost { display: none; }
-@media (max-width: 900px) { #ghost { left: 50%; top: 88px; transform: translateX(-50%); } }
+@media (max-width: 900px) { #ghost { left: 50%; top: 88px; translate: -50% 0; } }
 @media (max-width: 900px) { .on-board #chatter { top: 134px; } } /* her words go under it */
 @media (max-height: 560px) { #ghost { min-height: 30px; font-size: 12px; } }

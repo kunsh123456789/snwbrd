@@ -8,7 +8,7 @@
 #tricks :is(.speed, .tally) b { font-weight: 800; letter-spacing: -.045em; font-variant-numeric: tabular-nums; }
 
 /* her speed, at the top */
-#tricks .speed { left: 50%; top: 14px; transform: translateX(-50%); display: grid; grid-template-columns: 104px auto; align-items: end; gap: 0 14px; padding: 9px 26px 12px 20px; }
+#tricks .speed { left: 50%; top: 14px; translate: -50% 0; display: grid; grid-template-columns: 104px auto; align-items: end; gap: 0 14px; padding: 9px 26px 12px 20px; }
 #tricks .speed b { grid-row: 1 / 3; font-size: 46px; line-height: 1; text-align: right; }
 #tricks .speed span { font: 500 13px/1 Unbounded, "Arial Black", sans-serif; }
 #tricks .bars { display: flex; align-items: flex-end; height: 26px; gap: 0; }
@@ -17,7 +17,7 @@
 #tricks .fast .bars i.lit { background: #ff8a3c; }
 
 /* all her points, at the foot */
-#tricks .tally { left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; align-items: baseline; justify-content: center; gap: 10px; min-width: 210px; padding: 6px 30px 10px 26px; }
+#tricks .tally { left: 50%; bottom: 14px; translate: -50% 0; display: flex; align-items: baseline; justify-content: center; gap: 10px; min-width: 210px; padding: 6px 30px 10px 26px; }
 #tricks .tally b { display: inline-block; font-size: 38px; line-height: 1.05; transform-origin: 50% 80%; }
 #tricks .tally span { font: 500 14px/1 Unbounded, "Arial Black", sans-serif; }
 #tricks .tally i { position: absolute; left: calc(100% + 10px); top: 50%; translate: 0 -50%; padding: 4px 12px 5px; white-space: nowrap; font: 800 18px/1.1 Unbounded, "Arial Black", sans-serif; letter-spacing: -.03em; color: #23151a; background: #f8f1ea; clip-path: polygon(3px 0, 100% 10%, 98% 100%, 0 94%); opacity: 0; }
@@ -76,7 +76,7 @@
 .specials dt { font-weight: 700; } .specials dd { margin: 0; }
 @media (max-width: 700px) {
   #tricks .speed { grid-template-columns: 74px auto; padding: 7px 20px 9px 12px; gap: 0 10px; } #tricks .speed b { font-size: 34px; } #tricks .bars { height: 20px; } #tricks .bars i { width: 11px; } #tricks .speed span { font-size: 12px; }
-  #tricks .tally { left: 14px; bottom: 18px; transform: none; min-width: 0; padding: 6px 22px 9px 18px; } #tricks .tally b { font-size: 30px; }
+  #tricks .tally { left: 14px; bottom: 18px; translate: none; min-width: 0; padding: 6px 22px 9px 18px; } #tricks .tally b { font-size: 30px; }
   #tricks .tally i { left: 8px; top: -20px; font-size: 15px; } #tricks .combo { bottom: 104px; } #tricks .names { font-size: 14px; } #tricks .meter { right: 14px; bottom: 24px; } #tricks .hint { display: none; }
   #tricks .shout { font-size: 26px; } #tricks .shout:is(.praise, .fire) { font-size: 36px; }
 }
@@ -84,8 +84,8 @@
 @media (prefers-reduced-motion: reduce) { #tricks .combo { transition: none; } #tricks .pulse { animation: none !important; } #tricks .tally i.pulse { animation: none !important; opacity: 0; } }
 /* The lessons have the foot of the screen, and Lily's words the top */
 .in-intro #tricks .combo { bottom: auto; top: 180px; }
-.in-intro #tricks .tally { left: 22px; transform: none; min-width: 0; }
+.in-intro #tricks .tally { left: 22px; translate: none; min-width: 0; }
 .in-intro #tricks .hint { display: none; }
 .in-intro #tricks .shout { top: 40%; }
 @media (max-width: 1100px) { .in-intro #tricks .tally { display: none; } .in-intro #tricks .meter { bottom: 170px; } }
-@media (max-width: 700px) { .in-intro #tricks .speed { left: 14px; transform: none; top: 62px; } .in-intro.on-board #chatter { top: 128px; } .in-intro #tricks .combo { top: 220px; } }
+@media (max-width: 700px) { .in-intro #tricks .speed { left: 14px; translate: none; top: 62px; } .in-intro.on-board #chatter { top: 128px; } .in-intro #tricks .combo { top: 220px; } }

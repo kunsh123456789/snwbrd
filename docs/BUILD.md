@@ -59,3 +59,7 @@ H held for a moment (a tap is the next song), or the pause menu. `src/hud/IPod.j
 - Flat out is about 200 km/h (`SNOW.top`, `DOWNHILL`, `tuckDragArea` in `config.js`; above `SNOW.top` the snow holds her back). The runout past the finish is deep snow and brakes hard above 22 m/s.
 - `sim/Smash.js`: from 120 km/h (`BREAKS`) a tree, rock, split rock, dead tree or lift tower gives way and takes some of her speed; for 1.2 s after one she still gets through the next, down to 65 km/h. The speed bars are orange exactly while that holds. Snowballs, icicles, the groomer and branches on logs follow the same rule in `main.js`.
 - `render/Smashed.js` shows what flies. A restart puts everything back (`mendAll`). Test: `npm run test:smash`.
+
+## Bopping to the beat
+
+`src/hud/Bop.js` makes the firs (`BOP`, a uniform of the shader in `render/Trees.js`) and the blocks on the screen bop to whatever is heard: the jukebox or iPod, or the mountain's own music (`Music.js` listens for its beat too, with `Beat.js`). The switch is on the iPod's screen, saved as the setting `bop`. With reduced motion nothing bops and the switch is hidden. Blocks are centred with `translate`, not `transform`, so that `scale` keeps them in place. `tests/bop.test.js`.
