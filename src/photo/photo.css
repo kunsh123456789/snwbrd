@@ -1,0 +1,32 @@
+/* Taking a photograph: nothing on the screen but the picture and what changes it */
+.photographing > *:not(#game, #photo, script) { opacity: 0 !important; pointer-events: none !important; transition: none !important; }
+#photo { position: fixed; inset: 0; z-index: 40; color: #fff; font: 500 14px/1.3 Unbounded, "Arial Black", sans-serif; letter-spacing: -.02em; }
+#photo [hidden], #photo[hidden] { display: none !important; }
+#photo .over { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; } #photo .over:active { cursor: grabbing; }
+#photo .bar { position: absolute; left: 50%; bottom: max(12px, env(safe-area-inset-bottom)); translate: -50% 0; box-sizing: border-box; width: min(1080px, calc(100vw - 24px)); padding: 10px 16px 13px; isolation: isolate; display: grid; gap: 8px; }
+#photo .bar::before { content: ""; position: absolute; z-index: -1; inset: 0; background: #23151a; opacity: .93; clip-path: polygon(0 4px, 100% 0, calc(100% - 5px) 100%, 6px calc(100% - 5px)); }
+#photo.done .over { visibility: hidden; }
+#photo.bare :is(.bar, .keys), #photo.done :is(.bar, .keys) { display: none; }
+#photo button { min-height: 36px; padding: 6px 12px; border: 0; background: #452d35; color: #fff; font: inherit; font-size: 13px; cursor: pointer; clip-path: polygon(3px 0, 100% 3px, calc(100% - 2px) calc(100% - 2px), 0 100%); white-space: nowrap; }
+#photo button:hover { background: #63434d; } #photo :is(button, input):focus-visible { outline: 3px solid #ffb45e; outline-offset: -4px; }
+#photo button[aria-pressed="true"], #photo button.main { background: #ff7a2a; color: #23151a; font-weight: 800; } #photo button.main:hover { background: #ff9a55; }
+#photo .top { display: flex; justify-content: space-between; gap: 6px 16px; }
+#photo .tabs, #photo .top .acts { display: flex; gap: 4px; }
+#photo .tabs button { background: none; font-weight: 800; } #photo .tabs button[aria-pressed="true"] { background: #f8f1ea; color: #23151a; }
+#photo .page { display: flex; flex-wrap: wrap; gap: 5px; }
+#photo .page label { flex: 1 1 200px; display: flex; align-items: center; gap: 12px; min-height: 36px; font-size: 13px; } #photo .page label span { width: 50px; }
+#photo .page input { flex: 1; min-width: 0; height: 30px; margin: 0; accent-color: #ff7a2a; cursor: pointer; }
+#photo .keys { position: absolute; left: 50%; top: max(12px, env(safe-area-inset-top)); translate: -50% 0; margin: 0; padding: 6px 14px 7px; box-sizing: border-box; max-width: calc(100vw - 24px); background: rgba(35, 21, 26, .8); font-size: 12px; pointer-events: none; }
+@media (pointer: coarse) { #photo .keys { display: none; } }
+#photo .flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; } #photo .flash.go { animation: photo-flash .45s ease-out; }
+@keyframes photo-flash { from { opacity: .95; } to { opacity: 0; } }
+#photo .card { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 14px; background: rgba(24, 14, 18, .72); }
+#photo .card img { display: block; max-width: min(1100px, 88vw); max-height: 72vh; box-shadow: 0 14px 40px rgba(10, 5, 10, .5); rotate: -1.2deg; }
+#photo .card p { margin: 0; max-width: min(560px, 88vw); text-align: center; } #photo .card p:empty { display: none; }
+#photo .card .acts { display: flex; gap: 10px; }
+@media (max-width: 760px) {
+  #photo .bar { padding: 8px 10px 11px; } #photo .top { flex-direction: column-reverse; } #photo .top .acts button { flex: 1; min-height: 42px; } #photo .tabs button { flex: 1; min-height: 42px; padding-inline: 4px; }
+  #photo .page:not(:has(label)) { flex-wrap: nowrap; overflow-x: auto; } #photo .page button { flex: none; min-height: 42px; } #photo .page label { flex-basis: 45%; gap: 6px; } #photo .page label span { width: 44px; font-size: 12px; }
+}
+@media (max-height: 480px) and (min-width: 560px) { #photo .bar { padding: 6px 12px 9px; gap: 5px; } #photo .top { flex-direction: row; } #photo :is(.tabs, .top .acts) button { flex: none; min-height: 38px; padding-inline: 10px; } #photo .page:not(:has(label)) { flex-wrap: nowrap; overflow-x: auto; } #photo .page button { flex: none; } #photo .page label { flex-basis: 120px; } #photo .keys { display: none; } }
+@media (prefers-reduced-motion: reduce) { #photo .flash.go { animation: none; } #photo .card img { rotate: none; } }

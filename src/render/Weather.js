@@ -48,7 +48,8 @@ const ease = (k) => k * k * (3 - 2 * k);
 export class Weather {
   constructor() {
     this.was = this.kind = 'sunset'; this.k = 1; this.choice = 'auto'; this.age = 0; this.time = 0; this.blown = [0, 0];
-    this.state = KINDS.sunset; this.gust = 1; this.news = null; this.cloud = 0; this.over = 0; this.goal = null; this.glow = [0, 0, 0]; // `over`: how far the evening has turned to dusk; `glow`: light from things in the sky this.version = 0; // `version` counts the times it has settled: what mirrors the sky is looked at again
+    this.state = KINDS.sunset; this.gust = 1; this.news = null; this.cloud = 0; this.over = 0; this.goal = null; this.glow = [0, 0, 0]; this.haze = [1, 1, 1]; // `haze`: what the run's own look makes of the distance (looks.js); `over`: how far the evening has turned to dusk; `glow`: light from things in the sky
+    this.version = 0; // `version` counts the times it has settled: what mirrors the sky is looked at again
   }
   /** `kind` from now on: at once, where a cut or a fade hides it, or slowly. */
   to(kind, slowly = false) {
@@ -92,6 +93,7 @@ export class Weather {
   write(to = AIR.value) {
     const a = this.state.air, up = this.glow;
     to.set([...a.away, a.thick, ...a.toward, a.much, ...a.up, a.glow, ...a.sun, a.drift, ...a.shade.map((v, i) => v + up[i]), a.lamps, ...this.blown, a.night, this.time % 3600]);
+    for (let i = 0; i < 3; i++) { to[i] *= this.haze[i]; to[4 + i] *= 0.5 + 0.5 * this.haze[i]; to[8 + i] *= this.haze[i]; }
     if (this.cloud > 0) { // in the cloud: white all round, lit from everywhere, and hardly any sun
       const k = this.cloud, light = [0, 1, 2].map((i) => 0.72 * a.toward[i] + 0.95 * a.away[i]), to_ = (i, v) => { to[i] += (v - to[i]) * k; };
       for (let i = 0; i < 3; i++) { to_(i, light[i] * 1.1); to_(4 + i, light[i] * 1.1 + 0.25 * a.toward[i]); to_(12 + i, a.sun[i] * 0.55); to_(16 + i, a.shade[i] * [2.3, 1.75, 1.05][i]); }
