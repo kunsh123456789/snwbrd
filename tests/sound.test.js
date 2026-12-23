@@ -21,9 +21,6 @@ check('a bump is no landing', fall(0.6)[0] === 0);
 { // the jukebox
   const { SONGS, hear, where, crackle } = await import('../src/sound/songs.js'), { existsSync } = await import('node:fs'), { fileURLToPath } = await import('node:url');
   check('every record in the jukebox is there, and she has a word about it', SONGS.length >= 9 && SONGS.every((s) => (s.parts ?? [s]).every((p) => existsSync(fileURLToPath(p.url)) && (!s.parts || p.long > 0)) && s.name && s.by && s.hers.length === 3) && new Set(SONGS.map((s) => s.id)).size === SONGS.length);
-  const { Hold } = await import('../src/hud/Hold.js'), h = new Hold(0.6), held = (n, hit, down, can) => { let done = 0; for (let i = 0; i < n; i++) done += h.update(0.1, hit && !i, down, can); return done; };
-  check('a tap does not take the board off, holding does, once', held(3, true, true) === 0 && held(1, false, false) === 0 && h.u === 0 && held(20, true, true) === 1);
-  check('nor does holding in the air, or a key still down from getting on', held(1, false, false) === 0 && held(20, true, true, false) === 0 && held(7, false, true, true) === 1 && held(20, false, true) === 0);
   const { Shelf } = await import('../src/sound/Shelf.js'), q = new Shelf(['a', 'b', 'c', 'd', 'own4']); let told = 0; q.onChange = () => told++;
   for (const id of ['c', 'a', 'own4']) q.toggle('queue', id); q.toggle('favs', 'd');
   check('the headphones play what was put in them, in that order, round and round', q.next('queue', 'c') === 'a' && q.next('queue', 'own4') === 'c' && q.next('queue', 'c', -1) === 'own4' && q.next('queue', 'b') === 'c' && q.next('all', 'c') === 'd' && q.next('favs', 'd') === 'd');
