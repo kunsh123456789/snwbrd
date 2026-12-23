@@ -7,5 +7,10 @@ export async function account() {
   return {
     async read() { const s = await doc.get(); if (s.metadata?.fromCache) throw new Error('not the latest'); return s.exists ? s.data() : null; },
     write: (all) => doc.set(all),
+    /** Her fastest rides, each in a place of its own (run/Ghosts.js). */
+    ghosts: {
+      async read(run) { const s = await db.doc(`data/users/${id}/ghost-${run}`).get(); if (s.metadata?.fromCache) throw new Error('not the latest'); return s.exists ? s.data() : null; },
+      write: (run, d) => db.doc(`data/users/${id}/ghost-${run}`).set(d),
+    },
   };
 }

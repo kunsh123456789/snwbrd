@@ -23,6 +23,10 @@ export class ResortUI {
       el('kbd', null, b, String(i + 1));
       b.addEventListener('click', () => { b.blur(); onRun(r); });
     });
+    // the ghost: on or off, before she goes up
+    this.ghost = el('button', 'resort-ghost', sheet); this.ghost.type = 'button'; this.ghost.setAttribute('role', 'switch');
+    const words = el('span', null, this.ghost); el('b', null, words, 'Ghost'); el('small', null, words, 'Race your own fastest run.'); this.ghostOn = el('em', null, this.ghost); el('kbd', null, this.ghost, 'X');
+    this.onGhost = () => {}; this.ghost.addEventListener('click', () => { this.ghost.blur(); this.onGhost(); });
     const back = el('button', 'resort-back', sheet, 'Stay in the village'); back.type = 'button';
     back.addEventListener('click', () => { back.blur(); onRun(null); });
 
@@ -33,6 +37,7 @@ export class ResortUI {
   show(on) { document.body.classList.toggle('in-resort', on); if (!on) this.choose(false); }
   say(goal) { if (this.goal.textContent !== goal) this.goal.textContent = goal; }
   offer(text, key = 'E') { this.prompt.classList.toggle('on', !!text); if (text) { this.what.textContent = text; this.key.textContent = key; } }
+  haunt(on) { this.ghost.setAttribute('aria-checked', String(!!on)); this.ghostOn.textContent = on ? 'On' : 'Off'; }
   choose(on) { this.choosing = on; this.sheet.classList.toggle('on', on); }
 
   /** Go dark, change something, and come back. `snow`: a faceful of it instead, and quicker. */

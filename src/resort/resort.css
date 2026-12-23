@@ -20,6 +20,11 @@
 .resort-runs button small { font-size: 14px; color: #4a4f58; }
 #resort .resort-runs kbd { background: #23262c; color: #f4ecd9; }
 #resort .resort-runs .resort-back { min-height: 44px; justify-content: center; background: none; color: #f4ecd9; font-size: 15px; }
+#resort .resort-runs .resort-ghost { min-height: 52px; background: #3a3f49; color: #f4ecd9; }
+#resort .resort-runs .resort-ghost:hover { background: #474d59; }
+.resort-runs .resort-ghost small { color: #c9cdd6; }
+.resort-ghost em { min-width: 42px; padding: 4px 8px; border-radius: 4px; text-align: center; font-size: 15px; font-weight: 700; font-style: normal; background: #23262c; }
+.resort-ghost[aria-checked="true"] em { background: #a9dcff; color: #23262c; }
 #resort button:focus-visible { outline: 3px solid #ffb45e; outline-offset: 2px; }
 .resort-fade { position: fixed; inset: 0; background: #14171c; opacity: 0; pointer-events: none; z-index: 20; }
 .resort-fade.snow { background: #f3f4f7; }

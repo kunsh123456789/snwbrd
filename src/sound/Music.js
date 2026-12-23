@@ -1,3 +1,5 @@
+import { airway } from './aloft.js';
+
 const TRACK = new URL('../../assets/audio/music.mp3', import.meta.url).href; // one 6:20 pass; it fades to near silence at both ends, so a plain loop is clean
 const LOUD = 0.6;
 
@@ -18,12 +20,14 @@ export class Music {
     const audio = this.audio = new Audio(URL.createObjectURL(new Blob([await got.arrayBuffer()], { type: 'audio/mpeg' }))); audio.loop = true;
     const all = this.all = ctx.createGain(), g = this.g = ctx.createGain(), f = this.f = ctx.createBiquadFilter();
     all.gain.value = 0; g.gain.value = 0; f.type = 'lowpass'; f.Q.value = 0.4; f.frequency.value = 800;
-    ctx.createMediaElementSource(audio).connect(g).connect(all).connect(f).connect(out);
+    ctx.createMediaElementSource(audio).connect(g).connect(all).connect(f); this.way = airway(ctx); f.connect(this.way.in); this.way.out.connect(out);
     // Sound off or a hidden tab suspends ctx. Some browsers only let an element start during a key or click, so those try again.
     const follow = () => { if (ctx.state !== 'running') audio.pause(); else if (audio.paused) audio.play().catch(() => {}); };
     ctx.addEventListener('statechange', follow); for (const e of ['pointerup', 'keydown']) window.addEventListener(e, follow, true);
     this.ctx = ctx; this.place = null; this.set(this.volume); follow();
   }
+  /** Off the snow, and on it again: what `Aloft` says. */
+  air(how) { this.way?.set(how); }
   /** 0 to 1. */
   set(volume) { this.volume = volume; this.all?.gain.setTargetAtTime(LOUD * volume ** 1.6, this.ctx.currentTime, 0.1); }
   update(place) {
