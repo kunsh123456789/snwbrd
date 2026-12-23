@@ -125,10 +125,10 @@ export class LabUI {
     const width = this.speech.offsetWidth, h = this.speech.offsetHeight, gap = Math.max(46, w * 0.042);
     const free = this.waxBox.hidden ? 12 : this.waxBox.offsetLeft + this.waxBox.offsetWidth + 40;
     if (!side && head.x - width - gap < free) { // no room on that side of her
-      this.speech.classList.add('from-left'); this.speech.style.left = `${Math.min(w - width - 12, head.x + gap)}px`; this.speech.style.top = `${Math.max(12, head.y - h * 0.35)}px`; return;
+      this.speech.classList.add('from-left'); this.speech.style.left = `${Math.min(w - width - 12, head.x + gap)}px`; this.speech.style.top = `${Math.max(12, Math.min(H - h - 16, head.y - h * 0.35))}px`; return;
     }
     this.speech.style.left = `${side === 2 ? w - width - 16 : side < 0 ? 24 : side > 0 ? w - width - 24 : Math.max(12, Math.min(w - width - 12, head.x - width - gap))}px`;
-    this.speech.style.top = `${side === 2 ? 16 : side ? H * 0.3 : Math.max(12, head.y - h * 0.35)}px`;
+    this.speech.style.top = `${side === 2 ? 16 : side ? H * 0.3 : Math.max(12, Math.min(H - h - 16, head.y - h * 0.35))}px`;
   }
 
   setStats({ mass, toNose, toRight, swingRatio, height }) {
