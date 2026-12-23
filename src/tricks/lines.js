@@ -33,6 +33,24 @@ export const LAST_SECOND = [
   ['I like to hold on until the very end.', 'wink'],
   ['Good boy. You *waited*.', 'smug'],
 ];
+/** Down from a really big one. */
+export const FLOWN = [
+  ['That went on for *ages*. I nearly finished up there.', 'wink'],
+  ['Big, long, and I landed it. You\'re welcome.', 'smug'],
+  ['My stomach\'s still up there. So is my dignity.', 'joy'],
+  ['Shh. Did you hear that? ...Nothing. Just me, screaming.', 'smug'],
+];
+/** Hit by a chair of the lift, or a cabin of the gondola. */
+export const BUMPED = {
+  chair: [['Ow! Buy me dinner before you smack my ass.', 'angry'], ['Rear-ended by a *chair*. Best offer I\'ve had all week.', 'smug'], ['It swings both ways. Good for it.', 'wink']],
+  cabin: [['Hey! That thing is *way* too big to just come at me like that.', 'whoa'], ['It seats eight. I took it head on. You\'re welcome.', 'smug']],
+};
+/** Birds. */
+export const FLUSHED = [
+  ['Sorry, girls! ...They\'ve seen worse. They\'ve seen you ride.', 'smug'],
+  ['Everything with wings runs from me. Everything with a tail follows, piggy.', 'wink'],
+  ['Oh, now *they* get to be flighty.', 'eyeroll'],
+];
 /** Five trees in a row. */
 export const SHAVED_FIVE = ['Five trees and *not one* got a hand on me. Losers.', 'smug'];
 /** On the slopes with roofs, pipes and a groomer, and on her rope: each once a run. */
