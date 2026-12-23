@@ -74,9 +74,13 @@ export function drawHill(T, park, c = document.createElement('canvas')) {
   g.fillStyle = SNOW; g.beginPath(); for (let s = 0; s <= T.length; s += 3) g.lineTo(T.centre(s) + T.half(s), z(s)); for (let s = T.length; s >= 0; s -= 3) g.lineTo(T.centre(s) - T.half(s), z(s)); g.fill();
   const out = g.createLinearGradient(0, FOOT - 24, 0, FOOT); out.addColorStop(0, `${DRIFT}00`); out.addColorStop(1, DRIFT); g.fillStyle = out; g.fillRect(-HALF, FOOT - 24, HALF * 2, 24); // out onto the terrace
   for (const t of T.things) { g.fillStyle = t.kind === 'rock' ? STONE : FIRS; dot(t.x, t.s, t.kind === 'rock' ? 1 : 1.5 * t.size); }
+  for (const p of T.pipes) { g.fillStyle = DRIFT; g.strokeStyle = ORANGE; g.lineWidth = 1.2; const edge = (e, s) => [T.lane(p.lane, s) + e * p.half, z(s)]; g.beginPath(); for (let s = p.from + 8; s <= p.to - 8; s += 4) g.lineTo(...edge(1, s)); for (let s = p.to - 8; s >= p.from + 8; s -= 4) g.lineTo(...edge(-1, s)); g.fill(); for (const e of [-1, 1]) { g.beginPath(); for (let s = p.from + 8; s <= p.to - 8; s += 4) g.lineTo(...edge(e, s)); g.stroke(); } }
   for (const f of T.features) {
+    if (f.type === 'ledge') continue; const x = T.middle(f, f.s + f.run);
+    if (f.type === 'roof') { g.fillStyle = HOUSE; g.fillRect(x - f.half, z(f.s + f.run), f.half * 2, f.long * FALL); continue; }
+    if (f.type === 'quarter') { g.fillStyle = ORANGE; g.fillRect(x - f.half, z(f.s + f.run) - 1.1, f.half * 2, 2.2); continue; }
     if (f.type === 'rollers') { g.fillStyle = DRIFT; for (let i = 0; i < f.count; i++) g.fillRect(f.x - f.half, z(f.s + (i + 0.5) * f.run) - 0.9, f.half * 2, 1.8); continue; }
-    const lip = z(f.s + f.run); g.fillStyle = ORANGE; g.beginPath(); g.moveTo(f.x - f.half, lip - 3); g.lineTo(f.x, lip); g.lineTo(f.x + f.half, lip - 3); g.lineTo(f.x + f.half, lip); g.lineTo(f.x, lip + 3); g.lineTo(f.x - f.half, lip); g.fill(); // an arrow over the edge
+    const lip = z(f.s + f.run); g.fillStyle = ORANGE; g.beginPath(); g.moveTo(x - f.half, lip - 3); g.lineTo(x, lip); g.lineTo(x + f.half, lip - 3); g.lineTo(x + f.half, lip); g.lineTo(x, lip + 3); g.lineTo(x - f.half, lip); g.fill(); // an arrow over the edge
   }
   g.lineCap = 'round'; for (const l of park.lines) { if (l.kind === 'fence') continue; g.strokeStyle = l.kind === 'log' ? HOUSE : STEEL; g.lineWidth = 1.5; g.beginPath(); for (const [x, s] of l.at) g.lineTo(x, z(s)); g.stroke(); }
   return c;

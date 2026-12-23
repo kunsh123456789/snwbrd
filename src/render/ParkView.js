@@ -43,6 +43,7 @@ export class ParkView {
     const steel = [], paint = [], bark = [], cut = [], snow = [], bolts = [], needles = [];
     for (const l of this.park.lines) {
       if (l.kind === 'fence') continue;
+      if (l.kind === 'cable' || l.kind === 'roof') { const r = l.kind === 'cable' ? 0.045 : 0.075; steel.push(metres(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(l.pts.map((p) => p.clone().addScaledVector(n, -r))), l.pts.length * 3, r, 12), l.total, 0.35)); continue; }
       const drop = l.kind === 'log' ? 0.24 : 0.05, pts = l.pts.map((p) => p.clone().addScaledVector(n, -drop)), curve = new THREE.CatmullRomCurve3(pts);
       if (l.kind === 'log') {
         for (const at of l.branches ?? []) { // the ones still on it, to be hopped over: up out of the trunk, with twigs and what is left of the needles

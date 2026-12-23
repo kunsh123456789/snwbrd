@@ -26,3 +26,16 @@ export function wrench(k) {
   k.box([0.022, 0.009, 0.15], '#aeb6bf', { mat: 'metal' }).cyl(0.025, 0.025, 0.012, '#aeb6bf', { at: [0, 0, 0.08], sides: 20, mat: 'metal' }).cyl(0.013, 0.013, 0.014, '#23262c', { at: [0, 0, 0.08], sides: 6 });
   for (const s of [-1, 1]) k.box([0.014, 0.011, 0.045], '#aeb6bf', { at: [0.018 * s, 0, -0.092], rot: [0, -0.22 * s, 0], mat: 'metal' }); return k.build();
 }
+/** The big spring, off Harold's Leap: it lies along z, a plate at each end. */
+export function spring(k) {
+  const pts = [], TURNS = 7, LONG = 0.24, R = 0.037; for (let i = 0; i <= TURNS * 10; i++) { const a = i / 10 * 2 * Math.PI, u = i / (TURNS * 10); pts.push([R * Math.cos(a), R * Math.sin(a), -LONG / 2 + LONG * u]); }
+  k.pipe(pts, 0.0078, '#aeb6bf', { mat: 'metal' }); for (const s of [-1, 1]) k.cyl(0.047, 0.047, 0.011, '#d9693a', { at: [0, 0, s * (LONG / 2 + 0.008)], rot: [Math.PI / 2, 0, 0], sides: 26, vary: 0.02 }).cyl(0.016, 0.016, 0.022, '#454b54', { at: [0, 0, s * (LONG / 2 + 0.014)], rot: [Math.PI / 2, 0, 0], sides: 6, mat: 'metal' });
+  return k.build();
+}
+/** The snow nozzle: a brass trumpet with a ring of little holes, on a stub of hose. It points at -z. */
+export function nozzle(k) {
+  const lie = { rot: [Math.PI / 2, 0, 0] }; k.cyl(0.026, 0.026, 0.1, '#23262c', { ...lie, at: [0, 0, 0.12], sides: 20 }); for (let i = 0; i < 4; i++) k.torus(0.027, 0.004, '#39434d', { at: [0, 0, 0.09 + i * 0.022], sides: 20, tube: 6 });
+  k.cyl(0.031, 0.031, 0.03, '#d9693a', { ...lie, at: [0, 0, 0.055], sides: 8 }).cyl(0.028, 0.028, 0.06, '#c4933f', { ...lie, at: [0, 0, 0.015], sides: 26, mat: 'metal' }).cyl(0.027, 0.058, 0.09, '#c4933f', { ...lie, at: [0, 0, -0.058], sides: 32, mat: 'metal' }).torus(0.058, 0.006, '#e0b056', { at: [0, 0, -0.103], sides: 32, tube: 8, mat: 'metal' });
+  k.cyl(0.05, 0.05, 0.004, '#454b54', { ...lie, at: [0, 0, -0.1], sides: 28, mat: 'metal' }); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; k.cyl(0.0065, 0.0065, 0.006, '#23262c', { ...lie, at: [0.034 * Math.cos(a), 0.034 * Math.sin(a), -0.103], sides: 10 }); } k.cyl(0.011, 0.011, 0.007, '#23262c', { ...lie, at: [0, 0, -0.103], sides: 14 });
+  return k.build();
+}

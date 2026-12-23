@@ -1,47 +1,22 @@
-// Long Shadow and The Icebox: lanes, flats and wax, fallen trees, banked corners, the ice bridge, edges and flex. Run: npm run test:slopes
+// Long Shadow and The Icebox: lanes, flats and wax, fallen trees, banked corners, the ice bridge, edges and flex. What Harold's Leap and The Washboard have is in rides.test.js. Run: npm run test:slopes
 import * as THREE from 'three';
-import { initPhysics, PhysicsWorld } from '../src/physics/PhysicsWorld.js';
-import { Slope } from '../src/sim/Slope.js';
-import { SnowMap } from '../src/sim/SnowMap.js';
-import { Terrain } from '../src/sim/Terrain.js';
-import { Bumps } from '../src/sim/Bumps.js';
-import { Obstacles } from '../src/sim/Obstacles.js';
-import { Park } from '../src/sim/Park.js';
-import { Rider } from '../src/sim/Rider.js';
-import { Banks } from '../src/sim/Banks.js';
-import { Bridge } from '../src/sim/Bridge.js';
 import { Orders } from '../src/story/Orders.js';
 import { RUNS } from '../src/resort/runs.js';
+import { world, go } from './ride.stub.js';
 
 let failed = 0;
 const check = (name, ok, info = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}  ${info}`); if (!ok) failed++; };
-await initPhysics(); const [green, blue, black] = RUNS;
-const world = (g) => {
-  const physics = new PhysicsWorld(), slope = physics.slope = new Slope(physics), T = new Terrain(slope.cfg), map = physics.snow = new SnowMap(slope.cfg); T.generate(g.seed, g.style); map.patches = T.patches; map.setMode('mixed');
-  const bumps = physics.bumps = new Bumps(slope, true, T); new Obstacles(physics, slope, T, bumps); physics.park = new Park(slope, T, bumps); return { physics, slope, T, bumps, map };
-};
-/** Down `lane` (a number, or a function of s), from `from` at `v` m/s. `keys(r, s)` may press more. */
-const go = (g, lane, { board = {}, from = 6, to = 735, v = 0, keys = () => {}, tuck = true, dawdle = null } = {}) => {
-  const { physics, slope, T, bumps } = world(g), r = new Rider(physics), news = [], walls = [], bridge = new Bridge(T, (w) => news.push(w)), banks = new Banks((k) => walls.push(k)); Object.assign(r, board); const L = typeof lane === 'function' ? lane : () => lane;
-  r.resetOnSlope(slope, T.lane(L(from), from), from, 0.05); r.updateState(); if (v) { r.body.setLinvel(slope.downhill.clone().multiplyScalar(v), true); r.updateState(); }
-  let t = 0, off = 0, drift = 0, snags = 0, stop = 0; const at = {};
-  while (t < 90) {
-    const s = r.state, d = slope.distanceAlong(s.position); if (d > to) break; at[Math.floor(d / 10) * 10] ??= s.speed; let aim = T.lane(L(d + 12), d + 12); for (const o of T.things) if (o.s > d + 2 && o.s < d + 26) { const x = s.position.x + (aim - s.position.x) * Math.min(1, (o.s - d) / 12), by = o.x - x; if (Math.abs(by) < 1.7) { aim = o.x - Math.sign(by || 1) * 2.4; break; } } const want = Math.atan2(aim - s.position.x, 12), have = Math.atan2(s.velocity.x, slope.along(s.velocity)); r.input.steer = Math.max(-1, Math.min(1, -(want - have) * 3));
-    r.input.tuck = tuck && s.speed < 25; r.input.brake = !!dawdle?.(d) && !news.includes('in'); r.input.jump = false; keys(r, d, t); banks.update(T, s.position.x, d, s.grounded); bridge.update(physics.dt, s.position.x, d, slope.heightOf(s.position)); physics.step(); t += physics.dt;
-    if (r.grind.snag) { r.grind.snag = false; snags++; } if (d > 60 && t > 0.5) drift = Math.max(drift, Math.abs(s.position.x - T.lane(L(d), d))); if (d > 60) off = Math.max(off, Math.abs(s.position.x - T.centre(d)) - T.half(d)); if (s.speed < 2 && t > 4) stop += physics.dt;
-  }
-  return { t, news, walls, off, drift, snags, at, stop, bridge, T };
-};
+const [green, blue, black, harold, washboard] = RUNS;
 const free = (T, x, s, r) => T.things.every((t) => Math.hypot(t.x - x, t.s - s) > r + 0.4);
-for (const g of [blue, black]) {
+for (const g of [blue, black, harold, washboard]) {
   const { T, slope } = world(g), lay = g.style.lay; let low = 9, high = 0; for (const h of T.heights) { low = Math.min(low, h); high = Math.max(high, h); }
   check(`${g.name}: never under the solid slope`, low >= 0, `${low.toFixed(2)} to ${high.toFixed(1)} m`);
   let wide = 1e9; for (let s = 60; s < 740; s += 5) wide = Math.min(wide, T.half(s)); let far = 0; for (let s = 0; s < 800; s += 5) far = Math.max(far, Math.abs(T.centre(s)) + T.half(s) + 2); check(`${g.name}: wide, and inside the hill`, wide > 13 && far < 50, `${wide.toFixed(1)}, out to ${far.toFixed(1)}`);
   check(`${g.name}: nothing stands on the part`, free(T, T.lane(0, g.part.s), g.part.s, 5));
   const lands = T.features.filter((f) => f.type !== 'rollers').flatMap((f) => [0, 6, 12, 18, 24].map((d) => [T.lane(f.lane, f.s + f.run + d), f.s + f.run + d])); const bad = lands.filter(([x, s]) => !free(T, x, s, 1.6)); check(`${g.name}: room to land after every jump`, !bad.length, JSON.stringify(bad.map((b) => b.map(Math.round))));
-  const rails = T.laid.rails.flatMap((r) => { const o = []; for (let d = -4; d < r.long + 4; d += 2) o.push([T.lane(r.lane, r.s + d), r.s + d]); return o; }), hit = rails.filter(([x, s]) => !free(T, x, s, 1.4)); check(`${g.name}: no tree on a rail`, !hit.length, JSON.stringify(hit.map((b) => b.map(Math.round))));
+  const rails = [...T.laid.rails, ...T.laid.cables].flatMap((r) => { const o = []; for (let d = -4; d < r.long + 4; d += 2) o.push([T.lane(r.lane, r.s + d), r.s + d]); return o; }), hit = rails.filter(([x, s]) => !free(T, x, s, 1.4)); check(`${g.name}: no tree on a rail`, !hit.length, JSON.stringify(hit.map((b) => b.map(Math.round))));
   const men = T.racks.flat().filter((m) => !free(T, m.x, m.s, 0.7)); check(`${g.name}: no snowman in a tree`, !men.length, JSON.stringify(men));
-  for (const lane of [1, 0]) { const r = go(g, lane === 1 ? 0.72 : 0.12, { board: { wax: true, teeth: g === black } }); check(`${g.name}: a way down lane ${lane}`, r.t < 60 && r.stop < 4, `${r.t.toFixed(1)} s, out by ${r.off.toFixed(1)}, corners ${r.walls.map((k) => k.toFixed(2))}, ${r.news.filter((n) => n === 'over' || n === 'in')}, ${Object.entries(r.at).filter(([k]) => k % 50 === 0).map(([k, v]) => `${k}:${v.toFixed(0)}`).join(' ')}`); }
+  if (g === blue || g === black) for (const lane of [1, 0]) { const r = go(g, lane === 1 ? 0.72 : 0.12, { board: { wax: true, teeth: g === black } }); check(`${g.name}: a way down lane ${lane}`, r.t < 60 && r.stop < 4, `${r.t.toFixed(1)} s, out by ${r.off.toFixed(1)}, corners ${r.walls.map((k) => k.toFixed(2))}, ${r.news.filter((n) => n === 'over' || n === 'in')}, ${Object.entries(r.at).filter(([k]) => k % 50 === 0).map(([k, v]) => `${k}:${v.toFixed(0)}`).join(' ')}`); }
 }
 { // the long flats
   const [a, b] = blue.style.flats[0], bare = go(blue, 0.72, { from: a - 4, to: b, v: 22 }), wax = go(blue, 0.72, { from: a - 4, to: b, v: 22, board: { wax: true } });

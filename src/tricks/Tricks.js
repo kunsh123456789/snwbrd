@@ -47,8 +47,8 @@ export class Tricks {
     if (this.rider) { this.rider.input.press = 0; this.rider.input.hold = false; this.rider.float = 0; }
   }
 
-  /** How much a landing may be off: a bendy board forgives, a stiff one does not, and teeth bite when she comes down sideways. */
-  get mercy() { const r = this.rider; return [1.35, 1, 0.8][r.flex ?? 1] * (r.teeth ? 0.88 : 1); }
+  /** How much a landing may be off: a bendy board and a wide stance forgive, a stiff one and a narrow one do not, and teeth bite when she comes down sideways. */
+  get mercy() { const r = this.rider; return [1.35, 1, 0.8][r.flex ?? 1] * (r.teeth ? 0.88 : 1) * [0.88, 1, 1.18][r.stance ?? 1]; }
   get busy() { return !!(this.act || this.whirl || this.press || this.rail || this.combo); }
   /** What the combo is multiplied by. */
   get times() { return this.combo ? Math.min(MOST_TIMES, Math.max(1, Math.floor(this.combo.times + 1e-6))) : 1; }
@@ -173,7 +173,7 @@ export class Tricks {
 
   // ---------------------------------------------------------------- on a rail
 
-  startRail(rail, keys) { rail.style = null; this.turnOnRail(rail, keys); this.on('rail', rail); }
+  startRail(rail, keys) { rail.style = null; this.turnOnRail(rail, keys); this.on('rail', rail); if (rail.count > 1) this.linked(rail.count); }
   /** The way she is pushed decides how she stands on it, and she can change her mind on the way. */
   turnOnRail(rail, keys) {
     const g = this.rider.grind, d = keys.dir, want = d.includes('A') || d.includes('D') ? 'board' : d.includes('W') ? 'nose' : d.includes('S') ? 'tail' : rail.style ?? 'flat';
@@ -239,8 +239,10 @@ export class Tricks {
   land(rail = null) {
     this.wasUp = false; this.spin = null;
     const s = this.rider.state, a = this.act, w = this.whirl;
-    const caught = (a && (a.kind === 'grab' ? a.len === Infinity && a.t > 0.2 : a.u < 1 - (1 - DONE) * this.mercy)) || (w && w.u < 1 - (1 - DONE) * this.mercy), across = !rail && Math.abs(s.slipAngle) > SIDEWAYS * this.mercy && s.speed > 4;
+    const caught = (a && (a.kind === 'grab' ? a.len === Infinity && a.t > 0.2 : a.u < 1 - (1 - DONE) * this.mercy)) || (w && w.u < 1 - (1 - DONE) * this.mercy), across = !rail && Math.abs(s.slipAngle) > Math.min(1.45, SIDEWAYS * this.mercy * (this.rider.piped ? 1.5 : 1)) && s.speed > 4;
     if (!rail && this.flew > HOPPED) this.on('touch', { hard: hardness(this.fall, this.flew), clean: !caught && !across });
+    const fold = !rail && this.rider.physics?.bumps?.terrain?.style?.heavy ? clamp((hardness(this.fall, this.flew) - 0.5) / 0.4, 0, 1) * [0.42, 0.26, 0][this.rider.flex ?? 1] : 0; // too much for a board that bends
+    if (fold > 0.05) { this.rider.applyImpulse(_v.copy(s.velocity).multiplyScalar(-fold * s.mass)); this.on('folded', fold); }
     for (const x of [a, w]) if (x) x.rush = 5;                                    // whatever is left of it, quickly
     if (!rail && !caught && !across && this.flew > BIG_AIR) this.item('Big air', 300 + 600 * (this.flew - BIG_AIR), { step: 0.5, bonus: true }).label = `Big air ${this.flew.toFixed(1)} s`;
     if (!this.combo) { if (rail) return; if (!across && this.flew > HOPPED) this.burst(hopBurst(this.flew)); return; }
@@ -266,6 +268,16 @@ export class Tricks {
   near(kind) { const it = this.item('Close shave', 200, { step: 0.5, bonus: true }); this.on('near', kind); return it; }
   /** Out of a banked corner, having been so high up it: 0..1. */
   wall(k) { this.item('High wall', 150 + 450 * k, { step: 0.5, bonus: true }); this.burst(2.5 + 6 * k); this.on('wall', k); }
+  /** Down from the n-th wall of a half-pipe in a row, having been `high` m over it. */
+  piped(n, high) { if (n === 1 || !this.combo?.items.includes(this.walls)) this.walls = this.item('Pipe wall', 0, { step: 0.5, bonus: true }); else this.combo.times += 0.5; this.walls.label = n > 1 ? `Pipe wall × ${n}` : 'Pipe wall'; this.walls.points += (150 + 110 * Math.min(8, n) + 60 * high) * this.walls.worth; this.since = 0; if (n > 1) this.burst(Math.min(4, 0.9 * n)); this.on('piped', n); }
+  /** The n-th rail of a line without touching the snow. */
+  linked(n) { this.item('Rail line', 220 * n, { step: 0.5, bonus: true }).label = `Rail line × ${n}`; this.on('linked', n); }
+  /** Up a quarter-pipe and off the top of it. */
+  quarter() { this.item('Quarter-pipe', 400, { step: 0.5, bonus: true }); this.on('quarter'); }
+  /** Off the end of a roof, without having been on the ground since she got on it. */
+  roofed() { this.item('Rooftop', 450, { step: 0.5, bonus: true }); this.on('roofed'); }
+  /** Over the groomer. */
+  groomed() { this.item('Over the groomer', 900, { bonus: true }); this.boost(5); this.on('groomed'); }
   /** Hopped over a branch of a fallen tree. */
   branch() { this.item('Branch hopped', 250, { step: 0.5, bonus: true }); this.on('branch'); }
   /** All the way over the ice bridge before it was gone. */

@@ -343,7 +343,7 @@ export class Village {
       c.fillStyle = '#cfe3ee'; c.fillRect(0, 0, w, h);
       c.fillStyle = '#f7fafc'; c.beginPath(); c.moveTo(0, h); c.lineTo(120, 300); c.lineTo(300, 210); c.lineTo(470, 70); c.lineTo(560, 120); c.lineTo(690, 60); c.lineTo(880, 260); c.lineTo(w, 360); c.lineTo(w, h); c.fill();
       c.strokeStyle = '#9fb7c6'; c.lineWidth = 3; for (const [a, b, d, e] of [[470, 70, 420, 200], [690, 60, 730, 220], [300, 210, 270, 300], [880, 260, 850, 360]]) { c.beginPath(); c.moveTo(a, b); c.lineTo(d, e); c.stroke(); }
-      const ways = [[[500, 120], [420, 220], [520, 330], [420, 440], [500, 560]], [[540, 130], [600, 240], [510, 340], [620, 450], [520, 560]], [[590, 120], [690, 210], [650, 320], [740, 430], [545, 560]]];
+      const ways = [[[500, 120], [420, 220], [520, 330], [420, 440], [500, 560]], [[540, 130], [600, 240], [510, 340], [620, 450], [520, 560]], [[590, 120], [690, 210], [650, 320], [740, 430], [545, 560]], [[470, 110], [350, 215], [400, 330], [300, 440], [470, 560]], [[660, 95], [775, 230], [715, 340], [775, 470], [575, 560]]];
       ways.forEach((p, i) => { c.strokeStyle = RUNS[i].color; c.lineWidth = 11; c.lineJoin = c.lineCap = 'round'; c.beginPath(); c.moveTo(...p[0]); for (let j = 1; j < p.length - 1; j++) c.quadraticCurveTo(...p[j], (p[j][0] + p[j + 1][0]) / 2, (p[j][1] + p[j + 1][1]) / 2); c.lineTo(...p.at(-1)); c.stroke(); });
       c.strokeStyle = '#a63d2f'; c.lineWidth = 4; c.setLineDash([14, 12]); c.beginPath(); c.moveTo(330, 150); c.lineTo(290, 560); c.stroke(); c.setLineDash([]);
       c.fillStyle = '#a63d2f'; c.font = 'bold 26px Trebuchet MS, sans-serif'; c.textAlign = 'center'; c.fillText('CLOSED', 165, 430); c.font = '20px Trebuchet MS, sans-serif'; c.fillText('beyond the boundary', 165, 460);

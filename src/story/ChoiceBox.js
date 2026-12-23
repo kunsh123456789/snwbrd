@@ -18,6 +18,6 @@ export class ChoiceBox {
   /** `options`: one to three of { text, act }, or null to take them away. */
   show(options) {
     this.on = !!options; this.root.inert = !options; this.root.classList.toggle('on', this.on); if (!options) return; // the words stay while it goes
-    this.many = options.length; this.root.classList.toggle('three', this.many > 2); this.one = options.length === 1; this.root.classList.toggle('one', this.one); this.buttons.forEach(({ b, t }, i) => { b.hidden = !options[i]; if (!options[i]) return; t.textContent = options[i].text; b.classList.toggle('act', !!options[i].act); });
+    this.many = options.length; this.root.classList.toggle('three', this.many > 2); this.one = options.length === 1; this.root.classList.toggle('one', this.one); this.buttons.forEach(({ b, t }, i) => { b.hidden = !options[i]; if (!options[i]) return; t.textContent = options[i].text.replace(/\*/g, ''); b.classList.toggle('act', !!options[i].act); });
   }
 }

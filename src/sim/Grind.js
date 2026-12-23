@@ -16,7 +16,7 @@ const _at = new THREE.Vector3(), _dir = new THREE.Vector3(), _up = new THREE.Vec
  */
 export class Grind {
   constructor(rider) { this.rider = rider; this.reset(); }
-  reset() { this.on = null; this.snag = false; this.rest = 0; this.style = 'flat'; this.side = 1; this.ghost(0); }
+  reset() { this.on = this.left = null; this.touched = this.snag = false; this.rest = 0; this.style = 'flat'; this.side = 1; this.ghost(0); }
   /** For so long she goes through the side fences, whose solid part is taller than what you see. */
   ghost(t) { const g = t > 0 ? GROUPS.ghost : GROUPS.rider; this.through = t; if (g !== this.groups) { this.groups = g; this.rider.boardCollider?.setCollisionGroups(g); this.rider.pillCollider?.setCollisionGroups(g); } }
 
@@ -25,11 +25,11 @@ export class Grind {
     const r = this.rider, s = r.state, park = r.physics.park;
     if (this.through > 0 && !this.on) this.ghost(Math.max(0, this.through - dt));
     this.rest = Math.max(0, this.rest - dt);
-    s.rail = 0;
+    s.rail = 0; if (s.grounded && !this.on) this.touched = true;
     if (!park) { if (this.on) this.reset(); return false; }
     if (!this.on && !(this.rest <= 0 && s.speed > SLOWEST && !r.input.brake && this.catch(park))) return false;
     const g = this.on; g.t += dt;
-    if (g.quit) return this.leave(false);
+    this.chained(g); if (g.quit) return this.leave(false);
     if (r.input.jump) return this.leave(true);
     const was = g.u; g.u += g.v * g.way * dt;
     if (g.line.branches?.some((b) => (was - b) * (g.u - b) <= 0)) { g.v *= 0.6; this.snag = true; return this.leave(false); }
@@ -45,11 +45,13 @@ export class Grind {
     const k = 1 - Math.exp(-22 * dt); g.off.multiplyScalar(1 - k);  // drawn onto it, not jerked
     r.body.setTranslation(_at.add(g.off), true); r.body.setRotation(s.rotation.clone().slerp(_q, k), true);
     r.body.setLinvel(_v.copy(_dir).multiplyScalar(g.v), true); r.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
-    s.stance = g.stance; s.lead.copy(_dir); s.groundNormal.copy(_up); r.control.lastGroundNormal.copy(_up); s.lean *= 0.9; s.grounded = false; s.rail = g.line.kind === 'rail' ? 1 : 0.5; s.slip = s.slipAngle = s.scrub = s.skid = s.push = 0; r.control.edge = r.control.edgeVel = 0;
+    s.stance = g.stance; s.lead.copy(_dir); s.groundNormal.copy(_up); r.control.lastGroundNormal.copy(_up); s.lean *= 0.9; s.grounded = false; s.rail = g.line.metal ? 1 : 0.5; s.slip = s.slipAngle = s.scrub = s.skid = s.push = 0; r.control.edge = r.control.edgeVel = 0;
     r.control.ollieTimer = Math.max(0, r.control.ollieTimer - dt);
     return true;
   }
 
+  /** How many rails of one line in a row she has been on without touching the snow. */
+  chained(g) { if (g.count) return; const p = this.left; g.count = p && g.line.chain !== undefined && p.line.chain === g.line.chain && p.line !== g.line && !this.touched ? p.count + 1 : 1; this.touched = false; }
   /** She came down on it badly: off she goes. */
   quit() { if (this.on) this.on.quit = true; }
 
@@ -64,7 +66,7 @@ export class Grind {
         const a = l.pts[i - 1], b = l.pts[i]; _dir.subVectors(b, a); const long = _dir.length(); _dir.divideScalar(long);
         const u = clamp(_v.subVectors(p, a).dot(_dir), 0, long); _at.copy(a).addScaledVector(_dir, u);
         const side = Math.hypot(p.x - _at.x, p.z - _at.z), up = p.y - _at.y;
-        if (side > near || up < -0.4 || up > (air ? 0.3 : 0.25) || (!air && _at.y - r.physics.bumps.point(l.at[i - 1][0], l.at[i - 1][1], _x).y > 0.5)) continue;
+        if (side > (l.kind === 'cable' && !best ? Math.max(near, 1.3) : near) || up < -0.4 || up > (air ? 0.3 : 0.25) || (!air && _at.y - r.physics.bumps.point(l.at[i - 1][0], l.at[i - 1][1], _x).y > 0.5)) continue;
         const along = s.velocity.dot(_dir) / s.speed; if (Math.abs(along) < (air ? 0.72 : 0.86)) continue;
         if (air && s.velocity.y - _dir.y * s.velocity.dot(_dir) > 0.8) continue; // still on her way up past it
         near = side; best = { line: l, u: l.long[i - 1] + u, way: Math.sign(along), at: _at.clone(), dir: _dir.clone() };

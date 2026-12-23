@@ -14,7 +14,7 @@ The story itself is in STORY.md. Each step ends with something to play, and the 
 | 3. **Snowdrop, complete** (done) | lift 1 in first person with all its choices (the ride lasts as long as the talk, and can be skipped); wider slope with three lanes, bumps in a row, snowmen; the crank handle; bring it to the lab; wax | lift, slope, part, lab, upgrade: the whole loop, once |
 | 4. Her and him (done) | The Stamp; Orders; Eyes up, piggy; the bag | they work on Snowdrop and in the village |
 | 5. Slopes 2 and 3 (done) | slalom and fallen trees, banked corners, ice bridge; lifts 2 and 3; edges and flex become things to earn; The M Word | |
-| 6. Slopes 4 and 5 | half-pipe, quarter-pipe, rooftops, lift cable, rail lines, groomer; lifts 4 and 5; stance and weight; the tow rope | |
+| 6. Slopes 4 and 5 (done) | half-pipe, quarter-pipe, rooftops, lift cable, rail lines, groomer; lifts 4 and 5; stance and weight; the tow rope | |
 | 7. Slopes 6 to 8 | off-road: rock gaps, split boulder, snowballs, giant pipe, icicles, avalanche; night and fog; lifts 6 to 8; board shape and headlamp | all eight parts can be found |
 | 8. Side missions | in batches of five or six, with the lab scenes and While she's distracted; can be done in between steps 5 to 7 | |
 | 9. The garage and the Backroad | the garage, the old woman, riding in first person, the camp, the ninth part | |

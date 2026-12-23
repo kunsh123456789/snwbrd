@@ -28,6 +28,18 @@ const QUESTS = {
     { text: 'Talk to Lily', to: 'lab', done: (n) => n.told('mword') !== undefined },
     { text: 'Choose how far the board bends', to: 'lab', done: (n) => n.has('bend') },
   ],
+  harold: [
+    { text: 'Ride the lift up Harold\'s Leap', to: 'lift', done: (n) => n.has('spring') || n.on === 'harold' },
+    { text: 'Find the big spring', to: 'spring', done: (n) => n.has('spring') },
+    { text: 'Bring it to Lily in the lab', to: 'lab', done: (n) => n.told('spring') !== undefined },
+    { text: 'Choose how wide she stands', to: 'lab', done: (n) => n.has('feet') },
+  ],
+  washboard: [
+    { text: 'Ride the lift up The Washboard', to: 'lift', done: (n) => n.has('nozzle') || n.on === 'washboard' },
+    { text: 'Find the snow nozzle', to: 'nozzle', done: (n) => n.has('nozzle') },
+    { text: 'Bring it to Lily in the lab', to: 'lab', done: (n) => n.told('nozzle') !== undefined },
+    { text: 'Put ballast on the nose or the tail', to: 'lab', done: (n) => n.has('brass') },
+  ],
 };
 export const inOrder = CHAPTERS.filter((c) => QUESTS[c.id]);
 
