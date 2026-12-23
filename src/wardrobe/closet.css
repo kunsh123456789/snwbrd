@@ -41,3 +41,7 @@
 #closet .styles .unpaid { padding-block: 5px; opacity: .7; cursor: default; }
 #closet .styles .unpaid:hover { transform: none; }
 #closet .unpaid small { display: block; margin-top: 2px; font: 12px/1.2 "Trebuchet MS", sans-serif; letter-spacing: 0; }
+/* until the camera has been moved once */
+#closet-tip { position: fixed; z-index: 6; right: 24px; bottom: 20px; margin: 0; padding: 8px 14px; background: #23151a; color: #f8f1ea; font: 700 13px/1.3 "Trebuchet MS", sans-serif; pointer-events: none; display: none; }
+.at-closet:not(.closet-moved) #closet-tip { display: block; }
+@media (max-aspect-ratio: 1/1) { #closet-tip { bottom: calc(54vh + 8px); right: 50%; translate: 50% 0; width: max-content; max-width: calc(100vw - 32px); box-sizing: border-box; } }

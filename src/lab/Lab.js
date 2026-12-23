@@ -14,6 +14,7 @@ import { Slap } from './Slap.js';
 import { Pan, AREAS, BENCH } from './Pan.js';
 import { bath } from './bays/bath.js';
 import { closet } from './bays/closet.js';
+import { Stare, partAt } from '../wardrobe/stare.js';
 import { basement, DEEP, HALF } from './bays/basement.js';
 import { hunt } from './bays/fandom.js';
 import { den } from './bays/den.js';
@@ -48,7 +49,7 @@ const VIEWS = { all: [1.13, 3.5, 0.25], legs: [0.6, 2.1, 0.45], head: [1.6, 1.45
 const FACING = -Math.PI / 2 + 0.16; // the board's nose to the left, a little toward us
 const LEVEL = { along: 0.035, across: 0.012 }; // m the balance point may sit off centre and still count as level
 
-const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _q = new THREE.Quaternion(), _m = new THREE.Matrix4(), _s = new THREE.Vector3();
+const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _q = new THREE.Quaternion(), _m = new THREE.Matrix4(), _s = new THREE.Vector3(), _p = new THREE.Vector3();
 const ease = (t) => 1 - (1 - t) ** 3;
 
 /** The workshop: pick parts off the bench, snap them to the board, and hear what Lily makes of it. */
@@ -125,7 +126,8 @@ export class Lab {
     window.addEventListener('pointercancel', (e) => this.active && this.up(e));
     window.addEventListener('keydown', (e) => { if (this.active && (e.code === 'Space' || e.code === 'Enter') && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); this.next(); } });
     window.addEventListener('keydown', (e) => { const way = { ArrowLeft: -1, KeyA: -1, ArrowRight: 1, KeyD: 1 }[e.code], fall = { ArrowDown: 1, KeyS: 1, PageDown: 1, ArrowUp: -1, KeyW: -1, PageUp: -1 }[e.code]; if (this.active && (way || fall) && !e.repeat && !document.body.classList.contains('paused') && !e.ctrlKey && !e.metaKey && !e.altKey) { if (fall) this.dive(fall > 0); else this.along(way); } });
-    el.addEventListener('wheel', (e) => this.active && this.wheel(e), { passive: true });
+    el.addEventListener('wheel', (e) => { if (!this.active) return; if (!this.dressing) return this.wheel(e); e.preventDefault(); const d = e.deltaY * (e.deltaMode ? 30 : 1); this.lean(Math.exp(THREE.MathUtils.clamp(d, -120, 120) * (e.ctrlKey ? 0.008 : 0.0016)), e.clientY); }, { passive: false }); // a pinch on a trackpad comes with ctrlKey
+    window.addEventListener('keydown', (e) => { if (!this.active || !this.dressing || e.ctrlKey || e.metaKey || e.altKey || document.body.classList.contains('paused')) return; const near = { '+': 0.85, '=': 0.85, '-': 1.18, _: 1.18 }[e.key], up = { ArrowUp: 0.07, ArrowDown: -0.07 }[e.key]; if (near) this.lean(near); else if (up) this.rise(up); else return; e.preventDefault(); e.stopImmediatePropagation(); }, true);
   }
 
   // ---------------------------------------------------------------- set-up
@@ -252,8 +254,25 @@ export class Lab {
   dress() {
     if (this.dressing || this.slap.on || this.tale) return;
     this.pan.go(AREAS.findIndex((a) => a.id === 'closet')); this.arrive();
-    const d = this.dressing = { view: 'all', turn: 0 }; this.close = null; this.closet.dress(true); this.sound.rec('whoosh', 0.2, 0.7);
-    this.onDress({ onView: (view) => { d.view = view; d.turn = 0; }, onPose: (pose) => { this.closet.pose = pose; d.turn = 0; }, onClose: () => { this.dressing = null; this.closet.dress(false); } });
+    const d = this.dressing = { view: 'all', turn: 0, y: null, far: null, fingers: new Map(), stare: new Stare() }; this.close = null; this.closet.dress(true); this.sound.rec('whoosh', 0.2, 0.7);
+    this.onDress({ onView: (view) => { d.view = view; d.turn = 0; d.y = d.far = null; }, onPose: (pose) => { this.closet.pose = pose; d.turn = 0; }, onClose: () => { this.dressing = null; this.closet.dress(false); } });
+  }
+  /** How tall what the closet's camera sees is, that far from her. */
+  tallAt(far) { return 2 * Math.tan(THREE.MathUtils.degToRad(20)) * far * (this.camera.aspect < 1 ? 1.6 : 1); }
+  /** Closer to her in the closet (`by` under 1) or further off. What is at that height of the screen stays there. */
+  lean(by, at = null) {
+    const d = this.dressing, mid = this.camera.aspect < 1 ? 0.31 : 0.5, was = d.far ?? VIEWS[d.view][1], far = THREE.MathUtils.clamp(was * by, 0.6, 3.5), from = d.y ?? VIEWS[d.view][0];
+    d.far = far; d.y = from; this.rise(at === null ? 0 : (mid - at / this.size.h) * (this.tallAt(was) - this.tallAt(far)));
+  }
+  /** Up or down her, metres. */
+  rise(dy) { const d = this.dressing; d.far ??= VIEWS[d.view][1]; d.y = THREE.MathUtils.clamp((d.y ?? VIEWS[d.view][0]) + dy, 0.08, 1.75); document.body.classList.add('closet-moved'); }
+  /** What of her is being looked at: under the mouse, or in the middle once the camera has been brought close. */
+  gaze(y, far) {
+    const d = this.dressing, her = this.closet.her; if (this.spin || !her.model || this.zoom < 0.9) return null;
+    const b = (d.bones ??= Object.fromEntries(['head', 'neck', 'hips', 'footL', 'footR'].map((n) => [n, her.group.getObjectByName(n)]))); if (!b.hips) return null;
+    const high = (o) => o.getWorldPosition(_p).y, at = { foot: Math.min(high(b.footL), high(b.footR)), hips: high(b.hips), neck: high(b.neck) }, mid = this.screen(b.hips.getWorldPosition(_p)).x, tall = this.tallAt(far), px = this.size.h / tall, on = d.hover && Math.abs(this.pointer.x - mid) < 0.24 * px;
+    if (!on && !(d.far && d.far < 1.9)) return null;
+    return partAt(on ? y + ((this.camera.aspect < 1 ? 0.31 : 0.5) - this.pointer.y / this.size.h) * tall : y, Math.cos(her.heading), at);
   }
   /** At the jukebox: its list on one side, and the camera close to it. Then, only listening, slowly round the fire. */
   tune() {
@@ -273,10 +292,11 @@ export class Lab {
     if (this.tuned) return this.listen(dt);
     if (this.eye) return this.see(dt);
     const d = this.dressing, k = 1 - Math.exp(-(this.calm ? 30 : 5) * dt); this.zoom += ((d ? 1 : 0) - this.zoom) * k; if (!d && this.zoom < 0.002) { this.zoom = 0; this.close = null; }
+    if (this.closet.her.pack) this.closet.her.pack.visible = !(d?.far && d.far < 1.9 && d.view !== 'board'); // she puts her board down when he comes close
     if (!d) return;
     this.quiet = 0;
-    const [y, far, turn] = VIEWS[d.view], her = this.closet.her, tall = this.camera.aspect < 1, t = Math.tan(THREE.MathUtils.degToRad(20)), reach = far * (tall ? 1.6 : 1), x = this.closet.x + her.position.x, z = her.position.z;
-    her.heading += turnTo(her.heading, turn + d.turn) * k; her.mood = 'smug';
+    const [y0, far0, turn] = VIEWS[d.view], y = d.y ?? y0, far = d.far ?? far0, her = this.closet.her, tall = this.camera.aspect < 1, t = Math.tan(THREE.MathUtils.degToRad(20)), reach = far * (tall ? 1.6 : 1), x = this.closet.x + her.position.x, z = her.position.z;
+    her.heading += turnTo(her.heading, turn + d.turn) * k; const caught = d.stare.look(this.gaze(y, far), dt, !this.line && !this.queue.length); if (caught) { this.aside([...caught, 'Talk']); d.face = [caught[1], 4]; } if (d.face && (d.face[1] -= dt) < 0) d.face = null; her.mood = d.face?.[0] ?? 'smug';
     const cx = x - (tall ? 0 : Math.min(0.4, 424 / this.size.w) * t * this.camera.aspect * reach), to = _v.set(cx, y + (tall ? 0.25 : 0), z + reach), at = _w.set(cx, tall ? y - 0.38 * t * reach : y, z);
     if (!this.close) this.close = { from: to.clone(), at: at.clone() }; else { this.close.from.lerp(to, k); this.close.at.lerp(at, k); }
   }
@@ -624,7 +644,7 @@ export class Lab {
     this.sound.wake();
     if (this.tale) return this.next();
     this.pointer.set(e.clientX, e.clientY);
-    if (this.dressing) { this.spin = { x: e.clientX, y: e.clientY }; return; } if (this.tuned) return;
+    if (this.dressing) { this.dressing.fingers.set(e.pointerId, [e.clientX, e.clientY]); this.spin = { x: e.clientX, y: e.clientY }; return; } if (this.tuned) return;
     if (this.rub && !(this.onLily(e.clientX, e.clientY) && !this.show.on) && this.onDeck(e.clientX, e.clientY)) { this.show.done(); this.finger = e.pointerId; this.spin = { x: e.clientX, y: e.clientY }; this.rubbed(true); return; } if (this.show.teaching) return;
     const part = this.pick(e.clientX, e.clientY);
     if (!part) {
@@ -647,7 +667,7 @@ export class Lab {
 
   move(e) {
     if (this.roam && e.pointerId !== this.finger) return; // a second finger does not pull it about
-    this.pointer.set(e.clientX, e.clientY);
+    this.pointer.set(e.clientX, e.clientY); if (this.dressing) this.dressing.hover = e.pointerType === 'mouse' && e.target === this.renderer.domElement;
     if (this.roam) {
       const dt = (e.timeStamp - this.roam.t) / 1000;
       const dx = (this.roam.x - e.clientX) * this.perPx * REACH; if (this.below) this.slide(dx * 1.8); else this.pan.drag(dx, dt);
@@ -655,7 +675,11 @@ export class Lab {
       return;
     }
     if (!this.spin) return;
-    if (this.dressing) { this.dressing.turn += (e.clientX - this.spin.x) * 0.012; this.spin.x = e.clientX; return; }
+    if (this.dressing) { // one finger turns her and goes up and down her, two bring her closer
+      const d = this.dressing, f = d.fingers, gap = () => { const [a, b] = [...f.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); }; if (!f.has(e.pointerId)) return;
+      if (f.size === 2) { const was = gap(); f.set(e.pointerId, [e.clientX, e.clientY]); const [a, b] = [...f.values()]; this.lean(was / Math.max(20, gap()), (a[1] + b[1]) / 2); return; }
+      const [x, y] = f.get(e.pointerId); f.set(e.pointerId, [e.clientX, e.clientY]); d.turn += (e.clientX - x) * 0.012; const dy = e.clientY - y; if (dy && (d.y !== null || Math.abs(e.clientY - this.spin.y) > 12)) this.rise(dy / this.size.h * this.tallAt(d.far ?? VIEWS[d.view][1])); return;
+    }
     if (this.rub) { this.rubbed(); return; }
     this.yawTo += (e.clientX - this.spin.x) * 0.008;
     this.tiltTo = THREE.MathUtils.clamp(this.tiltTo + (e.clientY - this.spin.y) * 0.006, -0.75, 0.75);
@@ -664,6 +688,7 @@ export class Lab {
   }
 
   up(e) {
+    if (this.dressing) { this.dressing.fingers.delete(e.pointerId); if (!this.dressing.fingers.size) this.spin = null; return; }
     if (this.roam && e.pointerId !== this.finger) return;
     const p = this.press;
     this.letGo(this.roam && e.timeStamp - this.roam.t > 90);

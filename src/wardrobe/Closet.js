@@ -23,10 +23,11 @@ export class Closet {
     button(acts, 'Done', () => this.close(), 'main'); button(acts, 'Surprise me', () => this.set({ ...anyLook(Math.random, this.bought), ride: this.look.ride }, 'random')); button(acts, 'Her usual', () => this.set({ ...USUAL }, 'usual'));
     root.addEventListener('keydown', (e) => { if (e.code !== 'Escape') e.stopPropagation(); });   // the keys work the buttons here, not Lily
     window.addEventListener('keydown', (e) => { if (this.on && e.code === 'Escape') { e.stopImmediatePropagation(); e.preventDefault(); this.close(); } }, true);
+    const tip = el('p', null, document.body, matchMedia('(hover: hover)').matches ? 'Scroll to zoom in. Drag to turn her and go up and down.' : 'Pinch to zoom in. Drag to turn her and go up and down.'); tip.id = 'closet-tip';
     this.tab = 0;
   }
   open({ onView, onClose, onPose } = {}) { this.on = true; this.onPose = onPose; this.pose = POSES[0].id; this.onView = onView; this.onClose = onClose; document.body.classList.add('at-closet'); this.root.classList.add('on'); this.chatty = 0; this.show(0); this.tabs[0].focus({ preventScroll: true }); }
-  close() { if (!this.on) return; this.on = false; document.activeElement?.blur(); document.body.classList.remove('at-closet'); this.root.classList.remove('on'); this.speak('done'); this.onClose?.(); }
+  close() { if (!this.on) return; this.on = false; document.activeElement?.blur(); document.body.classList.remove('at-closet', 'closet-moved'); this.root.classList.remove('on'); this.speak('done'); this.onClose?.(); }
   show(i) { this.tab = i; this.tabs.forEach((b, n) => b.setAttribute('aria-selected', n === i)); this.fill(); this.onView?.(TABS[i].view); }
   /** A word about it: never the same twice running. */
   speak(about) { const l = SAYS[about]; let i = Math.floor(Math.random() * l.length); if (l.length > 1 && i === this.last[about]) i = (i + 1) % l.length; this.last[about] = i; this.say(...l[i]); }

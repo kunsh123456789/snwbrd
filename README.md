@@ -112,6 +112,8 @@ the two lines in `src/main.js` to try it (hold E).
 
 Her hidden costumes are modelled in Blender too: `python tools/costumes.py [name ...]` (`pip install bpy`) sculpts one body for them all, cuts the cloth to it, lets the skirts hang, and writes `assets/models/costumes.json`, which `src/wardrobe/sewn.js` reads. What they are made with is in `tools/costume_kit.py`.
 
+In the closet the wheel, a pinch or `+`/`-` brings the camera closer and dragging or the up and down arrows move it over her (`lean`, `rise` in `lab/Lab.js`); where you look for long, she remarks on (`wardrobe/stare.js`).
+
 The `sheet` rider has her own animations:
 
 - **Body:** poses over time in `tools/rider_clips.py`, baked into the model by the build script. `src/render/RiderAnimator.js` blends them (cruise, idle, toe and heel carves, tuck, tucked carves, brake, air, grabs, spins, plus one-off pop, land, celebrate and wobble) and mirrors them for switch.
