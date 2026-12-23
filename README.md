@@ -180,7 +180,7 @@ into the ride yet.
   Each area beside the bench is a file in `bays/`, a `Bay`: a scene of its own with its own lamps, drawn only while it is in view.
 - **The closet** (`bays/closet.js`) is where Lily's look is changed: `src/wardrobe/Closet.js` is the list of clothes, and the Lily behind the curtain is
   the same `Walker` as in the village.
-- **Hidden outfits** (`src/wardrobe/outfits.js`, her winter clothes in other colours with a few things of their own, laid on with `body.js`): thirteen with their own boards, each behind something to find in the lab, the village
+- **Hidden outfits** (`src/wardrobe/outfits.js`, her winter clothes in other colours with a few things of their own, laid on with `body.js`): fourteen with their own boards (and her lab clothes, `lab.js`, which are there from the start), each behind something to find in the lab, the village
   or on the mountain. What finds which is in `src/wardrobe/eggs.js` (`QuizCard.js` is the spider's question, `postcard.js` what comes in the post after a swim); until then the closet shows `???` and Lily gives a hint. `npm run test:eggs`.
 - **What she is a fan of** (`bays/fandom.js`, posters in `bays/posters.js`) is scattered through all the areas, drawn in code as homage. Asking the four Marvel things
   (spider, moon, clock, heart) fills in the empty page in the closet and unlocks a costume (`src/wardrobe/costumes.js`).

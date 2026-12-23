@@ -29,7 +29,7 @@ export const TABS = [
     { key: 'board', name: 'Design', options: [['peaks', 'Peaks'], ['sunset', 'Sunset'], ['checker', 'Checkerboard'], ['flames', 'Flames'], ['berry', 'Strawberry'], ['aurora', 'Northern lights'], ['piggy', 'Piggy']] },
     { key: 'ride', name: 'In the village', options: [['board', 'Her board'], ['sledge', 'Wooden sledge']] }] },
   { name: 'Costumes', view: 'all', rows: [
-    { key: 'costume', name: 'The whole thing', options: [['none', 'No costume'], ['magik', 'Magik (winter)'], ['gwenpool', 'Gwenpool (winter)'], ...Object.entries(EGGS).flatMap(([id, e]) => [[id, e.name], ...Object.entries(WITH).filter(([, w]) => w[0] === id).map(([k, w]) => [k, w[1]])])] },
+    { key: 'costume', name: 'The whole thing', options: [['none', 'No costume'], ['labday', 'Lab coat'], ['magik', 'Magik (winter)'], ['gwenpool', 'Gwenpool (winter)'], ...Object.entries(EGGS).flatMap(([id, e]) => [[id, e.name], ...Object.entries(WITH).filter(([, w]) => w[0] === id).map(([k, w]) => [k, w[1]])])] },
     { key: 'mask', name: 'Goggles', options: [['on', 'Goggles down'], ['off', 'Goggles up']], when: (l) => l.costume === 'nightsilk' }] },
   { name: 'Poses', view: 'all', rows: [], poses: true }, // filled from poses.js; not part of the look, and not saved
 ];
@@ -68,6 +68,8 @@ export const SAYS = {
   tidecaller: [['Snow\'s only water having a lie-down. Up you get, water.', 'smug'], ['I could freeze your boots to the floor. I won\'t. Today.', 'wink']],
   raven: [['I\'m not grumpy. I\'m *atmospheric*.', 'eyeroll'], ['Hood up means no talking. ...Okay, you can talk. Quietly. About me.', 'smug']],
   starfire: [['Please, do the hugging of me! ...Yes, I\'m doing the voice all day.', 'joy'], ['My hands glow green and my hair\'s down to here. Tell me you\'re not a *bit* scared.', 'wink']],
+  labday: [['My work clothes. Outdoors. On a *board*. The coat has never been this happy.', 'joy'], ['If anybody asks, this is a field study.', 'smug']],
+  campus: [['Three degrees, one blazer. It\'s seen every library on this mountain. There\'s one.', 'smug'], ['There will be a test. It\'s on *me*. You\'ve had ages to revise.', 'content']],
   suit: [['Let\'s circle back to how good I look.', 'smug'], ['You\'re hired. The hours are terrible. The boss is gorgeous.', 'wink']],
   president: [['My first law: longer lifts. With you in them.', 'smug'], ['No comment. ...Fine, one comment. I look *electable*.', 'wink']],
   bikini: [['It\'s minus eight, and I regret nothing. Hurry up, though.', 'grimace'], ['Sandals, on a snowboard. Don\'t tell my professors.', 'smug']],
