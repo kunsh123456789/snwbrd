@@ -63,7 +63,7 @@ export const SAYS = {
   tidecaller: [['Snow\'s only water having a lie-down. Up you get, water.', 'smug'], ['I could freeze your boots to the floor. I won\'t. Today.', 'wink']],
   suit: [['Let\'s circle back to how good I look.', 'smug'], ['You\'re hired. The hours are terrible. The boss is gorgeous.', 'wink']],
   president: [['My first law: longer lifts. With you in them.', 'smug'], ['No comment. ...Fine, one comment. I look *electable*.', 'wink']],
-  bikini: [['It\'s minus eight, and I regret nothing. Hurry up, though.', 'grimace'], ['Boots stay on. I\'m wild, not stupid.', 'smug']],
+  bikini: [['It\'s minus eight, and I regret nothing. Hurry up, though.', 'grimace'], ['Sandals, on a snowboard. Don\'t tell my professors.', 'smug']],
   dinosaur: [['Rawr. ...That\'s all I\'ve got. Rawr.', 'joy'], ['I can\'t see my feet. I can\'t reach my face. Ten out of ten.', 'happy']],
   mask: [['Mystery on, mystery off. Which do you like better? Wrong. Both.', 'smug'], ['Hi. Yes. It was me all along. Gasp.', 'wink']],
   piggy: [['Is that a pig? Is that... you?', 'joy'], ['You put yourself on my board. Bold.', 'smug']],

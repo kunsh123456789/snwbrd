@@ -110,6 +110,8 @@ the two lines in `src/main.js` to try it (hold E).
 `puffer` (the earlier one, untouched). Both share one skeleton, so either works with every pose.
 `tools/build_rider_sheet.py` rebuilds the `sheet` model.
 
+Her hidden costumes are modelled in Blender too: `python tools/costumes.py [name ...]` (`pip install bpy`) sculpts one body for them all, cuts the cloth to it, lets the skirts hang, and writes `assets/models/costumes.json`, which `src/wardrobe/sewn.js` reads. What they are made with is in `tools/costume_kit.py`.
+
 The `sheet` rider has her own animations:
 
 - **Body:** poses over time in `tools/rider_clips.py`, baked into the model by the build script. `src/render/RiderAnimator.js` blends them (cruise, idle, toe and heel carves, tuck, tucked carves, brake, air, grabs, spins, plus one-off pop, land, celebrate and wobble) and mirrors them for switch.
