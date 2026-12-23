@@ -17,6 +17,7 @@ export class Shave {
     if ((this.since += dt) > NEXT) this.n = 0;
     if (!can) { this.by.clear(); this.n = 0; return; }
     if (speed > QUICK) for (const t of things) {
+      if (t.down) { this.by.delete(t); continue; }
       const z = t.s - s; if (z > 2 || z < -0.8) continue; const w = t.x - x; if (Math.abs(w) > 3 || high > tall(t)) continue;
       const d = Math.hypot(w, z) - 0.3 * t.size, was = this.by.get(t);
       if (was) was.d = Math.min(was.d, d); else if (d < CLOSE) this.by.set(t, { d, v: speed, side: Math.sign(w) || 1 });

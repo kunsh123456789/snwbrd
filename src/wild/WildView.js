@@ -73,9 +73,9 @@ export class WildView {
     for (let j = J - n; j <= J + n; j++) for (let i = I - n; i <= I + n; i++) {
       const far = Math.hypot((i + 0.5) * CHUNK - x, (j + 0.5) * CHUNK - z); if (far > SEEN) continue;
       wild.patch(i, j).forEach((t, k) => {
-        if (t.kind === 'tree') { if (!t.stands) { o.position.set(t.x, t.y - 0.05, t.z); o.rotation.set(0, t.turn, 0); o.scale.setScalar(t.size); o.updateMatrix(); t.stands = Object.assign(standing(o.matrix.clone()), { i: ((i * 7 + j * 13) & 1023) + k }); } firs.push(t.stands); return; }
+        if (t.down) return; if (t.kind === 'tree') { if (!t.stands) { o.position.set(t.x, t.y - 0.05, t.z); o.rotation.set(0, t.turn, 0); o.scale.setScalar(t.size); o.updateMatrix(); t.stands = Object.assign(standing(o.matrix.clone()), { i: ((i * 7 + j * 13) & 1023) + k }); } t.stands.gone = false; firs.push(t.stands); return; }
         const m = this.rocks[(i + j + k) % 3 & 3] ?? this.rocks[0]; if (far > 240 || m.count >= m.instanceMatrix.count) return;
-        o.position.set(t.x, t.y + 0.28 * t.size, t.z); o.rotation.set(0, t.turn, 0); o.scale.setScalar(t.size); o.updateMatrix(); m.setMatrixAt(m.count++, o.matrix);
+        o.position.set(t.x, t.y + 0.28 * t.size, t.z); o.rotation.set(0, t.turn, 0); o.scale.setScalar(t.size); o.updateMatrix(); t.drawn = [m, m.count]; m.setMatrixAt(m.count++, o.matrix);
       });
     }
     for (const m of this.rocks) m.instanceMatrix.needsUpdate = true; this.forest.show(firs); wild.prune(x, z, SEEN + 120);

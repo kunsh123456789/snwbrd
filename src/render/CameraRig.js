@@ -89,7 +89,7 @@ export class CameraRig {
 
     this.viewing += (this.vista - this.viewing) * (snap ? 1 : 1 - Math.exp(-2.2 * dt)); const wide = this.viewing, far = this.hero * (1 - this.frontMix);
     this._desired.copy(pos).addScaledVector(this.heading, -this.distance - 1.1 * this.kick - 1.7 * wide - 5.5 * far).addScaledVector(UP, this.height + 1.7 * wide + 2.6 * far);
-    const k = snap ? 1 : 1 - Math.exp(-6 * dt);
+    const k = snap ? 1 : 1 - Math.exp(-Math.max(6, rider.state.speed / 3.2) * dt); // never more than 3.2 m behind where it would be
     this.camera.position.copy(this.at.lerp(this._desired, k));
     this.target.copy(pos).addScaledVector(this.heading, this.lookAhead + 5 * far).addScaledVector(UP, 0.8 - 0.8 * far);
     // In front: off the leading end of the board, round on the side her chest faces, and close.
@@ -134,7 +134,7 @@ export class CameraRig {
     const s = rider.state;
     this.roll += (-(0.07 + 0.075 * (this.dig ?? 0)) * (s.grounded ? s.lean : 0) - this.roll) * (snap ? 1 : 1 - Math.exp(-5 * dt));
     this.camera.rotateZ(this.roll);
-    const fov = this.baseFov + 13 * THREE.MathUtils.smoothstep(s.speed, 6, 26) + 5 * THREE.MathUtils.smoothstep(s.speed, 17, 29) + 9 * this.kick + 4 * wide + 7 * far; this.kick = snap ? 0 : this.kick * Math.exp(-2.6 * dt); if (snap) this.shake = 0;
+    const fov = this.baseFov + 13 * THREE.MathUtils.smoothstep(s.speed, 6, 26) + 5 * THREE.MathUtils.smoothstep(s.speed, 17, 29) + 5 * THREE.MathUtils.smoothstep(s.speed, 30, 54) + 9 * this.kick + 4 * wide + 7 * far; this.kick = snap ? 0 : this.kick * Math.exp(-2.6 * dt); if (snap) this.shake = 0;
     this.camera.fov += (fov - this.camera.fov) * (snap ? 1 : 1 - Math.exp(-(3 + 7 * this.kick) * dt));
     this.camera.updateProjectionMatrix();
   }

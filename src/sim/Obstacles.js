@@ -20,22 +20,24 @@ export class Obstacles {
   rebuild() {
     const { world } = this.physics;
     for (const b of this.bodies) world.removeRigidBody(b);
+    this.list = []; const stands = (kind, x, y, z, r, tall, size, solid, more) => this.list.push({ kind, x, y, z, r, tall, size, solid, ...more }); // what she can go through (Smash.js)
     const up = new THREE.Vector3(), at = new THREE.Vector3(), turn = new THREE.Quaternion(), axis = new THREE.Vector3(0, 1, 0);
     this.bodies = this.terrain.things.map((t) => {
       this.ground.point(t.x, t.s, at);
-      const tree = t.kind === 'tree';
+      const tree = t.kind === 'tree', foot = at.y;
       if (tree) at.y += 1.5; // trees stand straight up, whatever the hill does
       else { up.copy(this.slope.normal); at.addScaledVector(up, t.size * 0.28); }
       const body = world.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(at.x, at.y, at.z).setRotation(turn.setFromAxisAngle(axis, t.turn)));
-      world.createCollider(tree ? RAPIER.ColliderDesc.capsule(1.6, 0.2 * t.size) : RAPIER.ColliderDesc.ball(t.size * 0.46), body);
+      const c = world.createCollider(tree ? RAPIER.ColliderDesc.capsule(1.6, 0.2 * t.size) : RAPIER.ColliderDesc.ball(t.size * 0.46), body);
+      stands(t.kind, at.x, foot, at.z, (tree ? 0.2 : 0.46) * t.size, tree ? 3.1 + 0.2 * t.size : 0.76 * t.size, t.size, c, { thing: t });
       return body;
     });
     for (const [x, s] of this.terrain.poles) { // the towers of the old lift
-      this.ground.point(x, s, at); const body = world.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(at.x, at.y + 2.5, at.z)); world.createCollider(RAPIER.ColliderDesc.capsule(2.5, 0.2), body); this.bodies.push(body);
+      this.ground.point(x, s, at); const body = world.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(at.x, at.y + 2.5, at.z)); stands('tower', at.x, at.y, at.z, 0.2, 5.2, 1, world.createCollider(RAPIER.ColliderDesc.capsule(2.5, 0.2), body)); this.bodies.push(body);
     }
-    for (const t of this.terrain.snags) { this.ground.point(t.x, t.s, at); const body = world.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(at.x, at.y + t.tall / 2, at.z)); world.createCollider(RAPIER.ColliderDesc.capsule(t.tall / 2, 0.26), body); this.bodies.push(body); }
+    for (const t of this.terrain.snags) { this.ground.point(t.x, t.s, at); const body = world.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(at.x, at.y + t.tall / 2, at.z)); stands('snag', at.x, at.y, at.z, 0.26, t.tall + 0.26, 1, world.createCollider(RAPIER.ColliderDesc.capsule(t.tall / 2, 0.26), body)); this.bodies.push(body); }
     for (const b of this.terrain.splits) for (const side of [-1, 1]) { // the two halves of a boulder
-      this.ground.point(b.x, b.s, at); const body = world.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(at.x, at.y, at.z).setRotation(this.slope.rotation)); world.createCollider(RAPIER.ColliderDesc.convexHull(half(b.size, side)).setFriction(0.1), body); this.bodies.push(body);
+      this.ground.point(b.x, b.s, at); const body = world.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(at.x, at.y, at.z).setRotation(this.slope.rotation)); stands('split', at.x + side * (WIDE / 2 + 0.5 * b.size), at.y, at.z, 0.5 * b.size, 1.3 * b.size, b.size, world.createCollider(RAPIER.ColliderDesc.convexHull(half(b.size, side)).setFriction(0.1), body), { of: b, side }); this.bodies.push(body);
     }
     // Side rails: smooth, so she slides along them, and to the physics too tall to be thrown over.
     const a = new THREE.Vector3(), b = new THREE.Vector3(), m = new THREE.Matrix4(), dir = new THREE.Vector3(), out = new THREE.Vector3(), n = this.slope.normal;

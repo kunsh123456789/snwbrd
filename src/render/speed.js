@@ -1,11 +1,11 @@
 import * as THREE from 'three';
 
 const { clamp, smoothstep } = THREE.MathUtils;
-const FROM = 11.5, FULL = 27;                            // m/s: 41 km/h, where it starts to show, and 97, where it is all there
+const FROM = 11.5, FULL = 27, TOP = 52;                  // m/s: 41 km/h, where it starts to show, 97, where most of it is there, and 187
 const _at = new THREE.Vector3();
 
 /** 0..1, how fast it should look. `kick`: a push she has just had (a pump, a boost). `heat`: 0..1, a good combo. */
-export const rushOf = (speed, kick = 0, heat = 0) => clamp(0.85 * smoothstep(speed, FROM, FULL) + 0.45 * kick + 0.15 * heat, 0, 1);
+export const rushOf = (speed, kick = 0, heat = 0) => clamp(0.72 * smoothstep(speed, FROM, FULL) + 0.28 * smoothstep(speed, FULL, TOP) + 0.45 * kick + 0.15 * heat, 0, 1);
 
 /** Where on the screen (0..1) she is headed, which the lines fly out of. Never far off the middle; the middle itself if that is not in view. */
 export function aimOf(camera, velocity, out) {

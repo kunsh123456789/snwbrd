@@ -48,6 +48,8 @@ import { RiderView } from './render/RiderView.js';
 import { Things } from './render/Things.js';
 import { Operator } from './render/Operator.js';
 import { aimOf, rushOf } from './render/speed.js';
+import { Smash, BREAKS } from './sim/Smash.js';
+import { Smashed } from './render/Smashed.js';
 import { CameraRig } from './render/CameraRig.js';
 import { ForceDebug } from './render/ForceDebug.js';
 import { HeroAir } from './render/HeroAir.js';
@@ -132,7 +134,7 @@ import { tidyCookie } from './shop/cookie.js';
 import { Snaps, crop } from './shop/Snaps.js';
 import { BOUGHT, SOLD_WITH } from './resort/people/lines.js';
 import { SHOPS, SNACKS } from './shop/goods.js';
-import { BUMPED, FLOWN, FLUSHED, GOOD, WILD_LANDED, SKETCHY, SHAVED, SHAVED_FIVE, ONCE, LAST_SECOND, GRINDING, ON_FIRE, PIGGED, BUMPY, BOWLED } from './tricks/lines.js';
+import { BUMPED, FLOWN, FLUSHED, GOOD, WILD_LANDED, SKETCHY, SHAVED, SHAVED_FIVE, SMASHED, ONCE, LAST_SECOND, GRINDING, ON_FIRE, PIGGED, BUMPY, BOWLED } from './tricks/lines.js';
 import { Finale } from './movie/Finale.js';
 import { Story, CHAPTERS } from './story/Story.js';
 import { SCENES } from './story/scenes.js';
@@ -193,7 +195,7 @@ const banks = new Banks((k) => { if (!intro.on) tricks.wall(k); }), bridge = new
 const pipe = new HalfPipe(rider, (n, high) => { if (!intro.on) tricks.piped(n, high); }), lips = new Lips(rider, (what) => { if (!intro.on) tricks[what === 'roof' ? 'roofed' : 'quarter'](); });
 const groomer = new Groomer(terrain, (what) => {
   if (what === 'over') return tricks.groomed();
-  rider.applyImpulse(rider.state.velocity.clone().multiplyScalar(-0.55 * rider.state.mass)); fx.all([{ name: 'metal', gain: 0.6, rate: 0.6 }, { name: 'thud', gain: 0.8, rate: 0.7 }]); shake(0.18); tricks.tripped();
+  const past = breaking(); rider.applyImpulse(rider.state.velocity.clone().multiplyScalar((past ? -0.3 : -0.55) * rider.state.mass)); fx.all([{ name: 'metal', gain: 0.6, rate: 0.6 }, { name: 'thud', gain: 0.8, rate: 0.7 }]); shake(0.18); if (past) tricks.smashed(wreck.count(), 'tower'); else tricks.tripped();
 });
 const ridesView = new RidesView(gfx.scene, { slope, terrain, ground: bumps, park, groomer, still: () => calmly.matches });
 // Past the Rope, The Throat, The Quiet Side: rock gaps and split boulders, snowballs, icicles, a pipe to ride all the way round, and an avalanche
@@ -204,12 +206,12 @@ const balls = new Snowballs(terrain, (what, b) => {
   const p = bumps.point(b.x, b.at), v = slope.downhill.clone().multiplyScalar(b.v);
   if (what === 'start') { fx.all([{ name: 'thud', gain: 0.45, rate: 0.7 }, { name: 'snow', gain: 0.5, rate: 0.5, delay: 0.1 }]); hint('ball', 'Something is rolling after you. Jump it'); }
   else if (what === 'near') { fx.play({ name: 'whoosh', gain: 0.7, rate: 0.5 }); trickHud.shout('Jump!', 'small', 2, 0.5); }
-  else if (what === 'over') { tricks.overBall(); once('overball'); } else if (what === 'hit' && rider.gear.smash) { burstSnow(p, v, { h: 1.2, sound: 'snow' }); shake(0.12); } else if (what === 'hit') { once('flattened'); burstSnow(p, v, { h: 1.2, sound: 'snow' }); struck(0.5, [{ name: 'thud', gain: 0.9, rate: 0.8 }]); } else if (what === 'burst' && Math.abs(p.z - rider.state.position.z) < 60) burstSnow(p, v, { h: 1.2, sound: 'snow' });
+  else if (what === 'over') { tricks.overBall(); once('overball'); } else if (what === 'hit' && breaking()) { burstSnow(p, v, { h: 1.2, sound: 'snow' }); shake(0.16); rider.applyImpulse(rider.state.velocity.clone().multiplyScalar(-0.2 * rider.state.mass)); tricks.smashed(wreck.count(), 'ball'); } else if (what === 'hit' && rider.gear.smash) { burstSnow(p, v, { h: 1.2, sound: 'snow' }); shake(0.12); } else if (what === 'hit') { once('flattened'); burstSnow(p, v, { h: 1.2, sound: 'snow' }); struck(0.5, [{ name: 'thud', gain: 0.9, rate: 0.8 }]); } else if (what === 'burst' && Math.abs(p.z - rider.state.position.z) < 60) burstSnow(p, v, { h: 1.2, sound: 'snow' });
 });
 const icicles = new Icicles(terrain, (what, i) => {
   if (what === 'crack') { fx.all([{ name: 'crack', gain: 0.7, rate: 1.2 }, { name: 'crack', gain: 0.4, rate: 0.8, delay: 0.18 }]); hint('ice', 'Too loud. Skidding brings the icicles down'); once('hushnow'); }
   else if (what === 'fall') { fx.all([{ name: 'needle', gain: 0.3, rate: 1.5 }, { name: 'crack', gain: 0.3, rate: 1.6 }]); const p = bumps.point(i.x, i.s); for (let n = 0; n < 12; n++) hill.fx.spray.spawn(p, new THREE.Vector3(3 * (Math.random() - 0.5), 1 + 2 * Math.random(), 3 * (Math.random() - 0.5)), 0.03 + 0.12 * Math.random(), 0.5); }
-  else if (what === 'hit') { sparks.burst(bumps.point(i.x, i.s).add(new THREE.Vector3(0, 0.8, 0)), rider.state.velocity, 60, 6, SNOWY, { size: 0.12 }); struck(0.35, [{ name: 'crack', gain: 0.9, rate: 1.4 }, { name: 'thud', gain: 0.6 }]); } else if (what === 'quiet') tricks.hushed();
+  else if (what === 'hit' && breaking()) { sparks.burst(bumps.point(i.x, i.s).add(new THREE.Vector3(0, 0.8, 0)), rider.state.velocity, 60, 6, SNOWY, { size: 0.12 }); fx.play({ name: 'crack', gain: 0.9, rate: 1.4 }); shake(0.1); rider.applyImpulse(rider.state.velocity.clone().multiplyScalar(-0.12 * rider.state.mass)); tricks.smashed(wreck.count(), 'ice'); } else if (what === 'hit') { sparks.burst(bumps.point(i.x, i.s).add(new THREE.Vector3(0, 0.8, 0)), rider.state.velocity, 60, 6, SNOWY, { size: 0.12 }); struck(0.35, [{ name: 'crack', gain: 0.9, rate: 1.4 }, { name: 'thud', gain: 0.6 }]); } else if (what === 'quiet') tricks.hushed();
 });
 const slide = new Avalanche(terrain, (what) => {
   if (what === 'start') { fx.all([{ name: 'boom', gain: 1, rate: 0.6 }, { name: 'crack', gain: 0.8, rate: 0.5 }, { name: 'boom', gain: 0.7, rate: 0.45, delay: 0.5 }]); shake(0.3); trickHud.shout('Avalanche', 'praise', 5, 1.8); hint('slide', 'Get down. Don\'t stop'); }
@@ -225,6 +227,24 @@ const wildsView = new WildsView(gfx.scene, { slope, terrain, ground: bumps, ball
 const tow = new Tow(gfx.scene, (what) => { fx.all(what === 'tree' ? [{ name: 'thud', gain: 0.8, rate: 0.9 }, { name: 'branch', gain: 0.7 }] : [{ name: 'thud', gain: 0.5, rate: 1.1 }, { name: 'land', gain: 0.5 }]); if (what === 'tree') for (const t of things.trunks) if (Math.hypot(t.x - tow.p.x, t.z - tow.p.z) < 1.5) { firs(0.001, tow.p, tow.v); break; } });
 const told1 = {}; /** A hint, once. */
 const hint = (key, text) => { if (told1[key] || intro.on) return; told1[key] = true; trickHud.shout(text, 'small', 2, 3); };
+/** Fast enough, nothing stops her: trees, rocks and the rest fly (sim/Smash.js, render/Smashed.js). */
+const wrecks = new Smashed(gfx.scene, (x, z) => place.bumps.level(x, z));
+const wreck = new Smash((t, n, v) => {
+  const wood = t.kind === 'tree' || t.kind === 'snag', at = { x: t.x, y: t.y, z: t.z }; if (t.thing) t.thing.down = true; for (const w of t.walls ?? []) { w.wide = w.r; w.r = -99; }
+  if (t.kind === 'tree') for (const f of [place === hill ? things.forest : wildView.forest, resort.village.forest]) { const was = f.fell(t.x, t.z); if (was) { wrecks.tree(was.m, was.kind, v); break; } }
+  else if (t.kind === 'rock' || t.kind === 'split') { const d = (t.thing ?? t).drawn, half_ = t.of && wildsView.group.children.find((o) => o.userData.split?.[0] === t.of && o.userData.split[1] === t.side); if (d) { d[0].setMatrixAt(d[1], _nothing); d[0].instanceMatrix.needsUpdate = true; } if (half_) half_.visible = false; wrecks.rock(t.x, t.y, t.z, t.size, v); }
+  else { const o = [...ridesView.group.children, ...wildsView.group.children].filter((c) => c.userData.breaks).find((c) => Math.hypot(c.position.x - t.x, c.position.z - t.z) < 2.6); if (o) wrecks.thing(o, o.userData.breaks, v); }
+  burstSnow(at, v, { h: t.kind === 'tree' ? 3.6 * t.size : 1.2, sound: t.kind === 'tower' ? 'metal' : wood ? 'wood' : 'snow' }); if (!wood && t.kind !== 'tower') fx.all([{ name: 'rock', gain: 0.9, rate: 0.75 }, { name: 'rock', gain: 0.5, rate: 1.2, delay: 0.12 }]);
+  fx.all([{ name: 'sub', gain: 0.6, rate: 0.9 }, { name: 'boom', gain: 0.2, rate: 1.5 }]); sparks.burst({ x: t.x, y: t.y + 0.8, z: t.z }, v, 26, 7, wood ? SPLINTER : t.kind === 'tower' ? STEEL : GRIT, { size: 0.11, span: 0.7, keep: 0.7 });
+  shake(0.16); linger(0.07, 0.35); tricks.smashed(n, t.kind);
+}), _nothing = new THREE.Matrix4().makeScale(0, 0, 0), SPLINTER = [0.95, 0.58, 0.26], GRIT = [0.42, 0.42, 0.48];
+/** Would something she runs into now give way? And if it does, how much of her speed is left. */
+const breaking = () => !rider.calm && wreck.ready(rider.state.speed);
+/** Everything stands again. */
+function mendAll() {
+  if (!wreck.gone.length) return; let rocks = false; for (const t of wreck.mend()) { if (t.thing) { t.thing.down = false; rocks = true; } for (const w of t.walls ?? []) w.r = w.wide; }
+  wrecks.clear(); for (const o of wildsView.group.children) if (o.userData.split) o.visible = true; if (rocks) things.rebuild(); resort.village.forest.mend(); wildView.forest.mend(); wildView.at.set(1e9, 0, 0);
+}
 const lie = () => { found.here = story.lies(run) ? run.part : null; partView.put(found.here, found.here && bumps.point(terrain.lane(0, found.here.s), found.here.s).add(new THREE.Vector3(0, found.here.up ?? 0, 0))); };
 const riderView = new RiderView(rider), dial = new GearDial();
 rider.gear = rider.mount(new Gear(rider, (what, k = 1) => gearNews(what, k)));
@@ -311,6 +331,7 @@ function trickNews(what, v, m) {
       if (n === 5) lily(SHAVED_FIVE); else brag(SHAVED, 0.4); break;
     }
     case 'pump': fx.all(ring.done(v)); if (v > 2) trickHud.shout(`× ${v}`, 'small', 1, 0.6); if (!calmly.matches) cam.kick = Math.max(cam.kick, Math.min(0.8, 0.25 + 0.09 * v)); place.fx.spray.burst(riderView.group, s, 3 + v); break;
+    case 'smashed': fx.all(ring.done(Math.min(8, v))); trickHud.shout(v > 1 ? `Smashed × ${v}` : { tree: 'Timber', snag: 'Timber', rock: 'Rock smashed', split: 'Rock smashed', tower: 'Clang' }[m] ?? 'Smashed', v > 2 ? 'praise' : 'small', 3, 1); if (m === 'tree' || m === 'rock') brag(SMASHED, 0.5); break;
     case 'pins': fx.all(ring.near()); break;
     case 'strike': if (orders.bowled(true)) obeyed(); fx.all(ring.special()); trickHud.shout('Strike', 'praise', 4, 1.6); sparks.ring(feet(), s.velocity, 60, 10, SNOWY); linger(0.3, 0.35); if (!calmly.matches) cam.kick = 1; if (v === 10) lily(BOWLED[0]); break;
     case 'pig': deeds.did('pigs'); if (!intro.on) score.gotPig(v); fx.all(ring.pig()); trickHud.shout('Golden pig', 'fire', 4, 1.8); linger(0.5, 0.35); brag(PIGGED); break;
@@ -473,7 +494,7 @@ function standOn(on) {
 
 function reset() {
   stepOff.clear(); crossed = false; said = {}; roofs = 0;
-  hero.clear(); cam.hero = 0; birds.reset(); tricks.reset(); park.reset(); orders.reset(); pump.reset(); bridge.reset(); bridgeView.reset(); banks.reset(); pipe.reset(); lips.reset(); groomer.reset(); gaps.reset(); balls.reset(); icicles.reset(); slide.reset(); wildsView.reset(); tow.let(); tow.mix = 0; tow.see(0, gfx.camera, rider.state.position, true, () => 9); flying = 0; hopped.s = 0; snowmen.reset(); lie(); sparks.clear(); shave.reset();
+  mendAll(); hero.clear(); cam.hero = 0; birds.reset(); tricks.reset(); park.reset(); orders.reset(); pump.reset(); bridge.reset(); bridgeView.reset(); banks.reset(); pipe.reset(); lips.reset(); groomer.reset(); gaps.reset(); balls.reset(); icicles.reset(); slide.reset(); wildsView.reset(); tow.let(); tow.mix = 0; tow.see(0, gfx.camera, rider.state.position, true, () => 9); flying = 0; hopped.s = 0; snowmen.reset(); lie(); sparks.clear(); shave.reset();
   homeAgain(); standOn(hill);
   rider.resetOnSlope(slope, START.position.x, START.position.z, START.heightAboveSurface); if (run?.level) rider.body.setLinvel({ x: 0, y: slope.downhill.y * SEND, z: slope.downhill.z * SEND }, true); // through the gate
   rider.updateState();
@@ -504,7 +525,7 @@ function newHill(seed = 1 + Math.floor(Math.random() * 9999), marked = null) {
   terrain.generate(seed, run?.style);
   snowMap.patches = terrain.patches;
   snowMap.setMode(snowMap.mode);
-  obstacles.rebuild();
+  mendAll(); obstacles.rebuild();
   things.rebuild(); shaken.clear();
   rails.rebuild(run?.color); perch();
   park.rebuild(); parkView.rebuild(run?.color); bridge.rebuild(); bridgeView.rebuild(slope); groomer.rebuild(); ridesView.rebuild(run?.color); balls.rebuild(); icicles.rebuild(); tube.rebuild(terrain, slope); wildsView.rebuild(run?.part); snowmen.rebuild();
@@ -579,7 +600,7 @@ const finale = new Finale({
   onEnd: () => resort.ui.fade(() => { finale.stop(); chatter.hush(); resort.enter('scene'); }),
 });
 finale.sound.fx = fx; finale.sound.applause = (loud) => { if (finale.sound.on) villageSound.clap(loud); };
-cam.trunks = (p) => { const out = [], z0 = p.z - 3, z1 = p.z + 12; if (place === hill) for (const t of things.trunks) if (t.z > z0 && t.z < z1 && Math.abs(t.x - p.x) < 6) out.push(t); if (place === wild) for (const t of wild.terrain.things) if (t.kind === 'tree' && Math.hypot(t.x - p.x, t.z - p.z) < 13) out.push({ x: t.x, z: t.z, r: 0.35 + 0.95 * t.size }); return out; };
+cam.trunks = (p) => { const out = [], z0 = p.z - 3, z1 = p.z + 12; if (place === hill) for (const t of things.trunks) if (!t.thing.down && t.z > z0 && t.z < z1 && Math.abs(t.x - p.x) < 6) out.push(t); if (place === wild) for (const t of wild.terrain.things) if (t.kind === 'tree' && !t.down && Math.hypot(t.x - p.x, t.z - p.z) < 13) out.push({ x: t.x, z: t.z, r: 0.35 + 0.95 * t.size }); return out; };
 cam.blocked = (x, y, z) => place === yard && inside(x, y - TERRACE.y, z, resort.walker.walls);
 reset();
 
@@ -626,12 +647,13 @@ function gateCard() {
 function toSummit() { results.hide(); finale.stop(); underTheLift(); riding(false); resort.leave(); resort.arrive(); }
 const _near = [], _grip = { above: (q) => bumps.above(q, rider.state.snow), normal: slope.normal, things: _near, through: (q, v, dt) => snowmen.through(q, v, dt) };
 function towed(dt) {
-  const s = rider.state, { p, v } = tow, along = slope.distanceAlong(p); _near.length = 0; for (const t of terrain.things) if (Math.abs(t.s - along) < 4 && Math.abs(t.x - p.x) < 3) _near.push({ x: t.x, z: p.z + (t.s - along) * slope.downhill.z, r: t.kind === 'rock' ? 0.7 * t.size : 0.22 * t.size });
+  const s = rider.state, { p, v } = tow, along = slope.distanceAlong(p); _near.length = 0; for (const t of terrain.things) if (!t.down && Math.abs(t.s - along) < 4 && Math.abs(t.x - p.x) < 3) _near.push({ x: t.x, z: p.z + (t.s - along) * slope.downhill.z, r: t.kind === 'rock' ? 0.7 * t.size : 0.22 * t.size });
   const pull = tow.step(dt, s.position, _grip); if (s.snow.name === 'ice' && s.grounded && pull) rider.applyImpulse(new THREE.Vector3(s.velocity.x, s.velocity.y, s.velocity.z).multiplyScalar(-(rider.input.brake ? 0.5 : 0.12) * dt * s.mass)); // an anchor, on ice
   if (!tow.air && Math.random() < dt * 60) { const side = Math.random() < 0.5 ? -1 : 1; hill.fx.spray.spawn(new THREE.Vector3(p.x + side * 0.4, p.y - 0.85, p.z - 0.3), new THREE.Vector3(v.x * 0.7 + side * (1 + 2 * Math.random()), v.y * 0.7 + 1 + Math.random() * 1.4, v.z * 0.7), 0.04 + Math.random() * 0.14, 0.3 + Math.random() * 0.4); }
 }
 let breathing = 1; // s until something in The Throat does again
 function hillRide(dt) {
+  wreck.step(dt, rider, obstacles.list); if (breaking()) hint('fast', 'Over 120 you smash straight through');
   const s = rider.state, p = s.position; Object.assign(_low, { x: p.x, y: p.y - 0.1, z: p.z });
   const hitting = snowmen.through(_low, s.velocity, dt), keep = rider.gear.smash ? 1 : hitting; if (keep < 1) rider.applyImpulse(new THREE.Vector3(s.velocity.x, 0, s.velocity.z).multiplyScalar((keep - 1) * s.mass));
   snowmen.update(dt, p); pump.update(terrain);
@@ -639,6 +661,7 @@ function hillRide(dt) {
   const d = slope.distanceAlong(p), up = !s.grounded && !tricks.rail; bridge.update(dt, p.x, d, slope.heightOf(p)); bridgeView.update(dt); banks.update(terrain, p.x, d, s.grounded);
   shave.step(dt, terrain.things, p.x, d, up ? bumps.above(p, s.snow) : 0, s.speed, !intro.on);
   if (up) flying = tricks.air; else if (flying) { if (orders.landed(flying, d)) obeyed(); flying = 0; }
+  if (rider.grind.snapped) { rider.grind.snapped = false; fx.all([{ name: 'branch', gain: 0.9 }, { name: 'crack', gain: 0.6 }]); sparks.burst(p, s.velocity, 20, 5, SPLINTER, { size: 0.1 }); shake(0.08); tricks.smashed(wreck.count(), 'branch'); }
   if (rider.grind.snag) { rider.grind.snag = false; fx.all([{ name: 'branch', gain: 0.9 }, { name: 'wood', gain: 0.8, rate: 0.9 }]); tricks.tripped(); if (boast <= 0 && !intro.on) { lily(['That\'s called a *branch*, piggy. We go over them.', 'smug']); boast = 14; } }
   if (up) for (const l of park.lines) if (l.branches && d > l.from && d < l.to) for (const b of l.branches) { const at = l.from + b * (l.to - l.from) / l.total, x = terrain.lane(0, at); if ((hopped.s - at) * (d - at) <= 0 && hopped.s < d && Math.abs(p.x - x) < 1.3 && bumps.above(p, s.snow) > 0.8) tricks.branch(); } hopped.s = d;
   if (rider.stuck > 0.5 && s.speed < 13 && !sticky && !intro.on) { sticky = true; trickHud.shout('Old snow sticks to a bare board. Wax it in the lab', 'small', 2, 3); lily(['Did you forget to wax? You never forget to wax.', 'whoa']); boast = 8; }
@@ -674,6 +697,8 @@ function swim(dt, at, s) {
   if (first) { fx.all([{ name: 'snow', gain: 0.8, rate: 0.5 }, { name: 'whoosh', gain: 0.5, rate: 0.6 }, { name: 'thud', gain: 0.35, rate: 0.6 }]); if (eggs.find('bikini')) { foundOutside('bikini', BATH); setTimeout(postcard, 7500); } else if (!wet) lily(chatter.pick(BATHED)); wet = 9; }
 }
 function villageRide(dt) {
+  wreck.step(dt, rider, yard.trees);
+  { const s = rider.state, over = s.speed - 22; if (over > 0 && s.grounded && s.position.z - SEAM < 70) { rider.applyImpulse(new THREE.Vector3(s.velocity.x, 0, s.velocity.z).multiplyScalar(-Math.min(0.9 * over, 26) / s.speed * dt * s.mass)); if (Math.random() < dt * 14) yard.fx.spray.burst(riderView.group, s, 2 + over / 8); } } // the deep snow past the finish: she may come down very fast
   const s = rider.state, at = { x: s.position.x, y: s.position.y - TERRACE.y - 0.1, z: s.position.z - TERRACE.z }, by = dodge.step(dt, at, s.velocity, !tricks.rail && !rider.input.brake && !resort.ui.fading);
   if (by) { const b = rider.body.translation(); rider.body.setTranslation({ x: b.x + by.x, y: b.y, z: b.z + by.z }, true); }
   riderView.lean = dodge.lean; const broken = resort.village.props.through(at, s.velocity, dt, true, dodge.spared), keep = rider.gear.smash ? Math.max(broken, 0.97) : broken;
@@ -707,10 +732,10 @@ function terrainFeats(dt, s) {
 /** Outside the village. Before each step of the physics. */
 const roam = { along: 0, most: 0, told: 0, times: 0, near: [] };
 function wildRide(dt) {
-  const s = rider.state, p = s.position, v = s.velocity, fast = Math.hypot(v.x, v.z); riderView.lean = 0; wild.follow(p); animals.update(dt, p, v); terrainFeats(dt, s);
+  const s = rider.state, p = s.position, v = s.velocity, fast = Math.hypot(v.x, v.z); riderView.lean = 0; wild.follow(p); wreck.step(dt, rider, wild.terrain.things); animals.update(dt, p, v); terrainFeats(dt, s);
   // Close to a tree is close to a tree, whichever way she goes: seen along her own way.
   roam.along += fast * dt; roam.near.length = 0;
-  if (fast > 4) for (const t of wild.terrain.things) { const x = t.x - p.x, z = t.z - p.z, g = t.g ??= { kind: t.kind, size: t.size }; g.s = roam.along + (x * v.x + z * v.z) / fast; g.x = (x * v.z - z * v.x) / fast; roam.near.push(g); }
+  if (fast > 4) for (const t of wild.terrain.things) { const x = t.x - p.x, z = t.z - p.z, g = t.g ??= { kind: t.kind, size: t.size }; g.down = t.down; g.s = roam.along + (x * v.x + z * v.z) / fast; g.x = (x * v.z - z * v.x) / fast; roam.near.push(g); }
   shave.step(dt, roam.near, 0, roam.along, s.grounded ? 0 : wild.bumps.above(p, s.snow), s.speed);
   const far = outside(p.x, p.z), km = Math.floor(far / 1000);
   if (km > roam.told) { roam.told = km; fx.all(chime.step()); trickHud.shout(`${km} km out`, 'praise', 2, 1.8); if (km % 2) lily(chatter.pick(FAR)); }
@@ -801,7 +826,7 @@ let sketchy = false;          // she has just come down badly
 /** The tree or rock beside her, if one is near. */
 function beside() {
   const p = rider.state.position, along = place.slope.distanceAlong(p); let best = null, d = 4;
-  for (const t of place.terrain.things) { const x = t.x - p.x, z = t.s - along; if (Math.abs(z) > 4 || Math.abs(x) > 4) continue; const q = Math.hypot(x, z) - 0.3 * t.size; if (q < d) { d = q; best = t; } }
+  for (const t of place.terrain.things) { if (t.down) continue; const x = t.x - p.x, z = t.s - along; if (Math.abs(z) > 4 || Math.abs(x) > 4) continue; const q = Math.hypot(x, z) - 0.3 * t.size; if (q < d) { d = q; best = t; } }
   return best && { id: best, kind: best.kind, d, side: gfx.camera.matrixWorld.elements[0] * (best.x - p.x) > 0 ? 1 : -1 };
 }
 /** What the snow and the air look like when she is doing well, and the seconds running out. */
@@ -834,7 +859,7 @@ function firs(dt, p, v) {
   }
   forest.breeze(p, v); if (bang > 0) forest.at.map((t) => ({ t, d: Math.hypot(t.x + forest.parent.position.x - p.x, t.z + forest.parent.position.z - p.z) })).filter((o) => o.d < bang * 0.4).sort((a, b) => a.d - b.d).slice(0, 3).forEach(({ t }) => shed.add(forest.shake(t, 0.5, 0.5, 0.7), 0.6)); // she has come down like a bomb
   const t = shed.idle(dt, forest, gfx.camera.position, gfx.camera.getWorldDirection(_to)); if (t) shed.add(forest.shake(t, 0.35 * (Math.random() - 0.5), 0.35 * (Math.random() - 0.5), 0.45), 0.3);
-  shed.update(dt, snowFx); shaken.update(dt);
+  shed.update(dt, snowFx); shaken.update(dt); wrecks.update(dt);
 }
 /** A really big jump: the music is gone, there is the wind, and the camera hangs back to show how far down it goes. */
 let bang = 0, spoilt = false, rung = 0; // m that the last landing was heard, whether a combo was just lost, and how many lanterns have rung
@@ -1150,7 +1175,7 @@ const loop = new Loop({
     resort.ui.update(frameTime); results.update(frameTime);
     if (results.on && ['Escape', 'KeyE', 'Enter'].some((k) => input.consume(k))) results.hide();
     chat(Math.min(frameTime, 0.1)); herAndHim(Math.min(frameTime, 0.1)); lying.update(frameTime);
-    if (trickHud.update(frameTime, tricks, !resort.active && !lab?.active && !finale.on && !intro.filming, rider.state.speed) && (ticking -= frameTime) <= 0) { ticking = 0.055; fx.play({ name: 'tick', gain: 0.1, rate: 1.5 }); }
+    if (trickHud.update(frameTime, tricks, !resort.active && !lab?.active && !finale.on && !intro.filming, rider.state.speed, breaking()) && (ticking -= frameTime) <= 0) { ticking = 0.055; fx.play({ name: 'tick', gain: 0.1, rate: 1.5 }); }
     mapOut(Math.min(frameTime, 0.1)); gateCard();
     if (dial.tell(frameTime, !lab?.active && !resort.title && !resort.opening && !intro.on && !finale.on)) fx.all(chime.learnt());
     boast -= frameTime; slow = Math.max(0, slow - frameTime); loop.rate += ((slow > 0 ? slowTo : 1) - loop.rate) * (1 - Math.exp(-(slow > 0 ? 40 : 9) * frameTime)); if (loop.rate > 0.995) loop.rate = 1;
@@ -1243,4 +1268,4 @@ Promise.all([within(seen(4), 25000), within(music.fetched, 8000)]).then(() => lo
 
 // Handy for poking at the sim from the browser console.
 gfx.night.on = () => { if (!resort.title && !intro.on && !finale.on && !lab?.active && !chatter.line && !errands.talking && boast <= 0) { lily(chatter.pick(WISHES)); boast = 20; } };
-window.snwbrd = { ipod, snaps, toyRace, cookieBox, sledge, photo, openPhoto, purse, shopBox, deeds, dial, bolted, trail, toSummit, offBy, gateOf, aboard, hero, birds, lanterns, eggs, postcard, swim, animals, animalsView, feat, rockets, errands, carry, startErrand, goto: (id) => { const r = RUNS.find((o) => o.id === id); newHill(r.seed, r); riding(true); reset(); }, loading, tube, balls, icicles, slide, gaps, wildsView, headlamp, wildView, roam, wild, ghosts, ghostView, haunt, aloft, pipe, lips, groomer, ridesView, tow, bridge, banks, SCENES, LIFTS, quests, gaze, orders, dodge, stamp, lying, fullMap, openMap, whereTo, owe: (why) => { owed = why; spared = -1; }, pump, snowmen, partView, minimap, shaken, shed, story, park, things, terrain, parkView, sparks, loop, music, jukebox, fx, heard, score, results, snowSound, villageSound, save, closet, wardrobe, finale, intro, firstSlope, menu, toTitle, gfx, cam, hold, physics, slope, snowMap, bumps, terrain, newHill, resort, toVillage, RUNS, input, look, chatter, get place() { return place === wild ? 'wild' : place === yard ? 'yard' : 'hill'; }, yard, hill, hopOff, rider, riderView, reset, tricks, trickHud, MOVES, camera: gfx.camera, get lab() { return lab; } };
+window.snwbrd = { wreckList: () => obstacles.list, ipod, wreck, wrecks, snaps, toyRace, cookieBox, sledge, photo, openPhoto, purse, shopBox, deeds, dial, bolted, trail, toSummit, offBy, gateOf, aboard, hero, birds, lanterns, eggs, postcard, swim, animals, animalsView, feat, rockets, errands, carry, startErrand, goto: (id) => { const r = RUNS.find((o) => o.id === id); newHill(r.seed, r); riding(true); reset(); }, loading, tube, balls, icicles, slide, gaps, wildsView, headlamp, wildView, roam, wild, ghosts, ghostView, haunt, aloft, pipe, lips, groomer, ridesView, tow, bridge, banks, SCENES, LIFTS, quests, gaze, orders, dodge, stamp, lying, fullMap, openMap, whereTo, owe: (why) => { owed = why; spared = -1; }, pump, snowmen, partView, minimap, shaken, shed, story, park, things, terrain, parkView, sparks, loop, music, jukebox, fx, heard, score, results, snowSound, villageSound, save, closet, wardrobe, finale, intro, firstSlope, menu, toTitle, gfx, cam, hold, physics, slope, snowMap, bumps, terrain, newHill, resort, toVillage, RUNS, input, look, chatter, get place() { return place === wild ? 'wild' : place === yard ? 'yard' : 'hill'; }, yard, hill, hopOff, rider, riderView, reset, tricks, trickHud, MOVES, camera: gfx.camera, get lab() { return lab; } };

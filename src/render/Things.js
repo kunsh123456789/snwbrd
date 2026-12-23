@@ -26,10 +26,10 @@ export class Things {
     this.terrain.things.forEach((t, i) => {
       this.ground.point(t.x, t.s, o.position);
       o.quaternion.setFromAxisAngle(up, t.turn); o.scale.setScalar(t.size);
-      if (t.kind === 'tree') { o.position.y -= 0.05; o.updateMatrix(); trees.push(o.matrix.clone()); this.trunks.push({ x: o.position.x, z: o.position.z, r: 0.35 + 0.95 * t.size }); return; }
+      if (t.kind === 'tree') { o.position.y -= 0.05; o.updateMatrix(); trees.push(o.matrix.clone()); this.trunks.push({ x: o.position.x, z: o.position.z, r: 0.35 + 0.95 * t.size, thing: t }); return; }
       const mesh = this.meshes[i % this.meshes.length];
       o.position.addScaledVector(this.slope.normal, t.size * 0.28); o.quaternion.premultiply(lean.setFromUnitVectors(up, this.slope.normal));
-      o.updateMatrix(); mesh.setMatrixAt(mesh.count++, o.matrix);
+      o.updateMatrix(); t.drawn = [mesh, mesh.count]; mesh.setMatrixAt(mesh.count++, o.matrix);
     });
     for (const m of this.meshes) m.instanceMatrix.needsUpdate = true;
     this.forest.set(trees);

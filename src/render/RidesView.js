@@ -37,13 +37,13 @@ export class RidesView {
   /** Towers beside the cable, holding it up from below, and a few chairs nobody came back for. */
   lift(l) {
     const at = new THREE.Vector3(), dir = new THREE.Vector3(), foot = new THREE.Vector3(), n = l.pts.length, place = (d) => { const i = Math.min(n - 1, Math.round(d / 2)); at.copy(l.pts[i]); dir.subVectors(l.pts[Math.min(n - 1, i + 1)], l.pts[Math.max(0, i - 1)]); this.ground.point(...l.at[i], foot); return Math.atan2(dir.x, dir.z); };
-    const put = (k, yaw, p) => { const g = k.build(); g.position.copy(p); g.rotation.y = yaw; g.traverse((m) => { m.castShadow = m.receiveShadow = true; }); this.add(g); };
+    const put = (k, yaw, p) => { const g = k.build(); g.position.copy(p); g.rotation.y = yaw; g.traverse((m) => { m.castShadow = m.receiveShadow = true; }); return this.add(g); };
     { const yaw = place(0), k = new Kit(); k.box([1.5, 0.7, 1.1], '#8d8f94', { at: [0, 0.02, -1.1], skin: 'stone' }).box([1.3, 0.14, 0.9], SNOW, { at: [0, 0.42, -1.1] }).cyl(0.06, 0.06, 0.5, IRON, { at: [0, 0.2, -0.45], rot: [Math.PI / 2, 0, 0], mat: 'metal' }); put(k, yaw, foot); }
     const long = 2 * (n - 1);
     for (const d of this.terrain.towers(long, l.every)) {
       const yaw = place(d), k = new Kit(), h = at.y - foot.y, x = -1.6; k.cyl(0.24, 0.17, h + 1.9, STEEL, { at: [x, h / 2 - 0.45, 0], sides: 10, mat: 'metal' }).box([1.75, 0.16, 0.2], STEEL, { at: [x / 2 - 0.02, h - 0.32, 0], mat: 'metal' }).box([0.12, 0.14, 1.3], IRON, { at: [0, h - 0.2, 0], mat: 'metal' });
       for (const z of [-0.45, 0, 0.45]) k.cyl(0.085, 0.085, 0.07, '#23262c', { at: [0, h - 0.1, z], rot: [0, 0, Math.PI / 2], sides: 14 }); for (let y = 0.6; y < h; y += 0.42) k.box([0.34, 0.03, 0.03], '#8a949e', { at: [x, y, -0.25] });
-      k.box([0.5, 0.14, 0.5], SNOW, { at: [x, h + 0.55, 0] }).cyl(0.55, 0.45, 0.5, '#8d8f94', { at: [x, 0.1, 0], sides: 8 }); put(k, yaw, foot);
+      k.box([0.5, 0.14, 0.5], SNOW, { at: [x, h + 0.55, 0] }).cyl(0.55, 0.45, 0.5, '#8d8f94', { at: [x, 0.1, 0], sides: 8 }); put(k, yaw, foot).userData.breaks = h;
     }
     for (let d = 26 + l.every * 0.55, i = 0; d < long - 4; d += l.every, i++) { // under the cable, where she does not come
       if (i % 3 === 2) continue; const yaw = place(d), k = new Kit(), seat = '#7b4a2f', askew = [0.14, -0.22, 0.05][i % 3];

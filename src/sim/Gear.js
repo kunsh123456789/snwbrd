@@ -5,7 +5,7 @@ import { layout, bare, weigh } from '../lab/fit.js';
 const { clamp, smoothstep } = THREE.MathUtils;
 const _d = new THREE.Vector3(), _f = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0);
 
-const BURN = 1.7, FILL = 6, THRUST = 11, ROCKET_TOP = [30, 38];      // s a full tank lasts, s to fill it, m/s^2, and the speeds between which it gives up
+const BURN = 1.7, FILL = 6, THRUST = 11, ROCKET_TOP = [44, 56];      // s a full tank lasts, s to fill it, m/s^2, and the speeds between which it gives up
 const CANOPY = 2.4, FOLDS = 3, REPACK = 1;                            // m^2 of chute, the speed it folds at by itself, s before it can be opened again
 const FAN = 2.6, FAN_TOP = 15;                                        // m/s^2 at a standstill, m/s where it no longer pushes
 const WIND = 6, WOUND = 7, RELEASE = 0.7;                             // m/s of speed scrubbed off that wind the wheel up; what it gives back, and in how long
@@ -106,7 +106,7 @@ export class Gear {
     }
     if (this.trolley) {
       if ((this.turnIn -= dt) <= 0) { this.turnIn = 1.5 + 2.5 * this.luck(); this.drift = (this.luck() - 0.5) * 0.36; if (!air && v > 5) this.on('squeak', Math.abs(this.drift) / 0.18); }
-      this.wander += ((v > 3 && !air ? this.drift : 0) - this.wander) * (1 - Math.exp(-3 * dt)); if (!air && !inp.brake && v > 2) this.push(s.lead, 0.7 * (1 - smoothstep(v, 30, 40)) * (1 - 0.8 * s.snow.powder));
+      this.wander += ((v > 3 && !air ? this.drift : 0) - this.wander) * (1 - Math.exp(-3 * dt)); if (!air && !inp.brake && v > 2) this.push(s.lead, 0.7 * (1 - smoothstep(v, 42, 54)) * (1 - 0.8 * s.snow.powder));
     }
     if (this.n.rocket) {
       if (!held) this.empty = false; const go = held && this.fuel > 0 && !inp.brake && !this.empty && (this.firing || this.fuel > 0.12); // once empty it wants a new press
@@ -127,7 +127,7 @@ export class Gear {
       if (this.giving > 0 && s.grounded && !inp.brake) { const d = Math.min(this.giving, (dt / RELEASE) * this.power); this.giving -= d; this.wound = Math.max(0, this.giving); this.push(s.lead, (WOUND * d) / dt * (1 - smoothstep(v, ...ROCKET_TOP))); }
     }
     if (this.n.fan && v > 1 && !inp.brake) this.push(s.lead, v < FAN_TOP ? FAN * (1 - v / FAN_TOP) : -0.03 * (v - FAN_TOP));
-    if (this.long && s.grounded && !inp.brake && v > 4) this.push(s.lead, 0.12 * this.long * (1 - smoothstep(v, 28, 36)));
+    if (this.long && s.grounded && !inp.brake && v > 4) this.push(s.lead, 0.12 * this.long * (1 - smoothstep(v, 40, 52)));
     const dragging = 0.03 * this.spoiler + 0.02 * (this.wings.left + this.wings.right) + (this.smash ? 0.08 : 0); // m^2 more in the wind
     if (dragging && v > 1) r.applyForce(_f.copy(s.velocity).multiplyScalar(-0.6 * dragging * v), null, 0x66aaff);
     if (!air) return;

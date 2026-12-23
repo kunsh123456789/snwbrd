@@ -51,6 +51,13 @@ export const FLUSHED = [
   ['Everything with wings runs from me. Everything with a tail follows, piggy.', 'wink'],
   ['Oh, now *they* get to be flighty.', 'eyeroll'],
 ];
+/** Straight through a tree, or a rock. */
+export const SMASHED = [
+  ['Tall, stiff, and down in two seconds. You two should talk.', 'smug'],
+  ['Never slow down for wood. Words to live by, piggy.', 'wink'],
+  ['I like it rough. The tree didn\'t.', 'smug'],
+  ['Timber! ...That was somebody\'s Christmas.', 'joy'],
+];
 /** Five trees in a row. */
 export const SHAVED_FIVE = ['Five trees and *not one* got a hand on me. Losers.', 'smug'];
 /** On the slopes with roofs, pipes and a groomer, and on her rope: each once a run. */

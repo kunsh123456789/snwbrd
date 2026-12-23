@@ -476,7 +476,7 @@ export class Village {
       spots.push([x, z, 0.8 + 0.75 * rand()]);
     }
     const o = new THREE.Object3D(); this.forest = new Forest(this.group, spots.length + 4);
-    this.forest.set([...spots.map(([x, z, s], i) => { o.position.set(x, (beyond(x, z) ? ground(x, z + TERRACE.z) - TERRACE.y : sheet(x, z)) - 0.05, z); o.rotation.y = i * 2.4; o.scale.setScalar(s); o.updateMatrix(); if (!beyond(x, z)) this.round(x, z, 0.4 * s); else this.outside.push({ x, z: z + TERRACE.z, size: s }); return o.matrix.clone(); }), (() => { const [x, z, y, s] = this.tall; o.position.set(x, y + 0.2, z); o.rotation.y = 1; o.scale.setScalar(s); o.updateMatrix(); return o.matrix.clone(); })()]);
+    this.forest.set([...spots.map(([x, z, s], i) => { o.position.set(x, (beyond(x, z) ? ground(x, z + TERRACE.z) - TERRACE.y : sheet(x, z)) - 0.05, z); o.rotation.y = i * 2.4; o.scale.setScalar(s); o.updateMatrix(); if (!beyond(x, z)) { this.round(x, z, 0.4 * s); const c = this.walls.circles.at(-1); c.tree = { size: s, walls: [c] }; } else this.outside.push({ x, z: z + TERRACE.z, size: s }); return o.matrix.clone(); }), (() => { const [x, z, y, s] = this.tall; o.position.set(x, y + 0.2, z); o.rotation.y = 1; o.scale.setScalar(s); o.updateMatrix(); return o.matrix.clone(); })()]);
   }
 
   /** From the chimneys, all leaning with the same wind. */

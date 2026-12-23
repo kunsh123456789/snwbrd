@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { WIND } from './air.js';
 
 const NEAR = 48, KEEP = 6;      // m: nearer than this a tree has all its branches; it keeps them a little longer once it has them
-const KINDS = 4, _eye = new THREE.Vector3();
+export const KINDS = 4;
+const _eye = new THREE.Vector3();
 export const FIR = { tall: 5, wide: 1.5 }; // m, at size 1: what the solid parts and the shadows on the hill go by
 
 /** A fir: a trunk with branches in rings, each a bent sheet with a picture of a branch on it (tools/fir_bough.py). `far`: fewer and broader ones. */
@@ -93,7 +94,7 @@ export class Forest {
   touch(p, v, room = 0.25) {
     const o = this.parent.position, x = p.x - o.x, y = p.y - o.y, z = p.z - o.z, hit = [];
     for (const t of this.at) {
-      if (Math.abs(t.x - x) > 3 || Math.abs(t.z - z) > 3) { t.in = false; continue; }
+      if (t.gone || Math.abs(t.x - x) > 3 || Math.abs(t.z - z) > 3) { t.in = false; continue; }
       const high = (y + 0.9 - t.y) / (5 * t.s), near = high > -0.2 && high < 1 && Math.hypot(t.x - x, t.z - z) < 1.3 * t.s * (1 - Math.max(0, high)) + room;
       if (near && !t.in && Math.hypot(v.x, v.z) > 0.8) hit.push(t); t.in = near;
     }
@@ -103,18 +104,25 @@ export class Forest {
   breeze(p, v, room = 5) {
     const o = this.parent.position, fast = Math.hypot(v.x, v.z); if (fast < 11) return;
     for (const t of this.at) {
-      const dx = t.x + o.x - p.x, dz = t.z + o.z - p.z; if (Math.abs(dx) > room || Math.abs(dz) > room) { t.blown = false; continue; }
+      const dx = t.x + o.x - p.x, dz = t.z + o.z - p.z; if (t.gone || Math.abs(dx) > room || Math.abs(dz) > room) { t.blown = false; continue; }
       const d = Math.hypot(dx, dz); if (t.blown || d > room || dx * v.x + dz * v.z > 0) continue; t.blown = true; const k = 0.055 * (1 - 0.6 * d / room);
       shaken.push(t.x + o.x, t.z + o.z, v.x * k + dx / d * 0.5, v.z * k + dz / d * 0.5, 0);
     }
   }
+  /** The one that stands at x, z (in the world) is no longer there. Returns the matrix it had, in the world, and which of the firs it was. */
+  fell(x, z) {
+    const o = this.parent.position; let j = -1, near = 0.5; this.at.forEach((t, i) => { const d = Math.hypot(t.x + o.x - x, t.z + o.z - z); if (!t.gone && d < near) { near = d; j = i; } }); if (j < 0) return null;
+    const t = this.at[j]; t.gone = true; this.eye.set(1e9, 0, 0); return { m: t.m.clone().premultiply(new THREE.Matrix4().makeTranslation(o)), kind: (t.i ?? j) % KINDS };
+  }
+  /** All of them again. */
+  mend() { for (const t of this.at) t.gone = false; this.eye.set(1e9, 0, 0); }
   /** Give it a push: `x`, `z` m/s at the top. `bare`: how much of its snow comes off. */
   shake(t, x, z, bare) { const o = this.parent.position; shaken.push(t.x + o.x, t.z + o.z, x, z, bare); return { x: t.x + o.x, y: t.y + o.y, z: t.z + o.z, s: t.s }; }
   update(camera) {
     const eye = _eye.copy(camera).sub(this.parent.position); // the parent stands straight
     if (this.eye.distanceToSquared(eye) < 4) return; this.eye.copy(eye);
     for (const k of this.kinds) for (const m of k) m.count = 0;
-    this.at.forEach((t, j) => { const i = t.i ?? j; const d = Math.hypot(t.x - eye.x, t.y - eye.y, t.z - eye.z); t.near = d < NEAR + (t.near ? KEEP : 0); const mesh = this.kinds[i % KINDS][t.near ? 0 : 1]; if (mesh.count < mesh.instanceMatrix.count) mesh.setMatrixAt(mesh.count++, t.m); });
+    this.at.forEach((t, j) => { if (t.gone) return; const i = t.i ?? j; const d = Math.hypot(t.x - eye.x, t.y - eye.y, t.z - eye.z); t.near = d < NEAR + (t.near ? KEEP : 0); const mesh = this.kinds[i % KINDS][t.near ? 0 : 1]; if (mesh.count < mesh.instanceMatrix.count) mesh.setMatrixAt(mesh.count++, t.m); });
     for (const k of this.kinds) for (const m of k) { m.visible = m.count > 0; m.instanceMatrix.needsUpdate = true; }
   }
 }

@@ -42,7 +42,7 @@ export class WildsView {
     this.strew(rocks);
     for (const b of T.splits) for (const side of [-1, 1]) {
       const pts = [], raw = half(b.size, side); for (let i = 0; i < raw.length; i += 3) pts.push(new THREE.Vector3(raw[i], raw[i + 1], raw[i + 2])); const m = new THREE.InstancedMesh(cracked(new ConvexGeometry(pts)), this.stone, 1);
-      this.ground.point(b.x, b.s, _o.position); _o.quaternion.copy(this.slope.rotation); _o.scale.set(1, 1, 1); _o.updateMatrix(); m.setMatrixAt(0, _o.matrix); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.receiveShadow = true; this.add(m);
+      this.ground.point(b.x, b.s, _o.position); _o.quaternion.copy(this.slope.rotation); _o.scale.set(1, 1, 1); _o.updateMatrix(); m.setMatrixAt(0, _o.matrix); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.userData.split = [b, side]; this.add(m);
     }
     for (const t of T.snags) this.snag(t);
     for (const t of T.tubes) this.pipe(t);
@@ -57,7 +57,7 @@ export class WildsView {
     k.cyl(0.34, 0.13, h, bark, { at: [0, h / 2 - 0.3, 0], sides: 11 }).cyl(0.13, 0.02, 0.9, '#8a6a48', { at: [0.02, h + 0.05, 0], sides: 6, rot: [0.1, 0, 0.12] });
     for (let i = 0; i < 6; i++) { const y = 1.7 + (h - 2.3) * dice(i, t.s), a = dice(i, t.s + 1) * 6.28, l = 0.5 + 1.1 * dice(i, t.s + 2); k.cyl(0.06, 0.02, l, bark, { at: [Math.cos(a) * l * 0.45, y + l * 0.18, Math.sin(a) * l * 0.45], rot: [Math.sin(a) * 1.15, 0, -Math.cos(a) * 1.15], sides: 5 }); }
     if (t.scratched) for (const [y, turn, w] of [[h - 2.0, 0.3, 1], [h - 3.0, -0.75, 0.85]]) for (let i = 0; i < 4; i++) { const a = turn + (i - 1.5) * 0.36, r = 0.30 - 0.2 * y / h + 0.045; k.box([0.085, (1.15 - 0.14 * Math.abs(i - 1.2)) * w, 0.05], wood, { at: [Math.sin(a) * r, y - 0.05 * i, -Math.cos(a) * r], rot: [0, -a, 0.17] }); } // to her as she comes down
-    const g = k.build(); g.position.copy(at); g.rotation.y = 0.4 * (dice(t.s) - 0.5); g.traverse((m) => { m.castShadow = m.receiveShadow = true; }); this.add(g);
+    const g = k.build(); g.position.copy(at); g.rotation.y = 0.4 * (dice(t.s) - 0.5); g.userData.breaks = h; g.traverse((m) => { m.castShadow = m.receiveShadow = true; }); this.add(g);
   }
 
   /** Lit by what comes in at its ends, and by whatever lamp she has on. */

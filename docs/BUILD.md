@@ -53,3 +53,9 @@ The setting is `volume`, 0 to 2, and starts at 1, the middle. Up to 1 the music 
 ## Lily's iPod (done)
 
 H held for a moment (a tap is the next song), or the pause menu. `src/hud/IPod.js` is what is seen, `src/sound/Jukebox.js` (`now`, `later`, `flip`, `drop`, `mix`) what it does, on the same songs, queue and favourites as the jukebox in the lab. The game waits while it is open. Stopped on it, it is quiet; with the headphones off the mountain has its own music back. A queue goes round; a queue of one is followed by all the others. `tests/ipod.test.js`.
+
+## Speed and smashing through
+
+- Flat out is about 200 km/h (`SNOW.top`, `DOWNHILL`, `tuckDragArea` in `config.js`; above `SNOW.top` the snow holds her back). The runout past the finish is deep snow and brakes hard above 22 m/s.
+- `sim/Smash.js`: from 120 km/h (`BREAKS`) a tree, rock, split rock, dead tree or lift tower gives way and takes some of her speed; for 1.2 s after one she still gets through the next, down to 65 km/h. The speed bars are orange exactly while that holds. Snowballs, icicles, the groomer and branches on logs follow the same rule in `main.js`.
+- `render/Smashed.js` shows what flies. A restart puts everything back (`mendAll`). Test: `npm run test:smash`.

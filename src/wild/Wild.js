@@ -111,9 +111,9 @@ export class Wild {
   follow(p, on = true) {
     this.terrain.follow(p.x, p.z - BOX.z0); if (on && Math.hypot(p.x - this.at.x, p.z - this.at.z) < 8) return; if (!on && !this.bodies.size) return;
     const near = []; this.at = on ? { x: p.x, z: p.z } : { x: 1e9, z: 1e9 };
-    if (on) { const all = [this.also]; for (let j = Math.floor((p.z - SOLID) / CHUNK); j <= (p.z + SOLID) / CHUNK; j++) for (let i = Math.floor((p.x - SOLID) / CHUNK); i <= (p.x + SOLID) / CHUNK; i++) all.push(this.patch(i, j)); for (const l of all) for (const t of l) if (Math.hypot(t.x - p.x, t.z - p.z) < SOLID) near.push(t); }
+    if (on) { const all = [this.also]; for (let j = Math.floor((p.z - SOLID) / CHUNK); j <= (p.z + SOLID) / CHUNK; j++) for (let i = Math.floor((p.x - SOLID) / CHUNK); i <= (p.x + SOLID) / CHUNK; i++) all.push(this.patch(i, j)); for (const l of all) for (const t of l) if (!t.down && Math.hypot(t.x - p.x, t.z - p.z) < SOLID) near.push(t); }
     const { world } = this.physics, keep = new Set(near); for (const [t, b] of this.bodies) if (!keep.has(t)) { world.removeRigidBody(b); this.bodies.delete(t); }
-    for (const t of near) if (!this.bodies.has(t)) { const tree = t.kind === 'tree', b = world.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(t.x, t.y + (tree ? 1.5 : 0.28 * t.size), t.z)); world.createCollider(tree ? RAPIER.ColliderDesc.capsule(1.6, 0.2 * t.size) : RAPIER.ColliderDesc.ball(t.size * 0.46), b); this.bodies.set(t, b); }
+    for (const t of near) if (!this.bodies.has(t)) { const tree = t.kind === 'tree', b = world.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(t.x, t.y + (tree ? 1.5 : 0.28 * t.size), t.z)); t.r = (tree ? 0.2 : 0.46) * t.size; t.tall = tree ? 3.1 + 0.2 * t.size : 0.76 * t.size; t.solid = world.createCollider(tree ? RAPIER.ColliderDesc.capsule(1.6, 0.2 * t.size) : RAPIER.ColliderDesc.ball(t.size * 0.46), b); this.bodies.set(t, b); }
     this.terrain.things = near;
   }
 }

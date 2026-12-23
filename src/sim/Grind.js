@@ -1,3 +1,4 @@
+import { BREAKS } from './Smash.js';
 import * as THREE from 'three';
 import { BOARD, CONTROL } from '../config.js';
 
@@ -16,7 +17,7 @@ const _at = new THREE.Vector3(), _dir = new THREE.Vector3(), _up = new THREE.Vec
  */
 export class Grind {
   constructor(rider) { this.rider = rider; this.reset(); }
-  reset() { this.on = this.left = null; this.touched = this.snag = false; this.rest = 0; this.style = 'flat'; this.side = 1; this.ghost(0); }
+  reset() { this.on = this.left = null; this.touched = this.snag = this.snapped = false; this.rest = 0; this.style = 'flat'; this.side = 1; this.ghost(0); }
   /** For so long she goes through the side fences, whose solid part is taller than what you see. */
   ghost(t) { const g = t > 0 ? GROUPS.ghost : GROUPS.rider; this.through = t; if (g !== this.groups) { this.groups = g; this.rider.boardCollider?.setCollisionGroups(g); this.rider.pillCollider?.setCollisionGroups(g); } }
 
@@ -32,10 +33,10 @@ export class Grind {
     this.chained(g); if (g.quit) return this.leave(false);
     if (r.input.jump) return this.leave(true);
     const was = g.u; g.u += g.v * g.way * dt;
-    if (g.line.branches?.some((b) => (was - b) * (g.u - b) <= 0)) { g.v *= 0.6; this.snag = true; return this.leave(false); }
+    if (g.line.branches?.some((b) => (was - b) * (g.u - b) <= 0)) if (g.v >= BREAKS) { g.v *= 0.94; this.snapped = true; } else { g.v *= 0.6; this.snag = true; return this.leave(false); }
     if (g.u <= 0 || g.u >= g.line.total || (g.line.kind === 'fence' && g.t > FENCE_TIME)) return this.leave(false);
     park.point(g.line, g.u, _at, _dir).y += BOARD.halfExtents.y + 0.02; _dir.multiplyScalar(g.way);
-    g.v = clamp(g.v + (-_dir.y * 9.81 * 0.75 - 0.35) * dt, 5, 31);
+    g.v = clamp(g.v + (-_dir.y * 9.81 * 0.75 - 0.35) * dt, 5, 50);
     // which way round the board is
     const last = (g.way > 0 ? g.line.total - g.u : g.u) / g.v; // s until it ends: back in line by then
     const goal = last < 0.32 ? 0 : SIDEWAYS[this.style] * this.side; g.yaw += (goal - g.yaw) * (1 - Math.exp(-13 * dt));

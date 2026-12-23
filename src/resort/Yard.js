@@ -57,7 +57,8 @@ export class Yard {
     const solid = (shape, x, h, z, rot = 0) => physics.world.createCollider(shape.setTranslation(x, h, z).setRotation(q.setFromAxisAngle(up, rot)).setFriction(0.05).setFrictionCombineRule(RAPIER.CoefficientCombineRule.Min), body);
     // a thing that breaks keeps hold of its own, to be let through (Breakables.js)
     for (const b of walls.boxes) { if (b.wet) continue; const h = (b.h ?? 3) / 2; const c = solid(RAPIER.ColliderDesc.cuboid(b.hw, h + 0.25, b.hd), b.x, y + b.y + h - 0.25, b.z, b.rot); if (b.prop) b.prop.collider = c; }
-    for (const w of walls.circles) { if (w.wet) continue; const h = (w.h ?? 2.9) / 2, c = solid(RAPIER.ColliderDesc.cylinder(h + 0.25, w.r), w.x, y + w.y + h - 0.25, w.z); if (w.prop) w.prop.collider = c; }
+    this.trees = []; // what stands there that she can go through (Smash.js). `walls`: where the walker and the dodging have it
+    for (const w of walls.circles) { if (w.wet) continue; const h = (w.h ?? 2.9) / 2, c = solid(RAPIER.ColliderDesc.cylinder(h + 0.25, w.r), w.x, y + w.y + h - 0.25, w.z); if (w.prop) w.prop.collider = c; if (w.tree) { if (!w.tree.walls.includes(w)) w.tree.walls.push(w); this.trees.push({ kind: 'tree', x: w.x, y: y + w.y, z: w.z, r: w.r, tall: 2 * h, size: w.tree.size, walls: w.tree.walls, solid: c }); } }
     for (const s of [-1, 1]) solid(RAPIER.ColliderDesc.cuboid(36, 12, 1), s * 92, y, walls.limits.z[0] - 1.4); // either side of the hill. Everywhere else she can ride on out (wild/)
   }
 }

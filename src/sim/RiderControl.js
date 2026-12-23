@@ -1,3 +1,4 @@
+import { holdAt } from './SnowContact.js';
 import * as THREE from 'three';
 import { CONTROL as C, SNOW } from '../config.js';
 
@@ -107,7 +108,7 @@ export class RiderControl {
     const lean = inp.press ? 0 : Math.abs(this.edge); // up on one end of the board there is no edge to turn on
     const dir = -Math.sign(this.edge); // + = left
     let rate = Math.max(v / C.turnRadius, C.slowTurnRate);
-    rate = Math.min(rate, C.maxTurnAccel / Math.max(v, 1));
+    rate = Math.min(rate, C.maxTurnAccel * holdAt(v) / Math.max(v, 1));
     if (this.edge * s.stance < 0) rate *= C.heelSide;
     rate *= s.snow.turn;
     const loose = inp.tuck ? C.tuckTurn : 1; // in a tuck there is a little less of it, and half the slide

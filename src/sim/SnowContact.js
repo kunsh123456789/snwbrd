@@ -16,6 +16,8 @@ const WAX = 0.6;               // m/s^2, waxed: more than what the base's own fr
 const RUSH = 0.14;            // 1/s, about what snow and air take off her speed, given back during a flying start
 const _origin = new THREE.Vector3();
 const WORLD_UP = new THREE.Vector3(0, 1, 0);
+/** How much better an edge holds at this speed. */
+export const holdAt = (v) => 1 + SNOW.hold[2] * THREE.MathUtils.smoothstep(v, SNOW.hold[0], SNOW.hold[1]);
 
 /**
  * How the board interacts with snow. The key quantity is the slip angle between
@@ -97,6 +99,7 @@ export class SnowContact {
     // Aerodynamic drag, always on.
     const cda = r.input.tuck ? SNOW.tuckDragArea : SNOW.dragArea;
     _f.copy(s.velocity).multiplyScalar(-0.5 * SNOW.airDensity * cda * s.speed);
+    if (s.speed > SNOW.top) _f.addScaledVector(s.velocity, -3 * (1 - SNOW.top / s.speed) * s.mass);
     if (s.speed > 0.01) r.applyForce(_f, null, 0x66aaff);
     if (r.rush > 0) { // fresh off a flying start: a push that about cancels the drag, fading over the last second
       r.rush -= dt;
@@ -129,7 +132,7 @@ export class SnowContact {
 
     // Turning: the edge pushes across the board; the part across her path bends it toward the nose.
     const load = s.normalForce / s.mass; // m/s^2
-    const edgePush = Math.min(SNOW.bite * s.snow.bite * v * Math.abs(sin), SNOW.gripMu * s.snow.grip * load) * (r.input.press ? 0.1 : 1); // only one end of it touches
+    const edgePush = Math.min(SNOW.bite * s.snow.bite * v * Math.abs(sin), SNOW.gripMu * holdAt(v) * s.snow.grip * load) * (r.input.press ? 0.1 : 1); // only one end of it touches
     const turn = edgePush * Math.sign(sin) * cos;
 
     // Skidding: the part along her path is snow being ploughed. It never reverses the motion.
@@ -146,7 +149,7 @@ export class SnowContact {
     if (Math.abs(wade) > 0.005) r.applyForce(_f.copy(_vp).multiplyScalar(-wade * s.mass), null, 0xbb88ff);
 
     // Waxed: the snow hardly holds her. Nothing to notice at once, but it adds up.
-    if (r.wax && !r.calm && !r.input.brake && v > 1) r.applyForce(_f.copy(_vp).multiplyScalar(WAX * Math.abs(cos) * (1 - THREE.MathUtils.smoothstep(v, 30, 40)) * s.mass), null, 0x88ffee);
+    if (r.wax && !r.calm && !r.input.brake && v > 1) r.applyForce(_f.copy(_vp).multiplyScalar(WAX * Math.abs(cos) * (1 - THREE.MathUtils.smoothstep(v, 42, 54)) * s.mass), null, 0x88ffee);
 
     // Old, wet snow on the flats, and nothing on the board against it.
     const sticky = r.calm ? 0 : r.physics.bumps?.terrain?.sticky?.(r.physics.slope.distanceAlong(s.position)) ?? 0; r.stuck = r.wax || r.gear?.hot ? 0 : sticky;
@@ -154,12 +157,12 @@ export class SnowContact {
     // Ridges across the run. A wide stance soaks them up, a narrow one makes them worse.
     r.shaken = r.calm ? 0 : (r.physics.bumps?.terrain?.rough?.(r.physics.slope.distanceAlong(s.position)) ?? 0) * [1.35, 1, 0][r.stance ?? 1] * (r.gear?.smooth ?? 1);
     if (r.shaken > 0 && v > 5) r.applyForce(_f.copy(_vp).multiplyScalar(-RATTLE * (v - 5) * r.shaken * s.mass), null, 0xbb88ff);
-    if (r.weight === 0 && !r.calm && !r.input.brake && v > 4) r.applyForce(_f.copy(_vp).multiplyScalar(NOSE * Math.max(0, -_vp.y) * (1 - s.snow.powder) * (1 - THREE.MathUtils.smoothstep(v, 30, 40)) * s.mass), null, 0x88ffee); // it wants to go down
-    if (r.flex === 2 && !r.calm && !r.input.brake && v > 4) r.applyForce(_f.copy(_vp).multiplyScalar(STIFF * Math.abs(cos) * (1 - THREE.MathUtils.smoothstep(v, 30, 40)) * s.mass), null, 0x88ffee);
+    if (r.weight === 0 && !r.calm && !r.input.brake && v > 4) r.applyForce(_f.copy(_vp).multiplyScalar(NOSE * Math.max(0, -_vp.y) * (1 - s.snow.powder) * (1 - THREE.MathUtils.smoothstep(v, 42, 54)) * s.mass), null, 0x88ffee); // it wants to go down
+    if (r.flex === 2 && !r.calm && !r.input.brake && v > 4) r.applyForce(_f.copy(_vp).multiplyScalar(STIFF * Math.abs(cos) * (1 - THREE.MathUtils.smoothstep(v, 42, 54)) * s.mass), null, 0x88ffee);
 
     // The hill's helping hand. Not for beginners on the first slope, nor while she is trying to stop.
     if (!r.calm && !r.input.brake) {
-      const help = -r.physics.gravity.y * DOWNHILL.extra * Math.max(0, -_vp.y - DOWNHILL.level) * Math.abs(cos) * (1 - THREE.MathUtils.smoothstep(v, ...DOWNHILL.fade));
+      const help = -r.physics.gravity.y * (r.input.tuck ? DOWNHILL.tuck : DOWNHILL.extra) * Math.max(0, -_vp.y - DOWNHILL.level) * Math.abs(cos) * (1 - THREE.MathUtils.smoothstep(v, ...(r.input.tuck ? DOWNHILL.tuckFade : DOWNHILL.fade))) * (1 - 0.85 * r.stuck);
       if (help > 0.01) r.applyForce(_f.copy(_vp).multiplyScalar(help * s.mass), null, 0xffdd55);
     }
 

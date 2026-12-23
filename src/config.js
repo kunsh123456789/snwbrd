@@ -38,13 +38,17 @@ export const SNOW = {
   skidCurve: 1.9,             // >1 keeps small slip angles nearly free, so carves hold speed
   airDensity: 1.2,
   dragArea: 0.45,             // Cd*A when standing (m^2)
-  tuckDragArea: 0.22,         // Cd*A when tucked
+  tuckDragArea: 0.12,         // Cd*A when tucked
+  top: 55,                    // m/s (198 km/h): as fast as anything goes. What is over it is taken off again
+  hold: [28, 50, 0.6],        // m/s between which an edge comes to hold better, and how much: or there would be no steering at that speed
 };
 
 // Arcade help down the hill: the slope pulls her a little harder than it would, until she is quick.
 export const DOWNHILL = {
-  extra: 0.25,                // share of the hill's own pull that is added on top
-  fade: [10, 20],             // m/s, where it starts to go and is gone: quick to get going, but no faster into the bends
+  extra: 0.35,                // share of the hill's own pull that is added on top
+  fade: [12, 24],             // m/s, where it starts to go and is gone: quick to get going, but no faster into the bends
+  tuck: 1.5,                  // the same in a tuck, which is how to be really fast
+  tuckFade: [44, 62],
   level: 0.05,                // how much her path has to fall before it counts: nothing on the flat
 };
 

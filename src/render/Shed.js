@@ -24,7 +24,7 @@ export class Shed {
   /** Now and then one lets go by itself, somewhere in sight. Returns it. */
   idle(dt, forest, from, ahead) {
     if ((this.wait -= dt) > 0) return null; this.wait = 5 + 9 * this.random();
-    const o = forest.parent.position, some = forest.at.filter((t) => { const x = t.x + o.x - from.x, z = t.z + o.z - from.z, d = Math.hypot(x, z); return d > 7 && d < 34 && x * ahead.x + z * ahead.z > 0.5 * d; });
+    const o = forest.parent.position, some = forest.at.filter((t) => { const x = t.x + o.x - from.x, z = t.z + o.z - from.z, d = Math.hypot(x, z); return !t.gone && d > 7 && d < 34 && x * ahead.x + z * ahead.z > 0.5 * d; });
     return some.length ? some[Math.floor(this.random() * some.length)] : null;
   }
 }

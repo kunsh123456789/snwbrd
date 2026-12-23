@@ -6,7 +6,7 @@ const el = (tag, cls, parent, text) => { const e = document.createElement(tag); 
 const put = (e, text) => { if (e.textContent !== text) e.textContent = text; };
 const num = (n) => Math.round(n).toLocaleString('en');
 
-const FASTEST = 110, BARS = 16;  // km/h at which every bar is lit
+const FASTEST = 200, BARS = 16;  // km/h at which every bar is lit
 /** What a combo is called for what it came to. She is not above a bit of flattery. */
 const PRAISE = [[1500, 'Nice'], [4000, 'Naughty'], [9000, 'Filthy'], [18000, 'Indecent'], [35000, 'Get a room'], [70000, 'Oh my god']];
 export const praise = (score) => PRAISE.findLast(([n]) => score >= n)?.[1] ?? '';
@@ -25,13 +25,13 @@ export class TrickHUD {
     const h = this.hint = el('p', 'hint', root); el('kbd', null, h, 'Tab'); h.append(' keys');
     this.best = best; this.left = this.shown = this.last = this.said = this.lit = this.rode = 0; this.count = 1;
   }
-  /** `on`: she is riding. `v`: m/s. Returns how many ticks of the counter have gone by, for the sound of it. */
-  update(dt, tricks, on, v = 0) {
+  /** `on`: she is riding. `v`: m/s. `breaks`: she would go through a tree. Returns how many ticks of the counter have gone by, for the sound of it. */
+  update(dt, tricks, on, v = 0, breaks = false) {
     this.root.classList.toggle('on', on); document.body.classList.toggle('on-board', on); if (!on) { this.left = 0; this.rode = 0; return 0; }
     this.rode += dt; this.hint.classList.toggle('on', this.rode < 9);
     // --- her speed
     const kmh = v * 3.6, lit = Math.round(Math.min(1, kmh / FASTEST) * BARS); put(this.kmh, String(Math.round(kmh)));
-    if (lit !== this.lit) { this.lit = lit; this.ticks.forEach((b, i) => b.classList.toggle('lit', i < lit)); this.speed.classList.toggle('fast', lit > BARS * 0.78); }
+    if (lit !== this.lit) { this.lit = lit; this.ticks.forEach((b, i) => b.classList.toggle('lit', i < lit)); } this.speed.classList.toggle('fast', breaks);
     // --- the combo
     const c = tricks.combo;
     if (c) {
