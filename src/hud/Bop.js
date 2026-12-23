@@ -1,7 +1,7 @@
 import { BOP } from '../render/Trees.js';
 
 // What bops: blocks grow a little and tip from side to side, things to press only hop, so that pointing at them looks as it always did.
-const BLOCKS = ['#tricks .speed', '#tricks .tally', '#tricks .combo', '#tricks .meter', '#minimap', '#ghost', '#gear', '#headphones', '#waypoint p', '.resort-goal', '#ipod .body'], HOPS = ['#off-board', '#skip-slope', '.resort-prompt', '.lab-bar'];
+const BLOCKS = ['#tricks .speed', '#tricks .tally', '#tricks .combo', '#tricks .meter', '#minimap', '#ghost', '#gear', '#headphones', '#pocket', '#waypoint p', '.resort-goal', '#ipod .body'], HOPS = ['#off-board', '#skip-slope', '.resort-prompt', '.lab-bar'];
 const GROW = 0.055, TIP = 1.3, HOP = 6; // of its size, degrees, px
 const SWAY = 1.25, SQUASH = 0.15;      // m at the top of a fir of size 1, and of its height
 

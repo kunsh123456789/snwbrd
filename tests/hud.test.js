@@ -19,4 +19,9 @@ const at = (m, x, z) => [m[0] * x + m[2] * z + m[4], m[1] * x + m[3] * z + m[5]]
   const { StepOff } = await import('../src/hud/StepOff.js'), run = (v, air = 0, hill = 0, flick = false, rail = 0) => { const o = new StepOff(); o.ask(); for (let i = 0; i < 1200; i++) { const t = i / 60; if (i === 5) o.ask(); const s = { grounded: t >= air && !(flick && i % 3), speed: v }; const k = o.step(1 / 60, s, t < rail, true); if (k === null) return t; v = v * k + hill / 60; } return 99; };
   const all = [run(5), run(25), run(25, 0, 6), run(12, 2), run(3, 0, 0, true), run(10, 0, 0, false, 2)]; check('Q: off the board soon, however fast, steep or bumpy, and pressing twice changes nothing', all.every((t) => t < 3.2) && all[1] < 1.8 && all[3] > 2, all.map((t) => t.toFixed(1)).join(', '));
   const end = new StepOff(); end.ask(false); check('at the end of a run she pulls up by herself', end.step(1 / 60, { grounded: true, speed: 9 }) === 1 && end.step(1 / 60, { grounded: true, speed: 2 }) === null); end.clear(); check('and with nothing asked she rides on', end.step(1 / 60, { grounded: true, speed: 1 }) === 1); }
+{ // the side missions under the map
+  const q = readFileSync(new URL('../src/hud/Quests.js', import.meta.url), 'utf8'), some = new Function(`const FEW = 6; ${q.match(/export function some.*/)[0].slice(7)}; return some;`)(), of = (n, out = 0) => Array.from({ length: n }, (_, i) => ({ name: `${i}`, out: i >= n - out }));
+  const a = some(of(26, 2)); check('the side missions: a few written out, the village first, the rest counted', a.list.length === 6 && a.more === 20 && a.list[0].out && a.list[1].out && !a.list[2].out);
+  check('never "and 1 more"', some(of(7)).more === 0 && some(of(7)).list.length === 7 && some(of(8)).more === 2); check('and none', some([]).list.length === 0 && some([]).more === 0);
+}
 console.log(failed ? `${failed} FAILED` : 'all passed'); process.exit(failed ? 1 : 0);
