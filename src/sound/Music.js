@@ -13,11 +13,20 @@ export function mix(place) {
 
 /** One track that never starts over; only how loud and how muffled it is changes. Plays through the board's output (`base`, a SnowSound). */
 export class Music {
-  constructor(base) { this.volume = 0.7; this.place = null; base.guests.push((ctx, out) => this.build(ctx, out).catch((e) => console.warn('No music:', e.message))); }
-  async build(ctx, out) {
+  constructor(base) {
+    this.volume = 0.7; this.place = null;
+    this.fetched = typeof window === 'undefined' ? Promise.resolve() : this.get(); this.fetched.catch(() => {}); // straight away, so it is there for the first click
+    base.guests.push((ctx, out) => this.build(ctx, out).catch((e) => console.warn('No music:', e.message)));
+  }
+  async get() {
     // Fetched beside the game, so it does not hold up loading; played from an element, because decoding it all takes 140 MB.
     const got = await fetch(TRACK); if (!got.ok) throw new Error(`HTTP ${got.status}`);
-    const audio = this.audio = new Audio(URL.createObjectURL(new Blob([await got.arrayBuffer()], { type: 'audio/mpeg' }))); audio.loop = true;
+    this.audio = new Audio(URL.createObjectURL(new Blob([await got.arrayBuffer()], { type: 'audio/mpeg' }))); this.audio.loop = true;
+  }
+  /** During a click or a key: some browsers only let an element start later if it was started once in one. */
+  unlock() { const a = this.audio; if (a?.paused && !this.ctx) { a.play().catch(() => {}); a.pause(); } }
+  async build(ctx, out) {
+    await this.fetched; const audio = this.audio;
     const all = this.all = ctx.createGain(), g = this.g = ctx.createGain(), f = this.f = ctx.createBiquadFilter();
     all.gain.value = 0; g.gain.value = 0; f.type = 'lowpass'; f.Q.value = 0.4; f.frequency.value = 800;
     ctx.createMediaElementSource(audio).connect(g).connect(all).connect(f); this.way = airway(ctx); f.connect(this.way.in); this.way.out.connect(out);

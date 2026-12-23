@@ -28,12 +28,13 @@ export class SnowSound {
 
   async build(ctx) {
     const get = (b) => this.decode(ctx, b), names = Object.keys(LOOPS);
-    const [loops, lands] = await Promise.all([Promise.all(names.map((n) => get(LOOPS[n][0]))), Promise.all(LANDS.map(get))]);
     const out = this.out = ctx.createGain(), squash = ctx.createDynamicsCompressor(); out.gain.value = 0.9; out.connect(squash).connect(ctx.destination);
+    const others = Promise.all(this.guests.map((g) => g(ctx, out))); others.catch(() => {}); // first in line: the music starts with the click, not after all of this is unpacked
+    const [loops, lands] = await Promise.all([Promise.all(names.map((n) => get(LOOPS[n][0]))), Promise.all(LANDS.map(get))]);
     this.lands = lands;
     this.voices = Object.fromEntries(names.map((n, i) => [n, this.voice(ctx, loops[i], LOOPS[n][1], 'lowpass', out)]));
     this.voices.glove = this.voice(ctx, loops[0], LOOPS.glide[1], 'highpass', out);
-    await Promise.all(this.guests.map((g) => g(ctx, out)));
+    await others;
   }
   decode(ctx, b64) { return ctx.decodeAudioData(bytes(b64)); }
   /** A loop that is always running, silent until its gain is turned up. */
