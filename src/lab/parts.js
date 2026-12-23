@@ -113,11 +113,11 @@ export const CHOICES = {
   },
   shape: {
     name: 'Shape', start: 0, earned: true,
-    options: [{ label: 'Flat', bow: 0 }, { label: 'Curved', bow: 1 }],
+    options: [{ label: 'Flat', bow: 0 }, { label: 'Curved', say: 'Curved. It goes all the way round and hits the right spot. You wouldn\'t know.', bow: 1 }],
   },
   lamp: {
     name: 'Lamp', start: 0, earned: true,
-    options: [{ label: 'Off' }, { label: 'On', lit: true }],
+    options: [{ label: 'Off' }, { label: 'On', lit: true, say: 'There. Now you can see what you\'re doing. First time for everything.' }],
   },
   /** It has to be rubbed on, see Lab.rubIn(). */
   wax: { name: 'Wax', start: 0, earned: true, options: [{ label: 'Bare' }, { label: 'Waxed', todo: 'Wax it', rub: true }] },

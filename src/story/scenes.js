@@ -12,6 +12,7 @@
  *   music  false: it stops, just like that; `below`: something comes up through the floor
  *   pose  another stance for her; `hum`: a tune, `pat`: a hand on his head
  *   cut   this step does not wait for the last line to go, only for its last word
+ *   tap   a spoon on his helmet, once
  *   ask   what he can do about it: [{ text, act: true if he does it instead of saying it, then: more steps }]
  */
 export const SCENES = [
@@ -151,6 +152,36 @@ export const SCENES = [
     ],
   },
   {
+    id: 'whipping', name: 'The Whipping', where: 'kitchen', from: 1, after: 'bucket',
+    her: { turn: 0, stance: 'over' },
+    shots: { her: { at: [-0.5, 1.52, 1.0], to: [-0.44, 1.18, -1.24] }, wall: { at: [0.86, 1.5, -0.95], to: [0.86, 1.42, -2.2] } },
+    play: [
+      { eye: 'her', say: ['I\'m going to whip you.', 'smug', 'Talk'] },
+      { eye: 'wall', fast: true, cut: true, rest: 1.5 },
+      { say: ['...some *cream*. For the cocoa.', 'eyeroll', 'Talk'] },
+      { ask: [
+        { text: 'Turn round', act: true, then: [{ eye: 'her', say: ['You *assumed the position*. Who taught you the position?', 'smug', 'Talk'] }] },
+        { text: 'Stay facing the wall', act: true, then: [{ rest: 2.2 }, { tap: true, rest: 0.8 }, { say: ['There. Happy?', 'eyeroll', 'Talk'] }] },
+      ] },
+      { eye: null },
+    ],
+  },
+  {
+    id: 'noise', name: 'The Noise', where: 'bench', from: 2, after: 'crank',
+    shots: { her: { at: [0.5, 1.5, 1.75], to: [1.02, 1.1, 0] }, near: { at: [0.66, 1.5, 1.35], to: [1.04, 1.24, 0] }, floor: { at: [0.5, 1.5, 1.75], to: [0.3, 0.6, 0.7] } },
+    play: [
+      { eye: 'her', say: ['What were you doing at two o\'clock this morning?', 'smug', 'Talk'] },
+      { reply: 'Exercise.' },
+      { say: ['It was very *short* exercise.', 'smug', 'Talk'] },
+      { reply: 'It was high intensity.' },
+      { eye: 'near', say: ['You said sorry at the end. To *whom*?', 'smug', 'Talk'] },
+      { eye: 'floor', cut: true, rest: 0.9 },
+      { reply: '...Your photo.' },
+      { eye: 'her', say: ['Next time, turn me round first. I don\'t want to see that.', 'eyeroll', 'Talk'] },
+      { eye: null },
+    ],
+  },
+  {
     id: 'spring', name: 'The big spring', where: 'bench', from: 4, when: (saved) => !!saved.story?.got?.spring,
     shots: { her: { at: [0.5, 1.5, 1.75], to: [1.02, 1.1, 0] }, bench: { at: [0.42, 1.52, 1.5], to: [0.82, 1.12, 0] } },
     play: [
@@ -174,7 +205,8 @@ export const SCENES = [
     id: 'pump', name: 'The pump', where: 'bench', from: 6, when: (saved) => !!saved.story?.got?.pump,
     shots: { her: { at: [0.5, 1.5, 1.75], to: [1.02, 1.1, 0] }, bench: { at: [0.42, 1.52, 1.5], to: [0.82, 1.12, 0] } },
     play: [
-      { eye: 'her', do: 'offer', rest: 2.4 },
+      { eye: 'her', do: 'offer', rest: 1.5 },
+      { say: ['It\'s a pump, piggy. Don\'t look so *hopeful*.', 'smug', 'Talk'] },
       { eye: 'bench', do: 'give', rest: 1.5 },
       { eye: null, do: null },
     ],
@@ -193,7 +225,8 @@ export const SCENES = [
     id: 'core', name: 'The engine core', where: 'bench', from: 8, when: (saved) => !!saved.story?.got?.core,
     shots: { her: { at: [0.5, 1.5, 1.75], to: [1.02, 1.1, 0] }, bench: { at: [0.42, 1.52, 1.5], to: [0.82, 1.12, 0] } },
     play: [
-      { eye: 'her', do: 'offer', rest: 2.4 },
+      { eye: 'her', do: 'offer', rest: 1.5 },
+      { say: ['It\'s still warm. ...You didn\'t find this, did you? Somebody *left* it.', 'whoa', 'Think'] },
       { eye: 'bench', do: 'give', rest: 1.5 },
       { eye: null, do: null },
     ],

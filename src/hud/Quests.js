@@ -8,11 +8,12 @@ export class Quests {
 
   /** `list`: from story/quests.js. */
   update(dt, list) {
-    const key = JSON.stringify([list.id, list.steps.map((s) => [s.text, s.done])]);
+    const key = JSON.stringify([list.id, list.steps.map((s) => [s.text, s.done]), list.jobs]);
     if (this.root.classList.contains('over')) { if (key === this.key) return; } else if (list.over && key === this.key && (this.left -= dt) < 0) this.root.classList.add('over');
     if (key === this.key) return;
     const first = !this.key, was = this.shown?.id === list.id ? this.shown.steps : []; this.key = key; this.shown = list; this.left = 7;
     this.root.classList.toggle('over', list.over && first); this.root.replaceChildren(); el('h2', null, this.root, list.name); const ul = el('ul', null, this.root);
+    if (list.jobs) el('p', null, this.root, `Side missions in the lab: ${list.jobs}`);
     list.steps.forEach((s, i) => { const li = el('li', s.done ? 'done' : '', ul); el('i', null, li); el('span', null, li, s.text); if (s.done) el('small', null, li, ', done'); if (!first) { if (!was[i]) li.classList.add('new'); else if (s.done && !was[i].done) li.classList.add('just'); } });
   }
 }

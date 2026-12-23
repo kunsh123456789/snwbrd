@@ -242,6 +242,16 @@ Why she did it (*suggested*): the last assistant who found out ran straight up t
 - Steering badly: "You think *you're* steering? That's adorable."
 - Great run: "That deserves a reward. Or a punishment. You'd like either."
 
+*Out past the rope, and what comes from there (added):*
+- Handing over the pump: "It's a pump, piggy. Don't look so *hopeful*."
+- Handing over the engine core: "It's still warm. ...You didn't find this, did you? Somebody *left* it."
+- The curved board: "Curved. It goes all the way round and hits the right spot. You wouldn't know."
+- The headlamp: "There. Now you can see what you're doing. First time for everything."
+- Hit by a snowball: "Flattened by a ball. And not even one of *mine*." Over it: "Big, round and coming right at me. I've had worse dates."
+- A full loop: "Upside down and still on top. Take notes."
+- Icicles falling: "Shh! You're *always* so loud, and it's always over so fast."
+- Outrunning the avalanche: "...Are you there? Say something. ...Good. I wasn't worried. *Shut up*." Caught: "Dig, piggy. With your face. You've *trained* for this."
+
 ### Village
 - Porter: "One bed or two?" / "One. My assistant sleeps on the floor and says thank you."
 - Porter: "We've had complaints about noise." / "Complaints, or requests?"

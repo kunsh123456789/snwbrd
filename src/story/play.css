@@ -1,0 +1,42 @@
+/* the little games of the side missions: the choice box's black block, bigger */
+#play { position: fixed; left: 50%; bottom: max(26px, 5vh); z-index: 4; isolation: isolate; box-sizing: border-box; width: min(520px, calc(100vw - 64px)); padding: 16px 26px 20px; color: #fff; font: 500 16px/1.3 Unbounded, "Arial Black", sans-serif; letter-spacing: -.02em; filter: drop-shadow(0 0 1px rgba(248, 241, 234, .95)); translate: -50% 14px; opacity: 0; visibility: hidden; transition: opacity .16s, translate .28s cubic-bezier(.2, 1.7, .4, 1), visibility .16s; user-select: none; touch-action: manipulation; }
+#play.on { opacity: 1; visibility: visible; translate: -50% 0; }
+#play::before { content: ""; position: absolute; z-index: -1; inset: 0; background: #23151a; clip-path: polygon(7px 0, 100% 9px, calc(100% - 4px) calc(100% - 6px), 0 100%); }
+#play::after { content: ""; position: absolute; left: calc(100% + 5px); top: 50%; width: 19px; height: 62px; translate: 0 -50%; background: #23151a; clip-path: polygon(0 34%, 74% 0, 100% 0, 100% 41%, 8% 41%, 0 34%, 0 64%, 100% 64%, 80% 100%, 32% 70%, 0 64%); }
+#play h2 { margin: 0 0 12px; font: 800 20px/1.2 Unbounded, "Arial Black", sans-serif; letter-spacing: -.03em; color: #ffb27d; }
+#play .body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; justify-items: start; }
+#play button { position: relative; display: inline-flex; align-items: center; gap: 12px; min-height: 48px; padding: 6px 18px 6px 8px; border: 0; background: #3d2830; color: #fff; font: inherit; letter-spacing: inherit; cursor: pointer; clip-path: polygon(5px 0, 100% 5px, calc(100% - 3px) 100%, 0 calc(100% - 4px)); touch-action: none; }
+#play button:hover { background: #553842; } #play button:active { background: #ff9b3d; color: #23151a; }
+#play :is(button, input):focus-visible { outline: 3px solid #ffb45e; outline-offset: 3px; }
+#play kbd { display: grid; place-items: center; min-width: 34px; height: 36px; padding: 0 9px; box-sizing: border-box; background: #f8f1ea; color: #23151a; font: 800 14px/1 Unbounded, "Arial Black", sans-serif; clip-path: polygon(3px 0, 100% 3px, calc(100% - 3px) 100%, 0 calc(100% - 3px)); }
+#play .meter { display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: center; width: 100%; font-size: 14px; }
+#play .meter div { position: relative; height: 16px; background: linear-gradient(90deg, #ff9b3d, #5b3f49 45%, #5b3f49 55%, #f8f1ea); clip-path: polygon(3px 0, 100% 2px, calc(100% - 3px) 100%, 0 calc(100% - 2px)); }
+#play .meter i { position: absolute; top: -2px; bottom: -2px; width: 12px; margin-left: -6px; background: #fff; box-shadow: 0 0 0 3px #23151a; }
+#play p { margin: 0; font-size: clamp(20px, 5vw, 27px); font-weight: 800; letter-spacing: -.04em; }
+#play[data-how="yes"] p { color: #ffd06e; } #play[data-how="no"] p { color: #ff8d72; }
+#play .pad { display: flex; gap: 8px; } #play .pad button { padding: 6px 10px; }
+#play .time { width: 100%; height: 6px; background: #3d2830; } #play .time i { display: block; height: 100%; background: #ff9b3d; transform-origin: 0 50%; }
+#play .track { position: relative; width: 100%; height: 50px; overflow: hidden; background: #3d2830; clip-path: polygon(3px 0, 100% 3px, calc(100% - 3px) 100%, 0 calc(100% - 3px)); }
+#play .track b { position: absolute; left: 16%; top: 50%; width: 32px; height: 32px; margin: -20px 0 0 -20px; border: 4px solid #f8f1ea; rotate: 45deg; }
+#play .track b.hit { animation: play-hit .28s ease-out; } #play .track b.miss { animation: play-miss .28s ease-out; }
+#play .track i { position: absolute; top: 50%; width: 18px; height: 18px; margin: -9px 0 0 -9px; background: #ff9b3d; rotate: 45deg; }
+@keyframes play-hit { from { background: #ffd06e; scale: 1.4; } } @keyframes play-miss { from { border-color: #ff5b3d; scale: .75; } }
+#play .word { display: flex; gap: 12px; width: 100%; } #play .word button { padding-left: 18px; }
+#play input { flex: 1; min-width: 0; min-height: 48px; box-sizing: border-box; padding: 0 14px; border: 0; border-radius: 0; background: #f8f1ea; color: #23151a; font: 700 18px/1 Unbounded, "Arial Black", sans-serif; letter-spacing: -.02em; user-select: text; }
+/* on the glass in front of his eyes: water out of a bottle, or frost from a buckle */
+#glass { position: fixed; inset: 0; z-index: 3; pointer-events: none; opacity: 0; transition: opacity 1.6s ease-in; }
+#glass.wet, #glass.ice { opacity: 1; transition: none; }
+#glass canvas { width: 100%; height: 100%; }
+/* the list of side missions, over the lab */
+#lab .lab-jobs { position: fixed; left: 50%; top: 50%; z-index: 5; translate: -50% -50%; isolation: isolate; box-sizing: border-box; width: min(470px, calc(100vw - 60px)); max-height: calc(100vh - 40px); overflow: auto; padding: 22px 28px 26px; color: #fff; font: 500 16px/1.3 Unbounded, "Arial Black", sans-serif; letter-spacing: -.02em; background: #23151a; clip-path: polygon(8px 0, 100% 10px, calc(100% - 6px) calc(100% - 8px), 0 100%); }
+#lab .lab-jobs[hidden] { display: none; }
+#lab .lab-jobs h2 { margin: 0 0 14px; font: 800 24px/1.1 Unbounded, "Arial Black", sans-serif; letter-spacing: -.04em; color: #fff; }
+#lab .lab-jobs ul { margin: 0 0 18px; padding: 0; list-style: none; display: grid; gap: 7px; }
+#lab .lab-jobs li button { display: flex; justify-content: space-between; align-items: center; gap: 16px; width: 100%; min-height: 46px; padding: 8px 16px; border: 0; border-radius: 0; background: #3d2830; color: #fff; font: inherit; letter-spacing: inherit; text-align: left; cursor: pointer; clip-path: polygon(4px 0, 100% 3px, calc(100% - 3px) 100%, 0 calc(100% - 3px)); }
+#lab .lab-jobs li button:is(:hover, :focus-visible) { background: #f8f1ea; color: #23151a; }
+#lab .lab-jobs li button:disabled { background: #2f1f25; color: #b3a29f; cursor: default; }
+#lab .lab-jobs small { flex: none; max-width: 52%; font-size: 12px; text-align: right; color: #ffb27d; } #lab .lab-jobs li button:not(:disabled):is(:hover, :focus-visible) small { color: #9c3f12; } #lab .lab-jobs li button:disabled small { color: #b3a29f; }
+#lab .lab-jobs .close { min-height: 44px; padding: 8px 20px; border: 0; border-radius: 0; background: #f8f1ea; color: #23151a; font: 700 15px/1 Unbounded, "Arial Black", sans-serif; cursor: pointer; }
+.telling .lab-jobs { display: none; }
+@media (max-width: 760px) { #play { padding: 12px 18px 16px; } #play h2 { font-size: 16px; margin-bottom: 8px; } }
+@media (prefers-reduced-motion: reduce) { #play, #play * { transition: none !important; animation: none !important; } }
