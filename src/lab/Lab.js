@@ -573,7 +573,8 @@ export class Lab {
 
   /** Clicked on: she wants to know what you want. If she was in the middle of explaining something, she goes back to it. */
   poke() {
-    if (this.slap.on || this.tale || this.show.on) return; if (this.rub) return this.help(); if (this.quests()?.next?.scene && this.progress()) return; // he has something for her if (this.dry) this.ask(true);
+    if (this.slap.on || this.tale || this.show.on) return; if (this.rub) return this.help(); if (this.quests()?.next?.scene && this.progress()) return; // he has something for her
+    if (this.dry) this.ask(true);
     const p = (this.poked ??= { n: 0, at: -99 });
     if (this.time - p.at > 7) p.n = 0;
     p.at = this.time;

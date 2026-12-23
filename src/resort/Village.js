@@ -387,8 +387,9 @@ export class Village {
     const s = board('CLOSED  ·  RESORT BOUNDARY', 4.6, 0.62, '#e9c04a', '#23262c'); s.rotation.y = Math.PI / 2; s.position.set(x0 - 0.5, y + 2.15, g); this.group.add(s);
     this.gate = [x0 + 1, g];
     const lift = [STATION.x, STATION.z - TERRACE.z];
-    this.walls.boxes.push({ x: lift[0], z: lift[1] + 1.4, hw: 3.6, hd: 0.5, rot: 0, h: 3, y: 0 }, { x: lift[0] - 5.2, z: lift[1] + 0.95, hw: 1.15, hd: 1.05, rot: 0, h: 3, y: 0 });
-    this.round(lift[0], lift[1], 0.5);
+    for (const side of [-1, 1]) this.walls.boxes.push({ x: lift[0] + side * 3.3, z: lift[1] + 2.48, hw: 0.2, hd: 0.2, rot: 0, h: 4, y: 0 }); // the two posts: she can walk between them
+    this.walls.boxes.push({ x: lift[0] - 5.2, z: lift[1] + 0.95, hw: 1.15, hd: 1.05, rot: 0, h: 3, y: 0 });
+    this.round(lift[0], lift[1], 0.7);
     this.liftSpot = [lift[0] - 1.9, lift[1] - 2.6];
     const l = board('CHAIRLIFT', 4.4, 0.7, '#23262c', '#ffffff'); l.position.set(lift[0], 5.5, lift[1] + 3.1); this.group.add(l);
   }

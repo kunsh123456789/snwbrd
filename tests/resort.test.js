@@ -192,7 +192,8 @@ const R = 0.34, v = new Village(new THREE.Scene()), W = v.walls;
   }
   check('six minutes on, nobody has walked into a wall', deep < 0.05, `${deep.toFixed(3)} m`);
   check('or through anybody else', close > 0.45, `${close.toFixed(2)} m between the nearest two`);
-  check('everyone has been somewhere else', seen.every((o, n) => !rover(s.people[n]) || (o.far > 12 && o.been.size >= 2)), `${s.people.filter((p, n) => rover(p) && !(seen[n].far > 12 && seen[n].been.size >= 2)).map((p) => `${p.who.id} ${seen[s.people.indexOf(p)].far.toFixed(0)} m ${[...seen[s.people.indexOf(p)].been]}`).join('; ')} least far ${Math.min(...seen.filter((_, n) => rover(s.people[n])).map((o) => o.far)).toFixed(0)} m`);
+  // every seat goes by the one name, so far enough counts as somewhere else too
+  check('everyone has been somewhere else', seen.every((o, n) => !rover(s.people[n]) || (o.far > 12 && (o.been.size >= 2 || o.far > 30))), `${s.people.filter((p, n) => rover(p) && !(seen[n].far > 12 && (seen[n].been.size >= 2 || seen[n].far > 30))).map((p) => `${p.who.id} ${seen[s.people.indexOf(p)].far.toFixed(0)} m ${[...seen[s.people.indexOf(p)].been]}`).join('; ')} least far ${Math.min(...seen.filter((_, n) => rover(s.people[n])).map((o) => o.far)).toFixed(0)} m`);
   check('nobody is stuck for long, and nobody runs riot', seen.every((o) => o.worst < 6) && fast < 4.5, `${Math.max(...seen.map((o) => o.worst)).toFixed(1)} s, ${fast.toFixed(1)} m/s`);
   check('most have stopped for a chat', seen.filter((o) => o.chats > 60).length >= 14, `${seen.filter((o) => o.chats > 60).length} of 24`);
   check('some sit down now and then, but not everybody', sat / secs / 30 > 2 && sat / secs / 30 < 24, `${(sat / secs / 30).toFixed(1)} at a time`); check('the security guards get round', s.people.filter((p) => p.who.route).every((p) => seen[s.people.indexOf(p)].far > 60), s.people.filter((p) => p.who.route).map((p) => seen[s.people.indexOf(p)].far.toFixed(0)).join());
@@ -253,6 +254,8 @@ const R = 0.34, v = new Village(new THREE.Scene()), W = v.walls;
     check('at a run it is a bound, and she keeps her pace', b.name === 'Bound' && b.z > 5.5 && b.v > 8.5, `${b.z.toFixed(1)} m long, lands at ${b.v.toFixed(1)} m/s`);
     check('downhill she comes down on the slope, later', c.t > b.t && Math.abs(c.y + 0.3 * c.z) < 0.01, `${c.t.toFixed(2)} s`);
     check('as high on a slow computer', Math.abs(d.top - a.top) < 0.06, `${d.top.toFixed(2)} m`);
+    const w = Object.assign(Object.create(Walker.prototype), { position: new THREE.Vector3(0, 0, 16), velocity: new THREE.Vector3(0, 0, 2) }); w.held(0, 0, 1 / 60); check('put out of a wall sixteen metres deep, she is no faster for it', Math.abs(w.velocity.length() - 2) < 1e-6, `${w.velocity.length().toFixed(1)} m/s`);
+    w.velocity.set(0, 0, 3); w.position.set(0, 0, 0); w.held(0, 0, 1 / 60); check('and walking into one she stands', w.velocity.length() === 0);
   }
 }
 console.log(failed ? `\n${failed} failed` : '\nall passed');

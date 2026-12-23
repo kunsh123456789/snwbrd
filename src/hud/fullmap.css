@@ -37,5 +37,5 @@
 
 #minimap button { position: absolute; left: calc(100% + 9px); top: 2px; white-space: nowrap; display: flex; align-items: center; gap: 5px; padding: 4px 8px 5px 5px; border: 0; background: #23151a; color: #fff; font: 500 11px/1 Unbounded, "Arial Black", sans-serif; letter-spacing: -.03em; pointer-events: auto; cursor: pointer; }
 #minimap button kbd { padding: 3px 5px; background: #f8f1ea; color: #23151a; font: 800 11px/1 Unbounded, "Arial Black", sans-serif; }
-#minimap button:hover { color: #ffb27d; } #minimap button:focus-visible { outline: 2px solid #ffb45e; } #minimap.inside button { display: none; }
+#minimap button:hover { color: #ffb27d; } #minimap button:focus-visible { outline: 2px solid #ffb45e; } #minimap:is(.inside, .shut) button { display: none; }
 @media (max-width: 700px) { #minimap button { padding: 14px 13px; } #minimap button kbd { display: none; } }

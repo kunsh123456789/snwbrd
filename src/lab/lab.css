@@ -97,6 +97,7 @@
 .narrow .lab-areas { bottom: 72px; left: 12px; right: 12px; display: grid; grid-template-columns: repeat(4, 1fr); padding: 3px 6px; }
 .narrow .lab-sheet { bottom: 154px; }
 #lab.narrow .lab-bar button { font-size: 11px !important; white-space: nowrap; }
+@media (max-width: 520px) { #lab.narrow .lab-bar { gap: 6px; right: 12px; } #lab.narrow .lab-bar button { flex: 1 1 auto; font-size: 10px !important; } #lab.narrow .lab-bar button::after { display: none; } } /* all four, on a phone */
 .narrow.away .lab-sheet { translate: 0 130%; }
 @media (prefers-reduced-motion: reduce) { .lab-sheet { transition: none; } }
 @media (max-width: 1560px) { #lab:not(.narrow) .lab-areas { bottom: 70px; } #lab:not(.narrow) .lab-hint { bottom: 124px; } }

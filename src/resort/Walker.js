@@ -150,7 +150,7 @@ export class Walker {
       const u = Math.min(1, f / AIR), x = this.position.x, z = this.position.z;
       this.position.x += this.velocity.x * dt; this.position.z += this.velocity.z * dt;
       pushOut(this.position, this.walls, RADIUS);
-      if (dt > 0) { this.velocity.x = (this.position.x - x) / dt; this.velocity.z = (this.position.z - z) / dt; }
+      this.held(x, z, dt);
       s.speed = Math.hypot(this.velocity.x, this.velocity.z);
       s.board = s.board.at(this.position, s.heading, 0);           // under her all the way: down on the snow as she lands
       this.position.y = s.board.position.y + (s.from ??= this.position.y - s.board.position.y) * (1 - u) + HOP * 4 * u * (1 - u);
@@ -205,6 +205,12 @@ export class Walker {
     return -a.up;
   }
 
+  /** Her speed after a step from `x`, `z`: what the walls have left of it. Being put out of one is not speed, however far that was. */
+  held(x, z, dt) {
+    if (!(dt > 0)) return;
+    const v = this.velocity, most = Math.hypot(v.x, v.z), a = (this.position.x - x) / dt, b = (this.position.z - z) / dt, k = Math.min(1, most / Math.max(1e-6, Math.hypot(a, b)));
+    v.x = a * k; v.z = b * k;
+  }
   /** `want` is the direction to go in, x and z, up to length 1. */
   move(dt, want, run) {
     const amount = Math.min(1, Math.hypot(want.x, want.z)), top = run ? this.top : WALK, v0 = Math.hypot(this.velocity.x, this.velocity.z), h0 = this.heading;
@@ -217,7 +223,7 @@ export class Walker {
     const x0 = this.position.x, z0 = this.position.z;
     this.position.x += this.velocity.x * dt; this.position.z += this.velocity.z * dt;
     pushOut(this.position, this.walls, RADIUS);
-    if (dt > 0) { this.velocity.x = (this.position.x - x0) / dt; this.velocity.z = (this.position.z - z0) / dt; } // walking into a wall stops her legs too
+    this.held(x0, z0, dt);                              // walking into a wall stops her legs too
     if (dt > 0) {
       const ease = 1 - Math.exp(-8 * dt), v = Math.hypot(this.velocity.x, this.velocity.z);
       this.lean += (clamp((-turnTo(h0, this.heading) / dt) * v * 0.013, -0.36, 0.36) - this.lean) * ease;
