@@ -30,13 +30,13 @@ const PUFFS = `varying vec2 vUv;
  * What it is like inside is the air's business: see `cloud` in Weather.js.
  */
 export class CloudSea {
-  constructor(scene, renderer, height, readHeight) {
+  constructor(scene, renderer, height, readHeight, turn) {
     this.renderer = renderer; this.time = 0;
     const puffs = new THREE.WebGLRenderTarget(512, 512, { type: THREE.HalfFloatType, format: THREE.RedFormat, depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, anisotropy: 4 });
     const paint = new FullScreenQuad(new THREE.ShaderMaterial({ vertexShader: QUAD, fragmentShader: PUFFS })), was = renderer.getRenderTarget(); renderer.setRenderTarget(puffs); paint.render(renderer); renderer.setRenderTarget(was); paint.material.dispose(); paint.dispose();
 
     this.target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false, count: 2 }); // colour and how thick; how far off
-    const u = this.uniforms = { uAir: AIR, uPuffs: { value: puffs.texture }, uHeight: { value: height }, uToWorld: { value: new THREE.Matrix4() }, uEye: { value: new THREE.Vector3() }, uDrift: { value: 0 }, uShow: { value: 0 }, uUnder: { value: 0 }, uSteps: { value: 56 }, uFlash: { value: 0 } };
+    const u = this.uniforms = { uAir: AIR, uPuffs: { value: puffs.texture }, uHeight: { value: height }, uTurn: turn, uToWorld: { value: new THREE.Matrix4() }, uEye: { value: new THREE.Vector3() }, uDrift: { value: 0 }, uShow: { value: 0 }, uUnder: { value: 0 }, uSteps: { value: 56 }, uFlash: { value: 0 } };
     this.march = new FullScreenQuad(new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: u, depthTest: false, depthWrite: false, vertexShader: QUAD, fragmentShader: `
       layout(location = 0) out vec4 seen_; layout(location = 1) out vec4 far_; varying vec2 vUv;
       const float SEA = ${SEA.toFixed(1)}; const vec3 SUN = ${V3(SUN.toArray())}; ${HAZE_GLSL}${readHeight}${HILLSIDE_GLSL}
@@ -46,7 +46,7 @@ export class CloudSea {
         float wild = mix(0.05, 1.0, smoothstep(60.0, 430.0, length(vec2(p.x, max(p.y - 470.0, 0.0))))), l = log2(max(far, 1.0) * 0.0011 * 0.75);
         return wild * (120.0 * puff(p / 6400.0 + uDrift * vec2(0.4, 0.1), l - 3.4) + 125.0 * puff(p.yx / 2700.0 + uDrift, max(l - 1.9, 0.0)) + 40.0 * puff(p / 900.0 - uDrift * vec2(1.6, -0.9), max(l, 0.0))) + 7.0 * puff(p.yx / 210.0 + uDrift * vec2(3.0, 1.0), max(l + 1.6, 0.0));
       }
-      float land(vec2 p) { return abs(p.x) < 60.0 && p.y > -40.0 ? hillside(p.y) + 1.4 : heightAt(p); }
+      float land(vec2 p) { return abs(p.x) < 60.0 && p.y > -112.0 ? hillside(p.y) + 1.4 : heightAt(turned(p, -turnBy(p))); }
       void below(vec3 dir) { // seen from underneath: one flat look at it, no need to walk
         if (dir.y < 0.012) return; float t = (SEA + 34.0 - uEye.y) / dir.y; if (t > 9000.0) return;
         vec2 p = uEye.xz + dir.xz * t; float l = max(log2(max(t, 1.0) * 0.0011 / max(dir.y, 0.05) * 0.2), 0.0), to = max(dot(dir, SUN), 0.0);
@@ -55,7 +55,7 @@ export class CloudSea {
         vec3 sun = ${V3(SUN_COLOR.toArray())} * uAir[3].rgb, c = vec3(0.36, 0.40, 0.56) * uAir[4].rgb * (1.05 - 0.45 * k);
         c += sun * (0.10 + 0.55 * pow(to, 3.0) + 1.6 * pow(to, 12.0)) * mix(1.0, 0.30, k) + uAir[1].rgb * 0.12; // thin at the edges, and there the light comes through
         c = mix(c, hazeColor(dir), 1.0 - exp(-t * uAir[0].a / 3800.0));
-        float clear_ = SEA + 34.0 - heightAt(p); k *= smoothstep(2.0, 95.0, clear_); // no edge where it meets a peak
+        float clear_ = SEA + 34.0 - heightAt(turned(p, -turnBy(p))); k *= smoothstep(2.0, 95.0, clear_); // no edge where it meets a peak
         seen_ = vec4(c, k * 0.86 * uUnder * smoothstep(0.012, 0.075, dir.y)); far_ = vec4(t);
       }
       void main() {

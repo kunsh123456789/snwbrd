@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { OUTFITS } from './outfits.js';
 
 const q = (c) => new THREE.Color(c), INK = q('#1c1a22'), GOLD = q('#d9a520'), WHITE = q('#f1eef2'), PINK = q('#ec5f9c');
 /**
@@ -28,4 +29,5 @@ export const COSTUMES = {
       return from;
     },
   },
+  ...OUTFITS, // the ones that take the place of all her clothes
 };

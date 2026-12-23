@@ -10,6 +10,7 @@
     "test:sim": "node tests/sim.test.js",
     "test:terrain": "node tests/terrain.test.js",
     "test:lab": "node tests/lab.test.js",
+    "test:summit": "node tests/summit.test.js",
     "test:resort": "node tests/resort.test.js",
     "test:intro": "node tests/intro.test.js",
     "test:movie": "node tests/movie.test.js",
@@ -30,7 +31,8 @@
     "test:tow": "node tests/tow.test.js",
     "test:missions": "node tests/missions.test.js",
     "test:wilds": "node tests/wilds.test.js",
-    "test:wild": "node tests/wild.test.js"
+    "test:wild": "node tests/wild.test.js",
+    "test:eggs": "node tests/eggs.test.js"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.21.0",

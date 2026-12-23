@@ -31,8 +31,13 @@ import { Avalanche } from './sim/Avalanche.js';
 import { Shave, shaveBurst } from './sim/Shave.js';
 import { Wild, border } from './wild/Wild.js';
 import { WildView } from './wild/WildView.js';
-import { BOX, outside } from './wild/land.js';
-import { OUT, NO_WALK, FAR, BACK } from './wild/lines.js';
+import { BOX, onTarn, outside } from './wild/land.js';
+import { Animals, KINDS } from './wild/Animals.js';
+import { AnimalsView } from './wild/AnimalsView.js';
+import { Eggs, EGGS } from './wardrobe/eggs.js';
+import { QuizCard } from './wardrobe/QuizCard.js';
+import { postcard } from './wardrobe/postcard.js';
+import { OUT, NO_WALK, FAR, BACK, MET, ALL_MET, DROPPED, ON_ICE } from './wild/lines.js';
 import { Input } from './core/Input.js';
 import { Loop } from './core/Loop.js';
 import { Look } from './core/Look.js';
@@ -65,6 +70,8 @@ import firPicture from '../assets/textures/fir.webp?base64';
 import { Sparks, GOLD, STEEL, SNOWY, EMBER } from './render/Sparks.js';
 import { Resort } from './resort/Resort.js';
 import { RUNS, FIRST, TERRACE } from './resort/runs.js';
+import { clock } from './run/RunScore.js';
+import { gateOf, nearest, outlook, through } from './resort/trails.js';
 import { SEAM } from './resort/Yard.js';
 import { inside } from './resort/walls.js';
 import { BOOSTS } from './resort/land.js';
@@ -372,7 +379,18 @@ function toTitle() {
   look.free();
   resort.ui.fade(() => { if (lab?.active) lab.leave(); stepOff.clear(); menu.refresh(); toVillage('title'); });
 }
-const closet = new Closet({ look: tidyLook(save.settings.look), say: (text, face) => lab?.aside([text, face, 'Talk']), found: () => !!save.progress.secret, onLook: (l) => { dressed(l); wardrobe.wear(l); save.set('look', l); } });
+/** The hidden outfits (wardrobe/eggs.js): which have been found is kept with the rest of what has been done. */
+const eggs = new Eggs({ has: (id) => !!save.progress.eggs?.[id], give: (id) => save.note({ eggs: { ...save.progress.eggs, [id]: 1 } }) });
+/** Found out of doors: a shout, and what she says of it, one thing after another. */
+const toSay = [];
+function foundOutside(id, more = []) { trickHud.shout(`New outfit: ${EGGS[id].name}`, 'praise', 4, 3); fx.all(chime.learnt()); toSay.length = 0; toSay.push(EGGS[id].found, ...more); }
+const spiderCard = new QuizCard({ say: (text, face) => lab?.aside([text, face, 'Talk']), tick: (how, n) => fx.play({ name: how === 'new' ? 'tick' : 'click', gain: 0.4, rate: how === 'new' ? 1 + 0.12 * n : 0.7 }), onDone: () => { if (eggs.find('nightsilk')) { fx.all(chime.learnt()); lab?.aside(EGGS.nightsilk.found); } } });
+/** Something in the lab was pressed: whether that counts for one of them, and her line if it was the last. */
+function pressed(item) {
+  if (item === 'spider' && !eggs.has('nightsilk')) { spiderCard.open(); return { line: ['She wants to know if you\'re a *real* fan. Five different spider-people, piggy. Go.', 'wink', 'Point'] }; }
+  const got = eggs.press(item); return got && { n: got.n, line: got.found ? EGGS[got.id].found : null };
+}
+const closet = new Closet({ look: tidyLook(save.settings.look), say: (text, face) => lab?.aside([text, face, 'Talk']), found: (id) => (id === 'gwenpool' ? !!save.progress.secret : eggs.has(id)), onLook: (l) => { dressed(l); wardrobe.wear(l); save.set('look', l); } });
 wardrobe.wear(save.settings.look);
 let press = null;
 gfx.renderer.domElement.addEventListener('pointerdown', (e) => { press = resort.title && !menu.sheetOpen ? [e.clientX, e.clientY] : null; });
@@ -406,7 +424,7 @@ function reset() {
   stepOff.clear(); crossed = false; said = {}; roofs = 0;
   hero.clear(); cam.hero = 0; birds.reset(); tricks.reset(); park.reset(); orders.reset(); pump.reset(); bridge.reset(); bridgeView.reset(); banks.reset(); pipe.reset(); lips.reset(); groomer.reset(); gaps.reset(); balls.reset(); icicles.reset(); slide.reset(); wildsView.reset(); tow.let(); tow.mix = 0; tow.see(0, gfx.camera, rider.state.position, true, () => 9); flying = 0; hopped.s = 0; snowmen.reset(); lie(); sparks.clear(); shave.reset();
   homeAgain(); standOn(hill);
-  rider.resetOnSlope(slope, START.position.x, START.position.z, START.heightAboveSurface);
+  rider.resetOnSlope(slope, START.position.x, START.position.z, START.heightAboveSurface); if (run?.level) rider.body.setLinvel({ x: 0, y: slope.downhill.y * SEND, z: slope.downhill.z * SEND }, true); // through the gate
   rider.updateState();
   riderView.update(1);
   cam.snap();
@@ -438,21 +456,21 @@ function newHill(seed = 1 + Math.floor(Math.random() * 9999), marked = null) {
   things.rebuild(); shaken.clear();
   rails.rebuild(run?.color); perch();
   park.rebuild(); parkView.rebuild(run?.color); bridge.rebuild(); bridgeView.rebuild(slope); groomer.rebuild(); ridesView.rebuild(run?.color); balls.rebuild(); icicles.rebuild(); tube.rebuild(terrain, slope); wildsView.rebuild(run?.part); snowmen.rebuild();
-  resort.newHill();
+  resort.newHill(); resort.frame(run?.id ?? null);
   reset(); askGhost();
 }
 
 // The workshop is its own scene; the slope waits, frozen, while it is open.
 let lab = null;
 function openLab() {
-  lab ??= new Lab(gfx.renderer, { quests, deeds, folded: save.settings.folded, onFold: (v) => save.set('folded', v), post: gfx.post, fx, jukebox, call: (text) => naming.say(text), story, onRide: closeLab, onErrand: startErrand, onDress: (how) => closet.open(how), saved: save.progress.board, secret: () => !!save.progress.secret, onSecret: () => save.note({ secret: true }), sound: save.settings.sound, onChange: (board) => { save.note({ board }); waxed(); bolted(); }, onSound: (on) => { save.set('sound', on); setting.sound(on); } });
+  lab ??= new Lab(gfx.renderer, { quests, deeds, folded: save.settings.folded, onFold: (v) => save.set('folded', v), post: gfx.post, fx, jukebox, call: (text) => naming.say(text), story, onRide: closeLab, onErrand: startErrand, onDress: (how) => closet.open(how), saved: save.progress.board, eggs: pressed, secret: () => !!save.progress.secret, onSecret: () => save.note({ secret: true }), sound: save.settings.sound, onChange: (board) => { save.note({ board }); waxed(); bolted(); }, onSound: (on) => { save.set('sound', on); setting.sound(on); } });
   look.free();
   lab.enter();
   document.body.classList.remove('in-resort');
 }
 /** Straight to a scene, from the title or while paused. */
 function playScene(scene) {
-  if (scene.where === 'lift') { if (lab?.active) closeLab(); if (!resort.title) menu.resume(false); resort.ui.fade(() => { results.hide(); intro.stop(); finale.stop(); finale.settle(); riding(false); resort.enter('gate'); resort.ui.fading = null; resort.pick(RUNS.find((r) => r.id === scene.run), scene); }); return; }
+  if (scene.where === 'lift') { if (lab?.active) closeLab(); if (!resort.title) menu.resume(false); resort.ui.fade(() => { results.hide(); intro.stop(); finale.stop(); finale.settle(); riding(false); resort.enter('gate'); resort.ui.fading = null; resort.ride(scene); }); return; }
   if (resort.title) resort.enter('lab'); else menu.resume(false);
   if (!lab?.active) openLab();
   lab.wanted = scene;
@@ -466,13 +484,13 @@ const worn = () => (save.progress.board?.parts ?? []).map(([i]) => ALL[i]).filte
 function bolted() { const b = save.progress.board, can = (id) => deeds.has(id); rider.gear.fit(b, can); riderView.fit(b, can); resort.walker.fit(b, can); if (ghostView.made) dressGhost(); }
 /** Things she does without noticing that count for a part: how long she flies, how fast she is, how far through powder. */
 let aloftFor = 0;
-function feat(dt) {
+function striving(dt) {
   const s = rider.state; if (!s.grounded && !rider.grind.on && !tube.at) { if ((aloftFor += dt) > 1) deeds.did('air', aloftFor, true); } else aloftFor = 0;
   if (s.speed > 22 && score.on) deeds.did('fast', s.speed * 3.6, true); if (s.grounded && s.snow.powder > 0.6 && s.speed > 2) deeds.did('powder', s.speed * dt, true);
 }
 function closeLab() {
   closet.close();
-  lab.leave();
+  lab.leave(); spiderCard.close();
   input.pressed.clear();
   if (resort.active) resort.enter('lab'); // otherwise she rides on from where she was
 }
@@ -482,10 +500,10 @@ gfx.forests.push(things.forest); dressFirs(`data:image/webp;base64,${firPicture}
 const resort = new Resort({
   gfx,
   scene: gfx.scene, camera: gfx.camera, physics, look, hill, input, say: (text) => chatter.say(text),
-  onRun: (r) => { if (r.dark) gfx.weather.to('mist'); else if (r.id === 'blue' && gfx.weather.choice === 'auto') gfx.weather.to('sunset'); else gfx.weather.turn(); newHill(r.seed, r); }, onRide: () => { riding(true); reset(); }, onLab: () => { save.note({ seenLab: true }); openLab(); },
+  onUp: () => underTheLift(), onGate: (g) => offBy(g), onTop: () => { score.cancel(); if (!told1.top) { told1.top = true; lily(['Eight holes in a fence, and you get to pick *one*. Take your time, piggy. I know you won\'t last long.', 'smug']); } }, onAim: (r) => { fx.play({ name: 'click', gain: 0.5 }); chatter.say(`${r.name}? Look for the ${r.level === 'Closed' ? 'gate with the closed sign. My favourite kind' : `${WORDS[r.id]} gate`}.`, 'wink'); }, onLab: () => { save.note({ seenLab: true }); openLab(); },
   onBoard: (position, heading, normal, speed, yaw, rush) => {
     score.cancel(); crossed = false;
-    standOn(position.z > SEAM ? yard : hill);
+    standOn(resort.isUp(position.x, position.z) ? wild : position.z > SEAM ? yard : hill);
     tricks.reset();
     rider.setOff(position.addScaledVector(normal, 0.03), heading, normal, speed, rush);
     riderView.update(1);
@@ -501,7 +519,7 @@ yard.fx = new SnowFX(gfx.scene, riderView, yard.slope, gfx.renderer, VILLAGE_SUN
 yard.fx.snowfall.object.visible = false; // the hill's follows the camera everywhere
 yard.fx.field.base.removeFromParent();
 wild = new Wild(physics, resort.village.outside);
-const wildView = new WildView({ scene: gfx.scene, wild, scenery: gfx.scenery, riderView, renderer: gfx.renderer, sun: VILLAGE_SUN, yard: yard.fx }); wild.fx = wildView.fx; gfx.sprays.push(snow.spray, yard.fx.spray, wild.fx.spray); gfx.forests.push(wildView.forest);
+const wildView = new WildView({ scene: gfx.scene, wild, scenery: gfx.scenery, riderView, renderer: gfx.renderer, sun: VILLAGE_SUN, yard: yard.fx }); wild.fx = wildView.fx; gfx.sprays.push(snow.spray, yard.fx.spray, wild.fx.spray); gfx.forests.push(wildView.forest); resort.wild = wild;
 /** What happens at the bottom of the first slope. */
 const finale = new Finale({
   scene: gfx.scene, camera: gfx.camera, resort, fx: yard.fx, say: (text, face) => chatter.say(text, face), hush: () => chatter.hush(), gone: () => save.progress.introDone,
@@ -512,10 +530,12 @@ cam.trunks = (p) => { const out = [], z0 = p.z - 3, z1 = p.z + 12; if (place ===
 cam.blocked = (x, y, z) => place === yard && inside(x, y - TERRACE.y, z, resort.walker.walls);
 reset();
 
-resort.waiting = (r) => { story.climb(r.id); if (story.state.tongue) story.put({ tongue: false }); lie(); return story.lift(r.id); };
+resort.waiting = () => { for (const r of RUNS) story.climb(r.id); if (story.state.tongue) story.put({ tongue: false }); lie(); return RUNS.map((r) => story.lift(r.id)).find(Boolean) ?? null; };
+/** Which gate the light stands over: the one picked on the map, or the run the story goes on with. */
+resort.wish = () => resort.aim ?? RUNS.find((r) => story.lies(r))?.id ?? null;
 resort.onTold = (scene, picked) => story.tell(scene.id, picked);
 /** The story's steps as they stand now, for the list under the map and for the arrow over the place to go. */
-const quests = () => errands.list ?? ({ ...todo({ at: story.state.at, seenLab: resort.seenLab || !!lab?.active, told: (id) => story.told(id), has: (p) => story.has(p), on: (resort.active ? !resort.title && resort.mode === 'foot' && resort.walker.position.z < SEAM : place === hill) ? run?.id : null }), jobs: story.jobs.filter((j) => j.open && !j.done).length });
+const quests = () => errands.list ?? ({ ...todo({ at: story.state.at, seenLab: resort.seenLab || !!lab?.active, told: (id) => story.told(id), has: (p) => story.has(p), on: (resort.active ? !resort.title && resort.mode === 'foot' && resort.walker.position.z < SEAM && !resort.atTop : place === hill) ? run?.id : null }), jobs: story.jobs.filter((j) => j.open && !j.done).length });
 resort.errand = () => quests().next?.to ?? null;
 waxed();
 
@@ -525,6 +545,32 @@ let told = null; const _low = { x: 0, y: 0, z: 0 };
 const leaps = () => terrain.features.filter((f) => ['kicker', 'table', 'quarter'].includes(f.type)).map((f) => ({ s: f.s + f.run, x: terrain.middle(f, f.s + f.run) }));
 /** May he hang on to her? */
 const roped = () => place === hill && !!run && !intro.on && !finale.on && !stepOff.on && !crossed && story.state.at >= 4;
+/** The hill that lies under the lift and before the summit is Snowdrop. */
+function underTheLift() { homeAgain(); score.cancel(); if (run !== RUNS[0]) newHill(RUNS[0].seed, RUNS[0]); standOn(hill); score.cancel(); }
+const WORDS = { green: 'green', blue: 'blue', black: 'black', harold: 'dark red', washboard: 'orange' }, SEND = 7; // m/s she goes over the edge with, at the top of every run
+/** On top of the mountain, on her board. */
+const aboard = () => place === wild && !resort.active && resort.isUp(rider.state.position.x, rider.state.position.z);
+/** Out by a gate, and down that side of the mountain, in a cloud of snow. */
+function offBy({ run: r }) {
+  if (resort.ui.fading) return;
+  fx.all([{ name: 'whoosh', gain: 0.6, rate: 0.8 }, { name: 'snow', gain: 0.6, delay: 0.05 }]);
+  resort.ui.fade(() => {
+    if (r.dark) gfx.weather.to('mist'); else if (r.id === 'blue' && gfx.weather.choice === 'auto') gfx.weather.to('sunset'); else gfx.weather.turn();
+    story.climb(r.id); lie(); resort.aim = null; resort.leave(); riding(true); newHill(r.seed, r); look.take(); input.pressed.clear(); trickHud.shout(`${r.sign} ${r.name}`, 'praise', 3, 1.6);
+  }, true);
+}
+/** By the gates on her board: out by one, and which it is. */
+function atTheGates() {
+  const { x, z } = rider.state.position; if (!aboard()) return; const g = through(x, z) ?? (z > -2.2 && Math.abs(x) < 47 ? gateOf('green') : null); if (g) offBy(g);
+}
+/** What the sign by a gate says. */
+function gateCard() {
+  const p = resort.active ? resort.walker.position : rider.state.position, on = game() && !fullMap.on && !resort.ui.fading && (resort.active ? resort.atTop : aboard()), g = on ? nearest(p.x, p.z, 15) : null, r = g?.run; if (!r) { resort.ui.trail(null); return; }
+  const k = save.progress.runs[r.id], rows = k ? [['Best time', clock(k.time)], ['Best points', k.points.toLocaleString('en')]] : [['Best time', 'Not ridden yet']]; if (story.lies(r)) rows.push([r.part.name, 'Down there']); else if (story.has(r.part.id)) rows.push([r.part.name, 'Found']);
+  resort.ui.trail(r, rows, haunt.on && k ? 'Your ghost will race you.' : '');
+}
+/** From wherever she is to the summit. */
+function toSummit() { results.hide(); finale.stop(); underTheLift(); riding(false); resort.leave(); resort.arrive(); }
 const _near = [], _grip = { above: (q) => bumps.above(q, rider.state.snow), normal: slope.normal, things: _near, through: (q, v, dt) => snowmen.through(q, v, dt) };
 function towed(dt) {
   const s = rider.state, { p, v } = tow, along = slope.distanceAlong(p); _near.length = 0; for (const t of terrain.things) if (Math.abs(t.s - along) < 4 && Math.abs(t.x - p.x) < 3) _near.push({ x: t.x, z: p.z + (t.s - along) * slope.downhill.z, r: t.kind === 'rock' ? 0.7 * t.size : 0.22 * t.size });
@@ -564,12 +610,22 @@ const dodge = new Dodge(resort.village.walls, resort.village.props.all, (way, n)
   const s = rider.state; tricks.burst(Math.min(4, 1.2 + 0.6 * n)); trickHud.shout(n > 1 ? `Close shave × ${n}` : 'Close shave', n > 2 ? 'praise' : 'small', 2, 0.9); linger(0.14, 0.4); if (!calmly.matches) cam.kick = Math.max(cam.kick ?? 0, 0.35);
   fx.all([{ name: 'whoosh', gain: 0.5, rate: 1.05 + 0.06 * Math.min(6, n) }, { name: 'snow', gain: 0.4, delay: 0.04 }]); yard.fx.spray.burst(riderView.group, s, 5); if (n === 3) lily(["Relax. I only hit things on *purpose*.", 'smug']); else if (n > 1) brag(SHAVED, 0.4);
 });
+/** The hot pool by the lodge. The wall round it keeps walkers out, but not a board. */
+let wet = 0;
+const BATH = [['Hold on. Can you hear waves? I\'ve read ahead. You *know* there\'s a next one, right?', 'wink'], ['California. Me, a surfboard, one very small outfit, and you still holding the controls.', 'smug'], ['So don\'t put me away when the snow melts, piggy. We\'ve got a whole *sequel* to get wet in.', 'joy']], BATHED = [['Again? You just like me wet.', 'smug'], ['Warm. Bubbly. Full of my snowboard. Perfect.', 'content'], ['The other guests are *fine*. They\'re just screaming hello.', 'wink']];
+function swim(dt, at, s) {
+  const q = resort.village.poolAt, u = (at.x - q.x) / q.rx, w = (at.z - q.z) / q.rz, inside = u * u + w * w < 1 && at.y < q.y + 0.75, fast = Math.hypot(s.velocity.x, s.velocity.z), p = s.position; wet = Math.max(0, wet - dt);
+  if (!inside) { swim.in = false; return; }
+  rider.applyImpulse(new THREE.Vector3(s.velocity.x, 0, s.velocity.z).multiplyScalar(-Math.min(0.5, 1.7 * dt) * s.mass)); // water is heavy going
+  const first = !swim.in; swim.in = true; for (let i = 0; i < (first ? 90 : Math.min(4, fast * 0.6)); i++) { const a = Math.random() * 6.283, out = (first ? 3.4 : 1.4) * Math.random(); sparks.spawn(p.x + Math.sin(a) * 0.5, TERRACE.y + q.y, p.z + Math.cos(a) * 0.5, s.velocity.x * 0.35 + Math.sin(a) * out, (first ? 2 + 4.5 * Math.random() : 0.8 + 1.6 * Math.random()), s.velocity.z * 0.35 + Math.cos(a) * out, 0.07 + 0.1 * Math.random(), 0.5 + 0.5 * Math.random(), [0.62, 1.15, 1.25], 9); }
+  if (first) { fx.all([{ name: 'snow', gain: 0.8, rate: 0.5 }, { name: 'whoosh', gain: 0.5, rate: 0.6 }, { name: 'thud', gain: 0.35, rate: 0.6 }]); if (eggs.find('bikini')) { foundOutside('bikini', BATH); setTimeout(postcard, 7500); } else if (!wet) lily(chatter.pick(BATHED)); wet = 9; }
+}
 function villageRide(dt) {
   const s = rider.state, at = { x: s.position.x, y: s.position.y - TERRACE.y - 0.1, z: s.position.z - TERRACE.z }, by = dodge.step(dt, at, s.velocity, !tricks.rail && !rider.input.brake && !resort.ui.fading);
   if (by) { const b = rider.body.translation(); rider.body.setTranslation({ x: b.x + by.x, y: b.y, z: b.z + by.z }, true); }
   riderView.lean = dodge.lean; const broken = resort.village.props.through(at, s.velocity, dt, true, dodge.spared), keep = rider.gear.smash ? Math.max(broken, 0.97) : broken;
   if (keep < 1) rider.applyImpulse(new THREE.Vector3(s.velocity.x, 0, s.velocity.z).multiplyScalar((keep - 1) * s.mass));
-  stripRest -= dt;
+  swim(dt, at, s); stripRest -= dt;
   const i = s.grounded ? stripAt(at.x, at.z) : -1; if (i === strip || (i >= 0 && stripRest > 0)) return;
   strip = i; if (i < 0 || rider.input.brake) return;
   const { rot } = BOOSTS[i], way = Math.sin(rot) * s.velocity.x + Math.cos(rot) * s.velocity.z, v = Math.hypot(s.velocity.x, s.velocity.z);
@@ -577,10 +633,28 @@ function villageRide(dt) {
   stripRest = 0.8; tricks.boost(); rider.rush = Math.max(rider.rush ?? 0, 3.2);
   resort.village.strips.hit(i); fx.all(boost()); if (!calmly.matches) cam.kick = 1; yard.fx.spray.burst(riderView.group, s, 7);
 }
+/** The animals out there. The first time she meets each kind it is counted. */
+const animals = new Animals({ things: () => wild.terrain.things, on: (kind) => {
+  if (!save.progress.met?.[kind]) {
+    const met = { ...save.progress.met, [kind]: 1 }, n = Object.keys(KINDS).filter((k) => met[k]).length, all = Object.keys(KINDS).length; save.note({ met });
+    trickHud.shout(`${KINDS[kind].name}, ${n} of ${all}`, 'praise', 3, 2.4); fx.all(chime.learnt()); lily(MET[kind][0]); if (n === all) toSay.push(ALL_MET); animals.quiet = 25;
+  } else if (animals.quiet <= 0 && !chatter.line) { animals.quiet = 45 + 40 * Math.random(); lily(chatter.pick(MET[kind])); }
+} }), animalsView = new AnimalsView(gfx.scene, animals);
+/** What the land does to her: how far she fell, and whether she is on a lake. */
+const feat = { top: null, air: 0, ice: 0 };
+function terrainFeats(dt, s) {
+  feat.ice -= dt;
+  if (!s.grounded) { feat.air += dt; feat.top = Math.max(feat.top ?? -1e9, s.position.y); return; }
+  if (feat.top !== null) {
+    const fell = Math.round(feat.top - s.position.y), long = feat.air > 0.7; feat.top = null; feat.air = 0;
+    if (long && fell >= 6) { const most = fell > (save.progress.drop ?? 0); if (most) save.note({ drop: fell }); trickHud.shout(`${fell} metre drop${most && fell > 7 ? ', your biggest' : ''}`, 'praise', 3, 2); if (fell >= 9 && !chatter.line) lily(chatter.pick(DROPPED)); }
+  }
+  if (feat.ice <= 0 && onTarn(s.position.x, s.position.z) > 0.9) { feat.ice = 60; if (!chatter.line) lily(chatter.pick(ON_ICE)); }
+}
 /** Outside the village. Before each step of the physics. */
 const roam = { along: 0, most: 0, told: 0, times: 0, near: [] };
 function wildRide(dt) {
-  const s = rider.state, p = s.position, v = s.velocity, fast = Math.hypot(v.x, v.z); riderView.lean = 0; wild.follow(p);
+  const s = rider.state, p = s.position, v = s.velocity, fast = Math.hypot(v.x, v.z); riderView.lean = 0; wild.follow(p); animals.update(dt, p, v); terrainFeats(dt, s);
   // Close to a tree is close to a tree, whichever way she goes: seen along her own way.
   roam.along += fast * dt; roam.near.length = 0;
   if (fast > 4) for (const t of wild.terrain.things) { const x = t.x - p.x, z = t.z - p.z, g = t.g ??= { kind: t.kind, size: t.size }; g.s = roam.along + (x * v.x + z * v.z) / fast; g.x = (x * v.z - z * v.x) / fast; roam.near.push(g); }
@@ -592,7 +666,7 @@ function wildRide(dt) {
 /** Over the edge of the village, one way or the other. */
 function crossing(to) {
   const on = { hill, yard, wild }[to], out = on === wild; if (place === on) return;
-  if (out) { stepOff.clear(); crossed = false; roam.most = roam.told = 0; if (score.on) score.cancel(); }
+  if (out) { feat.top = null; feat.air = 0; stepOff.clear(); crossed = false; roam.most = roam.told = 0; if (score.on) score.cancel(); }
   else if (place === wild) { wild.follow(rider.state.position, false); const far = Math.round(roam.most), was = save.progress.far ?? 0; if (far > Math.max(was, 300)) { save.note({ far }); trickHud.shout(`Furthest out: ${(far / 1000).toFixed(1)} km`, 'praise', 3, 2.4); } if (far > 500) lily(chatter.pick(BACK)); }
   shave.reset(); standOn(on);
   if (on === hill) { const low = -hill.bumps.above(rider.state.position, rider.state.snow); if (low > 0) { const b = rider.body.translation(); rider.body.setTranslation({ x: b.x, y: b.y + low + 0.05, z: b.z }, true); } }
@@ -611,7 +685,7 @@ resort.village.props.on = (o, v, spec) => {
   const her = resort.active ? resort.walker.position : rider.state.position, speed = Math.hypot(v.x, v.z);
   fx.all(smash(spec.sound, speed)); heard.ride.quiet = 0.4;
   if (!resort.active && !calmly.matches) cam.kick = Math.max(cam.kick ?? 0, 0.25);
-  errands.knock(0.2); if (!resort.active) deeds.did('smashed');
+  errands.knock(0.2); if (!resort.active) deeds.did('smashed'); if (o.kind === 'cone' && eggs.count('foxbow', `${o.x},${o.z}`)?.found) foundOutside('foxbow');
   if (resort.people.group.visible) resort.people.talk.broke(o.x, o.z, o.kind, v);
   const { spray, field } = yard.fx, p = new THREE.Vector3(), q = new THREE.Vector3();
   for (let i = 0; i < 14 + (spec.snow ?? 0) * 2; i++) { const a = Math.random() * 6.283, out = Math.random() * 1.6; spray.spawn(p.set(o.x + Math.sin(a) * 0.4, her.y + Math.random() * spec.h * 0.8, o.z + TERRACE.z + Math.cos(a) * 0.4), q.set(Math.sin(a) * out + v.x * 0.55, 1 + Math.random() * 2.4, Math.cos(a) * out + v.z * 0.55), 0.04 + Math.random() * (spec.sound === 'snow' ? 0.3 : 0.14), 0.4 + Math.random() * 0.6); }
@@ -648,7 +722,7 @@ function overTheLine() {
 }
 const results = new RunSheet({
   onAgain: () => resort.ui.fade(() => { resort.leave(); riding(true); reset(); look.take(); }),
-  onOther: () => { look.free(); resort.ui.choose(true); },
+  onOther: () => resort.ui.fade(() => { toSummit(); look.take(); }),
   onClose: () => { document.body.classList.remove('at-results'); if (proud) { lily(proud); proud = null; } input.pressed.clear(); window.focus(); },
 });
 function freeRide() { if (!resort.active) return; gfx.weather.turn(); resort.leave(); riding(true); newHill(); }
@@ -779,18 +853,19 @@ function blow(dt) {
   const w = gfx.weather, film = finale.on || intro.on && w.choice === 'auto', dark = inDark(); if (dark) { if (w.kind !== 'mist') w.to('mist'); } else if (w.kind === 'mist' && !film && w.choice === 'auto') w.to('night', true); else if (film && (w.kind !== 'sunset' || w.over)) w.to('sunset'); else if (!film && w.choice !== 'auto' && w.kind !== w.choice) w.to(w.choice);
   if (place === hill && !resort.active && !resort.title && !film) w.ride(THREE.MathUtils.smoothstep(slope.distanceAlong(rider.state.position) / terrain.length, 0.10, 0.92)); // gold at the top, dusk by the time she is down
   resort.skyward = rockets.on && !rockets.calm; rockets.update(dt, gfx.camera, gfx.renderer.domElement.height); gfx.night.update(dt, w.state.air.night * (1 - Math.min(1, Math.max(0, w.state.air.thick - 2) / 6)), calmly.matches); w.glow = gfx.night.glow.map((v, i) => v + rockets.flash[i]);
+  gfx.scenery.turn.value = run && place === hill && !resort.active && !finale.on ? outlook(run.id, slope.distanceAlong(rider.state.position) / terrain.length) : 0;
   w.update(dt, film || dark || resort.title); snow.snowfall.fewer = !gfx.post.fine; snow.snowfall.weather(w.state, w.gust); document.body.classList.toggle('dark-sky', w.state.air.night > 0.5);
   const f = resort.village.fumes.uniforms; inLight(w.state, [1.25, 1.12, 1.0], f.uSun.value); inShade(w.state, [0.42, 0.47, 0.62], f.uShade.value);
 }
 
 /** Both grounds lie in one world. Show the better snow where she is near enough to see it, and light the scene for where she is. */
 function scenery(dt, p) {
-  const { x, z } = p, out = !resort.active && place === wild, gone = out ? outside(x, z) : 0, onHill = z < 785 && gone < 130, inYard = z > 640 && gone < 130, { smoothstep } = THREE.MathUtils, on = resort.active ? null : place;
+  const { x, z } = p, out = (!resort.active && place === wild) || resort.atTop, gone = out ? outside(x, z) : 0, onHill = z < 785 && gone < 130, inYard = z > 640 && gone < 130, { smoothstep } = THREE.MathUtils, on = resort.active ? null : place;
   hill.fx.show(onHill); resort.far.mesh.visible = !onHill;
   yard.fx.show(inYard); resort.village.hole.value = inYard ? 1 : 0;
   const lamp = resort.active ? resort.lamp : 0, village = smoothstep(z, 690, SEAM - 2); // the title has the village's sun, and shade fine enough to see close by
   blow(dt);
-  wildView.update(p, out, !out && z < 640);
+  wildView.update(p, out, !out && z < 640, out && resort.active); if (out) animalsView.update(); else animalsView.show(false);
   gfx.light(Math.max(village, lamp, +out), (out ? 1 - 0.6 * smoothstep(gone, 10, 90) : village) * (1 - lamp), Math.max(lamp, intro.close, finale.on ? 0.7 : 0));
   const at = resort.active ? resort.walker.position : riderView.group.position;
   resort.people.group.visible = z > 560 && gone < 260 && !finale.on;                  // the film has a crowd of its own
@@ -862,6 +937,7 @@ function chat(dt) {
       chatter.update(dt);
     }
   }
+  if (toSay.length && !chatter.line) lily(toSay.shift());
   chatterBox.show(chatter.line);
   flap += dt;
   const mouth = chatter.talking && Math.sin(flap * 21) + 0.6 * Math.sin(flap * 33.7) > 0.1 ? 'drawl' : null;
@@ -885,7 +961,7 @@ window.addEventListener('pagehide', () => save.send());
 toVillage('title');
 
 const PLACES = { lift: 'Lift', lab: 'Lab' };
-const minimap = new MiniMap({ terrain, park, village: resort.village, walls: resort.village.walls, spots: resort.spots.filter((s) => s.id in PLACES).map((s) => ({ id: s.id, name: PLACES[s.id], at: s.at })), onOpen: () => openMap() }), _ahead = new THREE.Vector3(), questList = new Quests(minimap.root);
+const minimap = new MiniMap({ terrain, park, village: resort.village, walls: resort.village.walls, spots: resort.spots.filter((s) => s.id in PLACES).map((s) => ({ id: s.id, name: PLACES[s.id], at: s.at })), onOpen: () => openMap(), summit: resort.summit }), _ahead = new THREE.Vector3(), questList = new Quests(minimap.root);
 const waypoint = new Waypoint(gfx.scene), fullMap = new FullMap({
   terrain, park, village: resort.village, walls: resort.village.walls, onClose: () => { look.take(); input.down.clear(); input.pressed.clear(); if (hadLook) look.lock(); },
   places: [...resort.spots.filter((s) => s.id in PLACES).map((s) => ({ name: PLACES[s.id], at: s.at })), ...resort.spots.filter((s) => s.door?.id).map((s) => ({ name: PLANS[s.door.id].name, at: s.at }))],
@@ -893,6 +969,7 @@ const waypoint = new Waypoint(gfx.scene), fullMap = new FullMap({
 let hadLook = false;
 /** Where the story wants him to go, if that is somewhere: on both maps and out in the world. */
 function whereTo() {
+  if (resort.active ? resort.atTop : aboard()) { const id = resort.wish(), g = id && gateOf(id); return g ? { name: g.run.name, at: resort.up(g.x, g.z) } : null; }
   if (errands.on) return errands.list.point ?? null;
   const to = quests().next?.to; if (!to) return null; if (!(to in PLACES)) return partView.id === to ? { name: run.part.name, at: partView.group.position, lit: true } : null;
   return { name: PLACES[to], at: resort.spots.find((s) => s.id === to).at };
@@ -901,10 +978,10 @@ function whereTo() {
 function openMap() {
   if (fullMap.on || menu.paused || !minimap.root.classList.contains('on') || intro.on || resort.ui.fading || resort.talk.on || stamp.on || lying.now) return;
   hadLook = look.locked; look.free(); still = 1; fx.play({ name: 'paper', gain: 0.5 });
-  fullMap.open({ at: resort.active ? resort.walker.position : riderView.group.position, way: resort.active ? resort.walker.heading : mapOut.way ?? 0, run: run?.name ?? 'Random hill', point: whereTo(), todo: quests().next?.text });
+  fullMap.open({ at: resort.active ? resort.walker.position : riderView.group.position, way: resort.active ? resort.walker.heading : mapOut.way ?? 0, run: run?.name ?? 'Random hill', id: run?.id ?? null, up: resort.active ? resort.atTop : aboard(), point: whereTo(), todo: quests().next?.text });
 }
 /** Out there the map shows the way back, and how far it is. */
-function homeward(foot) { if (foot || place !== wild) return null; const p = riderView.group.position, d = outside(p.x, p.z); return d < 60 ? null : { name: `Home ${d < 1000 ? `${Math.round(d / 10) * 10} m` : `${(d / 1000).toFixed(1)} km`}`, at: { x: THREE.MathUtils.clamp(p.x, -BOX.x + 20, BOX.x - 20), z: THREE.MathUtils.clamp(p.z, BOX.z0 + 40, BOX.z1 - 30) } }; }
+function homeward(foot) { if (foot || place !== wild || aboard()) return null; const p = riderView.group.position, d = outside(p.x, p.z); return d < 60 ? null : { name: `Home ${d < 1000 ? `${Math.round(d / 10) * 10} m` : `${(d / 1000).toFixed(1)} km`}`, at: { x: THREE.MathUtils.clamp(p.x, -BOX.x + 20, BOX.x - 20), z: THREE.MathUtils.clamp(p.z, BOX.z0 + 40, BOX.z1 - 30) } }; }
 /** The map and the time: while she is out on the hill or in the village, and nothing is being shown. */
 function mapOut(dt) {
   const foot = resort.active, w = resort.walker, v = rider.state.velocity, on = !lab?.active && !finale.on && !intro.filming && !closet.on && !results.on && !(foot && (resort.title || resort.opening || resort.ui.choosing));
@@ -929,9 +1006,9 @@ const loop = new Loop({
     resort.ropes.step(physics.dt, rider.state.position, rider.state.velocity); physics.step();
     const p = rider.state.position;
     if (place === hill && !crossed && !finale.on) { const g = park.catchPig(_chest.copy(p).addScaledVector(rider.state.up, 0.75)); if (g) { sparks.burst(g.p, rider.state.velocity, 90, 8, GOLD, { size: 0.2 }); tricks.pig(); } }
-    if (place === hill && p.z > SEAM) standOn(yard);
+    atTheGates(); if (place === hill && p.z > SEAM) standOn(yard);
     if (place === yard && p.z < SEAM - 1 && Math.abs(p.x) < 57) standOn(hill); else if (place !== hill && !finale.on && !resort.ui.fading) crossing(border(place === wild ? 'wild' : 'yard', p.x, p.z));
-    if (!crossed) { score.step(physics.dt, rider.state.speed); writeDown(); if (!finale.on && !intro.on) feat(physics.dt); }
+    if (!crossed) { score.step(physics.dt, rider.state.speed); writeDown(); if (!finale.on && !intro.on) striving(physics.dt); }
     if (score.on && place === yard && !finale.on) { if (intro.on) score.cancel(); else overTheLine(); }
     const s = rider.state, keep = resort.ui.fading ? 1 : stepOff.step(physics.dt, s, !!tricks.rail, place.bumps.above(p, s.snow) < 1.6);
     if (keep === null) hopOff();
@@ -948,7 +1025,7 @@ const loop = new Loop({
     if (results.on && ['Escape', 'KeyE', 'Enter'].some((k) => input.consume(k))) results.hide();
     chat(Math.min(frameTime, 0.1)); herAndHim(Math.min(frameTime, 0.1)); lying.update(frameTime);
     if (trickHud.update(frameTime, tricks, !resort.active && !lab?.active && !finale.on && !intro.filming, rider.state.speed) && (ticking -= frameTime) <= 0) { ticking = 0.055; fx.play({ name: 'tick', gain: 0.1, rate: 1.5 }); }
-    mapOut(Math.min(frameTime, 0.1));
+    mapOut(Math.min(frameTime, 0.1)); gateCard();
     if (dial.tell(frameTime, !lab?.active && !resort.title && !resort.opening && !intro.on && !finale.on)) fx.all(chime.learnt());
     boast -= frameTime; slow = Math.max(0, slow - frameTime); loop.rate += ((slow > 0 ? slowTo : 1) - loop.rate) * (1 - Math.exp(-(slow > 0 ? 40 : 9) * frameTime)); if (loop.rate > 0.995) loop.rate = 1;
     if (!resort.active && !lab?.active && (tricks.busy || !rider.state.grounded)) for (const k of ['KeyP', 'KeyE']) input.consume(k); // a finger beside the trick keys must not end the run. Q is remembered until she is down
@@ -980,11 +1057,11 @@ const loop = new Loop({
       return;
     }
     if (input.consume('KeyV') && !resort.ui.fading) { resort.ui.fade(() => toVillage('finish')); }
-    if (place === wild && ['KeyQ', 'KeyE'].map((k) => input.consume(k)).some(Boolean)) lily(chatter.pick(NO_WALK));
     { const g = rider.gear, live = !finale.on && !intro.on && !score.done && !crossed && !resort.ui.fading; g.touch = !!dial.held; dial.update(live ? g.dials : null); if (g.uses.length) input.consume('KeyE'); trail.update(Math.min(frameTime, 0.05) * loop.rate, riderView.gear, g, rider.state, !!riderView.gear && !finale.on, sparks); }
-    if (offBoard.update(input, place !== wild && !finale.on && !intro.waiting && !crossed && !score.done && !resort.ui.fading, stepOff.on) || (place === yard && input.consume('KeyE'))) stepOff.ask();
+    if (place === wild && !aboard() && ['KeyQ', 'KeyE'].map((k) => input.consume(k)).some(Boolean)) lily(chatter.pick(NO_WALK));
+    if (offBoard.update(input, (place !== wild || aboard()) && !finale.on && !intro.waiting && !crossed && !score.done && !resort.ui.fading, stepOff.on) || (place === yard && input.consume('KeyE'))) stepOff.ask();
     if (input.consume('KeyG')) { if (tow.held) tow.let(); else if (roped()) { tow.grab(rider.state.position, rider.state.velocity); fx.play({ name: 'cloth', gain: 0.5 }); told1.rope = true; dragged = 0; hint('let', 'G: let go'); } }
-    if (input.consume('KeyR')) reset();
+    if (input.consume('KeyR')) { if (aboard()) resort.ui.fade(toSummit); else reset(); }
     if (input.consume('KeyX') && run) switchGhost();
     if (input.consume('KeyN')) newHill();
     if (input.consume('KeyF')) forces.toggle();
@@ -1036,4 +1113,4 @@ Promise.all([within(seen(4), 25000), within(music.fetched, 8000)]).then(() => lo
 
 // Handy for poking at the sim from the browser console.
 gfx.night.on = () => { if (!resort.title && !intro.on && !finale.on && !lab?.active && !chatter.line && !errands.talking && boast <= 0) { lily(chatter.pick(WISHES)); boast = 20; } };
-window.snwbrd = { deeds, dial, bolted, trail, hero, birds, lanterns, rockets, errands, carry, startErrand, goto: (id) => { const r = RUNS.find((o) => o.id === id); newHill(r.seed, r); riding(true); reset(); }, loading, tube, balls, icicles, slide, gaps, wildsView, headlamp, wildView, roam, wild, ghosts, ghostView, haunt, aloft, pipe, lips, groomer, ridesView, tow, bridge, banks, SCENES, LIFTS, quests, gaze, orders, dodge, stamp, lying, fullMap, openMap, whereTo, owe: (why) => { owed = why; spared = -1; }, pump, snowmen, partView, minimap, shaken, shed, story, park, things, terrain, parkView, sparks, loop, music, jukebox, fx, heard, score, results, snowSound, villageSound, save, closet, wardrobe, finale, intro, firstSlope, menu, toTitle, gfx, cam, hold, physics, slope, snowMap, bumps, terrain, newHill, resort, toVillage, RUNS, input, look, chatter, get place() { return place === wild ? 'wild' : place === yard ? 'yard' : 'hill'; }, yard, hill, hopOff, rider, riderView, reset, tricks, trickHud, MOVES, camera: gfx.camera, get lab() { return lab; } };
+window.snwbrd = { deeds, dial, bolted, trail, toSummit, offBy, gateOf, aboard, hero, birds, lanterns, eggs, postcard, swim, animals, animalsView, feat, rockets, errands, carry, startErrand, goto: (id) => { const r = RUNS.find((o) => o.id === id); newHill(r.seed, r); riding(true); reset(); }, loading, tube, balls, icicles, slide, gaps, wildsView, headlamp, wildView, roam, wild, ghosts, ghostView, haunt, aloft, pipe, lips, groomer, ridesView, tow, bridge, banks, SCENES, LIFTS, quests, gaze, orders, dodge, stamp, lying, fullMap, openMap, whereTo, owe: (why) => { owed = why; spared = -1; }, pump, snowmen, partView, minimap, shaken, shed, story, park, things, terrain, parkView, sparks, loop, music, jukebox, fx, heard, score, results, snowSound, villageSound, save, closet, wardrobe, finale, intro, firstSlope, menu, toTitle, gfx, cam, hold, physics, slope, snowMap, bumps, terrain, newHill, resort, toVillage, RUNS, input, look, chatter, get place() { return place === wild ? 'wild' : place === yard ? 'yard' : 'hill'; }, yard, hill, hopOff, rider, riderView, reset, tricks, trickHud, MOVES, camera: gfx.camera, get lab() { return lab; } };

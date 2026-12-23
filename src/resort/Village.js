@@ -12,6 +12,7 @@ import { cosy } from './cosy.js';
 import { MACHINE } from '../movie/Machine.js';
 import { GONDOLA } from './Gondola.js';
 import { LEVELS, LIMITS, SIZE, MID, YARD, RAMPS, BOOSTS, HILL, PIPE, ROLLERS, land, sheet, bare, rise, along, tiers } from './land.js';
+import { drawMountain } from './trails.js';
 import { Breakables } from './Breakables.js';
 import { PROPS } from './props.js';
 import { rampKit, Strips } from './park.js';
@@ -255,12 +256,13 @@ export class Village {
     k.box([23, 0.2, 15], '#a08c7f', { at: [X, 0.02, Z], vary: 0.02 });
     for (let i = 0; i < 26; i++) for (let j = 0; j < 17; j++) if ((i + j) % 2) k.box([0.8, 0.02, 0.8], '#8d7a6e', { at: [X - 11 + i * 0.88, 0.125, Z - 7 + j * 0.88], vary: 0.06 });
     const ring = (rx, rz, h, color, y, o) => k.cyl(1, 1, h, color, { at: [X, y, Z], scale: [rx, 1, rz], sides: 30, ...o });
-    ring(5.9, 3.9, 0.3, '#a5968a', 0.16, { vary: 0.05 }); ring(5.4, 3.4, 0.05, '#4fb8c4', 0.32, { skin: 'water' }); this.block(X, Z, 0, 4.6, 3.3, 0.5); for (const s of [-1, 1]) this.round(X + s * 3.2, Z, 2.7);
-    for (const [x, z, r, h] of [[-7, 2.6, 1.7, 1.5], [-5.2, 4.3, 1.4, 1.0], [-7.6, 0.2, 1.2, 0.9], [5.4, -4.4, 1.3, 0.9]]) { k.cyl(r, r * 0.86, h, '#9c8468', { at: [X + x, h / 2, Z + z], sides: 9, vary: 0.1 }).cyl(r * 0.96, r * 0.8, 0.42, SNOW, { at: [X + x, h + 0.18, Z + z], sides: 14, vary: 0.012 }); this.round(X + x, Z + z, r); }
+    ring(5.9, 3.9, 0.3, '#a5968a', 0.16, { vary: 0.05 }); ring(5.4, 3.4, 0.05, '#4fb8c4', 0.32, { skin: 'water' }); { const { boxes, circles } = this.walls, a = boxes.length, b = circles.length; this.block(X, Z, 0, 4.6, 3.3, 0.5); for (const s of [-1, 1]) this.round(X + s * 3.2, Z, 2.7); for (const w of [...boxes.slice(a), ...circles.slice(b)]) w.wet = true; } // nobody walks into it. On the board she can
+    this.poolAt = { x: this.ox + X, z: this.oz + Z, y: this.oy + 0.34, rx: 5.8, rz: 3.8 };
+    for (const [x, z, r, h] of [[-7, 2.6, 1.7, 1.5], [-5.2, 4.3, 1.4, 1.0], [-7.6, 0.2, 1.2, 0.9], [8.6, 5.6, 1.3, 0.9]]) { k.cyl(r, r * 0.86, h, '#9c8468', { at: [X + x, h / 2, Z + z], sides: 9, vary: 0.1 }).cyl(r * 0.96, r * 0.8, 0.42, SNOW, { at: [X + x, h + 0.18, Z + z], sides: 14, vary: 0.012 }); this.round(X + x, Z + z, r); }
     for (const u of [-0.35, 0.35]) k.pipe([[X + 5.1, 0.3, Z + u], [X + 5.2, 1.0, Z + u], [X + 5.9, 1.0, Z + u], [X + 6.1, 0.2, Z + u]], 0.03, '#d5d9de', { mat: 'metal' });
     for (let i = 0; i < 7; i++) this.prop('lounger', X - 8.6 + i * 1.8, Z - 5.7, 0);
     const fence = (x0, z0, x1, z1) => { const l = Math.hypot(x1 - x0, z1 - z0), n = Math.round(l / 2.6), r = -Math.atan2(z1 - z0, x1 - x0), m = [(x0 + x1) / 2, (z0 + z1) / 2]; for (let i = 0; i <= n; i++) { const x = x0 + (x1 - x0) * i / n, z = z0 + (z1 - z0) * i / n; k.box([0.26, 1.35, 0.26], BEAM, { at: [x, 0.67, z] }).ball(0.24, SNOW, { at: [x, 1.4, z], scale: [1, 0.6, 1] }); } for (const y of [0.2, 1.1]) k.box([l, 0.07, 0.07], IRON, { at: [m[0], y, m[1]], rot: [0, r, 0] }); for (let i = 1; i < l / 0.32; i++) { const t = i * 0.32 / l; k.box([0.035, 0.9, 0.035], IRON, { at: [x0 + (x1 - x0) * t, 0.65, z0 + (z1 - z0) * t], vary: 0 }); } this.block(m[0], m[1], r, l / 2, 0.14, 1.4); };
-    fence(X - 11.4, Z - 7.4, X + 7, Z - 7.4); fence(X - 11.4, Z - 7.4, X - 11.4, Z + 7.4); fence(X - 11.4, Z + 7.4, X + 11.4, Z + 7.4); fence(X + 11.4, Z + 7.4, X + 11.4, Z - 2.5);
+    fence(X - 11.4, Z - 7.4, X + 7, Z - 7.4); fence(X - 11.4, Z - 7.4, X - 11.4, Z + 7.4); fence(X - 11.4, Z + 7.4, X + 11.4, Z + 7.4); fence(X + 11.4, Z + 7.4, X + 11.4, Z + 3.8); // wide open towards the village, for whoever comes on a board
     this.here.add(k.build());
     for (const [x, z] of [[-3, 0.6], [0.6, -1], [3, 1]]) this.chimneys.push(new THREE.Vector3(this.ox + X + x, this.oy + 0.2, this.oz + Z + z)); // steam
   }
@@ -344,17 +346,7 @@ export class Village {
 
   signs() {
     // the piste map, by the way to the lift
-    const map = picture(1024, 640, 5.2, 3.25, (c, w, h) => {
-      c.fillStyle = '#cfe3ee'; c.fillRect(0, 0, w, h);
-      c.fillStyle = '#f7fafc'; c.beginPath(); c.moveTo(0, h); c.lineTo(120, 300); c.lineTo(300, 210); c.lineTo(470, 70); c.lineTo(560, 120); c.lineTo(690, 60); c.lineTo(880, 260); c.lineTo(w, 360); c.lineTo(w, h); c.fill();
-      c.strokeStyle = '#9fb7c6'; c.lineWidth = 3; for (const [a, b, d, e] of [[470, 70, 420, 200], [690, 60, 730, 220], [300, 210, 270, 300], [880, 260, 850, 360]]) { c.beginPath(); c.moveTo(a, b); c.lineTo(d, e); c.stroke(); }
-      const ways = [[[500, 120], [420, 220], [520, 330], [420, 440], [500, 560]], [[540, 130], [600, 240], [510, 340], [620, 450], [520, 560]], [[590, 120], [690, 210], [650, 320], [740, 430], [545, 560]], [[470, 110], [350, 215], [400, 330], [300, 440], [470, 560]], [[660, 95], [775, 230], [715, 340], [775, 470], [575, 560]], [[430, 110], [270, 250], [310, 350], [225, 450], [440, 560]], [[700, 95], [850, 265], [780, 370], [735, 500], [600, 560]], [[390, 160], [190, 300], [230, 390], [130, 500], [415, 575]]];
-      ways.forEach((p, i) => { c.setLineDash(RUNS[i].off ? [16, 15] : []); c.strokeStyle = RUNS[i].color; c.lineWidth = 11; c.lineJoin = c.lineCap = 'round'; c.beginPath(); c.moveTo(...p[0]); for (let j = 1; j < p.length - 1; j++) c.quadraticCurveTo(...p[j], (p[j][0] + p[j + 1][0]) / 2, (p[j][1] + p[j + 1][1]) / 2); c.lineTo(...p.at(-1)); c.stroke(); });
-      c.strokeStyle = '#a63d2f'; c.lineWidth = 4; c.setLineDash([14, 12]); c.beginPath(); c.moveTo(330, 170); c.lineTo(300, 560); c.stroke(); c.setLineDash([]);
-      c.fillStyle = '#a63d2f'; c.font = 'bold 26px Trebuchet MS, sans-serif'; c.textAlign = 'center'; c.fillText('CLOSED', 130, 575); c.font = '20px Trebuchet MS, sans-serif'; c.fillText('beyond the boundary', 130, 605);
-      c.fillStyle = '#23262c'; c.fillRect(0, 0, w, 58); c.fillStyle = '#f4ecd9'; c.font = 'bold 34px Trebuchet MS, sans-serif'; c.fillText('PISTE MAP', w / 2, 41);
-      c.textAlign = 'left'; RUNS.forEach((r, i) => { c.fillStyle = r.color; c.font = r.sign.length > 1 ? '16px sans-serif' : '26px sans-serif'; c.fillText(r.sign, 800, 372 + i * 36); c.fillStyle = '#23262c'; c.font = 'bold 23px Trebuchet MS, sans-serif'; c.fillText(r.name, 836, 370 + i * 36); });
-    });
+    const map = picture(1024, 640, 5.2, 3.25, (c, w, h) => { drawMountain(c, w, h); c.fillStyle = '#23262c'; c.fillRect(0, 0, w, 50); c.fillStyle = '#f4ecd9'; c.font = 'bold 30px Trebuchet MS, sans-serif'; c.textAlign = 'center'; c.fillText('TRAIL MAP', w / 2, 26); });
     const k = new Kit();
     for (const x of [-2.8, 2.8]) k.box([0.24, 4.7, 0.24], DARK, { at: [x, 2.35, -0.14] });
     k.box([5.6, 3.6, 0.1], DARK, { at: [0, 2.75, -0.08] }).box([6.4, 0.12, 1.1], DARK, { at: [0, 4.75, 0] }).box([6.5, 0.28, 1.2], SNOW, { at: [0, 4.94, 0] });
@@ -516,7 +508,7 @@ const toBox = (r) => { const [x, z] = Village.from(r.x, r.z, r.rot, 0, r.run / 2
 function lamp(k, x, y, z) { k.cyl(0.09, 0.06, 4, IRON, { at: [x, y + 2, z], sides: 8 }).cyl(0.2, 0.14, 0.35, IRON, { at: [x, y + 0.17, z], sides: 8 }).box([0.3, 0.38, 0.3], GLOW, { at: [x, y + 4.15, z], mat: 'glow', vary: 0.02 }).add(new THREE.ConeGeometry(0.32, 0.25, 4), IRON, { at: [x, y + 4.45, z], rot: [0, Math.PI / 4, 0] }).add(new THREE.ConeGeometry(0.3, 0.2, 6), SNOW, { at: [x, y + 4.55, z] }); }
 
 /** A painted sign, on both sides. */
-function board(text, w, h, back, ink, arrow = false, reverse = false) {
+export function board(text, w, h, back, ink, arrow = false, reverse = false) {
   const px = 190, s = picture(Math.round(w * px), Math.round(h * px), w, h, (c, W, H) => {
     let n = text.length * 131 + 7; const r = () => (n = (n * 16807) % 2147483647) / 2147483647, dark = parseInt(back.slice(1, 3), 16) < 128;
     c.fillStyle = back; c.fillRect(0, 0, W, H); const rows = Math.max(1, Math.round(h / 0.32)); // planks, painted over

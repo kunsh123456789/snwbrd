@@ -16,5 +16,5 @@ export function merge(a, b) {
   if (ea !== eb) return { era: Math.max(ea, eb), at, settings, progress: (ea > eb ? a : b).progress };
   const p = last.progress ?? {}, q = first.progress ?? {}, runs = {};
   for (const id of new Set([...Object.keys(p.runs ?? {}), ...Object.keys(q.runs ?? {})])) runs[id] = best(p.runs?.[id], q.runs?.[id]);
-  return { era: ea, at, settings, progress: { ...q, ...p, introDone: !!(p.introDone || q.introDone), seenLab: !!(p.seenLab || q.seenLab), secret: !!(p.secret || q.secret), board: p.board ?? q.board ?? null, best: Math.max(p.best ?? 0, q.best ?? 0), far: Math.max(p.far ?? 0, q.far ?? 0), runs, deeds: together(p.deeds, q.deeds), story: tale(p.story, q.story) } };
+  return { era: ea, at, settings, progress: { ...q, ...p, introDone: !!(p.introDone || q.introDone), seenLab: !!(p.seenLab || q.seenLab), secret: !!(p.secret || q.secret), eggs: { ...q.eggs, ...p.eggs }, met: { ...q.met, ...p.met }, drop: Math.max(p.drop ?? 0, q.drop ?? 0), board: p.board ?? q.board ?? null, best: Math.max(p.best ?? 0, q.best ?? 0), far: Math.max(p.far ?? 0, q.far ?? 0), runs, deeds: together(p.deeds, q.deeds), story: tale(p.story, q.story) } };
 }

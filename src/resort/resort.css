@@ -40,3 +40,19 @@
 .lift-faint { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; z-index: 1; }
 /* eight runs, two by two */
 @media (min-width: 760px) { .resort-runs { width: min(800px, calc(100vw - 32px)); grid-template-columns: 1fr 1fr; } .resort-runs :is(h2, .resort-ghost, .resort-back) { grid-column: 1 / -1; } }
+
+.resort-runs .resort-how { margin: 0 0 4px; font-size: 14px; }
+.resort-runs button.meant { outline: 3px solid #ff7a2a; outline-offset: -3px; }
+@media (min-width: 760px) { .resort-runs .resort-how { grid-column: 1 / -1; } }
+/* the sign by a gate on the summit */
+.resort-trail { font-family: "Trebuchet MS", "Gill Sans", sans-serif; position: fixed; z-index: 6; left: 24px; bottom: 96px; width: min(290px, calc(100vw - 48px)); box-sizing: border-box; padding: 0 0 12px; background: #f8f1ea; color: #23151a; clip-path: polygon(0 0, 100% 8px, calc(100% - 5px) 100%, 5px calc(100% - 7px)); opacity: 0; visibility: hidden; translate: -16px 0; transition: opacity .18s, translate .3s cubic-bezier(.2, 1.5, .4, 1), visibility 0s .2s; pointer-events: none; }
+.resort-trail.on { opacity: 1; visibility: visible; translate: 0 0; transition-delay: 0s; }
+.resort-trail header { display: flex; align-items: center; gap: 12px; padding: 14px 16px 10px; background: var(--run); color: #fff; }
+.resort-trail header i { font: 26px/1 sans-serif; } .resort-trail header i.two { font-size: 17px; letter-spacing: -2px; }
+.resort-trail header b { display: block; font: 800 17px/1.15 Unbounded, "Arial Black", sans-serif; letter-spacing: -.03em; } .resort-trail header span { font-size: 13px; }
+.resort-trail p { margin: 11px 16px 0; font-size: 15px; line-height: 1.35; }
+.resort-trail dl { margin: 9px 16px 0; font-size: 14px; } .resort-trail dl div { display: flex; justify-content: space-between; gap: 12px; padding: 2px 0; } .resort-trail dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+.resort-trail small { display: block; margin: 7px 16px 0; font-size: 13px; color: #6b525b; } .resort-trail small:empty { display: none; }
+@media (max-width: 700px), (max-height: 560px) { .resort-trail { left: 12px; bottom: 76px; } .resort-trail p { display: none; } }
+@media (prefers-reduced-motion: reduce) { .resort-trail { translate: 0 0; transition: none; } }
+.at-trails :is(#chatter, #waypoint, .resort-trail) { display: none; }

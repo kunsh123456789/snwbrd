@@ -1,3 +1,5 @@
+import { EGGS } from './eggs.js';
+
 /** What is in Lily's closet. The first of every list is what she always wears. Colours are [id, name, colour]; null leaves hers as it is. */
 export const DYES = [['black', 'Black', null], ['white', 'White', '#e8e6e2'], ['cherry', 'Cherry', '#b3202c'], ['orange', 'Orange', '#d9651d'], ['butter', 'Butter', '#e6bf4b'], ['forest', 'Forest', '#2c6242'], ['ice', 'Ice', '#7fb9dc'], ['cobalt', 'Cobalt', '#2a4bb0'], ['lilac', 'Lilac', '#a585d6'], ['pink', 'Pink', '#e2648f']];
 const named = (list, first) => [[list[0][0], first, list[0][2]], ...list.slice(1)];
@@ -22,11 +24,12 @@ export const TABS = [
   { name: 'Board', view: 'board', rows: [
     { key: 'board', name: 'Design', options: [['peaks', 'Peaks'], ['sunset', 'Sunset'], ['checker', 'Checkerboard'], ['flames', 'Flames'], ['berry', 'Strawberry'], ['aurora', 'Northern lights'], ['piggy', 'Piggy']] }] },
   { name: 'Costumes', view: 'all', rows: [
-    { key: 'costume', name: 'The whole thing', options: [['none', 'No costume'], ['magik', 'Magik'], ['gwenpool', 'Gwenpool']] }] },
+    { key: 'costume', name: 'The whole thing', options: [['none', 'No costume'], ['magik', 'Magik'], ['gwenpool', 'Gwenpool'], ...Object.entries(EGGS).map(([id, e]) => [id, e.name])] },
+    { key: 'mask', name: 'Mask', options: [['on', 'Mask on'], ['off', 'Mask off']], when: (l) => l.costume === 'nightsilk' }] },
   { name: 'Poses', view: 'all', rows: [], poses: true }, // filled from poses.js; not part of the look, and not saved
 ];
 /** What has to be found first, and what a costume leaves alone: picking anything else takes it off. */
-export const SECRET = 'gwenpool', UNDER = new Set(['costume', 'board']);
+export const SECRET = 'gwenpool', LOCKED = new Set([SECRET, ...Object.keys(EGGS)]), UNDER = new Set(['costume', 'board', 'mask']);
 const ROWS = TABS.flatMap((t) => t.rows), listOf = (r) => r.options ?? r.dyes;
 export const USUAL = Object.fromEntries(ROWS.map((r) => [r.key, listOf(r)[0][0]]));
 Object.assign(USUAL, { hatdye: 'cherry', extradye: 'cherry' });
@@ -48,6 +51,17 @@ export const SAYS = {
   magik: [['Queen of Limbo. The horns stay on. Everything else is a conversation.', 'wink'], ['Big sword. I know how to use it. Do you?', 'smug']],
   gwenpool: [['Wait. Who\'s been moving me with the arrow keys?', 'joy'], ['I can see the edge of the panel from here. Hi, piggy.', 'wink']],
   locked: [['That one\'s a secret. There\'s an empty page on the wall behind you. Start there.', 'wink'], ['Patience. Ask the spider, the moon, the clock and the heart.', 'smug']],
+  nightsilk: [['Hood up, thread out. Nobody knows it\'s me. Apart from the hips.', 'wink'], ['Four eyes in the mask, and all four are on you.', 'smug']],
+  ember: [['Careful. I\'m hot. I mean that as a *warning*.', 'smug'], ['The snow\'s melting. Not my fault. A bit my fault.', 'wink']],
+  playertwo: [['One heart left. It\'s on my chest. Don\'t drop it.', 'wink'], ['You\'re Player One, obviously. I\'m the one who\'s *good*.', 'smug']],
+  astronaut: [['Thirteen pockets, and every one has a snack in it. That\'s science.', 'happy'], ['In space nobody can hear you scream. Up here everybody can. Ask the skiers.', 'wink']],
+  foxbow: [['Ears up. I can hear you staring.', 'smug'], ['I never miss. I miss *people*, sometimes. Don\'t tell anyone.', 'content']],
+  tidecaller: [['Snow\'s only the sea having a lie-down. Up you get, sea.', 'smug'], ['Pearls on a mountain. Too much? Correct.', 'wink']],
+  suit: [['Let\'s circle back to how good I look.', 'smug'], ['You\'re hired. The hours are terrible. The boss is gorgeous.', 'wink']],
+  president: [['My first law: longer lifts. With you in them.', 'smug'], ['No comment. ...Fine, one comment. I look *electable*.', 'wink']],
+  bikini: [['It\'s minus eight, and I regret nothing. Hurry up, though.', 'grimace'], ['Boots stay on. I\'m wild, not stupid.', 'smug']],
+  dinosaur: [['Rawr. ...That\'s all I\'ve got. Rawr.', 'joy'], ['I can\'t see my feet. I can\'t reach my face. Ten out of ten.', 'happy']],
+  mask: [['Mystery on, mystery off. Which do you like better? Wrong. Both.', 'smug'], ['Hi. Yes. It was me all along. Gasp.', 'wink']],
   piggy: [['Is that a pig? Is that... you?', 'joy'], ['You put yourself on my board. Bold.', 'smug']],
   random: [['What did you DO? ...Leave it. I love it.', 'joy'], ['Eyes closed, were they?', 'eyeroll'], ['I can still pull it off. Obviously.', 'smug']],
   usual: [['Black. You can\'t improve on a classic.', 'smug']],

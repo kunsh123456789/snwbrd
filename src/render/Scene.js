@@ -55,7 +55,7 @@ export class SceneRenderer {
     this.fill = fill;
 
     this.scenery = new Scenery(this.scene, this.renderer, slope, surface('stone'));
-    this.sea = new CloudSea(this.scene, this.renderer, this.scenery.height, HEIGHT_GLSL());
+    this.sea = new CloudSea(this.scene, this.renderer, this.scenery.height, HEIGHT_GLSL(), this.scenery.turn);
     this.post = new Post(this.renderer, SUN);
     this.slow = 0;
     this.sprays = [];                                   // see SnowFX.js

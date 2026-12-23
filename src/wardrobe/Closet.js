@@ -1,4 +1,5 @@
-import { TABS, USUAL, tidyLook, SAYS, anyLook, SECRET, UNDER } from './styles.js';
+import { TABS, USUAL, tidyLook, SAYS, anyLook, SECRET, LOCKED, UNDER } from './styles.js';
+import { EGGS } from './eggs.js';
 import { POSES, SLOTS } from './poses.js';
 import { deckIcon } from './deck.js';
 import './closet.css';
@@ -10,7 +11,7 @@ const button = (parent, text, click, cls) => { const b = el('button', cls, paren
 export class Closet {
   /** `onLook(look)` when something is picked, `say(text, face)` for what she thinks of it, `onView(name)` for what to show. */
   constructor({ look, onLook, say, found = () => true }) {
-    this.found = found;                                    // whether the secret one has been
+    this.found = found;                                    // whether a hidden one has been: found(id)
     Object.assign(this, { look: { ...look }, onLook, say, on: false, last: {}, chatty: 0 });
     const root = this.root = el('section', null, document.body); root.id = 'closet'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', 'Lily\'s closet');
     el('h2', null, root, 'Lily\'s closet');
@@ -28,8 +29,10 @@ export class Closet {
   show(i) { this.tab = i; this.tabs.forEach((b, n) => b.setAttribute('aria-selected', n === i)); this.fill(); this.onView?.(TABS[i].view); }
   /** A word about it: never the same twice running. */
   speak(about) { const l = SAYS[about]; let i = Math.floor(Math.random() * l.length); if (l.length > 1 && i === this.last[about]) i = (i + 1) % l.length; this.last[about] = i; this.say(...l[i]); }
+  /** Still to be found? */
+  shut(id) { return LOCKED.has(id) && !this.found(id); }
   set(change, about) {
-    if (change.costume === SECRET && !this.found()) return this.speak('locked');
+    if (this.shut(change.costume)) return change.costume === SECRET ? this.speak('locked') : this.say(...EGGS[change.costume].hint);
     if (!Object.keys(change).some((k) => UNDER.has(k))) change = { ...change, costume: 'none' };
     this.look = tidyLook({ ...this.look, ...change }); this.onLook(this.look); this.fill();
     if (about || this.chatty-- <= 0) { this.speak(about ?? TABS[this.tab].name); this.chatty = 3; }
@@ -51,7 +54,7 @@ export class Closet {
       const set = el('div', r.dyes ? 'dyes' : 'styles', this.rows); set.setAttribute('role', 'group'); set.setAttribute('aria-label', r.name);
       const name = el('p', null, set, r.name);
       for (const [id, text, color] of r.dyes ?? r.options) {
-        const b = button(set, r.dyes ? '' : id === SECRET && !this.found() ? '???' : text, () => this.set({ [r.key]: id }, ['piggy', 'magik', 'gwenpool'].includes(id) ? id : undefined)), on = this.look[r.key] === id;
+        const b = button(set, r.dyes ? '' : r.key === 'costume' && this.shut(id) ? '???' : text, () => this.set({ [r.key]: id }, r.key === 'mask' ? 'mask' : id !== 'none' && (r.key === 'costume' || id === 'piggy') ? id : undefined)), on = this.look[r.key] === id;
         b.dataset.id = `${r.key}.${id}`; b.setAttribute('aria-pressed', on);
         if (r.key === 'board') { b.classList.add('deck'); const i = el('i'), art = deckIcon(id); if (art) i.style.backgroundImage = `url(${art})`; b.prepend(i); }
         if (r.dyes) { b.style.setProperty('--c', color ?? (r.key === 'hair' ? '#4a2c1c' : '#24242a')); b.title = text; b.setAttribute('aria-label', text); if (on) el('span', null, name, text); }

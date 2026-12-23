@@ -24,8 +24,8 @@ export function facing(yaw, k, x, z, cx, cy) {
 /** The hill or the village round her, drawn from above, with the time of day under it, and the time of the run while she is on one. */
 export class MiniMap {
   /** `walls`, `firs`: of the village. `spots`: places to go to there, [{ id, name, at }]. */
-  constructor({ terrain, park, village, walls, spots, onOpen }) {
-    Object.assign(this, { terrain, park, village, walls, spots });
+  constructor({ terrain, park, village, walls, spots, onOpen, summit = null }) {
+    Object.assign(this, { terrain, park, village, walls, spots, summit });
     const root = this.root = el('div', null, document.body); root.id = 'minimap';
     this.canvas = el('canvas', null, root); this.canvas.setAttribute('role', 'img'); this.canvas.setAttribute('aria-label', 'Map'); this.g = this.canvas.getContext('2d');
     const b = el('button', null, root); b.type = 'button'; b.setAttribute('aria-label', 'Open the map'); el('kbd', null, b).textContent = 'M'; b.append('Map'); b.addEventListener('click', () => { b.blur(); onOpen(); });
@@ -55,6 +55,7 @@ export class MiniMap {
     g.setTransform(...at); g.imageSmoothingQuality = 'high';
     if (p.z > FOOT - 120) this.beyond.draw(g, p.x, p.z, this.reach * (1.45 + 0.3 * this.low));
     g.drawImage(this.hill, -HALF, 0, HALF * 2, this.hill.height / PX); g.drawImage(this.town, LIMITS.x[0], FOOT, this.town.width / PX, this.town.height / PX);
+    if (p.z < 90) this.summit?.draw(g);
     // --- places to go: at the edge of the map when they are further off
     const place = (x, z) => [at[0] * x + at[2] * z + at[4], at[1] * x + at[3] * z + at[5]], pad = 15 * dpr; g.setTransform(1, 0, 0, 1, 0, 0);
     const spots = p.z > FOOT - 40 && !home ? this.spots.filter((s) => s.name !== goal?.name) : []; for (const s of [...spots, home ?? goal]) if (s) {

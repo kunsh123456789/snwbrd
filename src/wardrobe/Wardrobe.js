@@ -6,7 +6,8 @@ import { COSTUMES } from './costumes.js';
 import { paint, brush, outline, erase, painted } from './painted.js';
 
 const { clamp, smoothstep, lerp } = THREE.MathUtils;
-const CLOTH = { JACKET: 0.045, HOOD: 0.048, SLEEVES: 0.047, PANTS_hips: 0.038, PANTS_legs: 0.04 }; // how light her own black is
+const CLOTH = { JACKET: 0.045, HOOD: 0.048, SLEEVES: 0.047, PANTS_hips: 0.038, PANTS_legs: 0.04, GLOVES: 0.022, BOOTS: 0.024 }; // how light her own black is
+const WINTER = ['JACKET', 'SLEEVES', 'HOOD', 'PANTS_hips', 'PANTS_legs'];                              // what a whole outfit takes the place of
 const COVERS = new Set(['beanie', 'pom', 'cat', 'cap', 'beret']);  // hats her hair has to go under
 const HERS = { arms: 1, out: 0, cut: [[0, 1, 1, 1], [2, 1, 1, 1]] };                                // her own shape, nothing let out
 const INK = new THREE.Color('#1b1b20');
@@ -52,9 +53,12 @@ export class Wardrobe {
   wear(look) { this.look = tidyLook(look); for (const l of this.lilies) this.dress(l); }
 
   dress(l) {
-    const k = this.look, whole = COSTUMES[k.costume]; this.hair(l, whole?.hair ?? colorOf('hair', k), !l.hairOnly && (whole ? !!whole.under : COVERS.has(k.hat)), whole?.tip);
+    const k = this.look, whole = COSTUMES[k.costume]; this.hair(l, whole?.hair ?? colorOf('hair', k), !l.hairOnly && (whole ? (whole.under || whole.tuck) : COVERS.has(k.hat)), whole?.tip);
     const art = deck(whole && k.board === 'peaks' ? whole.deck : k.board); if (!l.hairOnly) for (const { m, map, color } of l.deckMat) { m.map = art ?? map; if (art) m.color.set('#ffffff'); else m.color.copy(color); m.needsUpdate = true; }
     if (l.hairOnly) return;
+    this.dye(l, 'GLOVES', whole?.gloves ? () => whole.gloves : null); this.dye(l, 'BOOTS', whole?.boots ? () => whole.boots : null);
+    for (const n of WINTER) this.show(l, n, !whole?.body);
+    if (whole?.body) { this.sew(l, null, whole); return; }
     if (whole) {
       this.dye(l, 'JACKET', whole.jacket); this.dye(l, 'SLEEVES', whole.sleeves); this.dye(l, 'HOOD', whole.hood); this.dye(l, 'PANTS_hips', whole.hips); this.dye(l, 'PANTS_legs', whole.legs);
       this.showLegs(l, true); this.sew(l, null, whole); return;
@@ -73,12 +77,13 @@ export class Wardrobe {
     this.dye(l, 'PANTS_hips', flat); this.dye(l, 'PANTS_legs', flat); this.showLegs(l, own);
     this.sew(l, own ? null : pc);
   }
-  /** The legs of her own trousers, and the line round them. */
-  showLegs(l, own) { l.parts.PANTS_legs.visible = own; const line = l.parts.PANTS_legs.ink; if (line) { if (own) painted.lines.add(line); else painted.lines.delete(line); line.visible = own && painted.on.value > 0.5; } }
+  /** One of her own garments, and the line round it. */
+  show(l, name, own) { const m = l.parts[name]; if (!m) return; m.visible = own; const line = m.ink; if (line) { if (own) painted.lines.add(line); else painted.lines.delete(line); line.visible = own && painted.on.value > 0.5; } }
+  showLegs(l, own) { this.show(l, 'PANTS_legs', own); }
 
   /** One garment dyed: `paint(x, y, z)` gives its colour there, a whole facet at a time. Folds, trim and stitching keep their shade. */
   dye(l, name, paint) {
-    const m = l.parts[name], { color, position: p } = l.first[name], g = m.geometry;
+    if (!l.parts[name]) return; const m = l.parts[name], { color, position: p } = l.first[name], g = m.geometry;
     if (!paint) { g.setAttribute('color', color); return; }
     const n = color.count, out = new Float32Array(n * 3), index = g.index, base = CLOTH[name], c = new THREE.Color();
     const put = (i, q) => { const k = lum(color, i) / base; if (k < 0.58) c.setRGB(color.getX(i), color.getY(i), color.getZ(i)); else if (k > 2.2) c.copy(q).lerp(_w, lum2(q) > 0.45 ? -0.35 : 0.6); else c.copy(q).multiplyScalar(clamp(k, 0.72, 1.3)); out[i * 3] = Math.max(0, c.r); out[i * 3 + 1] = Math.max(0, c.g); out[i * 3 + 2] = Math.max(0, c.b); };
@@ -96,7 +101,8 @@ export class Wardrobe {
     const p = position.clone(), { skinIndex: j, skinWeight: w } = g.attributes, bun = m.skeleton.bones.findIndex((b) => b.name === 'bun');
     for (let i = 0; i < n; i++) {
       let x = p.getX(i), y = p.getY(i), z = p.getZ(i), b = 0; for (let k = 0; k < 4; k++) if (j.getComponent(i, k) === bun) b += w.getComponent(i, k);
-      if (b > 0.5) { x *= 0.86; y = 1.672 + (y - 1.8) * 0.8; z = -0.15 + (z + 0.169) * 0.8; }
+      if (b > 0.5 && under === 'tuck') { x *= 0.5; y = 1.70 + (y - 1.8) * 0.4; z = -0.085 + (z + 0.169) * 0.3; } // right in under it
+      else if (b > 0.5) { x *= 0.86; y = 1.672 + (y - 1.8) * 0.8; z = -0.15 + (z + 0.169) * 0.8; }
       else { const k = lerp(1, 0.87, smoothstep(y, 1.775, 1.82)); x *= k; z = -0.01 + (z + 0.01) * k; if (y > 1.8) y = 1.8 + (y - 1.8) * 0.66; }
       p.setXYZ(i, x, y, z);
     }
@@ -108,7 +114,7 @@ export class Wardrobe {
     const k = this.look, t = l.tailor, hc = colorOf('hatdye', k) ?? '#24242a', sc = colorOf('extradye', k) ?? '#24242a'; t.list = []; t.seed = 11;
     if (legs) { t.legs2(k.legs, legs, legs.clone().lerp(lum2(legs) > 0.4 ? INK : _w, k.legs === 'check' ? 0.72 : 0.85)); }
     let from = t.list.length; const dark = `#${hex(hc).multiplyScalar(0.62).getHexString()}`;
-    if (whole) from = whole.sew(t); else {
+    if (whole) from = whole.sew(t, k); else {
     if (k.hat === 'beanie') t.thing('beanie', hc, dark);
     if (k.hat === 'pom') t.thing('beanie', hc, dark, '#f1ece2');
     if (k.hat === 'cat') { t.thing('beanie', hc, dark); for (const s of [-1, 1]) { t.add(new THREE.ConeGeometry(0.042, 0.075, 4).rotateY(0.785).scale(1, 1, 0.5).rotateZ(-s * 0.36).translate(s * 0.066, 1.885, 0.004), hc); t.add(new THREE.ConeGeometry(0.024, 0.048, 4).rotateY(0.785).scale(1, 1, 0.5).rotateZ(-s * 0.36).translate(s * 0.065, 1.876, 0.018), '#f0a3b8'); } }
