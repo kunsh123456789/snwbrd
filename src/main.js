@@ -60,6 +60,7 @@ import { START, BUMPS } from './config.js';
 import { account } from './core/account.js';
 import { Save } from './core/Save.js';
 import { TitleMenu } from './title/TitleMenu.js';
+import { Loading, within } from './title/Loading.js';
 import { Intro } from './intro/Intro.js';
 import { Bubbles } from './resort/people/Bubbles.js';
 import { wardrobe } from './wardrobe/Wardrobe.js';
@@ -112,6 +113,7 @@ import './shards.css'; // last: it goes over what the parts bring themselves
 // Example attachment, not mounted by default:
 // import { Thruster } from './attachments/examples/Thruster.js';
 
+const loading = new Loading(() => { menu.root.inert = false; window.focus(); snowSound.wake(); music.unlock(); }); // first: it keeps the keys to itself until it is gone
 const save = new Save(), naming = new Naming(), story = new Story(save);
 await initPhysics();
 
@@ -926,6 +928,10 @@ const loop = new Loop({
   },
 });
 loop.start();
+// Lily stands there with her face on, the shaders have been built (the first pictures do that), and the music is here to start with the click.
+menu.root.inert = loading.on;
+const seen = (n) => new Promise((done) => { const look_ = () => (resort.walker.model && resort.walker.face?.material.map && n-- <= 0 ? done() : requestAnimationFrame(look_)); look_(); });
+Promise.all([within(seen(4), 25000), within(music.fetched, 8000)]).then(() => loading.ready());
 
 // Handy for poking at the sim from the browser console.
-window.snwbrd = { tube, balls, icicles, slide, gaps, wildsView, headlamp, wildView, roam, wild, ghosts, ghostView, haunt, aloft, pipe, lips, groomer, ridesView, tow, bridge, banks, SCENES, LIFTS, quests, gaze, orders, dodge, stamp, lying, fullMap, openMap, whereTo, owe: (why) => { owed = why; spared = -1; }, pump, snowmen, partView, minimap, shaken, shed, story, park, things, terrain, parkView, sparks, loop, music, jukebox, fx, heard, score, results, snowSound, villageSound, save, closet, wardrobe, finale, intro, firstSlope, menu, toTitle, gfx, cam, hold, physics, slope, snowMap, bumps, terrain, newHill, resort, toVillage, RUNS, input, look, chatter, get place() { return place === wild ? 'wild' : place === yard ? 'yard' : 'hill'; }, yard, hill, hopOff, rider, riderView, reset, tricks, trickHud, MOVES, camera: gfx.camera, get lab() { return lab; } };
+window.snwbrd = { loading, tube, balls, icicles, slide, gaps, wildsView, headlamp, wildView, roam, wild, ghosts, ghostView, haunt, aloft, pipe, lips, groomer, ridesView, tow, bridge, banks, SCENES, LIFTS, quests, gaze, orders, dodge, stamp, lying, fullMap, openMap, whereTo, owe: (why) => { owed = why; spared = -1; }, pump, snowmen, partView, minimap, shaken, shed, story, park, things, terrain, parkView, sparks, loop, music, jukebox, fx, heard, score, results, snowSound, villageSound, save, closet, wardrobe, finale, intro, firstSlope, menu, toTitle, gfx, cam, hold, physics, slope, snowMap, bumps, terrain, newHill, resort, toVillage, RUNS, input, look, chatter, get place() { return place === wild ? 'wild' : place === yard ? 'yard' : 'hill'; }, yard, hill, hopOff, rider, riderView, reset, tricks, trickHud, MOVES, camera: gfx.camera, get lab() { return lab; } };
