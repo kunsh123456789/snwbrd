@@ -87,6 +87,11 @@ function check(name, ok, info) {
     check(`resort ${id}${wall ? `, leaning on the ${wall > 0 ? 'right' : 'left'} rail` : ''}: gets down and stays inside the rails`, time < 149 && over < 0.4, `${time.toFixed(0)} s, ${slowest.toFixed(0)}-${top.toFixed(0)} km/h, jumps ${airs}, furthest past the rail ${over.toFixed(2)} m`);
   const x = new Terrain(undefined, 7), y = new Terrain(undefined, 7), z = new Terrain(undefined, 8);
   const same = (a, b) => a.heights.every((h, i) => h === b.heights[i]);
+  for (const r of RUNS) { // the big views
+    const T = new Terrain(undefined, r.seed); T.generate(r.seed, r.style); const v = T.views, most = v.map((s) => T.view(s + 5));
+    const shut = T.things.filter((t) => t.kind === 'tree' && !t.laid && v.some((s) => t.s > s && t.s < s + 70 && Math.abs(t.x - T.centre(s)) < 12)).length;
+    check(`resort ${r.id}: three views, open, with the run between them as it was`, v.length === 3 && most.every((k) => k > 0.99) && T.view(v[0] + 63) === 0 && T.view(20) < 0.01 && !shut, `at ${v.map(Math.round).join(', ')} m`);
+  }
   check('hills: a number always gives the same hill, another gives a different one', same(x, y) && !same(x, z), '');
 }
 

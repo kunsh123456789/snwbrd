@@ -153,7 +153,7 @@ class Spray {
       const a = ((i + Math.random()) / n) * Math.PI * 2, k = rand(0.8, 1.1); _a.set(Math.cos(a), 0, Math.sin(a)); _a.addScaledVector(s.groundNormal, -_a.dot(s.groundNormal)).normalize();
       const back = Math.max(0, -_a.dot(s.velocity) / Math.max(s.speed, 1)); if (Math.random() < 0.75 * back) continue; // little of it between her and whoever looks on
       _b.copy(group.position).addScaledVector(_a, 0.9).addScaledVector(s.groundNormal, 0.15);
-      _c.copy(s.velocity).multiplyScalar(0.8 - 0.5 * back).addScaledVector(_a, out * k).addScaledVector(s.groundNormal, rand(0.8, 2.6) * hard); this.spawn(_b, _c, rand(0.56, 0.8), rand(1.3, 2.4), true);
+      _c.copy(s.velocity).multiplyScalar(0.8 - 0.5 * back).addScaledVector(_a, out * k).addScaledVector(s.groundNormal, rand(0.8, 2.6) * hard); this.spawn(_b, _c, rand(0.56, 0.8), rand(0.9, 1.7), true);
     }
   }
   /** What is left of that: wide and low with a curtain above it. It goes along with her, or she would be gone before it is up. */
