@@ -73,3 +73,7 @@
 @media (max-aspect-ratio: 1/1) { #headphones { left: 14px; top: 84px; } }
 @media (prefers-reduced-motion: reduce) { #headphones { translate: none; transition: none; } }
 #jukebox#jukebox ol li .icon:not(.grip) { width: 36px; }
+#jukebox .loop { flex: none; display: flex; align-items: center; justify-content: center; gap: 9px; margin-top: 10px; font-size: 13px; }
+#jukebox .loop[hidden] { display: none; }
+#jukebox .loop svg { width: 20px; height: 20px; }
+#jukebox .loop .line { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linejoin: round; }

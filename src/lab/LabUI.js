@@ -2,7 +2,7 @@ const el = (tag, cls, parent, text) => { const e = document.createElement(tag); 
 
 /** The paper on top of the workshop: Lily's speech bubble, the test sheet and a few buttons. */
 export class LabUI {
-  constructor({ choices, choice, onChoose, onStrip, onRide, onSound, onBubble, areas, onArea, onDress, onTune, onHelp, onStopWax, folded = false, onFold = () => {} }) {
+  constructor({ choices, choice, onChoose, onStrip, onRide, onSound, onBubble, areas, onArea, onDress, onTune, onHelp, onStopWax, folded = false, onFold = () => {}, onQuest = () => {} }) {
     const root = (this.root = el('div', null, document.body));
     root.id = 'lab'; el('div', 'lab-warm', root); // the light of the fire, over the room and under the paper
 
@@ -19,6 +19,9 @@ export class LabUI {
     const nav = el('nav', 'lab-areas', root); nav.setAttribute('aria-label', 'Parts of the lab');
     this.areas = areas.map((a, i) => { const b = el('button', null, nav, a.name); b.type = 'button'; b.addEventListener('click', () => { onArea(i); if (matchMedia('(hover: hover)').matches) b.blur(); }); return b; });
 
+    // what to do next in the story: pressed, it is done
+    const todo = this.todo = el('button', 'lab-quest', root); todo.type = 'button'; todo.hidden = true; this.chapter = el('b', null, todo); this.step = el('span', null, todo); this.how = el('i', null, todo); todo.addEventListener('click', () => { todo.blur(); onQuest(); });
+
     const sheet = (this.sheet = el('section', 'lab-sheet', root));
     sheet.setAttribute('aria-label', 'Your board');
     const title = el('h2', null, sheet, 'Your board'), fold = this.foldKey = el('button', 'lab-fold', sheet); fold.type = 'button'; fold.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 15 7-7 7 7"/></svg>'; // out of the way, but for its name
@@ -31,7 +34,7 @@ export class LabUI {
       const buttons = c.options.map((o, i) => { const b = el('button', null, set, o.label); b.type = 'button'; b.addEventListener('click', () => { if (onChoose(key, i) !== false) mark(i); }); return b; });
       const mark = (n) => buttons.forEach((b, i) => { b.setAttribute('aria-pressed', i === n); b.textContent = i !== n && c.options[i].todo || c.options[i].label; });
       mark(choice[key]);
-      (this.marks ??= {})[key] = mark; if (c.earned) { (this.earned ??= {})[key] = row; row.hidden = true; const n = el('i', 'lab-new', row.firstChild, 'New'); n.hidden = true; }
+      (this.marks ??= {})[key] = mark; (this.rows ??= {})[key] = row; if (c.earned) { (this.earned ??= {})[key] = row; row.hidden = true; const n = el('i', 'lab-new', row.firstChild, 'New'); n.hidden = true; }
     }
     const stats = el('dl', 'lab-stats', sheet);
     this.stats = {};
@@ -65,6 +68,16 @@ export class LabUI {
 
   /** The sheet about the board down to its title, or all of it. */
   fold(yes) { this.folded = yes; this.sheet.classList.toggle('folded', yes); this.foldKey.setAttribute('aria-expanded', !yes); this.foldKey.setAttribute('aria-label', this.foldKey.title = yes ? 'Show your board' : 'Hide your board'); }
+
+  /** `list`: from story/quests.js, or null. */
+  quest(list) {
+    const q = list?.next, key = q ? `${list.name}|${q.text}` : ''; if (key === this.asked) return; const first = this.asked === undefined; this.asked = key; this.todo.hidden = !q; if (!q) return;
+    this.chapter.textContent = list.name; this.step.textContent = q.text; this.how.textContent = q.how ?? 'Head out'; this.todo.classList.remove('fresh'); if (!first) { void this.todo.offsetWidth; this.todo.classList.add('fresh'); }
+  }
+  /** A choice made for him, as if he had pressed it. */
+  choose(key, i) { this.rows[key].querySelectorAll('button')[i].click(); }
+  /** This is the choice it is about. */
+  point(key) { this.fold(false); const r = this.rows[key]; r.classList.remove('here'); void r.offsetWidth; r.classList.add('here'); r.querySelector('button').focus({ preventScroll: true }); }
 
   /** Which part of the lab is in front of you. The test sheet belongs to the bench. */
   setArea(n, bench, extra = null, hint = null) {
