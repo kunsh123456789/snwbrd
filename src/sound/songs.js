@@ -1,14 +1,59 @@
 /** What is in the jukebox: each a file beside the game, fetched only when it is played. `hers`: what Lily says when it comes on, once; or a list of such lines, a new one each time it comes on, until she has said them all. `level` evens out how loud they are; a long one is in `parts`, cut where it is quiet. Where they are from: files/CREDITS.md */
 export const SONGS = [
-  { id: 'canye', name: 'Can ye', by: 'your record', level: 0.98, url: new URL('../../assets/audio/jukebox/can-ye.mp3', import.meta.url).href, hers: ['Can *ye*? Piggy, I can. All night. It\'s fifteen minutes long.', 'wink', 'Flip'] },
-  { id: 'release', name: 'Release My Friend', by: 'your record', level: 0.79, url: new URL('../../assets/audio/jukebox/release-my-friend.mp3', import.meta.url).href, hers: ['I let him out of the basement for lunch. Isn\'t that enough?', 'smug', 'Talk'] },
-  { id: 'tree', name: 'Below a Tree', by: 'your record', level: 0.51, url: new URL('../../assets/audio/jukebox/below-a-tree.mp3', import.meta.url).href, hers: ['Below a tree. Best place to be unwrapped.', 'wink', 'Flip'] },
-  { id: 'home', name: 'Bring me home 4 Christmas', by: 'your record', level: 0.54, url: new URL('../../assets/audio/jukebox/bring-me-home.mp3', import.meta.url).href, hers: ['Bring me home for Christmas? I\'m house-trained. Mostly.', 'smug', 'Talk'] },
-  { id: 'coldman', name: 'Coldman', by: 'your record', level: 0.54, url: new URL('../../assets/audio/jukebox/coldman.mp3', import.meta.url).href, hers: ['Coldman. I could fix him. I\'ve got a fire and two hands.', 'wink', 'Think'] },
-  { id: 'merry', name: 'I wish you a merry Christmas', by: 'your record', level: 0.55, url: new URL('../../assets/audio/jukebox/merry-christmas.mp3', import.meta.url).href, hers: ['You wish me a merry Christmas? Then stay for it.', 'happy', 'Talk'] },
-  { id: 'wonderful', name: 'One of the most wonderful times of the year', by: 'your record', level: 0.78, url: new URL('../../assets/audio/jukebox/wonderful-times.mp3', import.meta.url).href, hers: ['*One of*. The other one was you, on that sofa, last Tuesday.', 'wink', 'Talk'] },
-  { id: 'speak', name: 'Santa speak to me', by: 'your record', level: 0.51, url: new URL('../../assets/audio/jukebox/santa-speak.mp3', import.meta.url).href, hers: ['Santa won\'t speak to me. Not since the list incident.', 'smug', 'Talk'] },
-  { id: 'hear', name: 'Santa, you should hear me', by: 'your record', level: 0.37, url: new URL('../../assets/audio/jukebox/santa-hear.mp3', import.meta.url).href, hers: ['He *should* hear me. The neighbours have.', 'smug', 'Flip'] },
+  { id: 'canye', name: 'Can ye', by: 'your record', level: 0.98, url: new URL('../../assets/audio/jukebox/can-ye.mp3', import.meta.url).href, hers: [
+    ['Can *ye*? Piggy, I can. All night. It\'s fifteen minutes long.', 'wink', 'Flip'],
+    ['Can ye pass me the pliers? No? Then just sit there and look nice.', 'smug', 'Talk'],
+    ['Whatever the question was, piggy, the answer\'s yes. Ask me again slower.', 'wink', 'Think'],
+    ['Fifteen minutes. That\'s one board waxed, or one of you distracted.', 'smug', 'Flip'],
+  ] },
+  { id: 'release', name: 'Release My Friend', by: 'your record', level: 0.79, url: new URL('../../assets/audio/jukebox/release-my-friend.mp3', import.meta.url).href, hers: [
+    ['I let him out of the basement for lunch. Isn\'t that enough?', 'smug', 'Talk'],
+    ['Release him? He\'s got a blanket, a bucket and my best conversation.', 'eyeroll', 'Talk'],
+    ['It\'s a very moving song. He sings along, down there. You can hear him in the pipes.', 'content', 'Think'],
+    ['If he goes, somebody has to take his place. ...Why have you stopped nodding?', 'smug', 'Point'],
+  ] },
+  { id: 'tree', name: 'Below a Tree', by: 'your record', level: 0.51, url: new URL('../../assets/audio/jukebox/below-a-tree.mp3', import.meta.url).href, hers: [
+    ['Below a tree. Best place to be unwrapped.', 'wink', 'Flip'],
+    ['Mind the needles. I\'ve found them in places I won\'t draw for you.', 'grimace', 'Worry'],
+    ['You\'ve been below every tree on this mountain. Head first, mostly.', 'smug', 'Point'],
+    ['Lie down under it and look up. It\'s nice. I\'ll shove over.', 'content', 'Think'],
+  ] },
+  { id: 'home', name: 'Bring me home 4 Christmas', by: 'your record', level: 0.54, url: new URL('../../assets/audio/jukebox/bring-me-home.mp3', import.meta.url).href, hers: [
+    ['Bring me home for Christmas? I\'m house-trained. Mostly.', 'smug', 'Talk'],
+    ['Whose home, though? You live here. I\'ve moved your toothbrush.', 'smug', 'Think'],
+    ['I come with a toolbox and three warnings. Think it over.', 'wink', 'Talk'],
+    ['Your mother would love me. I\'d fix her oven. It\'d fly.', 'joy', 'Flip'],
+  ] },
+  { id: 'coldman', name: 'Coldman', by: 'your record', level: 0.54, url: new URL('../../assets/audio/jukebox/coldman.mp3', import.meta.url).href, hers: [
+    ['Coldman. I could fix him. I\'ve got a fire and two hands.', 'wink', 'Think'],
+    ['Cold hands, cold feet, no complaints. He\'s ahead of you already.', 'smug', 'Flip'],
+    ['I built a cold man once. He melted on the rug. We don\'t discuss it.', 'grimace', 'Worry'],
+    ['Warm him up slowly, from the outside in. I\'ve read the manual. I *wrote* the manual.', 'smug', 'Talk'],
+  ] },
+  { id: 'merry', name: 'I wish you a merry Christmas', by: 'your record', level: 0.55, url: new URL('../../assets/audio/jukebox/merry-christmas.mp3', import.meta.url).href, hers: [
+    ['You wish me a merry Christmas? Then stay for it.', 'happy', 'Talk'],
+    ['It\'s merry. I\'m merry. Look at my face. This is it.', 'eyeroll', 'Talk'],
+    ['And a happy new year. I\'ve got plans for it. You\'re in most of them.', 'wink', 'Think'],
+    ['Bring me some figgy pudding and I\'ll tell you what\'s under the coat.', 'wink', 'Flip'],
+  ] },
+  { id: 'wonderful', name: 'One of the most wonderful times of the year', by: 'your record', level: 0.78, url: new URL('../../assets/audio/jukebox/wonderful-times.mp3', import.meta.url).href, hers: [
+    ['*One of*. The other one was you, on that sofa, last Tuesday.', 'wink', 'Talk'],
+    ['I keep a list of the wonderful times. You\'re catching up with the soldering iron.', 'smug', 'Point'],
+    ['Snow outside, fire inside, you in the middle, thawing. It *is* quite wonderful.', 'content', 'Think'],
+    ['Top five, easily. Ask me about number three. Closer to the fire.', 'wink', 'Talk'],
+  ] },
+  { id: 'speak', name: 'Santa speak to me', by: 'your record', level: 0.51, url: new URL('../../assets/audio/jukebox/santa-speak.mp3', import.meta.url).href, hers: [
+    ['Santa won\'t speak to me. Not since the list incident.', 'smug', 'Talk'],
+    ['I left him a mince pie and a drawing. He sent the drawing back. Corrected.', 'eyeroll', 'Talk'],
+    ['Talk to me, Santa. Piggy here only grunts before noon.', 'smug', 'Flip'],
+    ['If he does speak, tell him the sleigh parts were *found*.', 'grimace', 'Worry'],
+  ] },
+  { id: 'hear', name: 'Santa, you should hear me', by: 'your record', level: 0.37, url: new URL('../../assets/audio/jukebox/santa-hear.mp3', import.meta.url).href, hers: [
+    ['He *should* hear me. The neighbours have.', 'smug', 'Flip'],
+    ['Turn it up. He\'s old, and I\'ve got a lot to ask for.', 'joy', 'Flip'],
+    ['I\'ve been good. I\'ve been *very* good. There were witnesses.', 'wink', 'Flip'],
+    ['Dear Santa: longer evenings, thinner walls. No. Thicker. Thicker walls.', 'wink', 'Think'],
+  ] },
   { id: 'second', name: 'Second to Last Christmas', by: 'your record', level: 0.67, url: new URL('../../assets/audio/jukebox/second-to-last-christmas.mp3', import.meta.url).href, hers: [
     ['Second to last? So there\'s one more after it. Clear your diary.', 'wink', 'Talk'],
     ['I counted. The last one was good. The one before it, I had you to unwrap.', 'wink', 'Flip'],
@@ -63,10 +108,60 @@ export const SONGS = [
     ['I\'m *coming*. I was getting my boots on. What did you think?', 'smug', 'Flip'],
     ['Everybody\'s in such a hurry with me. Slow down. Do it properly.', 'wink', 'Talk']
   ] },
-  { id: 'nana', name: 'Nanaiendo', by: 'your record', level: 1.30, parts: [{ url: new URL('../../assets/audio/jukebox/nanaiendo-1.mp3', import.meta.url).href, long: 1729.2 }, { url: new URL('../../assets/audio/jukebox/nanaiendo-2.mp3', import.meta.url).href, long: 1529.4 }, { url: new URL('../../assets/audio/jukebox/nanaiendo-3.mp3', import.meta.url).href, long: 1850.6 }], hers: ['An hour and a half? Get comfortable. I\'m not moving, and nor are you.', 'content', 'Talk'] },
-  { id: 'c417', name: 'c417 Christmas', by: 'your record', level: 0.90, parts: [{ url: new URL('../../assets/audio/jukebox/c417-1.mp3', import.meta.url).href, long: 1779.0 }, { url: new URL('../../assets/audio/jukebox/c417-2.mp3', import.meta.url).href, long: 1985.4 }], hers: ['An hour of this, a fire and you. I\'ve had worse Decembers.', 'happy', 'Talk'] },
-  { id: 'mountain', name: 'The mountain', by: 'what plays outside', url: new URL('../../assets/audio/music.mp3', import.meta.url).href, hers: ['You get this one all day out there. Fine. It\'s a good one.', 'happy', 'Talk'] },
-  { id: 'winter', name: 'Sleigh it again', by: 'the village band', url: new URL('../../assets/audio/jukebox/winter.mp3', import.meta.url).href, hers: ['Sleigh bells! I know what I want in my stocking. It has legs.', 'wink', 'Flip'] },
+  { id: 'bemine', name: 'Be My Baby', by: 'your record', level: 0.52, url: new URL('../../assets/audio/jukebox/be-my-baby.mp3', import.meta.url).href, hers: [
+    ['Be yours? I\'ve already sewn my name in your coat. Catch up.', 'smug', 'Talk'],
+    ['Nobody\'s asked me that nicely since the toaster.', 'happy', 'Talk'],
+    ['I don\'t do *baby*. I do piggy, and you answer to it.', 'smug', 'Flip'],
+    ['Yes. ...To the song. I was answering the song.', 'content', 'Think'],
+  ] },
+  { id: 'lilyano', name: 'LILYANO', by: 'your record', level: 0.47, url: new URL('../../assets/audio/jukebox/lilyano.mp3', import.meta.url).href, hers: [
+    ['That\'s my name with a hat on. I\'ll allow it.', 'happy', 'Talk'],
+    ['All capitals. Finally, somebody\'s writing it the way you shout it.', 'wink', 'Flip'],
+    ['Lily, *ah, no*. That\'s what the last assistant said, too.', 'smug', 'Think'],
+    ['I want this on when I walk in. Every room. Go on, practise.', 'smug', 'Point'],
+  ] },
+  { id: 'back', name: 'I Want You Back', by: 'your record', level: 1.17, url: new URL('../../assets/audio/jukebox/want-you-back.mp3', import.meta.url).href, hers: [
+    ['You were gone one run. I\'d only just started missing you. Rude.', 'eyeroll', 'Talk'],
+    ['I want you back in one piece. I\'m not fussy about which way round.', 'smug', 'Talk'],
+    ['I want your back, too. It\'s where I put my cold feet.', 'wink', 'Talk'],
+    ['They always want you once you\'ve left. I\'m clever. I want you *now*.', 'wink', 'Think'],
+  ] },
+  { id: 'satellites', name: 'Satellites', by: 'your record', level: 0.40, url: new URL('../../assets/audio/jukebox/satellites.mp3', import.meta.url).href, hers: [
+    ['They fall the whole time and never land. You could learn from that.', 'smug', 'Point'],
+    ['Going round and round something warm and never touching it. Who does that? ...Sit *down*, piggy.', 'wink', 'Flip'],
+    ['One of them\'s mine. If a man from the government rings, you\'re Harold.', 'grimace', 'Worry'],
+    ['Ninety minutes a lap. I could do you in ten.', 'smug', 'Flip'],
+  ] },
+  { id: 'iluvu', name: 'I LUV U', by: 'your record', level: 0.53, url: new URL('../../assets/audio/jukebox/i-luv-u.mp3', import.meta.url).href, hers: [
+    ['Three words and they saved four letters. I love that. I mean I like it. I like the spelling.', 'grimace', 'Worry'],
+    ['Say it properly or not at all. ...No, go on. Say it like that.', 'wink', 'Talk'],
+    ['I luv u 2. That\'s chemistry. Don\'t look it up.', 'smug', 'Think'],
+    ['You put this on to say it for you. I noticed. Play it again.', 'content', 'Think'],
+  ] },
+  { id: 'nana', name: 'Nanaiendo', by: 'your record', level: 1.30, parts: [{ url: new URL('../../assets/audio/jukebox/nanaiendo-1.mp3', import.meta.url).href, long: 1729.2 }, { url: new URL('../../assets/audio/jukebox/nanaiendo-2.mp3', import.meta.url).href, long: 1529.4 }, { url: new URL('../../assets/audio/jukebox/nanaiendo-3.mp3', import.meta.url).href, long: 1850.6 }], hers: [
+    ['An hour and a half? Get comfortable. I\'m not moving, and nor are you.', 'content', 'Talk'],
+    ['We could fix the whole machine in this. Or we could not move at all.', 'smug', 'Think'],
+    ['I dozed off in the middle once. Woke up engaged to a lamp.', 'eyeroll', 'Talk'],
+    ['Three parts. Like a good evening. Don\'t skip to the end.', 'wink', 'Flip'],
+  ] },
+  { id: 'c417', name: 'c417 Christmas', by: 'your record', level: 0.90, parts: [{ url: new URL('../../assets/audio/jukebox/c417-1.mp3', import.meta.url).href, long: 1779.0 }, { url: new URL('../../assets/audio/jukebox/c417-2.mp3', import.meta.url).href, long: 1985.4 }], hers: [
+    ['An hour of this, a fire and you. I\'ve had worse Decembers.', 'happy', 'Talk'],
+    ['c417. Sounds like one of my parts bins. That one\'s springs and regret.', 'content', 'Think'],
+    ['It goes on so long the marshmallow gives up before you do.', 'happy', 'Talk'],
+    ['Put your feet up. No, on *me*. Feet are heavy. It\'s science.', 'wink', 'Talk'],
+  ] },
+  { id: 'mountain', name: 'The mountain', by: 'what plays outside', url: new URL('../../assets/audio/music.mp3', import.meta.url).href, hers: [
+    ['You get this one all day out there. Fine. It\'s a good one.', 'happy', 'Talk'],
+    ['I can hear you coming down by this. Then I hear the tree.', 'smug', 'Point'],
+    ['I open the window for this one. It\'s how I know you\'re still going.', 'content', 'Think'],
+    ['Hum it on the lift. It annoys everybody else beautifully.', 'smug', 'Flip'],
+  ] },
+  { id: 'winter', name: 'Sleigh it again', by: 'the village band', url: new URL('../../assets/audio/jukebox/winter.mp3', import.meta.url).href, hers: [
+    ['Sleigh bells! I know what I want in my stocking. It has legs.', 'wink', 'Flip'],
+    ['Sleigh it again. That\'s what I tell you when you do that thing with the board.', 'wink', 'Talk'],
+    ['The band plays this in mittens. You can tell. I find it very brave.', 'happy', 'Talk'],
+    ['Bells on a harness. I\'ve got one somewhere. It isn\'t for a reindeer.', 'smug', 'Think'],
+  ] },
 ];
 
 /** What she has to say about a song, a list of lines. */
