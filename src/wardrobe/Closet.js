@@ -20,7 +20,7 @@ export class Closet {
     this.tabs = TABS.map((t, i) => { const b = button(tabs, t.name, () => this.show(i)); b.setAttribute('role', 'tab'); return b; });
     this.rows = el('div', 'rows', root); this.rows.setAttribute('role', 'tabpanel');
     const acts = el('div', 'acts', root);
-    button(acts, 'Done', () => this.close(), 'main'); button(acts, 'Surprise me', () => this.set(anyLook(Math.random, this.bought), 'random')); button(acts, 'Her usual', () => this.set({ ...USUAL }, 'usual'));
+    button(acts, 'Done', () => this.close(), 'main'); button(acts, 'Surprise me', () => this.set({ ...anyLook(Math.random, this.bought), ride: this.look.ride }, 'random')); button(acts, 'Her usual', () => this.set({ ...USUAL }, 'usual'));
     root.addEventListener('keydown', (e) => { if (e.code !== 'Escape') e.stopPropagation(); });   // the keys work the buttons here, not Lily
     window.addEventListener('keydown', (e) => { if (this.on && e.code === 'Escape') { e.stopImmediatePropagation(); e.preventDefault(); this.close(); } }, true);
     this.tab = 0;

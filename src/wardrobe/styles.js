@@ -41,7 +41,7 @@ Object.assign(USUAL, { hatdye: 'cherry', extradye: 'cherry', glovedye: 'cherry' 
 /** Whatever was saved, made into something she can wear. */
 export const tidyLook = (look) => Object.fromEntries(ROWS.map((r) => [r.key, listOf(r).some(([id]) => id === look?.[r.key]) ? look[r.key] : USUAL[r.key]]));
 export const colorOf = (key, look) => ROWS.find((r) => r.key === key).dyes.find(([id]) => id === look[key])[2];
-export const anyLook = (random = Math.random, has = () => false) => Object.fromEntries(ROWS.filter((r) => r.key !== 'ride').map((r) => { const l = listOf(r).filter(([id]) => !WOOLLENS.has(`${r.key}.${id}`) || has(`${r.key}.${id}`)); return [r.key, r.key === 'costume' ? 'none' : l[Math.floor(random() * l.length)][0]]; }));
+export const anyLook = (random = Math.random, has = () => false) => Object.fromEntries(ROWS.map((r) => { if (r.key === 'ride') return ['ride', 'board']; const l = listOf(r).filter(([id]) => !WOOLLENS.has(`${r.key}.${id}`) || has(`${r.key}.${id}`)); return [r.key, r.key === 'costume' ? 'none' : l[Math.floor(random() * l.length)][0]]; }));
 
 /** What she says about it, now and then: [words, face]. */
 export const SAYS = {

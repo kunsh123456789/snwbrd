@@ -9,7 +9,9 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const old = { progress: { introDone: true, best: 900, board: { base: 'wax' }, runs: { green: { points: 3000, time: 40 } } }, settings: { mouse: 1.4, name: 'Sam' } }; // as saved before there was an account
 
 { const d = disk(old), c = cloud(), s = new Save(d); await s.join(c); await s.send();
-  check('a game from before is kept, and goes to the account', s.progress.introDone && s.settings.name === 'Sam' && c.d.progress.runs.green.points === 3000 && s.settings.music === 0.7); }
+  check('a game from before is kept, and goes to the account', s.progress.introDone && s.settings.name === 'Sam' && c.d.progress.runs.green.points === 3000 && s.settings.volume === 1); }
+{ const at = (music) => new Save(disk({ settings: { music } })).settings, s = new Save(disk({ settings: { music: 0.7 } })); s.set('volume', 0.7);
+  check('the music starts in the middle, and stays where somebody had put it', at(0.7).volume === 1 && at(0.3).volume === 0.3 && at(0).volume === 0 && !('music' in at(0.3)) && s.settings.volume === 0.7); }
 { const d = disk(), c = cloud({ ...old, at: 5, era: 0 }), s = new Save(d); let news = 0; await s.join(c, () => news++);
   check('a new browser gets it all back', s.progress.introDone && s.progress.board.base === 'wax' && s.settings.mouse === 1.4 && news === 1 && d.now.progress.best === 900); }
 { const s = new Save(disk()); const p = s.join(cloud({ ...old, at: 5 }, 20)); s.set('sound', false); s.note({ seenLab: true }); await p;

@@ -40,9 +40,16 @@ Points from the runs are the money: every finished run pays its total (`src/shop
 - Chestnuts: one snack at a time, for one run. Grabs worth half as much again, a full meter, or softer landings. Lily eats half.
 - Woollens: three hats, two scarves and two pairs of gloves for her closet. He carries the bags.
 - Used parts, behind the Woollens stall: party rocket, whoopee cushion, rusty spring, trolley wheel. Better than the good ones, until they are not.
-
 - Toys: three tin toys to race down the street (`src/shop/race.js` the race, `ToyRace.js` how it looks and is steered, `toys.js` the models). Hold Space and let go in the bright part, steer, take the golden keys. First place pays 2,000. Also a wooden sledge (`src/render/sledge.js`), which she rides in the village instead of the board; pick it in the closet under Board. No tricks on it.
 - Gingerbread: ice a gingerbread Lily (`cookie.js` the shape and the marks, `bake.js` the drawing, `CookieBox.js` the table). Out of ten, for eyes, smile, hair, clothes and tidiness. It can hang in the living room of the lab.
 - Photo booth: a picture is taken in the air of any trick that lands for 900 points or more (`Snaps.js`), and the best six are kept. A print is 3,000 points; four hang in the living room, and follow the player's account.
 
 The dealer, the Woollens seller, Lily and he have their lines (`TALK`, `SOLD_WITH` and `BOUGHT` in `src/resort/people/lines.js`). No lines yet: the toymaker, the gingerbread seller, and Lily about the race, the sledge, her cookie and the pictures.
+
+## How loud the music is (done)
+
+The setting is `volume`, 0 to 2, and starts at 1, the middle. Up to 1 the music turns itself up; above it `SnowSound.blast` does, on a path of its own past the squeeze the other sounds share, with a limiter at the end so nothing crackles.
+
+## Lily's iPod (done)
+
+H held for a moment (a tap is the next song), or the pause menu. `src/hud/IPod.js` is what is seen, `src/sound/Jukebox.js` (`now`, `later`, `flip`, `drop`, `mix`) what it does, on the same songs, queue and favourites as the jukebox in the lab. The game waits while it is open. Stopped on it, it is quiet; with the headphones off the mountain has its own music back. A queue goes round; a queue of one is followed by all the others. `tests/ipod.test.js`.

@@ -97,7 +97,7 @@ const E = (from = 0.5) => (q, t) => { if (t > from && t < from + 0.1) q.input.ke
   r.me.spring = 0; r.lumps = []; r.keys = []; for (let i = 0; i < 400; i++) r.update(1 / 60, {}); const z = r.me.z; for (let i = 0; i < 60; i++) r.update(1 / 60, {}); check('run down it stands, until it is wound again', r.me.z === z && r.me.v === 0); for (let i = 0; i < 90; i++) r.update(1 / 60, { hold: true }); for (let i = 0; i < 60; i++) r.update(1 / 60, {}); check('and then it goes on', r.me.z > z + 1);
   check('first pays most', PAY.length === 4 && PAY.every((p, i) => !i || p < PAY[i - 1]) && SHOPS.toys.about.includes(PAY[0].toLocaleString('en')));
   const p = new Purse(new Save(disk())); p.earn(60000); check('a toy is bought once, a gingerbread Lily every time', p.buy('toy.pig') && p.why('toy.pig') === 'have' && p.buy('lily') && p.buy('lily') && p.why('lily') === null && !p.has('lily') && p.left === 60000 - 8000 - 3000); check('a print is paid for', p.pay(3000) && p.left === 46000 && !p.pay(99999) && p.left === 46000);
-  check('the sledge is hers to pick, and "Surprise me" leaves it alone', tidyLook({ ride: 'sledge' }).ride === 'sledge' && tidyLook({}).ride === 'board' && !('ride' in anyLook()));
+  check('the sledge is hers to pick, and no surprise look picks it', tidyLook({ ride: 'sledge' }).ride === 'sledge' && tidyLook({}).ride === 'board' && Array.from({ length: 50 }, () => anyLook(Math.random, () => true)).every((l) => l.ride === 'board'));
 }
 
 // ------------------------------------------------------------ gingerbread

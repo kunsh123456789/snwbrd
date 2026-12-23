@@ -14,9 +14,9 @@ export function mix(place) {
 /** One track that never starts over; only how loud and how muffled it is changes. Plays through the board's output (`base`, a SnowSound). */
 export class Music {
   constructor(base) {
-    this.volume = 0.7; this.place = null;
+    this.volume = 1; this.place = null;
     this.fetched = typeof window === 'undefined' ? Promise.resolve() : this.get(); this.fetched.catch(() => {}); // straight away, so it is there for the first click
-    base.guests.push((ctx, out) => this.build(ctx, out).catch((e) => console.warn('No music:', e.message)));
+    base.guests.push((ctx) => this.build(ctx, base.tunes).catch((e) => console.warn('No music:', e.message)));
   }
   async get() {
     // Fetched beside the game, so it does not hold up loading; played from an element, because decoding it all takes 140 MB.
@@ -37,8 +37,8 @@ export class Music {
   }
   /** Off the snow, and on it again: what `Aloft` says. */
   air(how) { this.way?.set(how); }
-  /** 0 to 1. */
-  set(volume) { this.volume = volume; this.all?.gain.setTargetAtTime(LOUD * volume ** 1.6, this.ctx.currentTime, 0.1); }
+  /** 0 to 2. Over 1 it is SnowSound that makes it louder. */
+  set(volume) { this.volume = Math.min(1, volume); this.all?.gain.setTargetAtTime(LOUD * volume ** 1.6, this.ctx.currentTime, 0.1); }
   update(place) {
     if (!this.ctx || place === this.place) return;
     const m = mix(place), t = this.ctx.currentTime, slow = place === 'cut' ? 0.02 : place === 'none' || this.place === 'none' ? 1.6 : place === 'paused' || this.place === 'paused' ? 0.15 : 0.9; this.place = place;
