@@ -62,6 +62,8 @@ H held for a moment (a tap is the next song), or the pause menu. `src/hud/IPod.j
 
 ## Bopping to the beat
 
+Under the map `src/hud/Quests.js` shows the next step, or with O (saved as `todo`) every step and the side missions. While she walks `src/hud/Pocket.js` shows her points and `src/lab/Headphones.js` the song, at the top on the right.
+
 `src/hud/Bop.js` makes the firs (`BOP`, a uniform of the shader in `render/Trees.js`) and the blocks on the screen bop to whatever is heard: the jukebox or iPod, or the mountain's own music (`Music.js` listens for its beat too, with `Beat.js`). The switch is on the iPod's screen, saved as the setting `bop`. With reduced motion nothing bops and the switch is hidden. Blocks are centred with `translate`, not `transform`, so that `scale` keeps them in place. `tests/bop.test.js`.
 
 Records: the live page may hold 256 MiB in all, so the long ones (nanaiendo, c417, can-ye) are stored at 96 kbps; the rest are as they came.

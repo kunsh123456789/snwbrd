@@ -1,4 +1,4 @@
-import { TABS, USUAL, tidyLook, SAYS, anyLook, SECRET, LOCKED, UNDER, WOOLLENS } from './styles.js';
+import { TABS, USUAL, tidyLook, SAYS, anyLook, SECRET, LOCKED, UNDER, WITH, WOOLLENS } from './styles.js';
 import { EGGS } from './eggs.js';
 import { POSES, SLOTS } from './poses.js';
 import { deckIcon } from './deck.js';
@@ -32,11 +32,11 @@ export class Closet {
   /** A word about it: never the same twice running. */
   speak(about) { const l = SAYS[about]; let i = Math.floor(Math.random() * l.length); if (l.length > 1 && i === this.last[about]) i = (i + 1) % l.length; this.last[about] = i; this.say(...l[i]); }
   /** Still to be found? */
-  shut(id) { return LOCKED.has(id) && !this.found(id); }
+  shut(id) { return LOCKED.has(id) && !this.found(WITH[id]?.[0] ?? id); }
   /** Knitted, and not paid for yet? */
   unpaid(key, id) { const it = `${key}.${id}`; return WOOLLENS.has(it) && !this.bought(it); }
   set(change, about) {
-    if (this.shut(change.costume)) return change.costume === SECRET ? this.speak('locked') : this.say(...EGGS[change.costume].hint);
+    if (this.shut(change.costume)) return change.costume === SECRET ? this.speak('locked') : this.say(...EGGS[WITH[change.costume]?.[0] ?? change.costume].hint);
     if (!Object.keys(change).some((k) => UNDER.has(k))) change = { ...change, costume: 'none' };
     this.look = tidyLook({ ...this.look, ...change }); this.onLook(this.look); this.fill();
     if (about || this.chatty-- <= 0) { this.speak(about ?? TABS[this.tab].name); this.chatty = 3; }
