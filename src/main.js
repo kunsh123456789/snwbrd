@@ -92,6 +92,7 @@ import { Bubbles } from './resort/people/Bubbles.js';
 import { wardrobe } from './wardrobe/Wardrobe.js';
 import { painted } from './wardrobe/painted.js';
 import { oldSelf } from './wardrobe/old.js';
+import { labClothes } from './wardrobe/lab.js';
 import { Closet } from './wardrobe/Closet.js';
 import { tidyLook } from './wardrobe/styles.js';
 import { SnowSound } from './sound/SnowSound.js';
@@ -438,7 +439,7 @@ function pressed(item) {
 }
 const purse = new Purse(save), snaps = new Snaps({ open: signedIn.then((a) => a?.ghosts ?? null), onNews: () => atHome() }); snaps.join();
 const closet = new Closet({ look: tidyLook(save.settings.look), say: (text, face) => lab?.aside([text, face, 'Talk']), bought: (it) => purse.has(it), found: (id) => (id === 'gwenpool' ? !!save.progress.secret : eggs.has(id)), onLook: (l) => { dressed(l); wardrobe.wear(l); save.set('look', l); } });
-wardrobe.fetchOld = oldSelf; wardrobe.wear(save.settings.look);
+wardrobe.fetchOld = oldSelf; wardrobe.fetchLab = labClothes; wardrobe.wear(save.settings.look);
 let press = null;
 gfx.renderer.domElement.addEventListener('pointerdown', (e) => { press = resort.title && !menu.sheetOpen ? [e.clientX, e.clientY] : null; });
 window.addEventListener('pointerup', (e) => { if (press && resort.title && Math.hypot(e.clientX - press[0], e.clientY - press[1]) < 10 && resort.shot.hit(e.clientX, e.clientY)) resort.shot.poke(); press = null; });

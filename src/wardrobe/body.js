@@ -1,12 +1,15 @@
 import * as THREE from 'three';
+import { sewn } from './sewn.js';
 
 /**
  * Laying things on Lily's own clothes: where the cloth is at a place, and which bones move it there, so what is sewn on lies on
  * her jacket and goes with it. Metres, in her rest pose: feet at 0, facing +z, arms out.
  */
 const known = new WeakMap();
+/** Her own shape under it all, from the Blender body: `t.parts.BODY`. */
+function shape(t) { if (t.parts.BODY) return t.parts.BODY; const g = sewn('bikini', (n) => t.bone[n]), hair = g.groups.find((q) => q.materialIndex === 2)?.start ?? g.index.count; g.setIndex(new THREE.BufferAttribute(g.index.array.slice(0, hair), 1)); return (t.parts.BODY = g); }
 function cloth(t, part) {
-  const g = t.parts[part]; let c = known.get(g); if (c) return c;
+  const g = part === 'BODY' ? shape(t) : t.parts[part]; let c = known.get(g); if (c) return c;
   const p = g.attributes.position, at = (i) => (g.index ? g.index.getX(i) : i), n = g.index ? g.index.count : p.count, tri = []; for (let i = 0; i < n; i += 3) tri.push([0, 1, 2].map((k) => { const q = at(i + k); return [p.getX(q), p.getY(q), p.getZ(q)]; }));
   known.set(g, c = { g, p, tri }); return c;
 }
@@ -48,3 +51,29 @@ export function belt(t, y, w, color, lift = 0.007) {
 /** A roll of fur along points, a tuft at each. */
 export function fur(t, points, r, hold, color = '#f4efe6') { points.forEach((p, i) => t.ball(r * (1 + 0.14 * (i % 2)), p, color, typeof hold === 'function' ? hold(...p) : hold, [1, 1, 1], 1)); return t; }
 export const ring = (n, f) => Array.from({ length: n }, (_, i) => f((i / n) * Math.PI * 2, i));
+
+/**
+ * The part of her body where `on(x, y, z)` is above 0, cut clean along the line where it is 0: as skin, or as something thin and
+ * tight in `color`, `lift` off her. Rounder than her winter things, so it keeps the shading it was modelled with.
+ */
+export function flesh(t, on, color = null, lift = 0) {
+  const g = shape(t), { position: p, normal: n, skinIndex: j, skinWeight: w, color: own } = g.attributes, bare = g.groups.find((q) => q.materialIndex === 0).count, tone = [0, 1, 2].map((k) => own.array[3 * g.index.array[bare] + k]), out = { position: [], normal: [], color: [], skinIndex: [], skinWeight: [] }, c = color && (t.dye(color)), at = [];
+  const point = (i) => at[i] ??= (() => { const v = [p.getX(i) + n.getX(i) * lift, p.getY(i) + n.getY(i) * lift, p.getZ(i) + n.getZ(i) * lift]; return { v, n: [n.getX(i), n.getY(i), n.getZ(i)], j: [0, 1, 2, 3].map((k) => j.getComponent(i, k)), w: [0, 1, 2, 3].map((k) => w.getComponent(i, k)), f: on(...v) }; })();
+  const mid = (a, b) => { const u = a.f / (a.f - b.f), mix = (q, r) => q.map((x, k) => x + (r[k] - x) * u), near = u < 0.5 ? a : b; return { v: mix(a.v, b.v), n: mix(a.n, b.n), j: near.j, w: near.w }; }, put = (q) => { out.position.push(...q.v); out.normal.push(...q.n); out.color.push(...(c ? [c.r, c.g, c.b] : tone)); out.skinIndex.push(...q.j); out.skinWeight.push(...q.w); };
+  for (let i = 0; i < g.index.count; i += 3) {
+    const q = [0, 1, 2].map((k) => point(g.index.getX(i + k))); if (i < bare && q[0].v[1] < 0.3) continue; // no sandals
+    const poly = []; q.forEach((a, k) => { const b = q[(k + 1) % 3]; if (a.f > 0) poly.push(a); if (a.f > 0 !== b.f > 0) poly.push(mid(a, b)); }); for (let k = 2; k < poly.length; k++) [poly[0], poly[k - 1], poly[k]].forEach(put);
+  }
+  const G = new THREE.BufferGeometry(); for (const [k, a] of Object.entries(out)) G.setAttribute(k, k === 'skinIndex' ? new THREE.Uint16BufferAttribute(a, 4) : new THREE.Float32BufferAttribute(a, k === 'skinWeight' ? 4 : 3)); (c ? t.tight : t.skin).push(G); return t;
+}
+/** Her middle, below a short jacket, belly button and all. `top`: where the jacket ends. */
+export function waist(t, top) {
+  flesh(t, (x, y) => (Math.abs(x) > 0.2 ? -1 : Math.min(y - 1.036, top + 0.05 - y))); const y = 1.098, z = reach(t, 0, y, 1, 'BODY'), hold = with_(t, 'BODY')(0, y, z), n = t.list.length;
+  t.ball(0.0115, [0, y, z - 0.0030], '#6b3a2a', hold, [0.62, 1.15, 0.42], 2).tube([[-0.0100, y + 0.005, z], [-0.0055, y + 0.0145, z + 0.0012], [0.0055, y + 0.0145, z + 0.0012], [0.0100, y + 0.005, z]], [0.0014, 0.0032, 0.0032, 0.0014], '#b3795a', hold, 6);
+  for (const g of t.list.splice(n)) { g.computeVertexNormals(); t.skin.push(g); } return t;
+}
+/** Closes the end of something wide round something narrow: a flat ring at y, from the edge of `part` in to her body. */
+export function rim(t, part, y, color, down = 0, lift = 0.004) {
+  const wide = (q) => { const { p } = cloth(t, q); return Math.max(...Array.from({ length: p.count }, (_, i) => (Math.abs(p.getY(i) - y) < 0.02 && Math.abs(p.getX(i)) < 0.22 ? Math.abs(p.getX(i)) : 0))); }, W = wide(part) + lift, f = reach(t, 0, y, 1, part) + lift, b = -reach(t, 0, y, -1, part) + lift, n = 28, at = (a, k, h) => [Math.sin(a) * W * k, h, Math.cos(a) * (Math.cos(a) > 0 ? f : b) * k];
+  t.add(sheet(Array.from({ length: n + 1 }, (_, i) => { const a = -(i / n) * Math.PI * 2; return [at(a, 1, y + 0.014), at(a, 1.01, y), at(a, 0.96, y - down), at(a, 0.5, y - down)]; })), color, with_(t, part), 0.05); return t;
+}

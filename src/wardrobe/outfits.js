@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { armLine } from '../resort/people/bodies.js';
-import { belt, fur, reach, ring, strip, with_ } from './body.js';
+import { belt, flesh, fur, reach, rim, ring, sheet, strip, waist, with_ } from './body.js';
 
 /**
  * The hidden outfits, most of them after characters she likes, each behind something to find (eggs.js). They are her own winter clothes in
@@ -18,6 +18,14 @@ const chevron = (t, y, color, w = 0.009, up = 0.75, half = 0.135) => { for (cons
 const hoodUp = (t, color, trim) => { t.shell(color, (a) => 1.60 - 0.03 * a, { thick: 0.045, rings: 7, jitter: 0.05, from: 0.98, to: 6.2832 - 0.98 }); t.shell(color, () => 1.832, { thick: 0.045, rings: 2, jitter: 0 });
   const on = (a, y) => { const w = Math.sqrt(Math.max(0, 1 - Math.max(0, (y - 1.725) / 0.178) ** 2)); return [Math.sin(a) * 0.129 * w, y, -0.004 + Math.cos(a) * 0.153 * w]; }, edge = [...[1.60, 1.65, 1.70, 1.75, 1.79].map((y) => on(-0.98, y)), ...[-0.85, -0.5, -0.17, 0.17, 0.5, 0.85].map((a) => on(a, 1.832)), ...[1.79, 1.75, 1.70, 1.65, 1.60].map((y) => on(0.98, y))]; t.tube(edge, 0.0145, trim, 'head', 7); };
 
+/** No trousers: `suit` cut high at the hip over tights, a cuff of quilting at the top of each boot. */
+const highCut = (t, suit, tights, boot) => {
+  const line = (x, y, z) => (z > -0.01 ? 0.812 + 1.18 * Math.max(0, Math.abs(x) - 0.036) : 0.800 + 0.72 * Math.max(0, Math.abs(x) - 0.060)); flesh(t, (x, y, z) => Math.min(y - line(x, y, z), 1.12 - y, 0.25 - Math.abs(x)), suit, 0.0065); flesh(t, (x, y, z) => Math.min(line(x, y, z) + 0.012 - y, y - 0.05), tights, 0.002);
+  rim(t, 'JACKET', 1.058, suit, 0.006); t.trouser([[0.335, 0.066, 0.068], [0.345, 0.086, 0.088], [0.30, 0.094, 0.096], [0.262, 0.086, 0.088], [0.225, 0.096, 0.098], [0.17, 0.090, 0.094]], () => q(boot), { sides: 12, fold: 0.03, vary: 0.05 });
+};
+/** Her jacket ends at `y`, and there is her waist. */
+const short = (t, y, edge, trousers) => { waist(t, y); rim(t, 'JACKET', y, edge, 0.012, 0.006); rim(t, 'PANTS_hips', 1.040, trousers, -0.004, 0.003); };
+
 export const OUTFITS = {
   // ---- a white hood, pink sleeves, and goggles with very big eyes. Takes after Spider-Gwen
   nightsilk: { hair: '#d9b56a', tip: '#ea6fa6', deck: 'thread', under: 'tuck', gloves: WHITE, boots: q('#23b3ad'), hood: () => WHITE,
@@ -32,9 +40,9 @@ export const OUTFITS = {
 
   // ---- horns, black and embers, and spikes on the side you shouldn't hug. Takes after Magik
   ember: { hair: '#dcb866', deck: 'soulsword', hood: () => q('#c8431f'), gloves: BLACK, boots: BLACK, under: false,
-    jacket: (x, y, z) => (y < 1.075 ? q('#c8431f') : BLACK), sleeves: (x) => (Math.abs(x) > 0.60 ? q('#c8431f') : Math.abs(x) > 0.40 && Math.abs(x) < 0.45 ? q('#8f8a9c') : BLACK), hips: () => BLACK, legs: (x, y) => (y < 0.24 ? q('#c8431f') : Math.abs(y - 0.5) < 0.05 ? q('#8f8a9c') : BLACK),
+    crop: 1.185, jacket: () => BLACK, sleeves: (x) => (Math.abs(x) > 0.60 ? q('#c8431f') : Math.abs(x) > 0.40 && Math.abs(x) < 0.45 ? q('#8f8a9c') : BLACK), hips: () => BLACK, legs: (x, y) => (y < 0.24 ? q('#c8431f') : Math.abs(y - 0.5) < 0.05 ? q('#8f8a9c') : BLACK),
     sew(t) {
-      for (const y of [1.13, 1.19, 1.25]) chevron(t, y, '#a49fb2', 0.0065, 0.55, 0.13);
+      short(t, 1.185, '#c8431f', '#1d1b22'); for (const y of [1.215, 1.262, 1.309]) chevron(t, y, '#a49fb2', 0.0065, 0.42, 0.12);
       for (let i = 0; i < 3; i++) t.ball(0.090 - i * 0.011, [0.165 + i * 0.052, 1.424 - i * 0.028, -0.008], i % 2 ? '#3a3542' : '#2a2630', 'upper_arm.L', [1, 0.66, 1.1], 1);
       for (let i = 0; i < 4; i++) for (const z of [-0.055, 0, 0.055]) { const l = (0.15 - 0.018 * i) * (z ? 0.8 : 1); t.add(new THREE.ConeGeometry(0.02, l, 6).translate(0, l / 2, 0).rotateX(z * 9).rotateZ(-0.30 - i * 0.3).translate(0.15 + i * 0.045, 1.455 - i * 0.022, z - 0.008), '#8f8a9c', 'upper_arm.L', 0.05); }
     },
@@ -45,9 +53,9 @@ export const OUTFITS = {
     } },
 
   // ---- pink, white, too many pouches, and a shark for a hat. Takes after Gwenpool
-  playertwo: { hair: '#ecc95f', tip: '#ef6aa4', deck: 'arcade', under: true, gloves: WHITE, boots: q('#ec5f9c'), hood: () => WHITE,
+  playertwo: { hair: '#ecc95f', tip: '#ef6aa4', deck: 'arcade', under: true, off: ['PANTS_hips', 'PANTS_legs'], gloves: WHITE, boots: q('#ec5f9c'), hood: () => WHITE,
     jacket: (x, y) => (Math.abs(x) < 0.062 ? WHITE : q('#ec5f9c')), sleeves: (x) => (Math.abs(x) < 0.30 ? q('#ec5f9c') : Math.abs(x) > 0.5 && Math.abs(x) < 0.58 ? q('#f0752e') : WHITE), hips: () => WHITE, legs: (x, y) => (y < 0.44 && Math.floor(y / 0.06) % 2 ? q('#ec5f9c') : WHITE),
-    sew(t) { belt(t, 1.082, 0.017, '#f0752e'); for (const x of [-0.128, -0.068, 0.068, 0.128]) pouch(t, x, 1.075, '#f0752e', '#c9531a'); t.box([0.05, 0.05, 0.02], [0, 1.082, reach(t, 0, 1.082) + 0.016], '#f4d04a', 'spine'); },
+    sew(t) { highCut(t, '#ec5f9c', '#f4eef2', '#ec5f9c'); t.trouser([[0.60, 0.081, 0.083], [0.585, 0.084, 0.086], [0.555, 0.081, 0.083], [0.54, 0.074, 0.076]], () => q('#f0752e'), { sides: 14, fold: 0.01, vary: 0.04 }); belt(t, 1.082, 0.017, '#f0752e'); for (const x of [-0.128, -0.068, 0.068, 0.128]) pouch(t, x, 1.075, '#f0752e', '#c9531a'); t.box([0.05, 0.05, 0.02], [0, 1.082, reach(t, 0, 1.082) + 0.016], '#f4d04a', 'spine'); },
     crown(t) {
       const BLUE = q('#6fb3d6'), low = (a) => 1.80 - 0.075 * THREE.MathUtils.smoothstep(a, 0.7, 1.5); t.shell(BLUE, low, { thick: 0.034, rings: 5, jitter: 0.02 }); // its mouth is open round her face
       t.add(new THREE.SphereGeometry(0.082, 16, 10).scale(1.0, 0.50, 1.0).translate(0, 1.838, 0.092), BLUE, 'head', 0.05).add(new THREE.SphereGeometry(0.072, 14, 8).scale(1.0, 0.32, 1.0).translate(0, 1.812, 0.092), '#f3f5f7', 'head', 0.02);
@@ -79,11 +87,15 @@ export const OUTFITS = {
     } },
 
   // ---- hood up, lights down, and something dark round her hands. Takes after Raven
-  raven: { hair: '#5b3f9e', deck: 'omen', under: 'tuck', gloves: q('#23264f'), boots: q('#2f3a86'), hood: () => q('#2f3a86'),
-    jacket: (x, y, z) => (Math.abs(x) > 0.105 || z < 0 ? q('#2f3a86') : q('#1f2145')), sleeves: (x) => (Math.abs(x) > 0.56 ? q('#6a45b8') : q('#2f3a86')), hips: () => q('#1f2145'), legs: (x, y) => (y < 0.26 ? q('#2f3a86') : Math.abs(y - 0.5) < 0.05 ? q('#6a45b8') : q('#1f2145')),
+  raven: { hair: '#5b3f9e', deck: 'omen', under: 'tuck', off: ['PANTS_hips', 'PANTS_legs'], gloves: q('#23264f'), boots: q('#2b36a0'), hood: () => q('#2b36a0'),
+    jacket: () => q('#1c1b26'), sleeves: (x) => (Math.abs(x) > 0.60 ? q('#2b36a0') : q('#1c1b26')), hips: () => BLACK, legs: () => BLACK,
     sew(t) {
-      const gem = (x, y, r, to) => { const s = Math.cos(x / 0.17) < 0 ? -1 : 1, z = reach(t, x, y, s) + s * 0.016; t.ball(r * 1.3, [x, y, z], '#e2b13c', to(x, y, z), [1, 1, 0.45], 2).ball(r, [x, y, z + s * 0.007], '#e0243a', to(x, y, z), [1, 1, 0.55], 1); };
-      belt(t, 1.082, 0.015, '#e2b13c'); for (const x of [-0.12, -0.06, 0, 0.06, 0.12]) gem(x, 1.082, x ? 0.015 : 0.021, with_(t));
+      highCut(t, '#1c1b26', '#b9b7c6', '#2b36a0');
+      // gold rings with a red stone in each, linked together, a little lower in front
+      const n = 11, at = (a) => { const y = 1.072 - 0.022 * Math.cos(a), f = reach(t, 0, 1.075) + 0.012, b = -reach(t, 0, 1.075, -1) + 0.012; return [Math.sin(a) * 0.178, y, Math.cos(a) * (Math.cos(a) > 0 ? f : b)]; }, hold = with_(t); ring(n, (a) => { const p = at(a), h = hold(...p), put = (g) => g.rotateY(a).translate(...p); t.add(put(new THREE.TorusGeometry(0.0225, 0.0062, 7, 18)), '#e8c04c', h, 0.03).add(put(new THREE.SphereGeometry(0.0185, 12, 8).scale(1, 1, 0.5)), '#b3142c', h, 0); const m = a + Math.PI / n; t.add(new THREE.BoxGeometry(0.046, 0.011, 0.008).rotateY(m).translate(...at(m)), '#e8c04c', h, 0.03); });
+      // the cloak, off her shoulders and down past her knees
+      const rows = [[1.47, 0.135, -0.105, 0.05], [1.40, 0.185, -0.150, 0.09], [1.28, 0.200, -0.178, 0.09], [1.12, 0.205, -0.182, 0.08], [0.96, 0.215, -0.182, 0.08], [0.80, 0.228, -0.190, 0.08], [0.66, 0.240, -0.198, 0.08], [0.53, 0.250, -0.208, 0.08]].map(([y, w, z, round], r) => Array.from({ length: 17 }, (_, i) => { const u = i / 8 - 1; return [u * w, y - 0.012 * Math.cos(u * 9) * (r > 6 ? 1 : 0), z + round * u * u + 0.010 * Math.sin(u * 11) * Math.min(1, r / 4)]; }));
+      const down = (x, y) => { const c = THREE.MathUtils.smoothstep(y, 1.14, 1.30), h = 1 - THREE.MathUtils.smoothstep(y, 0.92, 1.10); return [['chest', c], ['spine', (1 - c) * (1 - h)], ['hips', (1 - c) * h]]; }; t.add(sheet(rows), '#2b36a0', down, 0.04).add(sheet(rows.map((l) => l.map(([x, y, z]) => [x, y, z + 0.006]).reverse())), '#1f2768', down, 0.03);
       // what she does with her hands when she says the words
       for (const s of side) { for (let n = 0; n < 3; n++) { const c = Array.from({ length: 16 }, (_, i) => { const u = i / 15, a = u * 5 + n * 2.09, r = 0.078 - 0.030 * u; return [s * (0.66 + u * 0.20), armLine(0.74) + Math.cos(a) * r, 0.010 + Math.sin(a) * r]; }); t.tube(c, c.map((_, i) => 0.0135 * Math.sin(((i + 0.4) / 15.8) * Math.PI)), n ? '#8a4fe0' : '#17122b', bone('hand', s), 6); } }
     },
@@ -91,9 +103,9 @@ export const OUTFITS = {
 
   // ---- from another planet, very strong, very pleased to be here. Takes after Starfire
   starfire: { hair: '#e8391f', deck: 'bolts', under: true, gloves: q('#6528a6'), boots: q('#7431bd'), hood: () => q('#c9cede'), wear: { hat: 'headband', hatdye: '#c9cede' },
-    jacket: (x, y) => (y > 1.38 ? q('#c9cede') : q('#7431bd')), sleeves: (x) => (Math.abs(x) > 0.52 ? q('#c9cede') : Math.abs(x) > 0.34 && Math.abs(x) < 0.40 ? q('#f08ac8') : q('#7431bd')), hips: () => q('#6528a6'), legs: (x, y) => (y < 0.26 ? q('#c9cede') : Math.abs(y - 0.5) < 0.055 ? q('#f08ac8') : q('#7431bd')),
+    crop: 1.20, jacket: (x, y) => (y > 1.38 ? q('#c9cede') : q('#7431bd')), sleeves: (x) => (Math.abs(x) > 0.52 ? q('#c9cede') : Math.abs(x) > 0.34 && Math.abs(x) < 0.40 ? q('#f08ac8') : q('#7431bd')), hips: () => q('#6528a6'), legs: (x, y) => (y < 0.26 ? q('#c9cede') : Math.abs(y - 0.5) < 0.055 ? q('#f08ac8') : q('#7431bd')),
     sew(t) {
-      belt(t, 1.082, 0.016, '#c9cede'); t.ball(0.026, [0, 1.082, reach(t, 0, 1.082) + 0.018], '#3df06a', 'spine', [1.2, 0.9, 0.5], 1);
+      short(t, 1.20, '#c9cede', '#c9cede'); t.ball(0.024, [0, 1.028, reach(t, 0, 1.028, 1, 'PANTS_hips') + 0.012], '#3df06a', 'hips', [1.25, 0.9, 0.5], 1);
       // hair down to her waist, over the hood: the lower, the more it goes with her back
       for (let i = -4; i <= 4; i++) for (const back of [0, 1]) { if (back && Math.abs(i) === 4) continue; const x = i * 0.026, end = 1.10 + 0.02 * Math.abs(i) + 0.05 * ((i + 9 + back) % 3), d = back * 0.022; t.tube([[x * 0.7, 1.885, -0.030 - d], [x * 0.9, 1.84, -0.098 - d], [x * 1.0, 1.75, -0.135 - d], [x * 1.25, 1.62, -0.185 - d], [x * 1.5, 1.48, -0.232 - d], [x * 1.65, 1.34, -0.215 - d], [x * 1.75, (1.34 + end) / 2, -0.190 - d], [x * 1.6 + 0.012 * ((i & 1) ? 1 : -1), end, -0.185 - d]], [0.016, 0.026, 0.028, 0.030, 0.030, 0.027, 0.020, 0.003], back ? '#e8391f' : '#c42a18', (_, y) => { const u = THREE.MathUtils.smoothstep(y, 1.42, 1.66); return [['head', u], ['chest', 1 - u]]; }, 7); }
       // starbolts
@@ -116,6 +128,26 @@ export const OUTFITS = {
       const curl = Array.from({ length: 34 }, (_, i) => { const u = i / 33, a = u * 14, x = 0.655 - u * 0.20, r = 0.090 + 0.014 * Math.sin(u * 3.14); return [x, armLine(x) + Math.cos(a) * r, Math.sin(a) * r]; }); t.tube(curl, curl.map((_, i) => 0.0125 * Math.sin(Math.min(1, (i + 1) / 9) * 1.571) * Math.min(1, (34 - i) / 7)), '#a9e2fa', 'forearm.L', 7);
     },
     crown(t) { for (const s of side) { t.tube([[s * 0.045, 1.832, 0.098], [s * 0.098, 1.80, 0.092], [s * 0.118, 1.735, 0.072], [s * 0.108, 1.695, 0.022], [s * 0.095, 1.71, -0.03]], [0.010, 0.013, 0.013, 0.012, 0.009], '#4a2a1a', 'head', 7); t.add(new THREE.CylinderGeometry(0.0185, 0.0185, 0.030, 10).rotateZ(s * 0.35).translate(s * 0.113, 1.758, 0.080), '#4f9be0', 'head', 0.03); } } },
+
+  // ---- three degrees, and this is what she wore to all of them: blazer, scarf, a skirt to the knee, and books
+  campus: { hair: null, deck: 'plaid', off: ['HOOD', 'PANTS_hips', 'PANTS_legs'], gloves: q('#23232a'), boots: q('#5a3524'), hood: () => WHITE,
+    jacket: (x, y, z) => (z > 0 && Math.abs(x) < 0.012 + 0.30 * (y - 1.20) ? WHITE : q('#26305c')), sleeves: (x) => (Math.abs(x) > 0.655 ? WHITE : Math.abs(x) > 0.63 ? q('#d9b25a') : q('#26305c')), hips: () => BLACK, legs: () => BLACK,
+    sew(t) {
+      flesh(t, (x, y) => Math.min(0.62 - y, y - 0.05), '#2e2c38', 0.003); rim(t, 'JACKET', 1.058, '#1d2548', 0.006);
+      // straight to the knee, and it gives when she bends
+      const way = (x, y) => { const k = 0.94 * (1 - THREE.MathUtils.smoothstep(y, 0.74, 0.97)), l = THREE.MathUtils.smoothstep(x, -0.075, 0.075); return [['hips', 1 - k], ['thigh.L', k * l], ['thigh.R', k * (1 - l)]]; }, plaid = (y, x, z) => { const a = Math.atan2(x, z), u = Math.abs(((y / 0.102) % 1) - 0.5) < 0.1, v = Math.abs((((a + 7) / 0.5236) % 1) - 0.5) < 0.1; return u && v ? q('#c9a24e') : u || v ? q('#5f6788') : q('#343a56'); };
+      const cutOf = [[1.10, 0.122, 0.096, -0.004], [1.03, 0.136, 0.106, -0.006], [0.96, 0.162, 0.122, -0.012], [0.90, 0.180, 0.130, -0.016], [0.84, 0.187, 0.130, -0.014], [0.77, 0.188, 0.124, -0.010], [0.70, 0.187, 0.116, -0.004], [0.63, 0.186, 0.109, 0], [0.56, 0.184, 0.104, 0.002], [0.505, 0.183, 0.102, 0.002]]; const at = (y) => { const i = Math.max(1, cutOf.findIndex((r) => r[0] <= y)), a = cutOf[i - 1], b = cutOf[i], u = (a[0] - y) / (a[0] - b[0]); return [1, 2, 3].map((k) => a[k] + (b[k] - a[k]) * u); }, rows = Array.from({ length: 36 }, (_, i) => { const y = 1.10 - (i / 35) * 0.595, [w, d, z] = at(y); return Array.from({ length: 73 }, (_, j) => { const a = -(j / 72) * Math.PI * 2; return [Math.sin(a) * w, y, z + Math.cos(a) * d]; }); }); t.add(sheet(rows), plaid, way, 0.03);
+      t.trouser([[0.300, 0.060, 0.062], [0.290, 0.071, 0.073], [0.235, 0.070, 0.073], [0.165, 0.076, 0.082]], () => WHITE, { sides: 14, fold: 0.03, vary: 0.04 }); t.round([[0.512, 0.185, 0.104, 0.002], [0.500, 0.186, 0.105, 0.002], [0.500, 0.160, 0.080, 0.002]], '#26305c', way, { sides: 36 });
+      for (const s of side) strip(t, [[s * 0.105, 1.44, 0.016], [s * 0.074, 1.34, 0.028], [s * 0.014, 1.19, 0.010]], '#1d2548', { lift: 0.008 }); for (const y of [1.155, 1.105]) t.ball(0.0095, [0.020, y, reach(t, 0.020, y) + 0.005], '#d9b25a', 'spine', [1, 1, 0.5], 1);
+      strip(t, [[0, 1.425, 0.020], [0, 1.40, 0.013], [0, 1.27, 0.026], [0, 1.225, 0.004]], (y) => (Math.floor((y + 0.01) / 0.026) % 2 ? q('#d9b25a') : q('#7a2430')), { lift: 0.013, puff: 0.010, step: 0.013 });
+      { const x = 0.105, y = 1.30, z = reach(t, x, y) + 0.008, h = 'chest'; t.box([0.040, 0.036, 0.007], [x, y, z], '#d9b25a', h, [0, 0.3, 0]).add(new THREE.ConeGeometry(0.0285, 0.022, 4).rotateY(Math.PI / 4).scale(1, 1, 0.18).rotateX(Math.PI).rotateY(0.3).translate(x, y - 0.028, z), '#d9b25a', h, 0.03).box([0.028, 0.010, 0.009], [x, y + 0.004, z + 0.001], '#7a2430', h, [0, 0.3, 0]); }
+      t.thing('scarf', '#7a2430'); for (let i = 0; i < 4; i++) t.box([0.077, 0.022, 0.028], [0.05, 1.475 - i * 0.056, 0.1425 - 0.003 * i], '#d9b25a', 'chest', [-0.06, 0, 0.08]);
+      // books in a strap, at her hip
+      const hip = [['hips', 0.7], ['thigh.R', 0.3]], go = (g) => g.rotateZ(0.08).translate(-0.232, 0.86, 0.01); [['#7a2430', -0.024], ['#2f6a54', 0.004], ['#c98a2e', 0.028]].forEach(([c, x], i) => { t.add(go(new THREE.BoxGeometry(0.022, 0.15 - i * 0.012, 0.115 - i * 0.008).translate(x, 0, 0)), c, hip, 0.03).add(go(new THREE.BoxGeometry(0.015, 0.152 - i * 0.012, 0.109 - i * 0.008).translate(x, 0, 0.005)), '#efe6d2', hip, 0.02); }); t.add(go(new THREE.BoxGeometry(0.082, 0.157, 0.016)), '#5a3524', hip, 0.03); strip(t, [[-0.19, 1.07, 0.008], [0.16, 1.44, 0.008]], '#5a3524', { side: -1, lift: 0.008 });
+    } },
+
+  // ---- what she has on at work, coat and all, off the model of her in there (lab.js)
+  labday: { hair: null, deck: 'notes', body: true, lab: true },
 
   // ---- business
   suit: { hair: null, deck: 'profits', gloves: q('#23232a'), boots: q('#1f1c20'), hood: () => q('#f1eef2'),

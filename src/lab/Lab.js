@@ -296,7 +296,7 @@ export class Lab {
     if (!d) return;
     this.quiet = 0;
     const [y0, far0, turn] = VIEWS[d.view], y = d.y ?? y0, far = d.far ?? far0, her = this.closet.her, tall = this.camera.aspect < 1, t = Math.tan(THREE.MathUtils.degToRad(20)), reach = far * (tall ? 1.6 : 1), x = this.closet.x + her.position.x, z = her.position.z;
-    her.heading += turnTo(her.heading, turn + d.turn) * k; const caught = d.stare.look(this.gaze(y, far), dt, !this.line && !this.queue.length); if (caught) { this.aside([...caught, 'Talk']); d.face = [caught[1], 4]; } if (d.face && (d.face[1] -= dt) < 0) d.face = null; her.mood = d.face?.[0] ?? 'smug';
+    her.heading += turnTo(her.heading, turn + d.turn) * k; const caught = d.stare.look(this.gaze(y, far), dt, !this.line && !this.queue.length && this.closet.look.costume !== 'campus'); if (caught) { this.aside([...caught, 'Talk']); d.face = [caught[1], 4]; } if (d.face && (d.face[1] -= dt) < 0) d.face = null; her.mood = d.face?.[0] ?? 'smug';
     const cx = x - (tall ? 0 : Math.min(0.4, 424 / this.size.w) * t * this.camera.aspect * reach), to = _v.set(cx, y + (tall ? 0.25 : 0), z + reach), at = _w.set(cx, tall ? y - 0.38 * t * reach : y, z);
     if (!this.close) this.close = { from: to.clone(), at: at.clone() }; else { this.close.from.lerp(to, k); this.close.at.lerp(at, k); }
   }
