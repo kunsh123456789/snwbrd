@@ -183,7 +183,7 @@ const slide = new Avalanche(terrain, (what) => {
 /** Out from under it: she is back above where it began, and so is the snow. */
 function dugOut() { const s = terrain.slide.from - 34, x = terrain.lane(0, s); slide.reset(); tow.let(); rider.setOff(bumps.point(x, s).addScaledVector(slope.normal, 0.3), 0, slope.normal, 9); riderView.update(1); cam.snap(); hill.fx.clear(); }
 const tube = rider.tube = new Tube(rider, (what, n) => {
-  if (what === 'in') { fx.play({ name: 'whoosh', gain: 0.7, rate: 0.55 }); tow.let(); once('tunnel'); hint('tube', 'Steer up the wall, and over the top'); } else if (what === 'over') tricks.overhead(); else if (what === 'loop') { tricks.looped(n); if (!calmly.matches) cam.kick = Math.max(cam.kick, 0.3); } else if (what === 'fell') fx.play({ name: 'whoosh', gain: 0.5, rate: 0.8 });
+  if (what === 'in') { fx.play({ name: 'whoosh', gain: 0.7, rate: 0.55 }); tow.let(); once('tunnel'); } else if (what === 'over') tricks.overhead(); else if (what === 'loop') { tricks.looped(n); if (!calmly.matches) cam.kick = Math.max(cam.kick, 0.3); } else if (what === 'fell') fx.play({ name: 'whoosh', gain: 0.5, rate: 0.8 });
 });
 const wildsView = new WildsView(gfx.scene, { slope, terrain, ground: bumps, balls, icicles, slide, tube, spray: (p, v, size, span) => hill.fx.spray.spawn(p, v, size, span), still: () => calmly.matches }), headlamp = new Headlamp(gfx.scene);
 /** The human tow rope: he is on the other end of it. */
@@ -501,6 +501,7 @@ function hillRide(dt) {
   if (rider.stuck > 0.5 && s.speed < 13 && !sticky && !intro.on) { sticky = true; trickHud.shout('Old snow sticks to a bare board. Wax it in the lab', 'small', 2, 3); lily(['Did you forget to wax? You never forget to wax.', 'whoa']); boast = 8; }
   pipe.update(dt, terrain); lips.update(terrain); const shove = groomer.update(dt, p.x, d, slope.heightOf(p)); if (shove) { const b = rider.body.translation(); rider.body.setTranslation({ x: b.x + shove, y: b.y, z: b.z }, true); }
   { const high = bumps.above(p, s.snow), on = !intro.on && !resort.ui.fading; gaps.update(terrain, dt); if (on) { balls.update(dt, p.x, d, high, s.speed); icicles.update(dt, p.x, d, high, s.grounded && !tube.at ? noise(s.scrub) : 0); slide.update(dt, d, s.speed); } }
+  if (terrain.tubes[0] && d > terrain.tubes[0].from - 85) hint('tube', 'Steer up the wall, and over the top');
   if (slide.near && s.grounded) shake(0.05 * slide.near); if (run?.id === 'rope' && d > 40) once('offroad'); if (run?.id === 'throat' && tube.at === tube.tubes[1] && tube.at && (breathing -= dt) < 0) { breathing = 4.6; fx.all(breath(0.4 + 0.6 * Math.min(1, (d - tube.at.from) / 80))); }
   if (rider.shaken > 0 && s.grounded && s.speed > 8) { shake(0.022 * rider.shaken * Math.min(1, s.speed / 20)); if (rider.shaken > 0.5) hint('rough', 'Ripples. A wide stance rides over them'); }
   if (tow.held) { towed(dt); if ((dragged += dt) > 3) once('rope'); } else if (roped() && score.on && s.speed > 6) hint('rope', 'G: grab her tow rope');
