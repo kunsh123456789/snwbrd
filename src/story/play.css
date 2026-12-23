@@ -16,6 +16,8 @@
 #play[data-how="yes"] p { color: #ffd06e; } #play[data-how="no"] p { color: #ff8d72; }
 #play .pad { display: flex; gap: 8px; } #play .pad button { padding: 6px 10px; }
 #play .time { width: 100%; height: 6px; background: #3d2830; } #play .time i { display: block; height: 100%; background: #ff9b3d; transform-origin: 0 50%; }
+#play .time.thick { height: 16px; }
+#play .meter.level { grid-template-columns: 1fr; } #play .meter.level div { background: linear-gradient(90deg, #ff5b3d, #5b3f49 32%, #f8f1ea 48%, #f8f1ea 52%, #5b3f49 68%, #ff5b3d); }
 #play .track { position: relative; width: 100%; height: 50px; overflow: hidden; background: #3d2830; clip-path: polygon(3px 0, 100% 3px, calc(100% - 3px) 100%, 0 calc(100% - 3px)); }
 #play .track b { position: absolute; left: 16%; top: 50%; width: 32px; height: 32px; margin: -20px 0 0 -20px; border: 4px solid #f8f1ea; rotate: 45deg; }
 #play .track b.hit { animation: play-hit .28s ease-out; } #play .track b.miss { animation: play-miss .28s ease-out; }

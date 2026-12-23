@@ -7,11 +7,13 @@ const TOP = 0.74, MID = [0.08, 0.6];                  // of the little table: ho
 const ELBOW = V(MID[0] + 0.06, TOP + 0.045, MID[1] + 0.13), FORE = 0.27; // his elbow on it, and from there to his wrist
 const PEN = { curl: [0.75, 0.85, 0.5], spread: 0.01, thumb: [0.35, 0.3, 0.45] }, FIST = { curl: [0.95, 0.95, 0.6], spread: 0.01, thumb: [0.5, 0.35, 0.5] }, RAG = { curl: [0.3, 0.25, 0.2], spread: 0.05, thumb: [0.1, 0.5, 0.2] };
 
-/** The little table of the side missions, what stands on it, and his hands at it. `act(name)`: wrestle, paper, sign, jar, coin, pour, boots, polish, spit, lick, or null: all gone. */
+const FLOOR = ['table', 'back', 'fly', 'cup', 'sheet', 'loose', 'seat'], BARE = ['rest', 'tug', 'fly', 'rub', 'again']; // what does not stand on the table, and what needs none
+const MARKS = { two: '2', four: '4', nine: '9' }, SPOT = { low: [0, 0], left: [-0.13, 0], hard: [0, 0] };
+/** The little table of the side missions, what stands on it, and his hands at it. `act(name)`: wrestle, paper, sign, jar, coin, pour, boots, polish, spit, lick; rest, tug, fly, rub, again; review, mark1 to mark3; bell, ring, pen1, pen2, hide; mug, two, four, nine; or null: all gone. */
 export class Desk {
   constructor(sound, hands) {
     Object.assign(this, { sound, hands, name: null, t: 0, x: 0, u: 0, coins: 0, signed: 0, shine: 0, on: false }); this.group = new THREE.Group(); this.group.visible = false; // `u`: the arm wrestling, 1 his way
-    this.things = aside(() => ({ table: table(), jar: jar(), paper: paper(), boots: boots(), rag: rag(), pen: pen() })); for (const [n, o] of Object.entries(this.things)) { o.position.set(MID[0] - (n === 'jar' ? 0.21 : 0), n === 'table' ? 0 : TOP, MID[1]); o.visible = false; this.group.add(o); }
+    this.things = aside(() => ({ table: table(), jar: jar(), paper: paper(), boots: boots(), rag: rag(), pen: pen(), back: back(), form: form(), bell: bell(), pens: pens(), mug: mug(), card: card(), fly: fly(), cup: cup(), sheet: sheet(), loose: loose(), seat: seat() })); for (const [n, o] of Object.entries(this.things)) { o.position.set(MID[0] - (n === 'jar' ? 0.21 : n === 'bell' ? 0.2 : n === 'card' ? -0.2 : 0), FLOOR.includes(n) ? 0 : TOP, MID[1]); o.visible = false; this.group.add(o); }
     this.falling = []; this.loose = Array.from({ length: 18 }, () => { const m = new THREE.Mesh(COIN, GOLD); m.visible = false; this.group.add(m); return m; });
   }
   enter(scene, x) { this.x = x; this.group.position.x = x; scene.add(this.group); this.scene = scene; }
@@ -19,7 +21,8 @@ export class Desk {
   act(name) {
     const T = this.things; this.was = this.name; this.name = name; this.t = 0; if (this.guide) this.guide.reach = null;
     if (name === null) { this.hands.group.visible = false; if (this.on) { this.on = false; this.gone = 0; } return; }
-    this.gone = undefined; if (!this.on) { this.on = true; this.up = 0; this.group.visible = T.table.visible = true; for (const n of ['jar', 'paper', 'boots', 'rag', 'pen']) T[n].visible = false; this.sound.rec('wood', 0.6, 0.8, 0.22); this.sound.rec('thud', 0.4, 0.9, 0.24); }
+    this.gone = undefined; if (!this.on) { this.on = true; this.up = 0; this.group.visible = true; for (const o of Object.values(T)) o.visible = false; this.part = null; this.got = 0; this.wrong = {}; T.table.visible = !BARE.includes(name); if (T.table.visible) this.sound.rec('wood', 0.6, 0.8, 0.22); this.sound.rec('thud', 0.4, 0.9, 0.24); }
+    this.more(name, T);
     this.hands.scene = this.scene; this.scene?.add(this.hands.group);
     if (name === 'wrestle') { this.u = 0; this.other = false; this.sound.rec('cloth', 0.4, 1, 0.5); this.sound.rec('slap', 0.35, 0.8, 0.75); }
     if (name === 'paper') { T.paper.visible = T.pen.visible = true; this.write(0); this.sound.rec('paper', 0.5, 1, 0.35); }
@@ -28,8 +31,56 @@ export class Desk {
     if (name === 'boots') { T.jar.visible = false; T.boots.visible = true; this.polish(this.shine = this.was === 'pour' ? 1 : 0); this.sound.rec('land', 0.5, 1.3, 0.3); this.sound.rec('cloth', 0.4, 0.9, 0.3); }
     if (name === 'polish') T.rag.visible = true; if (name === 'spit') { this.sound.gulp(); } if (name === 'lick') { T.rag.visible = false; this.stuck = false; }
   }
+  /** The second six. */
+  more(name, T) {
+    const s = this.sound;
+    if (name === 'rest') { s.rec('cloth', 0.5, 0.8); s.rec('thud', 0.6, 0.8, 0.15); s.rec('thud', 0.6, 0.9, 0.4); s.rec('paper', 0.4, 1, 0.9); }
+    if (name === 'tug') { T.loose.visible = T.seat.visible = true; s.rec('cloth', 0.5, 0.9); } if (name === 'fly') { T.loose.visible = T.seat.visible = true; s.rec('pop', 0.9, 0.8); s.rec('whoosh', 0.7, 0.9, 0.05); s.rec('thud', 1, 0.6, 0.35); s.rec('wood', 0.6, 0.5, 0.4); s.rec('land', 0.6, 1.2, 1.25); }
+    if (name === 'rub') { T.back.visible = true; this.part = null; s.rec('cloth', 0.4, 0.9, 0.3); } if (name === 'again') s.rec('cloth', 0.5, 1.1);
+    if (name === 'review') { T.form.visible = T.pen.visible = true; this.marks(0); s.rec('paper', 0.5, 1, 0.35); } if (name?.startsWith('mark')) { this.marks(+name[4]); s.rec('paper', 0.35, 1.6); s.rec('paper', 0.35, 1.9, 0.12); }
+    if (name === 'bell') { T.bell.visible = true; s.rec('metal', 0.3, 1.5, 0.3); } if (name === 'ring') { s.tone(2350, 2340, 0.9, 0.12, 'sine'); s.tone(4710, 4700, 0.5, 0.05, 'sine'); s.tone(2350, 2340, 0.9, 0.1, 'sine', 0.22); }
+    if (name === 'pen1' || name === 'pen2') { this.got = +name[3]; s.rec('clip', 0.5, 1.5, 0.75); } if (name === 'hide') s.rec('metal', 0.3, 1.6, 0.4);
+    if (name === 'mug') { T.mug.visible = true; s.rec('crack', 0.9, 1.4); s.rec('crack', 0.6, 1.9, 0.12); } if (MARKS[name]) { T.card.visible = true; this.mark(MARKS[name]); s.rec('paper', 0.6, 1.2); s.rec('wood', 0.5, 1.2, 0.18); }
+  }
+  /** His hands on the back of the chair, or on her shoulders: `u` is how far he is with it. */
+  press(part, u) { this.part = part ?? 'pull'; this.pull = u; }
+  marks(n) { const p = this.things.form.userData; if (n === p.n) return; p.n = n; review(p.c, n); if (p.map) p.map.needsUpdate = true; }
+  mark(s) { const p = this.things.card.userData; score(p.c, s); if (p.map) p.map.needsUpdate = true; }
+  /** Both at once: [where, turned how, elbow] of each, in the room. */
+  two(l, r, grip) { const { left, right } = this.hands; this.hands.group.visible = true; for (const [h, p] of [[left, l], [right, r]]) { h.group.visible = h.arm.visible = !!p; if (p) { h.put(p[0], p[1], p[2], true); h.pose(grip); } } }
+  pulling(dt, camera) {
+    this.kick = (this.kick ?? 1) + dt; const t = this.t, jolt = 0.05 * Math.exp(-9 * this.kick) + 0.04 * (this.pull ?? 0), b = this.things.loose, e = camera.position, G = this.guide?.group;
+    if (this.name === 'tug') { // on her foot still: its shaft along her shin, its toe up
+      const [knee, ankle] = (this.leg ??= ['shinR', 'footR'].map((n) => G?.getObjectByName(n))).map((o, i) => (o ? o.getWorldPosition(V(0, 0, 0)) : V(this.x + 0.42 * i, 0.55, 0.1))), y = knee.sub(ankle).normalize(), z = V(0, 1, 0).addScaledVector(y, -y.y).normalize();
+      b.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(V(0, 0, 0).crossVectors(y, z), y, z)); b.position.copy(ankle).add(V(-this.x, 0, 0)).addScaledVector(y, -0.075 - jolt);
+    } else { const k = Math.min(1, t / 1.25), to = V(e.x - this.x, 1.18, e.z - 0.66); b.position.copy(to).add(V(0, 4.4 * k * (1 - k) + 0.35 * (1 - k), -0.5 * (1 - k))); b.rotation.set(1.25 + 7 * (1 - k), 0.3, 0.25); if (t < 1.2) { this.hands.group.visible = false; return; } }
+    b.updateWorldMatrix(true, false); const c = b.localToWorld(V(0, 0.085, 0.035)), side = V(1, 0, 0).applyQuaternion(b.quaternion); if (side.x < -0.2 || (Math.abs(side.x) <= 0.2 && side.z < 0)) side.negate();
+    const near = c.clone().sub(e).normalize(), at = (s) => c.clone().addScaledVector(side, 0.07 * s).addScaledVector(near, -0.075).add(V(0, -0.02, 0)); this.two([at(-1), facing(-0.3, -0.5, 1.1), e.clone().add(V(-0.34, -0.55, 0.05))], [at(1), facing(0.3, -0.5, -1.1), e.clone().add(V(0.34, -0.55, 0.05))], HOLD);
+  }
+  rubbing(dt, camera) {
+    this.rubbed = (this.rubbed ?? 9) + dt; const mine = this.name === 'again', [dx] = mine ? [0] : SPOT[this.part] ?? [0], hard = this.part === 'hard' ? 0.02 : 0.01, a = Math.exp(-4 * this.rubbed) * Math.sin(16 * this.rubbed), k = 1 - Math.exp(-9 * dt); this.dx = (this.dx ?? 0) + (dx - (this.dx ?? 0)) * k; this.on2 = (this.on2 ?? 0) + ((mine ? 1 : 0) - (this.on2 ?? 0)) * (1 - Math.exp(-6 * dt)); const low = this.part === 'low' ? 0.05 : 0;
+    const arms = this.shoulders ??= ['upper_armL', 'upper_armR'].map((n) => this.guide?.group?.getObjectByName(n)), hers = arms.map((o, i) => (o ? o.getWorldPosition(V(0, 0, 0)).add(V(0, 0.055, 0.075)) : V(this.x + MID[0] + (i ? 1 : -1) * 0.15, 1.1, 0.1))).sort((p, q) => p.x - q.x), e = camera.position, m = MID[0] + this.x;
+    const tilt = -0.3 + 0.2 * this.on2, spot = (s) => V(m + s * 0.115 + this.dx + s * hard * a, BACK - low + 0.06 + hard * a, 0.375).lerp(hers[s < 0 ? 0 : 1].clone().add(V(-0.05 * s, 0.03 + 0.012 * a, 0.035)), this.on2);
+    this.two([spot(-1), facing(-0.12, tilt + 0.3 * a, 0.12), e.clone().add(V(-0.46, -0.85, -0.1))], [spot(1), facing(0.12, tilt + 0.3 * a, -0.12), e.clone().add(V(0.46, -0.85, -0.1))], KNEAD);
+  }
+  /** A pen for her, put down in front of her; or the bell, out of her sight. */
+  bring(camera) {
+    const hide = this.name === 'hide', n = +this.name[3] - 1, T = this.things, h = this.only(), k = hide ? ease(this.t, 0, 0.45) * (1 - ease(this.t, 0.6, 1.2)) : ease(this.t, 0.1, 0.75) * (1 - ease(this.t, 1.0, 1.5)), far = V(MID[0] + 0.42, TOP + 0.02, MID[1] + 0.75);
+    const down = hide ? V(MID[0] - 0.17, TOP + 0.115, MID[1] + 0.055) : V(MID[0] + 0.085 + 0.055 * n, TOP + 0.05, MID[1] + 0.1), at = far.lerp(down, k); h.put(at.clone().add(V(this.x, 0, 0)), facing(0.4, -0.3, 0.15), camera.position.clone().add(V(0.4, -0.75, 0)), true); h.pose(PEN);
+    if (hide) { if (this.t > 0.5) T.bell.position.copy(at).add(V(-0.03, -0.115, -0.055)); if (this.t > 1.15) T.bell.visible = false; } else { const p = T.pens.children[n]; T.pens.visible = true; p.visible = true; if (this.t < 0.85) p.position.copy(at).add(V(-0.035, -0.04, -0.085)).sub(T.pens.position); else p.position.set(0.05 + 0.055 * n, 0.007, 0.015); }
+  }
+  /** What goes wrong around a footrest. */
+  trouble(dt, camera) {
+    const T = this.things, w = this.wrong, c = camera.position, x = c.x - this.x, z = c.z; for (const n in w) w[n] += dt;
+    if (w.fly !== undefined) { const t = w.fly, k = Math.min(1, t / 1.2), near = z - 0.55, off = ease(t, 2.4, 3.2); T.fly.visible = t < 3.2; T.fly.position.set(lerp(-0.9, x + 0.04 + 0.1 * Math.sin(t * 5.1), k) + 0.7 * off, c.y + 0.02 + 0.05 * Math.sin(t * 7.3) + 0.5 * off, lerp(z - 1.6, near + 0.05 * Math.cos(t * 6.1), k)); T.fly.rotation.y = 0.8 * Math.sin(t * 4); for (const s of T.fly.userData.wings) s.rotation.z = s.userData.s * (0.5 + 0.7 * Math.sin(t * 160)); }
+    if (w.mug !== undefined) { const t = w.mug, y = Math.max(0.045, 1.5 - 4.9 * t * t), roll = Math.max(0, t - 0.545); if (roll && !w.hit) { w.hit = 1; this.sound.rec('thud', 0.5, 1.6); this.sound.rec('crack', 0.35, 1.7); } T.cup.visible = true; T.cup.position.set(x - 0.35 + 0.5 * (1 - Math.exp(-1.2 * roll)), y, z - 1.5); T.cup.rotation.set(0, 0.2, y > 0.05 ? -3 * t : -Math.PI / 2 - 9 * (1 - Math.exp(-1.2 * roll))); }
+    if (w.sheet !== undefined) { const t = w.sheet, y = Math.max(0.01, c.y + 0.45 - 0.42 * t); T.sheet.visible = true; T.sheet.position.set(x + 0.08 + 0.2 * Math.sin(t * 2.2) * (y > 0.02 ? 1 : 0), y, z - 0.75); T.sheet.rotation.set(y > 0.02 ? 0.5 * Math.cos(t * 2.2) + 0.5 : 0, 0.3, y > 0.02 ? 0.45 * Math.sin(t * 2.2) : 0); }
+  }
   /** What the little game says: how the arms stand, or how much is polished. */
   tick(kind, how) {
+    if (kind === 'tap') { this.rubbed = this.kick = 0; this.sound.rec('cloth', how === 'pull' || how === 'hard' ? 0.5 : 0.3, 0.9 + 0.3 * Math.random()); if (how === 'pull') this.sound.rec('scrape', 0.25, 1.4); }
+    if (kind === 'run') { this.sound.rec(how === 'trip' ? 'thud' : 'wood', 0.5, how === 'trip' ? 1 : 0.75 + 0.15 * Math.random()); }
+    if (kind === 'still') { this.wrong[how] = 0; if (how === 'fly') for (let i = 0; i < 9; i++) this.sound.tone(190 + 30 * (i % 3), 215, 0.32, 0.03, 'sawtooth', i * 0.3); if (how === 'sheet') this.sound.rec('paper', 0.4, 0.9); if (how === 'heel') { this.sound.rec('thud', 0.6, 1.1); this.sound.rec('cloth', 0.4, 1); } if (how === 'fell') { this.sound.rec('thud', 0.9, 0.7); this.sound.rec('cloth', 0.6, 0.8); } }
     if (kind === 'mash') { if (how === 'other') { this.other = true; this.sound.rec('slap', 0.7, 0.8); } else this.strain = 1; }
     if (kind === 'beat') { this.rubbed = 0; if (how) { this.sound.rec('cloth', 0.5, 1.1 + 0.3 * how); this.sound.tone(660 * (how === 1 ? 1.5 : 1), 700, 0.09, 0.05, 'triangle'); } else this.sound.rec('wood', 0.3, 0.6); }
   }
@@ -41,7 +92,8 @@ export class Desk {
     if (!this.group.visible) return; this.t += dt; const { t, name, things: T } = this;
     if (this.gone !== undefined) { this.gone += dt; const k = ease(this.gone, 0, 0.45); this.group.position.y = -1.1 * k; if (k >= 1) { this.group.visible = false; this.gone = undefined; this.group.position.y = 0; } return; }
     this.up = Math.min(1, this.up + dt / 0.3); this.group.position.y = -0.9 * (1 - ease(this.up, 0, 1)); this.pour(dt); if (this.upper) this.upper.visible = name === 'wrestle';
-    if (name === 'wrestle') this.arms(dt, camera); else if (name === 'sign') this.pen(camera); else if (['polish', 'spit'].includes(name)) this.rub(dt, camera); else if (name === 'coin' && t < 1.1) this.drop(camera); else this.hands.group.visible = false;
+    if (name === 'wrestle') this.arms(dt, camera); else if (name === 'sign') this.pen(camera); else if (['polish', 'spit'].includes(name)) this.rub(dt, camera); else if (name === 'coin' && t < 1.1) this.drop(camera); else if (name === 'tug' || name === 'fly') this.pulling(dt, camera); else if (name === 'rub' || name === 'again') this.rubbing(dt, camera); else if ((name === 'hide' && t < 1.25) || (['pen1', 'pen2'].includes(name) && t < 1.5)) this.bring(camera); else this.hands.group.visible = false;
+    if (name === 'rest') this.trouble(dt, camera); if (name === 'ring') { const a = Math.exp(-4 * t); T.bell.rotation.z = 0.35 * a * Math.sin(t * 38); }
     if (name === 'lick' && t > 1.55 && !this.stuck) { this.stuck = true; this.sound.rec('crack', 0.4, 1.9); this.sound.rec('snow', 0.4, 1.6); }
   }
   /** Only his right one. */
@@ -74,11 +126,12 @@ export class Desk {
 }
 /** From his elbow on the table back to his shoulder. */
 function upper(material, into) { const g = new THREE.Group(); for (const o of [new THREE.CylinderGeometry(0.062, 0.049, 0.9, 16).translate(0, 0.45, 0), new THREE.SphereGeometry(0.05, 16, 12)]) { const m = new THREE.Mesh(o, material); m.castShadow = m.receiveShadow = true; g.add(m); } into.add(g); return g; }
+const BACK = 0.95, KNEAD = { curl: [0.45, 0.4, 0.25], spread: 0.05, thumb: [0.1, 0.45, 0.2] }, HOLD = { curl: [0.5, 0.55, 0.4], spread: 0.03, thumb: [0.15, 0.5, 0.3] };
 const COIN = new THREE.CylinderGeometry(0.0165, 0.0165, 0.004, 14), GOLD = new THREE.MeshStandardMaterial({ color: '#e8b13a', roughness: 0.35, metalness: 0.5, emissive: '#3a2404' });
 
 function table() {
   const k = new Kit(); for (let i = 0; i < 4; i++) k.box([0.84, 0.032, 0.128], ['#5d3d27', '#533522', '#66442c', '#583a25'][i], { at: [0, TOP - 0.016, -0.2 + i * 0.1325], vary: 0.03 });
-  k.box([0.78, 0.05, 0.03], '#452c1c', { at: [0, TOP - 0.058, -0.21] }).box([0.78, 0.05, 0.03], '#452c1c', { at: [0, TOP - 0.058, 0.21] }); for (const x of [-1, 1]) for (const z of [-1, 1]) k.box([0.045, TOP - 0.03, 0.045], '#452c1c', { at: [x * 0.36, (TOP - 0.03) / 2, z * 0.2], rot: [0, 0, x * -0.03] }); k.cyl(0.03, 0.03, 0.43, '#454b54', { at: [0, 0.215, -0.66], mat: 'metal' }).cyl(0.17, 0.19, 0.03, '#454b54', { at: [0, 0.015, -0.66], sides: 20, mat: 'metal' }).cyl(0.18, 0.18, 0.06, '#8d3f37', { at: [0, 0.42, -0.66], sides: 22 }); return k.build(); // and a stool for her
+  k.box([0.72, 0.56, 0.02], '#533522', { at: [0, TOP - 0.31, 0.2], vary: 0.02 }).box([0.78, 0.05, 0.03], '#452c1c', { at: [0, TOP - 0.058, -0.21] }).box([0.78, 0.05, 0.03], '#452c1c', { at: [0, TOP - 0.058, 0.21] }); for (const x of [-1, 1]) for (const z of [-1, 1]) k.box([0.045, TOP - 0.03, 0.045], '#452c1c', { at: [x * 0.36, (TOP - 0.03) / 2, z * 0.2], rot: [0, 0, x * -0.03] }); k.cyl(0.03, 0.03, 0.43, '#454b54', { at: [0, 0.215, -0.66], mat: 'metal' }).cyl(0.17, 0.19, 0.03, '#454b54', { at: [0, 0.015, -0.66], sides: 20, mat: 'metal' }).cyl(0.18, 0.18, 0.06, '#8d3f37', { at: [0, 0.42, -0.66], sides: 22 }); return k.build(); // and a stool for her
 }
 /** Glass, a lid with a slot, a label, and its coins, that come in one by one. */
 function jar() {
@@ -113,3 +166,24 @@ function boots() {
   }
   g.userData.leather = leather; return g;
 }
+
+/** The high back of the chair she is on, with a cushion as soft as a shoulder. */
+function back() { const k = new Kit(); k.box([0.46, 0.5, 0.05], '#8d3f37', { at: [0, BACK - 0.25, -0.27] }).cyl(0.045, 0.045, 0.5, '#a24a40', { at: [0, BACK, -0.27], rot: [0, 0, Math.PI / 2], sides: 18 }); for (const s of [-1, 1]) k.box([0.04, 0.72, 0.04], '#452c1c', { at: [s * 0.21, 0.36, -0.3] }).box([0.04, 0.4, 0.04], '#452c1c', { at: [s * 0.21, 0.2, -0.75] }).box([0.03, 0.03, 0.42], '#452c1c', { at: [s * 0.21, 0.36, -0.52] }); k.box([0.46, 0.05, 0.46], '#8d3f37', { at: [0, 0.4, -0.54] }); return k.build(); }
+function flat(w, h, paint, pw, ph) { const p = page(pw, ph, paint), m = new THREE.Mesh(new THREE.PlaneGeometry(w, h).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: p.map, roughness: 0.95, side: THREE.DoubleSide })), g = new THREE.Group(); m.position.y = 0.003; m.receiveShadow = true; g.add(m); g.userData = p; return g; }
+function review(c, n) {
+  if (!c) return; const x = c.getContext('2d'), hand = '"Patrick Hand", "Comic Sans MS", cursive'; x.fillStyle = '#f6f0e2'; x.fillRect(0, 0, 512, 700); x.fillStyle = '#23151a'; x.textAlign = 'center'; x.font = `800 52px ${hand}`; x.fillText('PERFORMANCE', 256, 86); x.fillText('REVIEW', 256, 140); x.fillRect(90, 160, 332, 5); x.textAlign = 'left';
+  [['Obedience', '7'], ['Stamina', '?'], ['Begging', '10']].forEach(([w, m], i) => { const y = 270 + i * 130; x.fillStyle = '#23151a'; x.font = `600 50px ${hand}`; x.fillText(w, 50, y); x.strokeStyle = '#23151a'; x.lineWidth = 4; x.strokeRect(350, y - 62, 104, 84); if (n > i) { x.fillStyle = '#b5402e'; x.textAlign = 'center'; x.font = `800 70px ${hand}`; x.fillText(m, 402, y + 4); x.textAlign = 'left'; } });
+}
+function form() { const g = flat(0.3, 0.41, null, 512, 700); review(g.userData.c, 0); g.userData.n = 0; g.rotation.y = -0.04; return g; }
+function bell() { const k = new Kit(); k.cyl(0.05, 0.055, 0.012, '#3a2e31', { at: [0, 0.006, 0], sides: 22 }).cyl(0.02, 0.047, 0.042, '#e8b13a', { at: [0, 0.034, 0], sides: 24, mat: 'metal' }).cyl(0.008, 0.02, 0.012, '#e8b13a', { at: [0, 0.061, 0], sides: 18, mat: 'metal' }).cyl(0.007, 0.007, 0.016, '#dfe6ec', { at: [0, 0.074, 0], sides: 12, mat: 'metal' }).cyl(0.012, 0.012, 0.006, '#dfe6ec', { at: [0, 0.083, 0], sides: 14, mat: 'metal' }); return k.build(); }
+function pens() { const g = new THREE.Group(); for (const c of ['#2b6f8f', '#3f7a4a']) { const k = new Kit(); k.cyl(0.0058, 0.0058, 0.12, c, { rot: [Math.PI / 2, 0, 0], sides: 12 }).cyl(0.0056, 0.0012, 0.018, '#c4933f', { at: [0, 0, -0.069], rot: [Math.PI / 2, 0, 0], sides: 10, mat: 'metal' }); const p = k.build(); p.visible = false; p.rotation.y = 0.15; g.add(p); } return g; }
+/** Her mug, in more pieces than it should be. */
+function mug() { const k = new Kit(); for (let i = 0; i < 6; i++) { const a = i * 1.05 + 0.3, r = 0.035 + 0.02 * (i % 3); k.box([0.035, 0.007, 0.05 - 0.004 * i], i % 2 ? '#c76a4a' : '#b85a3d', { at: [r * Math.cos(a), 0.008 + 0.005 * (i % 2), r * Math.sin(a)], rot: [0.25 * Math.sin(i * 2), a, 0.3 * Math.cos(i * 3)] }); } k.cyl(0.036, 0.034, 0.035, '#b85a3d', { at: [0.01, 0.02, 0], sides: 18, open: true }).cyl(0.034, 0.034, 0.006, '#8f4530', { at: [0.01, 0.005, 0], sides: 18 }).torus(0.022, 0.006, '#c76a4a', { at: [-0.1, 0.008, 0.05], rot: [Math.PI / 2, 0, 0.4], sides: 14 }); return k.build(); }
+function score(c, s) { if (!c) return; const x = c.getContext('2d'); x.fillStyle = '#f6f0e2'; x.fillRect(0, 0, 256, 256); x.strokeStyle = '#b5402e'; x.lineWidth = 10; x.strokeRect(14, 14, 228, 228); x.fillStyle = '#23151a'; x.textAlign = 'center'; x.font = '800 200px "Patrick Hand", "Comic Sans MS", cursive'; x.fillText(s ?? '', 128, 198); }
+function card() { const p = page(256, 256), g = new THREE.Group(), m = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.17, 0.006), new THREE.MeshStandardMaterial({ map: p.map, roughness: 0.95 })); m.position.y = 0.085; m.rotation.x = -0.16; m.castShadow = true; g.add(m); g.rotation.y = -0.12; g.userData = p; score(p.c); return g; }
+function fly() { const g = new THREE.Group(), dark = new THREE.MeshStandardMaterial({ color: '#23202a', roughness: 0.6 }), pale = new THREE.MeshStandardMaterial({ color: '#dfeaf0', transparent: true, opacity: 0.55, side: THREE.DoubleSide }), b = new THREE.Mesh(new THREE.SphereGeometry(0.009, 10, 8), dark), h = new THREE.Mesh(new THREE.SphereGeometry(0.006, 8, 6), dark), wings = []; b.scale.z = 1.4; h.position.z = 0.014; g.add(b, h); for (const s of [-1, 1]) { const p = new THREE.Group(), w = new THREE.Mesh(new THREE.CircleGeometry(0.011, 10).scale(1, 0.55, 1).rotateX(-Math.PI / 2).translate(s * 0.011, 0.006, 0), pale); p.add(w); p.userData.s = s; wings.push(p); g.add(p); } g.userData.wings = wings; return g; }
+function cup() { const k = new Kit(); k.cyl(0.042, 0.038, 0.09, '#c76a4a', { sides: 20, open: true }).cyl(0.038, 0.038, 0.006, '#8f4530', { at: [0, -0.042, 0], sides: 20 }).torus(0.026, 0.007, '#c76a4a', { at: [0.05, 0, 0], sides: 16 }); return k.build(); }
+function sheet() { return flat(0.21, 0.297, (x) => { x.fillStyle = '#f6f0e2'; x.fillRect(0, 0, 210, 297); x.strokeStyle = '#a89b94'; x.lineWidth = 3; for (let y = 40; y < 270; y += 24) { x.beginPath(); x.moveTo(24, y); x.lineTo(110 + ((y * 37) % 76), y); x.stroke(); } }, 210, 297); }
+/** The boot off her foot. */
+function loose() { const g = boots(), b = g.children[0]; g.children[1].removeFromParent(); b.position.set(0, 0, 0); b.rotation.y = 0; g.userData.leather[0].emissive.set('#2a1c18'); return g; }
+function seat() { const k = new Kit(); k.cyl(0.03, 0.03, 0.4, '#454b54', { at: [-0.48, 0.2, -0.5], mat: 'metal' }).cyl(0.17, 0.19, 0.03, '#454b54', { at: [-0.48, 0.015, -0.5], sides: 20, mat: 'metal' }).cyl(0.18, 0.18, 0.06, '#8d3f37', { at: [-0.48, 0.42, -0.5], sides: 22 }); return k.build(); }
