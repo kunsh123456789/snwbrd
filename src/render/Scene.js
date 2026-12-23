@@ -85,11 +85,11 @@ export class SceneRenderer {
     const w = this.weather, s = w.state, { air } = s; w.cloud = s.sea * within(this.camera.position.y); w.write(); if (w.turns) this.scenery.sky('sunset', 'dusk', w.over); else this.scenery.sky(w.was, w.kind, w.k);
     this.scenery.night(this.night);
     const c = w.cloud, g = w.glow; this.dome.color.setRGB(s.dome[0] + g[0], s.dome[1] + g[1], s.dome[2] + g[2]); this.scenery.look.uCloud.value = Math.min(1, c * 1.3);
-    if (this.toned === s && this.clouded === c) return; this.toned = s; this.clouded = c;
+    const { haze: h } = w, hazed = h[0] + 7 * h[1]; if (this.toned === s && this.clouded === c && Math.abs((this.hazed ?? 0) - hazed) < 2e-3) return; this.hazed = hazed; this.toned = s; this.clouded = c;
     this.sun.color.setRGB(SUN_COLOR.r * air.sun[0], SUN_COLOR.g * air.sun[1], SUN_COLOR.b * air.sun[2]);
     this.sun.intensity = 6.6 * (1 - 0.5 * c); this.dome.intensity = 1.4 * (1 + 0.5 * c);
     this.dome.groundColor.setRGB(...s.ground); this.fill.color.setRGB(...s.fill).lerp(_warm, this.close); this.fill.intensity = (2.6 + 2 * this.close) * (1 + 0.6 * air.night);
-    this.scene.fog.color.setRGB(...air.away).lerp(_fog, 1 - Math.min(1, Math.abs(air.thick - 1) + air.night)); const thick = air.thick + (34 - air.thick) * c * c; this.scene.fog.near = 90 / thick; this.scene.fog.far = 1900 / thick;
+    this.scene.fog.color.setRGB(...air.away.map((v, i) => v * w.haze[i])).lerp(_fog, 1 - Math.min(1, Math.abs(air.thick - 1) + air.night)); const thick = air.thick + (34 - air.thick) * c * c; this.scene.fog.near = 90 / thick; this.scene.fog.far = 1900 / thick;
     this.scenery.look.uDisc.value.set(...s.disc); this.scenery.look.uHalo.value = s.halo; this.post.weather(s);
   }
 

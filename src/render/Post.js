@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
 import { SUN_COLOR } from './Scenery.js';
 import { AIR, AIR_GLSL } from './air.js';
+import { Grade, LOOK_GLSL, RIM_GLSL } from './looks.js';
 
 const THICK = 0.0045;                                   // how much of what you see the village's air swallows per metre
 
@@ -43,7 +44,7 @@ const LENS_GLSL = `
 export class Post {
   constructor(renderer, sunDir) {
     this.renderer = renderer;
-    this.sunDir = sunDir; this.bright_ = 1;
+    this.sunDir = sunDir; this.bright_ = 1; this.grade = new Grade(); this.rim = { value: new THREE.Color(0, 0, 0) }; this.rimAt = { value: new THREE.Vector4(0, 1, 0, 0.032) }; this.rimmed = 1; // see looks.js
     const half = { type: THREE.HalfFloatType, depthBuffer: false };
     this.scene = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(1, 1, THREE.UnsignedIntType) });
     this.bright = new THREE.WebGLRenderTarget(1, 1, half);
@@ -122,6 +123,8 @@ export class Post {
     this.pFinal = pass(`${AIR_GLSL} uniform sampler2D uTex; uniform sampler2D uBloom; uniform sampler2D uRays; uniform float uShine; uniform sampler2D uDepth, uBeams; uniform float uAiry, uRush, uDark, uLamplit, uAspect; uniform vec2 uFocus, uWet; uniform sampler2D uShadow; ${EYE}
       ${LENS_GLSL}
       ${SPEED_GLSL}
+      ${LOOK_GLSL}
+      ${RIM_GLSL}
       float shaded(float d, vec2 uv) { // from the half-size picture, only from what is as far away
         vec2 at = uv * uSize - 0.5, f = fract(at), i = floor(at); float sum = 0.0, w = 0.0;
         for (int y = 0; y < 2; y++) for (int x = 0; x < 2; x++) { vec2 o = vec2(x, y), s = texture2D(uShadow, (i + o + 0.5) / uSize).rg, k = mix(1.0 - f, f, o); float q = (k.x * k.y + 0.02) / (0.02 + abs(s.g - d) / d); sum += s.r * q; w += q; }
@@ -141,10 +144,12 @@ export class Post {
           for (int i = 0; i < 7; i++) { c += texture2D(uTex, uv - out_ * k * (float(i) + at) / 7.0).rgb; sum += 1.0; }
           c /= sum;
         }
+        float own = 1.0 - smoothstep(0.0, 0.3, abs(seen.a - 0.22)); // somebody, not something: see wardrobe/painted.js
         if (uDark > 0.0) { // people are drawn, and take little of it; what shines or stands in the sun takes less
           float s = shaded(away(texture2D(uDepth, uv).r), uv); s = mix(1.0, s, uDark * clamp(seen.a, 0.0, 1.0) * (1.0 - 0.5 * smoothstep(1.1, 3.0, max(c.r, max(c.g, c.b)))));
           c *= mix(pow(vec3(s), vec3(1.2, 1.0, 0.72)), pow(vec3(s), vec3(0.92, 1.0, 1.08)), uLamplit); // blue in the shade outdoors, warm by lamplight
         }
+        if (own > 0.01 && uRim.r + uRim.g + uRim.b > 0.0) c = rimmed(c, uv, own);
         if (uAiry > 0.0) {
           float z = texture2D(uDepth, uv).r, d = away(z);
           float gone = z >= 1.0 ? 0.0 : (1.0 - exp(-min(d, 110.0) * ${(THICK * 0.6).toFixed(4)})) * (1.0 - 0.85 * smoothstep(110.0, 320.0, d)); // the peaks have their own
@@ -154,14 +159,13 @@ export class Post {
         c += 0.16 * texture2D(uBloom, vUv).rgb + uShine * texture2D(uRays, vUv).rgb;
         if (uLamplit > 0.5) c = film(c * 1.9167); // Lily's rooms, as they are lit: no grading
         else { c = film(c);
-        c = max(mix(vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), c, 1.25), 0.0); // richer colour
-        c = mix(c, c * c * (3.0 - 2.0 * c), 0.22);
+        c = graded(c, own);
         vec2 v = vUv - 0.5; c *= 1.0 - 0.32 * dot(v, v); }
         c = mix(c * 12.92, 1.055 * pow(max(c, 0.0), vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
         if (uRush > 0.02) c = speedLines(vUv, c, uRush);
         c += (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5) / 255.0; // no banding in the sky
         gl_FragColor = vec4(c, 1.0);
-      }`, { uTex: { value: this.scene.texture }, uBloom: { value: this.b.texture }, uRays: { value: this.rays.texture }, uShine: this.shine, uRush: this.rush, uRushAt: this.rushAt, uAim: this.aim, uFocus: this.focus, uWet: this.wet, uAspect: aspect, uDepth: depth, uBeams: { value: this.beams.texture }, uAiry: air, uShadow: { value: this.shade.texture }, uAir: AIR, uDark: { value: 0 }, uLamplit: { value: 0 }, ...lens });
+      }`, { uTex: { value: this.scene.texture }, uBloom: { value: this.b.texture }, uRays: { value: this.rays.texture }, uShine: this.shine, uRush: this.rush, uRushAt: this.rushAt, uAim: this.aim, uFocus: this.focus, uWet: this.wet, uAspect: aspect, uDepth: depth, uBeams: { value: this.beams.texture }, uAiry: air, uShadow: { value: this.shade.texture }, uAir: AIR, uDark: { value: 0 }, uLamplit: { value: 0 }, uGradeShade: { value: this.grade.shade }, uGradeLight: { value: this.grade.light }, uRim: this.rim, uRimAt: this.rimAt, ...lens });
     this._v = new THREE.Vector3();
   }
 
@@ -192,6 +196,15 @@ export class Post {
     u.uTex.value = this.shade2.texture; u.uStep.value.set(0, 1 / s.y); this.draw(this.pSmooth, this.shade);
   }
 
+  /** The light round people: of the sun or the moon, strongest when it stands behind them, and none indoors or in a storm. */
+  rimLight(camera, sun) {
+    const { rim, rimAt } = this; if (!sun || !this.rimmed) { rim.value.setRGB(0, 0, 0); return; }
+    const v = this._v.copy(this.sunDir).transformDirection(camera.matrixWorldInverse), behind = 0.5 - 0.5 * v.z, side = Math.hypot(v.x, v.y) || 1; // v.z -1: she stands right between you and it
+    v.y += 0.35 * side; const l = Math.hypot(v.x, v.y) || 1; rimAt.value.set(v.x / l, v.y / l, behind ** 4, 0.032);
+    const c = sun.color, top = Math.max(c.r, c.g, c.b, 1e-3), k = this.rimmed * (0.15 + 1.6 * behind * behind) * Math.min(1, 0.25 + top) * 1.7 / top;
+    rim.value.setRGB(c.r * k, c.g * k, c.b * k);
+  }
+
   /** `sun` is the light that casts the shadows, or nothing indoors; `air` is how thick the village's haze is, 0 to 1. `lamplit`: one of Lily's rooms, where `paint` draws more than one scene. */
   render(scene, camera, sun = null, air = 0, { reach = 0.75, dark = 1, lamplit = false, paint = null } = {}) {
     const gl = this.renderer, tone = gl.toneMapping;
@@ -199,7 +212,7 @@ export class Post {
     gl.setRenderTarget(this.scene);
     if (paint) paint(); else gl.render(scene, camera);
     const f = this.pFinal.material.uniforms; f.uLamplit.value = +lamplit; f.uDark.value = this.fine ? dark : 0;
-    this.lens.uNearFar.value.set(camera.near, camera.far); if (this.fine) this.contact(camera, reach);
+    this.lens.uNearFar.value.set(camera.near, camera.far); { const P = camera.projectionMatrix.elements; this.lens.uLens.value.set(P[0], P[5], P[8], P[9]); } this.rimLight(camera, sun); if (this.fine) this.contact(camera, reach);
     this.draw(this.pBright, this.bright);
     const facing = camera.getWorldDirection(this._v).dot(this.sunDir);
     this._v.copy(this.sunDir).multiplyScalar(1000).add(camera.position).project(camera);
