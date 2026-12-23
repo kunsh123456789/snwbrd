@@ -58,7 +58,7 @@ export class Grind {
   /** Is there one under her? */
   catch(park) {
     const r = this.rider, s = r.state, p = s.position, d = r.physics.slope.distanceAlong(p), air = !s.grounded;
-    let best = null, near = air ? 1.05 : 0.7;
+    let best = null, near = air ? 1.05 : 0.7; const reach = near * (r.gear?.pull ? 1.7 : 1);
     for (const l of park.lines) {
       if (d < l.from - 1.5 || d > l.to + 1 || (l.kind === 'fence' && !air)) continue;
       for (let i = 1; i < l.pts.length; i++) {
@@ -66,7 +66,7 @@ export class Grind {
         const a = l.pts[i - 1], b = l.pts[i]; _dir.subVectors(b, a); const long = _dir.length(); _dir.divideScalar(long);
         const u = clamp(_v.subVectors(p, a).dot(_dir), 0, long); _at.copy(a).addScaledVector(_dir, u);
         const side = Math.hypot(p.x - _at.x, p.z - _at.z), up = p.y - _at.y;
-        if (side > (l.kind === 'cable' && !best ? Math.max(near, 1.3) : near) || up < -0.4 || up > (air ? 0.3 : 0.25) || (!air && _at.y - r.physics.bumps.point(l.at[i - 1][0], l.at[i - 1][1], _x).y > 0.5)) continue;
+        if (side > (l.kind === 'cable' && !best ? Math.max(near, 1.3) : l.metal && !best ? reach : near) || up < -0.4 || up > (air ? 0.3 : 0.25) || (!air && _at.y - r.physics.bumps.point(l.at[i - 1][0], l.at[i - 1][1], _x).y > 0.5)) continue;
         const along = s.velocity.dot(_dir) / s.speed; if (Math.abs(along) < (air ? 0.72 : 0.86)) continue;
         if (air && s.velocity.y - _dir.y * s.velocity.dot(_dir) > 0.8) continue; // still on her way up past it
         near = side; best = { line: l, u: l.long[i - 1] + u, way: Math.sign(along), at: _at.clone(), dir: _dir.clone() };

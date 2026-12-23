@@ -2,7 +2,7 @@ const el = (tag, cls, parent, text) => { const e = document.createElement(tag); 
 
 /** The paper on top of the workshop: Lily's speech bubble, the test sheet and a few buttons. */
 export class LabUI {
-  constructor({ choices, choice, onChoose, onStrip, onRide, onSound, onBubble, areas, onArea, onDress, onTune, onHelp, onJob, onStopWax, folded = false, onFold = () => {}, onQuest = () => {} }) {
+  constructor({ choices, choice, onChoose, onStrip, onRide, onSound, onBubble, areas, onArea, onDress, onTune, onHelp, onJob, onStopWax, folded = false, onFold = () => {}, onQuest = () => {}, drawers = [], onDrawer = () => {} }) {
     const root = (this.root = el('div', null, document.body));
     root.id = 'lab'; el('div', 'lab-warm', root); // the light of the fire, over the room and under the paper
 
@@ -64,6 +64,10 @@ export class LabUI {
     this.waxHelp = button('Lily, show me', onHelp); button('Stop', onStopWax);
     this.ask = el('button', 'lab-ask', root, 'Show me how to wax'); this.ask.type = 'button'; this.ask.hidden = true; this.ask.addEventListener('click', () => { this.ask.blur(); onHelp(); });
 
+    // which parts lie on the bench
+    const chest = this.chest = el('nav', 'lab-drawers', root); chest.setAttribute('aria-label', 'Parts for the board'); el('span', null, chest, 'Parts');
+    this.drawers = drawers.map((d, i) => { const b = el('button', null, chest, d.name); b.type = 'button'; b.dataset.id = d.id; b.addEventListener('click', () => { b.blur(); if ((this.narrow || window.innerHeight < 660) && !this.folded) this.fold(true); onDrawer(i); }); return b; });
+
     this.hint = el('p', 'lab-hint', root);
     this.label = el('div', 'lab-tag', root);
     this.labelName = el('b', null, this.label); this.labelText = el('span', null, this.label);
@@ -71,6 +75,10 @@ export class LabUI {
 
   /** The sheet about the board down to its title, or all of it. */
   fold(yes) { this.folded = yes; this.sheet.classList.toggle('folded', yes); this.foldKey.setAttribute('aria-expanded', !yes); this.foldKey.setAttribute('aria-label', this.foldKey.title = yes ? 'Show your board' : 'Hide your board'); }
+
+  setDrawer(n) { this.drawers.forEach((b, i) => b.setAttribute('aria-current', i === n)); }
+  /** Drawers with something in them he has just earned: { id: true }. */
+  freshen(which) { for (const b of this.drawers) b.classList.toggle('fresh', !!which[b.dataset.id]); }
 
   /** `list`: from story/quests.js, or null. */
   quest(list) {
@@ -93,7 +101,7 @@ export class LabUI {
   setArea(n, bench, extra = null, hint = null) {
     this.dress.style.display = extra === 'dress' ? '' : 'none'; this.tune.style.display = extra === 'tune' ? '' : 'none';
     this.areas.forEach((b, i) => b.setAttribute('aria-current', i === n));
-    this.root.classList.toggle('away', !bench); this.sheet.inert = this.strip.inert = !bench;
+    this.root.classList.toggle('away', !bench); this.sheet.inert = this.strip.inert = this.chest.inert = !bench;
     this.hint.textContent = hint ?? (bench ? 'Drag parts onto the board. Drag the room to look around.' : 'Drag to look around. Press things.');
   }
 
@@ -106,7 +114,7 @@ export class LabUI {
     [...this.waxCells.children].forEach((c, i) => { c.firstChild.style.transform = `scaleY(${w.cells[i].toFixed(3)})`; c.classList.toggle('full', w.cells[i] >= 1); });
   }
   setSound(on) { this.sound.textContent = on ? 'Sound on' : 'Sound off'; }
-  setNarrow(on, small) { this.narrow = on; this.root.classList.toggle('narrow', on); this.root.classList.toggle('small', small && !on); }
+  setNarrow(on, small, low = false) { this.narrow = on; this.root.classList.toggle('narrow', on); this.root.classList.toggle('small', small && !on); this.root.classList.toggle('low', low && !on); }
 
   bubble(text, shown = 0) {
     this.speech.classList.toggle('on', !!text);
@@ -147,9 +155,9 @@ export class LabUI {
   }
 
   tag(def) {
-    if (def === this.tagged) return;
-    this.tagged = def;
-    this.label.classList.toggle('on', !!def);
+    const key = def?.key ?? def; if (key === this.tagged) return;
+    this.tagged = key;
+    this.label.classList.toggle('on', !!def); this.label.classList.toggle('locked', !!def?.locked);
     if (def) { this.labelName.textContent = def.mass ? `${def.name}, ${def.mass} kg` : def.name; this.labelText.textContent = def.about ?? ''; }
   }
   moveTag(p, { w, h }) {

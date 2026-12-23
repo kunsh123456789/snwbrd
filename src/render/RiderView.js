@@ -1,3 +1,4 @@
+import { GearView } from './GearView.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 // Inlined (base64) so the game is a single bundle with no separate model file to serve.
@@ -156,7 +157,11 @@ export class RiderView {
       if (RiderHair.supports(model)) this.hair = new RiderHair(model);
       wardrobe.add(model);
     }
+    this.gear = new GearView(); this.gear.on(boardNode); this.gear.dress(this.fitted?.saved, this.fitted?.can);
   }
+
+  /** What is on her board, from the lab. */
+  fit(saved, can) { this.fitted = { saved, can }; this.gear?.dress(saved, can); }
 
   /** Add/remove attachment visuals so they match what is mounted. */
   syncAttachments() {
@@ -199,6 +204,7 @@ export class RiderView {
     if (this.pose) this.pose.update(dt, this.rider);
     if (this.tricks) { this.trickPose?.apply(); this.trickPose?.skim(dt, this.rider); }
     if (this.face) this.face.update(dt, this.rider.state, this.rider.input, this.anim, this.tricks?.face);
+    this.gear?.update(dt, this.rider.gear, this.rider.state.speed);
     flutter(dt, this.rider.state.velocity);
     if (this.hair) this.hair.update(dt, this.rider.state.velocity);
   }

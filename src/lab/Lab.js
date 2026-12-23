@@ -6,7 +6,8 @@ import { LabBoard } from './LabBoard.js';
 import { LabGuide } from './LabGuide.js';
 import { LabUI } from './LabUI.js';
 import { LabSound } from './LabSound.js';
-import { PARTS, CHOICES, buildPart } from './parts.js';
+import { PARTS, CHOICES, DRAWERS, buildPart, hand } from './parts.js';
+import { ALL } from './fit.js';
 import { Around } from '../render/Around.js';
 import { reflect } from '../resort/skins.js';
 import { Slap } from './Slap.js';
@@ -52,7 +53,8 @@ const ease = (t) => 1 - (1 - t) ** 3;
 
 /** The workshop: pick parts off the bench, snap them to the board, and hear what Lily makes of it. */
 export class Lab {
-  constructor(renderer, { post, fx = null, jukebox = null, onRide, onErrand = null, onDress = () => {}, secret = () => false, eggs = null, onSecret = () => {}, onChange = () => {}, onSound = () => {}, saved = null, sound = true, call = (text) => text, story = null, folded = false, onFold, quests = () => null }) {
+  constructor(renderer, { post, fx = null, jukebox = null, onRide, onErrand = null, onDress = () => {}, secret = () => false, eggs = null, onSecret = () => {}, onChange = () => {}, onSound = () => {}, saved = null, sound = true, call = (text) => text, story = null, folded = false, onFold, quests = () => null, deeds = null }) {
+    this.deeds = deeds;                  // which parts he has earned (deeds.js); without it, all of them
     this.story = story; this.tale = null; this.eye = null; // the scene that is playing (src/story), and where his eyes are in it
     this.call = call;                    // puts the player's name into what she says
     this.onChange = onChange;
@@ -89,7 +91,7 @@ export class Lab {
       choice: this.board.choice,
       folded, onFold, onQuest: () => this.progress(),
       onChoose: (key, i) => { const o = CHOICES[key].options[i]; if (o.rub && this.board.choice[key] !== i) { this.rubIn(); return false; } const wet = key === 'wax'; if (wet) this.stopWaxing(); this.board.choose(key, i); if (wet) { this.shine(i); this.showHint(); } this.sound.clunk(0.6); this.ui.setStats(this.board.stats); if (key === 'edges' && i && this.story?.told('gauge') !== undefined) this.story.find('teeth'); if (key === 'flex' && this.story?.told('blade') !== undefined) this.story.find('bend'); if (key === 'stance') this.story?.find('feet'); if (key === 'weight' && i !== 1) this.story?.find('brass'); if (key === 'shape' && i) this.story?.find('bow'); if (key === 'lamp' && i) this.story?.find('beam'); if (this.story) this.earned(); this.onChange(this.saved); if (o.say) this.tell(o.say, i % 2 ? 'happy' : 'smug', 'Talk'); return true; },
-      onStrip: () => this.strip(),
+      onStrip: () => this.strip(), drawers: DRAWERS, onDrawer: (i) => { this.pull(i); this.sound.rec('wood', 0.35, 1.3); this.sound.clunk(0.5); },
       onRide,
       onSound: () => { this.setSound(!this.sound.on); onSound(this.sound.on); return this.sound.on; },
       onBubble: () => this.next(),
@@ -142,18 +144,13 @@ export class Lab {
 
   makeParts() {
     this.parts = [];
-    const ids = Object.keys(PARTS).flatMap((id) => Array(PARTS[id].count).fill(id));
-    const width = { weight: 0.18, tank: 0.22, fin: 0.17, outrigger: 0.29, spoiler: 0.39, claw: 0.17 };
-    let x = -0.42 - ids.reduce((a, id) => a + width[id], 0) / 2;
-    for (const id of ids) {
+    const rows = {};                     // the parts of each drawer, side by side
+    for (const id of ALL) {
       const def = PARTS[id], built = buildPart(id), part = { id, def, ...built, socket: null, top: null, t: 1 };
       const quat = new THREE.Quaternion().setFromEuler(new THREE.Euler(...(def.lie ?? [0, 0, 0])));
       built.model.quaternion.copy(quat);
-      built.model.quaternion.copy(quat);
       const box = new THREE.Box3().setFromObject(built.model), c = box.getCenter(new THREE.Vector3());
-      part.home = { pos: new THREE.Vector3(x + width[id] / 2 - c.x, BENCH_TOP + 0.01 - box.min.y, 0.31 - c.z), quat };
-      x += width[id];
-      built.model.position.copy(part.home.pos);
+      part.home = { pos: new THREE.Vector3(-c.x, BENCH_TOP + 0.01 - box.min.y, 0.31 - c.z), quat }; (rows[def.drawer] ??= []).push({ part, wide: box.max.x - box.min.x + 0.045 });
       part.from = { pos: new THREE.Vector3(), quat: new THREE.Quaternion() };
       part.centre = new THREE.Vector3(0, def.size[1] / 2, 0);
       if (def.stack) {
@@ -165,7 +162,25 @@ export class Lab {
       this.scene.add(built.model);
       this.parts.push(part);
     }
+    for (const row of Object.values(rows)) { let x = -0.6 - row.reduce((a, o) => a + o.wide, 0) / 2; for (const { part, wide } of row) { part.home.pos.x += x + wide / 2; x += wide; part.model.position.copy(part.home.pos); } }
+    this.dim = new THREE.MeshStandardMaterial({ color: '#0e0a10', roughness: 0.8 }); this.pull(0); this.locks();
   }
+
+  /** The drawer whose parts lie on the bench. Those in the others are out of sight, unless they are on the board. */
+  pull(i) { this.drawer = i; this.ui?.setDrawer(i); this.peek = null; for (const p of this.parts) if (p !== this.held && !p.socket && DRAWERS[i].id === p.def.drawer) p.t = 1, p.model.position.copy(p.home.pos), p.model.quaternion.copy(p.home.quat); this.stow(); }
+  /** On the board, in his hand, on its way back, or lying there. */
+  stow() { const id = DRAWERS[this.drawer].id; for (const p of this.parts) { let o = p; while (o.socket?.owner) o = o.socket.owner; p.model.visible = !!o.socket || o === this.held || p.t < 1 || p.def.drawer === id; } }
+  /** What he has not earned yet lies there as a shadow of itself. */
+  locks() {
+    let news = 0; const fresh = {};
+    for (const p of this.parts) {
+      const shut = !!this.deeds && !this.deeds.has(p.id) && !p.socket; p.fresh = !!this.deeds?.fresh(p.id); if (p.fresh) fresh[p.def.drawer] = true; if (p.shut === shut) continue; p.shut = shut; news++;
+      p.model.traverse((o) => { if (!o.isMesh) return; o.userData.own ??= o.material; o.material = shut ? this.dim : o.userData.own; });
+    }
+    this.ui?.freshen(fresh); return news;
+  }
+  /** What the tag beside a part says. */
+  about(p) { return p.shut ? { name: p.def.name, about: this.deeds.how(p.id), locked: true, key: p.id } : p.def; }
 
   makeRings() {
     const c = document.createElement('canvas'); c.width = c.height = 128;
@@ -185,7 +200,7 @@ export class Lab {
   }
 
   enter() {
-    this.active = true; this.story?.settle(); this.story?.visit(); this.body.printed = false; this.oil.whole(this.story?.told('punished') === undefined); this.earned();
+    this.active = true; this.story?.settle(); this.story?.visit(); this.body.printed = false; this.oil.whole(this.story?.told('punished') === undefined); this.earned(); this.locks();
     document.body.classList.add('in-lab');
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.15;
@@ -217,7 +232,7 @@ export class Lab {
     this.size = { w, h };
     this.perPx = 2 * half / h;           // m at the bench for each pixel
     this.aim();
-    this.ui.setNarrow(narrow, w < 1150 || h < 660);
+    this.ui.setNarrow(narrow, w < 1150 || h < 660, h < 960);
   }
 
   // ---------------------------------------------------------------- looking around
@@ -381,7 +396,7 @@ export class Lab {
     }
     this.snapped = this.board.mounted.length > 0;
     this.verdict = null;
-    this.board.weigh(); this.ui.setStats(this.board.stats);
+    this.board.weigh(); this.ui.setStats(this.board.stats); this.locks?.();
   }
   // ---------------------------------------------------------------- wax
   /** What the parts of the machine have earned him so far. */
@@ -597,10 +612,10 @@ export class Lab {
   /** The part under a screen point, forgiving small misses. */
   pick(x, y) {
     this.ray.setFromCamera(_v.set((x / this.size.w) * 2 - 1, 1 - (y / this.size.h) * 2, 0), this.camera);
-    const hit = this.ray.intersectObjects(this.parts.map((p) => p.model), true)[0];
-    if (hit) for (const p of this.parts) { let o = hit.object; while (o) { if (o === p.model) return p; o = o.parent; } }
+    const there = this.parts.filter((p) => p.model.visible), hit = this.ray.intersectObjects(there.map((p) => p.model), true)[0];
+    if (hit) for (const p of there) { let o = hit.object; while (o) { if (o === p.model) return p; o = o.parent; } }
     let best = null, near = GRAB_PX;
-    for (const p of this.parts) { const s = this.screen(this.centreOf(p, _w)), d = Math.hypot(s.x - x, s.y - y); if (d < near) { near = d; best = p; } }
+    for (const p of there) { const s = this.screen(this.centreOf(p, _w)), d = Math.hypot(s.x - x, s.y - y); if (d < near) { near = d; best = p; } }
     return best;
   }
 
@@ -620,8 +635,9 @@ export class Lab {
       this.roam = { x: at[0], t: e.timeStamp }; if (!this.below) this.pan.grab();
       return;
     }
-    this.quiet = 0;
-    this.held = part;
+    this.quiet = 0; this.peek = null;
+    if (part.shut) { this.peek = { part, t: 3.5 }; part.pop = 0.6; this.sound.tick(); return; } // not his yet: only what it takes
+    this.held = part; if (part.fresh) { this.deeds.seen(part.id); this.locks(); } document.body.classList.add('lab-holding');
     part.was = part.socket;
     this.detach(part);
     this.heldPos = part.model.position.clone();
@@ -667,7 +683,7 @@ export class Lab {
   drop() {
     const part = this.held;
     if (!part) return;
-    this.held = null;
+    this.held = null; document.body.classList.remove('lab-holding');
     this.guide.watch = null;
     this.ui.tag(null);
     this.glide(part);
@@ -676,6 +692,7 @@ export class Lab {
       const moved = this.heldPos.distanceTo(part.model.position) > 0.12 && part.model.position.distanceTo(part.home.pos) > 0.3;
       if (moved && !part.was) this.say([SAY.MISSED[part.def.fits[0]]]);
       this.sendHome(part.top?.part);
+      const n = DRAWERS.findIndex((d) => d.id === part.def.drawer); if (n !== this.drawer) { this.drawer = n; this.ui.setDrawer(n); } // it goes back where it lives
       this.sound.lift();
     }
     this.near = null;
@@ -693,7 +710,7 @@ export class Lab {
     const before = this.verdict;
     this.changed();
     const list = SAY.ON_SNAP[part.id];
-    const line = Array.isArray(list) ? list : list[socket.id];
+    const line = Array.isArray(list) ? list : list?.[socket.id];
     const twin = part.id === 'outrigger' && this.parts.filter((p) => p.id === 'outrigger' && p.socket).length === 2;
     const lines = [];
     if (!this.snapped) { this.snapped = true; lines.push(...SAY.FIRST_SNAP); }
@@ -762,7 +779,7 @@ export class Lab {
     if (part.t >= 1 && !part.socket) return;
     part.t = Math.min(1, part.t + dt / (part.socket ? 0.13 : 0.32));
     const k = ease(part.t);
-    if (part.socket) this.socketPose(part.socket, _v, _q); else { _v.copy(part.home.pos); if (part.nudge) { _v.x += part.nudge[0]; _v.z += part.nudge[1]; } _q.copy(part.home.quat); }
+    if (part.socket) { hand(part, part.def, this.board.root(part.socket)); this.socketPose(part.socket, _v, _q); } else { hand(part, part.def, null); _v.copy(part.home.pos); if (part.nudge) { _v.x += part.nudge[0]; _v.z += part.nudge[1]; } _q.copy(part.home.quat); }
     part.model.position.lerpVectors(part.from.pos, _v, k);
     if (!part.socket) part.model.position.y += 0.12 * Math.sin(Math.PI * part.t);
     part.model.quaternion.slerpQuaternions(part.from.quat, _q, k);
@@ -797,19 +814,20 @@ export class Lab {
     if (this.held) { this.held.model.updateWorldMatrix(true, true); if (this.held.top?.part) chain(this.held.top.part); }
     for (const s of this.board.sockets) if (s.part) chain(s.part); // parents before what is stacked on them
     for (const p of this.parts) if (!p.socket && p !== this.held) this.place(p, dt);
+    this.stow(); if (this.peek && (this.peek.t -= dt) < 0) this.peek = null;
 
     const free = !this.held && !this.spin && !this.roam && !this.slap.on && !this.dressing && !this.tuned && !this.tale, over = free ? this.pick(this.pointer.x, this.pointer.y) : null;
     const thing = free && !over && !this.pan.moving ? this.hover() : null;
     this.renderer.domElement.style.cursor = this.tale ? 'default' : this.held || this.spin || this.roam ? 'grabbing' : thing ? 'pointer' : 'grab';
-    if (!this.held) this.ui.tag(over?.def ?? thing);
+    const shown = over ?? this.peek?.part; if (!this.held) this.ui.tag(shown ? this.about(shown) : thing); if (over?.fresh && over !== this.newest) { this.newest = over; this.deeds.seen(over.id); this.locks(); }
     if (thing) this.ui.moveTag(_s.set(this.pointer.x, this.pointer.y, 0), this.size);
-    const tagged = this.held ?? over;
+    const tagged = this.held ?? shown;
     if (tagged) this.ui.moveTag(this.screen(this.centreOf(tagged, _w)), this.size);
     for (const p of this.parts) {
       p.pop = Math.max(0, (p.pop ?? 0) - dt * 5);
       p.big = (p.big ?? 0) + (((p === over ? 1 : 0)) - (p.big ?? 0)) * (1 - Math.exp(-14 * dt));
       p.model.scale.setScalar(1 + 0.07 * p.big + 0.14 * Math.sin(Math.PI * p.pop));
-      if (p.slosh) this.water(p, dt);
+      if (p.slosh) this.water(p, dt); if (p.model.visible && !p.shut && !this.calm) { if (p.spin) p.spin.rotation.z += dt * (p === over || p === this.held ? 14 : 0.8); if (p.id === 'gyro') p.wheel.rotation.y += dt * (p === over || p === this.held ? 16 : 3); if (p.id === 'flywheel') p.wheel.rotation.x += dt * (p === over || p === this.held ? 10 : 0); }
     }
 
     this.rings.forEach((r, i) => {

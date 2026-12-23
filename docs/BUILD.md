@@ -26,3 +26,9 @@ The story itself is in STORY.md. Each step ends with something to play, and the 
 **The village, lived in (done):** 27 more people with things to do (`people/crowd.js`: guards on their rounds, a watchman, market sellers, a band, skaters, chess players, children with snowballs), who sit down, sip and warm their hands (`People.js`, `gear.js`), dogs, cats and pigeons (`Life.js`), and a market, a rink, baskets of coals, log piles and washing (`cosy.js`). The new people have no lines yet: they wave.
 
 **To settle on the way:** flex and edges: a new game earns them (toothed edges for the gauge, flex for the fan blade), and somebody who had a saved board keeps them. *(done)*
+
+## Parts for the board (done)
+
+Snap them on at the workbench; they weigh what they weigh and work on every hill and in the village. `src/lab/parts.js` holds each part, `src/lab/deeds.js` how it is earned, `src/sim/Gear.js` what it does, `src/render/GearView.js` how it looks out there, `tests/gear.test.js` checks all of it. New parts go at the END of `PARTS`: a saved board remembers them by their number.
+
+Lily has no lines of her own yet for the thirteen new ones; she says what she says of any part.

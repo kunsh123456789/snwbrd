@@ -1,3 +1,4 @@
+import { GearView } from '../render/GearView.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import lilyB64 from '../../assets/models/rider_sheet.glb?base64';
@@ -77,7 +78,8 @@ export class Walker {
     this.pack.quaternion.setFromEuler(_e.set(Math.PI / 2 - 0.1, 0, 0)).premultiply(_q.setFromAxisAngle(_v.set(0, 0, 1), 0.93)); // base outward, slanted so its tail is clear of her heels
     this.pack.updateWorldMatrix(true, true);
     this.chest.attach(this.pack);
-    this.onBack = { p: this.pack.position.clone(), q: this.pack.quaternion.clone() };
+    this.onBack = { p: this.pack.position.clone(), q: this.pack.quaternion.clone() }; this.plain = { p: this.onBack.p.clone(), q: this.onBack.q.clone() };
+    this.gear = new GearView(); this.gear.on(this.board); this.fit(this.fitted?.saved, this.fitted?.can);
     this.mixer = new THREE.AnimationMixer(model);
     this.actions = {};
     for (const name in this.w) {
@@ -92,6 +94,13 @@ export class Walker {
     this.give = new Give(); this.loose = ['spine', 'chest', 'head', 'upper_armL', 'upper_armR'].map((n) => model.getObjectByName(n)); this.clean = null;
     this.hair = new RiderHair(model);
     wardrobe.add(model, this.board);
+  }
+
+  /** What is on her board, from the lab. With anything bolted to its top it hangs the other way out, and far enough from her that nothing sticks into her. */
+  fit(saved, can) {
+    this.fitted = { saved, can }; if (!this.gear) return; this.gear.dress(saved, can); const { high, low } = this.gear, { p, q } = this.onBack; p.copy(this.plain.p); q.copy(this.plain.q);
+    if (high) q.multiply(_q.setFromAxisAngle(_v.set(1, 0, 0), Math.PI)); const gap = high ? low : 0; if (gap) p.addScaledVector(_v.set(0, 1, 0).applyQuaternion(q), gap);
+    if (this.pack.parent === this.chest && !this.shot) { this.pack.position.copy(p); this.pack.quaternion.copy(q); }
   }
 
   /** Board slung across her back, or under her feet when she sits on the lift. */

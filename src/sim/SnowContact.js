@@ -45,6 +45,7 @@ export class SnowContact {
     if (heavy) { const p = k.powder; if (p) { const f = heavy < 0 ? 1 + 0.6 * p : 1 - 0.65 * p; k.drag *= k.drag > 0 ? f : 1; k.suck *= f; } k.pop *= 1 + 0.07 * heavy; k.grip *= 1 - 0.04 * heavy; }
     if (r.shape === 1) { const p = 1 - 0.5 * k.powder; k.drag *= k.drag > 0 ? p : 1; k.suck *= p; k.pop *= 1.08; k.grip *= 1 - 0.1 * k.ice; k.lean *= 1.06; } // its ends turned up: over the snow, not through it, and less edge on ice
     if (flex) { k.grip *= 1 + flex * (0.05 + 0.1 * k.ice); k.pop *= 1 - 0.13 * flex; }
+    r.gear?.feel(k);
   }
 
   /** Ray-cast from the middle of the board along its own -up to find the snow. */
@@ -148,10 +149,10 @@ export class SnowContact {
     if (r.wax && !r.calm && !r.input.brake && v > 1) r.applyForce(_f.copy(_vp).multiplyScalar(WAX * Math.abs(cos) * (1 - THREE.MathUtils.smoothstep(v, 30, 40)) * s.mass), null, 0x88ffee);
 
     // Old, wet snow on the flats, and nothing on the board against it.
-    const sticky = r.calm ? 0 : r.physics.bumps?.terrain?.sticky?.(r.physics.slope.distanceAlong(s.position)) ?? 0; r.stuck = r.wax ? 0 : sticky;
+    const sticky = r.calm ? 0 : r.physics.bumps?.terrain?.sticky?.(r.physics.slope.distanceAlong(s.position)) ?? 0; r.stuck = r.wax || r.gear?.hot ? 0 : sticky;
     if (r.stuck > 0 && v > 1) r.applyForce(_f.copy(_vp).multiplyScalar(-STICKY * v * r.stuck * s.mass), null, 0xbb88ff);
     // Ridges across the run. A wide stance soaks them up, a narrow one makes them worse.
-    r.shaken = r.calm ? 0 : (r.physics.bumps?.terrain?.rough?.(r.physics.slope.distanceAlong(s.position)) ?? 0) * [1.35, 1, 0][r.stance ?? 1];
+    r.shaken = r.calm ? 0 : (r.physics.bumps?.terrain?.rough?.(r.physics.slope.distanceAlong(s.position)) ?? 0) * [1.35, 1, 0][r.stance ?? 1] * (r.gear?.smooth ?? 1);
     if (r.shaken > 0 && v > 5) r.applyForce(_f.copy(_vp).multiplyScalar(-RATTLE * (v - 5) * r.shaken * s.mass), null, 0xbb88ff);
     if (r.weight === 0 && !r.calm && !r.input.brake && v > 4) r.applyForce(_f.copy(_vp).multiplyScalar(NOSE * Math.max(0, -_vp.y) * (1 - s.snow.powder) * (1 - THREE.MathUtils.smoothstep(v, 30, 40)) * s.mass), null, 0x88ffee); // it wants to go down
     if (r.flex === 2 && !r.calm && !r.input.brake && v > 4) r.applyForce(_f.copy(_vp).multiplyScalar(STIFF * Math.abs(cos) * (1 - THREE.MathUtils.smoothstep(v, 30, 40)) * s.mass), null, 0x88ffee);

@@ -74,7 +74,8 @@ export class RiderControl {
   /** Critically damped spring from edge to edge, plus the brake skid fading in and out. */
   updateLean(dt, inp, s) {
     const k = C.leanSpeed * s.snow.lean;
-    this.edgeVel += (k * k * (inp.steer - this.edge) - 2 * k * this.edgeVel) * dt;
+    const steer = this.rider.gear?.steer(inp.steer) ?? inp.steer;
+    this.edgeVel += (k * k * (steer - this.edge) - 2 * k * this.edgeVel) * dt;
     this.edge += this.edgeVel * dt;
 
     const braking = inp.brake && s.grounded;
@@ -152,7 +153,7 @@ export class RiderControl {
   fly(s, inp) {
     s.lean *= 0.97;
     const spin = s.angularVelocity.dot(s.up);
-    const rate = C.spinRate * [1.18, 1, 0.92][this.rider.stance ?? 1]; let target = -inp.steer * rate;
+    const rate = C.spinRate * [1.18, 1, 0.92][this.rider.stance ?? 1] * (this.rider.gear?.spin ?? 1); let target = -inp.steer * rate;
     if (Math.abs(inp.steer) < 0.1) {
       _ref.copy(s.velocity).addScaledVector(s.up, -s.velocity.dot(s.up));
       if (_ref.lengthSq() > 1) {
