@@ -17,6 +17,11 @@ const PERFECT = { slip: 0.16, idle: 0.42, air: 0.5 }; // rad off line, s between
 const FINE = 1.6, FINER = 0.5, FINEST = 5; // m/s more out of a perfect one, for each one before it in a row, and how many of those count
 /** 0..1, how hard she comes down: `fall` m/s into the snow after `air` s. Rolling off a lip is next to nothing, the biggest jumps are all of it. */
 export const hardness = (fall, air) => clamp(0.55 * clamp(fall / 7.5, 0, 1) + 0.45 * clamp((air - 0.25) / 1.6, 0, 1), 0, 1);
+// Letting go of a grab at the last moment: s before the snow that still count, what of that is the very last, the s before it she is told, and how long a grab has to be
+export const LATE = 0.4, LAST = 0.18, SOON = 0.55, HELD = 0.36;
+/** 0..1 for letting go `gap` s before the snow: 1 is the last moment there is. */
+export const lateness = (gap) => clamp((LATE - gap) / (LATE - 0.05), 0, 1);
+export const lateBurst = (k) => 0.8 + 1.8 * k;
 const BIG_AIR = 1.5;          // s
 const PIG = 2500;
 const DONE = 0.84;            // of a flip that has to be behind her when she lands
@@ -40,7 +45,7 @@ export class Tricks {
   /** A new run: what was landed stays in the meter. */
   reset() {
     this.act = this.whirl = this.press = this.early = null;
-    this.flew = this.paid = this.fall = this.fine = 0; this.push = null;
+    this.let = null; this.flew = this.paid = this.fall = this.fine = 0; this.push = null;
     this.air = this.hop = this.since = this.spun = this.pressed = this.score = 0;
     this.combo = null; this.seen = {}; this.pressMix = 0; this.wasUp = false;
     this.slide = this.lastEnd = 0; this.jumped = []; this.topTimes = 0; this.hot = false; this.lane = null;
@@ -78,7 +83,7 @@ export class Tricks {
     for (const kind of ['wild', 'whirl', 'flip', 'grab']) if (keys[kind]) this.early = { kind, dir: keys.dir, t: 0 };
 
     if (up && this.air > 0.05) {
-      if (!this.wasUp) { this.wasUp = true; this.spun = this.lastEnd = 0; this.jumped = []; this.endPress(); this.endRail(); }
+      if (!this.wasUp) { this.wasUp = true; this.let = null; this.spun = this.lastEnd = 0; this.jumped = []; this.endPress(); this.endRail(); }
       if (this.air > 0.3) this.endSlide(false);                                    // a little hop does not end one
       this.spun += s.angularVelocity.dot(s.up) * dt;
       this.turned(this.spun); if (this.spin && Math.abs(s.angularVelocity.dot(s.up)) > 2) this.lastEnd = this.air;
@@ -139,7 +144,9 @@ export class Tricks {
       if (a.kind === 'grab') {
         if (a.len === Infinity) {
           if (a.t > 0.2) a.item.points += dt * 350 * a.item.worth;
-          if ((!keys.holding && a.t > 0.36) || a.rush) a.len = a.t + 0.2;
+          a.held = keys.holding;
+          if (!a.told && this.air > 0 && this.fall > 0 && a.t > 0.24 && (this.look = (this.look ?? 0) + 1) % 4 === 0 && this.timeLeft() < SOON) { a.told = true; this.on('soon', a); }
+          if ((!keys.holding && a.t > HELD) || a.rush) { a.len = a.t + 0.2; if (!a.rush && this.air > 0) { this.let = this.lastEnd = this.air; this.on('let', this.timeLeft()); } }
         }
         a.w = ramp(0, 0.2, a.t) * (a.len === Infinity ? 1 : 1 - ramp(a.len - 0.2, a.len, a.t));
       } else {
@@ -239,7 +246,7 @@ export class Tricks {
   land(rail = null) {
     this.wasUp = false; this.spin = null;
     const s = this.rider.state, a = this.act, w = this.whirl;
-    const caught = (a && (a.kind === 'grab' ? a.len === Infinity && a.t > 0.2 : a.u < 1 - (1 - DONE) * this.mercy)) || (w && w.u < 1 - (1 - DONE) * this.mercy), across = !rail && Math.abs(s.slipAngle) > SIDEWAYS * this.mercy && s.speed > 4;
+    const caught = (a && (a.kind === 'grab' ? a.len === Infinity && a.t > 0.2 && a.held !== false : a.u < 1 - (1 - DONE) * this.mercy)) || (w && w.u < 1 - (1 - DONE) * this.mercy), across = !rail && Math.abs(s.slipAngle) > SIDEWAYS * this.mercy && s.speed > 4;
     if (!rail && this.flew > HOPPED) this.on('touch', { hard: hardness(this.fall, this.flew), clean: !caught && !across });
     for (const x of [a, w]) if (x) x.rush = 5;                                    // whatever is left of it, quickly
     if (!rail && !caught && !across && this.flew > BIG_AIR) this.item('Big air', 300 + 600 * (this.flew - BIG_AIR), { step: 0.5, bonus: true }).label = `Big air ${this.flew.toFixed(1)} s`;
@@ -251,10 +258,12 @@ export class Tricks {
       this.on('sketchy');
       this.bank();
     } else {
-      this.since = 0; if (rail) return;
+      this.since = 0; const gap = this.let === null ? 9 : this.flew - this.let, late = gap < LATE ? { k: lateness(gap), gap, last: gap < LAST } : null;
+      if (late) { const it = this.item('Late release', 200 + 400 * late.k + (late.last ? 200 : 0), { step: 0.5, bonus: true }); if (late.last) it.label = 'Last second'; }
+      if (rail) { if (late) this.on('late', late); return; }
       if (this.jumped.length && this.flew > PERFECT.air && Math.abs(s.slipAngle) < PERFECT.slip && this.flew - Math.max(this.lastEnd, x0(a, w, this.flew)) < PERFECT.idle) { const n = Math.min(FINEST, ++this.fine), it = this.item('Perfect landing', 0, { bonus: true }); it.points = 250 * n; if (n > 1) it.label = `Perfect × ${this.fine}`; this.perfect = true; } else { this.perfect = false; if (this.jumped.length) this.fine = 0; }
-      this.specials(); this.on('landed', this.combo); if (this.perfect) this.on('perfect', this.fine);
-      this.burst(hopBurst(this.flew) + this.pay() + (this.perfect ? FINE + FINER * (Math.min(FINEST, this.fine) - 1) : 0)); }
+      this.specials(); this.on('landed', this.combo); if (this.perfect) this.on('perfect', this.fine); if (late) this.on('late', { ...late, perfect: this.perfect });
+      this.burst(hopBurst(this.flew) + this.pay() + (this.perfect ? FINE + FINER * (Math.min(FINEST, this.fine) - 1) : 0) + (late ? lateBurst(late.k) : 0)); }
   }
 
   /** Things done together that have a name of their own, once in a combo each. */

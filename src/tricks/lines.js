@@ -27,6 +27,12 @@ export const SHAVED = [
   ['Any closer and it owes me dinner.', 'smug'],
   ['I felt the breeze on that one.', 'whoa'],
 ];
+/** A grab let go of with no time left at all. */
+export const LAST_SECOND = [
+  ['Pulled out just in time. As always.', 'smug'],
+  ['I like to hold on until the very end.', 'wink'],
+  ['Good boy. You *waited*.', 'smug'],
+];
 /** Five trees in a row. */
 export const SHAVED_FIVE = ['Five trees and *not one* got a hand on me. Losers.', 'smug'];
 export const GRINDING = [

@@ -59,7 +59,7 @@ import { Jukebox } from './sound/Jukebox.js';
 import { where } from './sound/songs.js';
 import { Headphones } from './lab/Headphones.js';
 import { VillageSound } from './sound/VillageSound.js';
-import { Tricks } from './tricks/Tricks.js';
+import { Tricks, LATE } from './tricks/Tricks.js';
 import * as MOVES from './tricks/moves.js';
 import { TrickHUD } from './tricks/TrickHUD.js';
 import { MiniMap } from './hud/MiniMap.js';
@@ -76,7 +76,7 @@ import { CHILDREN } from './resort/people/lines.js';
 import { Dodge } from './resort/Dodge.js';
 import { Lying } from './resort/Lying.js';
 import { PLANS } from './resort/rooms/plans.js';
-import { GOOD, WILD_LANDED, SKETCHY, SHAVED, SHAVED_FIVE, GRINDING, ON_FIRE, PIGGED, BUMPY, BOWLED } from './tricks/lines.js';
+import { GOOD, WILD_LANDED, SKETCHY, SHAVED, SHAVED_FIVE, LAST_SECOND, GRINDING, ON_FIRE, PIGGED, BUMPY, BOWLED } from './tricks/lines.js';
 import { Finale } from './movie/Finale.js';
 import { Story, CHAPTERS } from './story/Story.js';
 import { SCENES } from './story/scenes.js';
@@ -155,6 +155,7 @@ const brag = (lines, chance = 1) => { if (boast <= 0 && !intro.on && !chatter.li
 const feet = () => _feet.copy(rider.state.position), _feet = new THREE.Vector3();
 /** He has done as he was told. */
 const obeyed = () => { tricks.burst(5); fx.all(ring.special()); trickHud.shout('Boost', 'praise', 3, 1.2); lily(SAID.good); boast = 6; };
+let timed = 0, lessons = 0;     // grabs let go of at the last moment, and how often he was told when
 function trickNews(what, v) {
   const s = rider.state, n = tricks.combo?.items.length ?? 0;
   switch (what) {
@@ -162,6 +163,9 @@ function trickNews(what, v) {
     case 'touch': fx.all(thump(v.hard)); shake(0.03 + 0.17 * v.hard); place.fx.spray.slam(v.hard); if (v.hard > 0.55 && v.clean) linger(0.05 + 0.05 * v.hard, 0.3); break; // every landing, trick or none
     case 'landed': fx.all(stomp(v)); if (n >= 5 || v.items.some((i) => i.kind === 'wild')) linger(0.16, 0.3); break;
     case 'perfect': fx.all(ring.perfect(v)); trickHud.shout(v > 1 ? `Perfect × ${v}` : 'Perfect', '', 2, 1); for (const k of [1, 0.6]) sparks.ring(feet(), s.velocity, 44 + 8 * Math.min(5, v), (8 + Math.min(5, v)) * k, GOLD); sparks.burst(feet(), s.velocity, 22 + 6 * Math.min(5, v), 6, GOLD, { size: 0.13, span: 0.6 }); linger(0.2, 0.2); break;
+    case 'soon': fx.all(ring.soon()); sparks.burst(feet(), s.velocity, 10, 2.2, GOLD, { keep: 1, size: 0.09, span: 0.35 }); if (timed < 3 && lessons++ < 5) trickHud.shout('Let go!', 'small', 1, 0.5); break; // only until he has the hang of it
+    case 'let': fx.all(ring.let(v < LATE)); break;
+    case 'late': timed++; fx.all(ring.late(v.k, v.last)); if (v.last || !v.perfect) trickHud.shout(v.last ? 'Last second' : 'Late release', v.last ? 'praise' : 'small', 2, 1); sparks.burst(feet(), s.velocity, 14 + 20 * v.k, 5, GOLD, { size: 0.12, span: 0.5 }); if (v.last) { linger(0.14, 0.3); brag(LAST_SECOND, 0.5); } break;
     case 'done': if (v.kind !== 'grab') { fx.all(ring.done(n - 1)); if (v.kind !== 'whirl') sparks.burst(feet(), s.velocity, 8, 2.4, SNOWY, { keep: 1, size: 0.09, span: 0.4 }); } break;
     case 'round': if (v.more || (v.move.count ?? 1) > 1) fx.all(ring.round(n - 1, Math.round(v.turn))); break;
     case 'again': trickHud.shout(v.item.label.split(' ')[0], 'small', 1, 0.7); break;
