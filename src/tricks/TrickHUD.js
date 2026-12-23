@@ -1,3 +1,4 @@
+import { isTouch } from '../touch/device.js';
 import { GRABS, FLIPS, WHIRLS, WILD, SPECIALS } from './moves.js';
 import { PIPS } from './Tricks.js';
 import './tricks.css';
@@ -69,9 +70,10 @@ const pulse = (e) => { e.classList.remove('pulse'); void e.offsetWidth; e.classL
 /** Every trick and its keys, for the pause menu. */
 export function trickTable(parent) {
   const ways = ['', 'W', 'S', 'A', 'D', 'WA', 'WD', 'SA', 'SD'], t = el('table', 'trick-list', el('div', 'scroll', parent));
-  const head = el('tr', null, el('thead', null, t)); el('th', null, head, 'Hold');
-  for (const [key, what] of [['J', 'Grab'], ['K', 'Flip the board'], ['I', 'Flip yourself'], ['L', 'Wild']]) { const h = el('th', null, head); h.scope = 'col'; el('kbd', null, h, key); h.append(` ${what}`); }
+  const head = el('tr', null, el('thead', null, t)); el('th', null, head, isTouch ? 'Way' : 'Hold');
+  if (isTouch) for (const [what, how] of [['Grab', 'swipe right and stay'], ['Flip the board', 'flick right'], ['Flip yourself', 'flick left'], ['Wild', 'swipe from Wild']]) { const h = el('th', null, head, what); h.scope = 'col'; el('small', null, h, ` ${how}`); }
+  else for (const [key, what] of [['J', 'Grab'], ['K', 'Flip the board'], ['I', 'Flip yourself'], ['L', 'Wild']]) { const h = el('th', null, head); h.scope = 'col'; el('kbd', null, h, key); h.append(` ${what}`); }
   const body = el('tbody', null, t);
-  for (const w of ways) { const r = el('tr', null, body), h = el('th', null, r); h.scope = 'row'; if (w) for (const k of w) el('kbd', null, h, k); else h.append('nothing'); for (const set of [GRABS, FLIPS, WHIRLS, WILD]) el('td', null, r, set[w]?.name ?? ''); }
+  for (const w of ways) { const r = el('tr', null, body), h = el('th', null, r); h.scope = 'row'; if (w) for (const k of w) el('kbd', null, h, isTouch ? { W: '↑', S: '↓', A: '←', D: '→' }[k] : k); else h.append(isTouch ? 'on the spot' : 'nothing'); for (const set of [GRABS, FLIPS, WHIRLS, WILD]) el('td', null, r, set[w]?.name ?? ''); }
   const more = el('dl', 'specials', parent); for (const x of SPECIALS) { el('dt', null, more, x.name); el('dd', null, more, x.how); }
 }

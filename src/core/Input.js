@@ -25,7 +25,7 @@ export class Input {
 
   /** -1 left, 1 right. With both held the one pressed last counts: going from one to the other there is never a moment without either. */
   side() {
-    let way = 0;
+    let way = 0; const x = this.touch?.walk ? this.touch.stick.x : 0; if (Math.abs(x) > 0.35) way = Math.sign(x);
     for (const c of this.down) if (c === 'KeyA' || c === 'ArrowLeft') way = -1; else if (c === 'KeyD' || c === 'ArrowRight') way = 1;
     return way;
   }
@@ -54,6 +54,7 @@ export class Input {
       if (btn(0) && !this.padJump) riderInput.jump = true;
       this.padJump = btn(0);
     }
+    this.touch?.ride(riderInput);
     riderInput.keys = this.down;
   }
 
@@ -62,10 +63,11 @@ export class Input {
     const pad = navigator.getGamepads?.().find((g) => g && g.connected), btn = (i) => !!pad?.buttons[i]?.pressed, x = pad?.axes[0] ?? 0, y = pad?.axes[1] ?? 0;
     const hit = (name, i, ...codes) => { const was = (this.padWas ??= {})[name], now = btn(i); this.padWas[name] = now; return codes.map((c) => this.consume(c)).some(Boolean) || (now && !was); };
     const one = (a, b, more, less) => (more === less ? '' : more ? a : b);
-    return {
+    const keys = {
       dir: one('W', 'S', this.has('KeyW', 'ArrowUp') || y < -0.5, this.has('KeyS', 'ArrowDown') || y > 0.5) + one('A', 'D', this.side() < 0 || x < -0.5, this.side() > 0 || x > 0.5),
       grab: hit('grab', 2, 'KeyJ', 'Mouse0'), flip: hit('flip', 3, 'KeyK', 'Mouse2'), whirl: hit('whirl', 5, 'KeyI'), wild: hit('wild', 4, 'KeyL'),
       holding: this.has('KeyJ', 'Mouse0') || btn(2), whirling: this.has('KeyI') || btn(5), jump: this.has('Space') || btn(0),
     };
+    return this.touch?.trick(keys) ?? keys;
   }
 }

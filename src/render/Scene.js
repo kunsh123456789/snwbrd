@@ -1,3 +1,4 @@
+import { isTouch } from '../touch/device.js';
 import * as THREE from 'three';
 import { Scenery, HEIGHT_GLSL, SUN, SUN_ON_SNOW, SUN_COLOR } from './Scenery.js';
 import { surface } from './surfaces.js';
@@ -112,8 +113,8 @@ export class SceneRenderer {
 
   /** 'auto' starts sharp and gives way if it has to; 'sharp' and 'fast' stay as they are. */
   setPicture(how) {
-    this.picture = how; this.slow = 0; this.post.fine = how !== 'fast';
-    this.scale = how === 'fast' ? 0.6 : Math.min(window.devicePixelRatio, 2);
+    this.picture = how; this.slow = 0; this.post.fine = how !== 'fast' && !(isTouch && how === 'auto');
+    this.scale = how === 'fast' ? (isTouch ? 0.8 : 0.6) : Math.min(window.devicePixelRatio, isTouch && how === 'auto' ? 1.4 : 2); // a phone starts lighter; it has many small pixels
     this.resize();
   }
 

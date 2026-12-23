@@ -1,0 +1,48 @@
+/* Two thumbs: the fingers' half of the game. Nothing of this is there with a mouse. */
+#touch, #touch-pad, #touch-pause { display: none; }
+.touch { overscroll-behavior: none; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+.touch input { user-select: text; -webkit-user-select: text; }
+.touch #touch { display: block; position: fixed; inset: 0; z-index: 0; touch-action: none; } .touch #touch[hidden] { display: none; }
+#touch .ring { position: absolute; left: -58px; top: -58px; width: 116px; height: 116px; box-sizing: border-box; border: 3px solid rgb(248 241 234 / .8); border-radius: 50%; background: rgb(35 21 26 / .28); opacity: 0; transition: opacity .15s; }
+#touch .ring.on { opacity: 1; }
+#touch .knob { position: absolute; left: 50%; top: 50%; width: 48px; height: 48px; margin: -24px; border-radius: 50%; background: #f8f1ea; }
+.touch #touch-pad { position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: max(18px, env(safe-area-inset-bottom)); z-index: 2; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; pointer-events: none; }
+#touch-pad button { min-width: 92px; min-height: 48px; padding: 0 18px 2px; border: 0; color: #fff; background: #23151a; clip-path: polygon(5px 0, 100% 4px, calc(100% - 5px) 100%, 0 calc(100% - 4px)); font: 500 14px/1.2 Unbounded, "Arial Black", sans-serif; letter-spacing: -.02em; pointer-events: auto; touch-action: none; }
+#touch-pad button.big { min-width: 116px; min-height: 76px; font-size: 18px; font-weight: 700; color: #23151a; background: #f8f1ea; }
+#touch-pad button.held { background: #ff9a3c; color: #23151a; }
+.touch #touch-pause { position: fixed; right: 12px; top: 10px; z-index: 5; display: grid; place-items: center; width: 48px; height: 44px; padding: 0; border: 0; background: #23151a; clip-path: polygon(4px 0, 100% 4px, calc(100% - 4px) 100%, 0 calc(100% - 4px)); touch-action: manipulation; }
+.touch #touch-pause[hidden] { display: none; } #touch-pause i { width: 15px; height: 17px; border: solid #f8f1ea; border-width: 0 5px; box-sizing: border-box; }
+:is(.paused, .at-title, .in-movie, .at-results, .at-trails, .at-shop) :is(#touch-pad, #touch-pause) { display: none; }
+
+/* no keys to press: only what they do */
+.touch :is(#minimap, #quests, #gear, #off-board, #ghost, #skip-slope, #shop, .resort-prompt, .resort-runs) kbd { display: none !important; }
+.touch #headphones span, .touch #tricks .hint { display: none; } .touch.in-resort #headphones { pointer-events: auto; }
+.touch .resort-prompt { min-height: 54px !important; padding-inline: 22px !important; }
+.touch :is(.resort-goal, #waypoint) { pointer-events: none; }
+/* what was at the top right stands beside the way to stop the game */
+.touch #pocket { right: 68px; top: 12px; } .touch.in-resort #headphones { right: 12px; left: auto; top: 62px; }
+.touch #off-board { right: 12px; top: 62px; } .touch #gear { right: 12px; top: 116px; min-height: 52px; } .touch #skip-slope { right: 66px; }
+/* the wild tricks: press it, or swipe from it */
+.touch #tricks .meter { right: 14px; bottom: 16px; gap: 3px; min-width: 128px; min-height: 60px; box-sizing: border-box; justify-content: center; padding: 8px 16px; background: rgb(35 21 26 / .82); clip-path: polygon(5px 0, 100% 4px, calc(100% - 5px) 100%, 0 calc(100% - 4px)); pointer-events: auto; touch-action: none; }
+.touch #tricks .meter kbd { padding: 0 8px 0 0; background: none; clip-path: none; color: #cdbcb2; font-size: 14px; } .touch #tricks .meter.ready kbd { color: #ffd76b; }
+.touch #tricks .meter kbd { font-size: 0; } .touch #tricks .meter kbd::before { content: "Wild"; font-size: 14px; }
+/* small: only what a ride needs. The map itself opens the big one; what there is to do waits for the village */
+.touch #minimap canvas { pointer-events: auto; } .touch #minimap button[aria-label="Open the map"] { display: none; } .touch.on-board #minimap :is(button, #quests) { display: none; }
+.touch #minimap.on { z-index: 2; } .touch #minimap #quests .head { min-height: 34px; } .touch #off-board span:first-child { display: none; } .touch #off-board span::first-letter { text-transform: uppercase; } .touch #off-board span { display: inline-block; }
+@media (max-width: 700px), (max-height: 560px) {
+  .touch #tricks .speed { zoom: .74; } .touch #tricks .tally { zoom: .74; } .touch #tricks .combo { zoom: .8; }
+  .touch #ghost { top: 60px; } .touch #chatter { font-size: 14px; line-height: 1.35; padding: 7px 14px; } .touch.on-board #chatter { top: 64px; } .touch:has(#ghost.on.asks) #chatter { top: 98px; }
+  .touch #new-part { left: 14px; bottom: 14px; padding: 9px 20px 11px 16px; font-size: 11px; transform: translateY(14px); } .touch #new-part b { font-size: 15px; } .touch #new-part.on { transform: none; }
+}
+@media (max-width: 700px) { .touch.on-board #minimap { top: 12px; } .touch #tricks .speed { left: 50%; } .touch #ghost { top: 170px; } .touch.on-board #chatter { top: 206px; } .touch #tricks .tally { left: 14px; bottom: 20px; } .touch #new-part { bottom: 96px; } }
+.touch.in-intro #off-board { display: none; } .touch.in-intro #tricks .meter { display: none; } /* one thing at a time */
+.touch #skip-slope { right: 72px; top: 12px; }
+.touch #lesson { cursor: pointer; touch-action: manipulation; }
+.touch #title th small { display: block; font-weight: 400; white-space: normal; } .touch #title .sheet { touch-action: pan-x pan-y; }
+@media (max-height: 560px) { .touch #lesson { zoom: .8; bottom: 14px; } }
+@media (max-width: 700px) { .touch #lesson { bottom: 90px; zoom: .8; } .touch #skip-slope { right: 12px; top: 64px; } }
+@media (max-width: 700px) {
+  .touch #tricks .speed { zoom: .62; left: 238px; right: auto; top: 20px; translate: none; }
+  .touch:has(#ghost.on.asks) #chatter, .touch.on-board #chatter { top: 212px; }
+  .touch.in-intro #tricks .speed { zoom: .62; }
+}

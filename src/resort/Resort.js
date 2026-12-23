@@ -367,6 +367,7 @@ export class Resort {
         x = input.has('KeyD', 'ArrowRight') - input.has('KeyA', 'ArrowLeft'); z = input.has('KeyW', 'ArrowUp') - input.has('KeyS', 'ArrowDown');
         const pad = navigator.getGamepads?.().find((g) => g && g.connected);
         if (pad && Math.hypot(pad.axes[0], pad.axes[1]) > 0.2) { x = pad.axes[0]; z = -pad.axes[1]; }
+        if (input.touch?.walk) { const s = input.touch.stick; x = s.x; z = -s.y; }
       }
       const fire = this.fireside; if (fire.on) { if (x || z || input.consume('Space') || this.held || this.task?.talking) fire.rise(); x = z = 0; fire.update(dt); if (fire.on && this.dragged < 0.5) { const to = fire.at.heading, off = turnTo(to, this.yaw); this.yaw += turnTo(this.yaw, to + (off < 0 ? -1 : 1) * 1.15) * (1 - Math.exp(-1.6 * dt)); } }
       if (this.kneeling) { x = z = 0; const to = Math.atan2(his.x - w.position.x, his.z - w.position.z); w.heading += turnTo(w.heading, to) * (1 - Math.exp(-6 * dt)); }
@@ -392,7 +393,7 @@ export class Resort {
       this.padJump = pad0;
       const cut = this.cut; if (cut && !w.busy) { // between him and whoever he is looking at
         const dx = cut.x - w.position.x, dz = cut.z - w.position.z, d = Math.hypot(dx, dz); cut.t += dt; if (cut.t > 3.5 || !his.on) this.cut = null; if (d > 0.25 && cut.t < 2) w.move(dt, { x: dx / d, z: dz / d }, false); else { w.move(dt, { x: 0, z: 0 }, false); w.heading += turnTo(w.heading, Math.atan2(his.x - w.position.x, his.z - w.position.z)) * (1 - Math.exp(-7 * dt)); }
-      } else if (!w.busy && !fire.on) w.move(dt, { x: (s * z - c * x) / n, z: (c * z + s * x) / n }, opening ? opening.t > 1.25 : input.has('ShiftLeft', 'ShiftRight'));
+      } else if (!w.busy && !fire.on) w.move(dt, { x: (s * z - c * x) / n, z: (c * z + s * x) / n }, opening ? opening.t > 1.25 : input.has('ShiftLeft', 'ShiftRight') || (!!input.touch?.walk && Math.hypot(x, z) > 0.97)); // the thumb all the way out: she runs
       if (!this.room && !fire.on && w.position.z > SEAM) { const p = _q.set(w.position.x, 0, w.position.z - TERRACE.z); const hit = this.people.stroll.bump(p); if (hit && !w.air && !hit.posted) this.task?.knock(0.03 * Math.hypot(w.velocity.x, w.velocity.z) - 0.05); if (hit && !w.air) this.people.talk.bumped(hit, Math.hypot(w.velocity.x, w.velocity.z)); w.position.x = p.x; w.position.z = p.z + TERRACE.z; }
       if (!fire.on && !(w.busy && (w.shot.name === 'Leap' || (w.shot.name === 'Mount' && w.shot.t > 0.45)))) this.touch(w.stand(dt, this.groundAt(w.position.x, w.position.z).y));
       if (w.shot?.name !== 'Leap' && !this.room && !w.air) this.print();
@@ -417,7 +418,7 @@ export class Resort {
       const seat = (!this.near?.text || (person && !task)) && !opening && !this.room && !top && !w.air && fire.offer(w.position); if (seat && !(this.near?.text && Math.hypot(person.x - w.position.x, person.z + TERRACE.z - w.position.z) < Math.hypot(seat.x - w.position.x, seat.z - w.position.z))) this.near = { id: 'log', place: seat, text: 'Sit by the fire' };
       if (fire.on) this.near = { id: 'up', text: fire.up ? null : 'Get up' };
       ui.offer(can && !w.busy && this.near?.text);
-      ui.say(this.held ? this.held : this.room ? this.room.name : this.near?.note ?? (top ? 'The summit: leave by any gate' : w.position.z < SEAM - 30 ? 'Q: put the board on and ride down' : this.peeked || this.seenLab === false ? '' : 'Hold Z or the right mouse button: look with his own eyes'));
+      ui.say(this.held ? this.held : this.room ? this.room.name : this.near?.note ?? (top ? 'The summit: leave by any gate' : w.position.z < SEAM - 30 ? input.touch ? 'Put the board on and ride down' : 'Q: put the board on and ride down' : this.peeked || this.seenLab === false ? '' : input.touch ? 'Rest a finger on the right: look with his own eyes' : 'Hold Z or the right mouse button: look with his own eyes'));
       const mark = top && this.wish?.(), g = top ? mark ? this.up(gateOf(mark).x, gateOf(mark).z) : this.up(0, -50) : this.spots.find((p) => p.id === this.goal).at;
       this.marker.visible = !this.room && !opening && !(top && !mark) && !(this.task?.on && !top);
       this.marker.position.set(g.x, g.y + (top ? 7 : 3.1) + 0.12 * Math.sin(this.village.time * 2.5), g.z); this.marker.rotation.y = this.village.time * 1.5;

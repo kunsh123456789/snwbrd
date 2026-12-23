@@ -87,7 +87,7 @@ export const PARTS = {
   },
   rocket: {
     name: 'Rocket booster', drawer: 'speed', use: 'Rocket', mass: 3.2, size: [0.12, 0.13, 0.32], fits: ['top'], count: 1,
-    about: 'Hold E to fire. Works in the air too. Fills up again while you ride on snow.',
+    about: 'Hold E, or its dial, to fire. Works in the air too. Fills up again while you ride on snow.',
     make(k) {
       for (const z of [-0.07, 0.07]) k.box([0.1, 0.03, 0.022], IRON, { soft: 0.004, at: [0, 0.015, z] }).torus(0.05, 0.006, BRASS, { at: [0, 0.075, z], sides: 24, mat: 'metal' });
       k.cyl(0.048, 0.048, 0.2, ORANGE, { at: [0, 0.075, 0.01], rot: [Math.PI / 2, 0, 0], sides: 40, vary: 0.03 }).cyl(0.048, 0.004, 0.07, CREAM, { at: [0, 0.075, 0.145], rot: [Math.PI / 2, 0, 0], sides: 40 });

@@ -22,6 +22,17 @@ const LESSONS = [
   { id: 'combo', text: 'In one jump: tap K, then hold J. Let go to land', caps: ['K', 'J'], hold: 0.2, parts: [(r, t) => doing(t, 'flip'), (r, t) => doing(t, 'grab')], together: true,
     praise: ['Two at once! Okay, piggy, now you\'re just showing off. I love it.', 'joy'] },
 ];
+/** The same for two thumbs: what to do, and a word for each part of it. `tilt`: the phone steers. */
+const THUMBS = {
+  turn: (tilt) => [tilt ? 'Tilt the phone to turn' : 'Slide your left thumb to turn', ['Left', 'Right']],
+  slow: (tilt) => [tilt ? 'Tip the phone towards you to slow down' : 'Pull your left thumb down to slow down', ['Slow']],
+  tuck: (tilt) => [tilt ? 'Tip it away from you to tuck and go faster' : 'Push your left thumb up to tuck and go faster', ['Fast']],
+  jump: () => ['Tap on the right to jump. Hold for higher', ['Tap']],
+  spin: (tilt) => [tilt ? 'Jump, and tilt to spin' : 'Jump, and slide your left thumb to spin', ['Tap', 'Left', 'Right']],
+  grab: () => ['Jump, then swipe on the right and stay there to grab. Let go to land', ['Swipe', 'Stay']],
+  flip: () => ['Jump, then flick on the right to flip the board', ['Flick']],
+  combo: () => ['In one jump: flick, then swipe and stay. Let go to land', ['Flick', 'Stay']],
+};
 const REST = 1.1;             // s a finished card stays up before the next one
 
 export class Lessons {
@@ -29,7 +40,8 @@ export class Lessons {
 
   start() { this.i = 0; this.rest = 0; this.begin(); }
   begin() { this.done = (this.lesson?.caps ?? []).map(() => 0); this.learnt = false; this.turned = 0; }
-  get lesson() { return LESSONS[this.i] ?? null; }
+  /** `touch`: null, or { tilting }: he plays with his thumbs. */
+  get lesson() { const l = LESSONS[this.i] ?? null; if (!l || !this.touch) return l; const [text, caps] = THUMBS[l.id](this.touch.tilting); return { ...l, text, caps }; }
   get over() { return !this.lesson; }
 
   /** `tricks`: see tricks/Tricks.js. */
