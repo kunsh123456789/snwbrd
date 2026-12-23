@@ -41,6 +41,8 @@ export const ONCE = {
   groomer: ['I just went over a man at *work*. He\'ll be thinking about that all day.', 'wink'],
   pipe: ['Up, down, up, down. *Finally*, somebody with rhythm. Me.', 'happy'],
   roofs: ['Four roofs, and nobody asked me in. Rude.', 'smug'],
+  offroad: ['No signs, no lights, nobody can hear us. This is how my last three dates started.', 'smug'],
+  tunnel: ['It\'s tight, it\'s dark, and you\'re going in too fast. Typical.', 'smug'],
 };
 export const GRINDING = [
   ['Mmm. Nothing like a good grind.', 'smug'],

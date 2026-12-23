@@ -111,6 +111,14 @@ export const CHOICES = {
     name: 'Ballast', start: 1, earned: true,
     options: [{ label: 'Nose', brass: 1 }, { label: 'None', brass: 0 }, { label: 'Tail', brass: -1 }],
   },
+  shape: {
+    name: 'Shape', start: 0, earned: true,
+    options: [{ label: 'Flat', bow: 0 }, { label: 'Curved', bow: 1 }],
+  },
+  lamp: {
+    name: 'Lamp', start: 0, earned: true,
+    options: [{ label: 'Off' }, { label: 'On', lit: true }],
+  },
   /** It has to be rubbed on, see Lab.rubIn(). */
   wax: { name: 'Wax', start: 0, earned: true, options: [{ label: 'Bare' }, { label: 'Waxed', todo: 'Wax it', rub: true }] },
 };

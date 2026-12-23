@@ -170,4 +170,32 @@ export const SCENES = [
       { eye: null, do: null },
     ],
   },
+  {
+    id: 'pump', name: 'The pump', where: 'bench', from: 6, when: (saved) => !!saved.story?.got?.pump,
+    shots: { her: { at: [0.5, 1.5, 1.75], to: [1.02, 1.1, 0] }, bench: { at: [0.42, 1.52, 1.5], to: [0.82, 1.12, 0] } },
+    play: [
+      { eye: 'her', do: 'offer', rest: 2.4 },
+      { eye: 'bench', do: 'give', rest: 1.5 },
+      { eye: null, do: null },
+    ],
+  },
+  {
+    id: 'pipe', name: 'The long pipe', where: 'bench', from: 7, when: (saved) => !!saved.story?.got?.pipe,
+    shots: { her: { at: [0.5, 1.5, 1.75], to: [1.02, 1.1, 0] }, bench: { at: [0.42, 1.52, 1.5], to: [0.82, 1.12, 0] } },
+    play: [
+      { eye: 'her', do: 'offer', rest: 1.5 },
+      { say: ['Eight inches. *Actual* eight inches.', 'whoa', 'Talk'] },
+      { eye: 'bench', do: 'give', rest: 1.5 },
+      { eye: null, do: null },
+    ],
+  },
+  {
+    id: 'core', name: 'The engine core', where: 'bench', from: 8, when: (saved) => !!saved.story?.got?.core,
+    shots: { her: { at: [0.5, 1.5, 1.75], to: [1.02, 1.1, 0] }, bench: { at: [0.42, 1.52, 1.5], to: [0.82, 1.12, 0] } },
+    play: [
+      { eye: 'her', do: 'offer', rest: 2.4 },
+      { eye: 'bench', do: 'give', rest: 1.5 },
+      { eye: null, do: null },
+    ],
+  },
 ];

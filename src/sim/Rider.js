@@ -56,7 +56,7 @@ export class Rider {
 
     this.snow = new SnowContact(this);
     this.control = new RiderControl(this);
-    this.grind = new Grind(this);
+    this.grind = new Grind(this); this.tube = null; // the giant pipe, where there is one (Tube.js)
     this.carve = new Carve(this);
     this.attachments = [];
     this.calm = 0;
@@ -141,7 +141,7 @@ export class Rider {
     this.prevRotation.copy(rotation);
     this.state.stance = 1;
     this.control.reset();
-    this.grind.reset();
+    this.grind.reset(); this.tube?.reset();
     this.carve.reset();
   }
 
@@ -225,6 +225,7 @@ export class Rider {
   preStep(dt) {
     this.debugForces.length = 0;
     this.updateState();
+    if (this.tube?.step(dt)) { this.grind.reset(); this.input.jump = false; return; } // round the inside of a pipe
     if (this.grind.step(dt)) { for (const a of this.attachments) a.update(dt, this); this.input.jump = false; return; } // on a rail
     this.pushAlong(dt);
     this.holdBack();

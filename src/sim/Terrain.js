@@ -4,6 +4,7 @@ import { hillside } from '../resort/runs.js';
 import { wallAt } from './Banks.js';
 import { drop } from './Bridge.js';
 import { pipeAt } from './HalfPipe.js';
+import { beforeTube, round } from './Tube.js';
 
 const CELL = 0.5;             // m per height cell
 const { smoothstep, lerp } = THREE.MathUtils;
@@ -42,6 +43,9 @@ const LAID = {
   /** A cabin snowed in up to its eaves: a drift leads onto the roof, and at the far end there is only the drop. */
   roof: { length: (f) => f.run + f.long + 1, run: [15], high: [3.1], half: [3.7],
     at: (f, u) => (u < f.run ? f.high * even(0, f.run, u) : u < f.run + f.long ? f.high : f.high * (1 - step(f.run + f.long, f.run + f.long + 0.7, u))) },
+  /** Two rocks with a drop between them, `wide` metres of it: up the first, over, and down the back of the second. Short of it there is a steep way out. */
+  gap: { length: (f) => f.run + f.wide + 18, run: [14], high: [2.7], half: [4.4],
+    at: (f, u) => { const end = f.run + f.wide; return u < f.run ? f.high * even(0, f.run, u) ** 1.2 : u < end ? f.high * Math.max(1 - step(f.run, f.run + 0.8, u), 0.8 * step(end - 3.6, end, u)) : f.high * 0.8 * (1 - step(end + 2, end + 18, u)); } },
 };
 LAID.ledge = { ...LAID.roof, run: [16], high: [2.6], half: [5] }; // the same without the cabin
 const SHAPES = { ...FEATURES, ...LAID };
@@ -82,7 +86,7 @@ export class Terrain {
     for (const p of this.shape.pitch) p[0] *= S.pitch;
 
     // Features down the run, with room between them to line up the next one.
-    this.features = []; this.racks = []; this.walls = []; this.pipes = []; this.groomer = null; this.gorge = this.bridge = null; this.laid = null;
+    this.features = []; this.racks = []; this.walls = []; this.pipes = []; this.groomer = null; this.tubes = []; this.splits = []; this.snags = []; this.balls = []; this.icicles = []; this.slide = null; this.gorge = this.bridge = null; this.laid = null;
     let last = null;
     if (S.lay) this.lay(S.lay); else for (let s = S.from ?? between([45, 60]); s < this.length - 70;) {
       const names = S.features.filter((n) => n !== last || S.features.length === 1), type = last = names[Math.floor(rand() * names.length)], F = FEATURES[type];
@@ -119,7 +123,7 @@ export class Terrain {
   middle(f, s) { return f.lane === undefined ? f.x : this.lane(f.lane, s); }
   /** A run laid out by hand: `list` of [what, s, lane, more]. Rails, trees and snowmen are kept for whoever puts them up. */
   lay(list) {
-    this.laid = { rails: [], trees: [], ice: [], cables: [], groomer: null };
+    this.laid = { rails: [], trees: [], ice: [], powder: [], cables: [], groomer: null };
     for (const [type, s, lane, more = {}] of list) {
       const F = SHAPES[type];
       if (F) { const f = { type, s, lane, off: 0, count: 1, run: F.run[0], high: F.high[0], half: F.half[0], ...more }; f.length = F.length(f); f.x = this.lane(lane, s + f.run); this.features.push(f); }
@@ -130,6 +134,13 @@ export class Terrain {
       else if (type === 'groomer') this.laid.groomer = { s, lane, to: s + more.long };
       else if (type === 'corner') this.walls.push({ from: s - more.long / 2, to: s + more.long / 2, side: Math.sign(this.centre(s)) || 1, high: more.high });
       else if (type === 'ice') this.laid.ice.push([this.lane(lane, s), s, more.half, more.long]);
+      else if (type === 'powder') this.laid.powder.push([this.lane(lane, s), s, more.half, more.long]);
+      else if (type === 'tube') this.tubes.push({ from: s, to: s + more.long, lane });
+      else if (type === 'split') this.splits.push({ x: this.lane(lane, s), s, size: more.size ?? 2.7 });
+      else if (type === 'snag') this.snags.push({ x: this.lane(lane, s), s, tall: more.tall ?? 7.5, scratched: !!more.scratched });
+      else if (type === 'ball') this.balls.push({ s, lane });
+      else if (type === 'icicles') this.icicles.push({ s, n: more.n });
+      else if (type === 'slide') this.slide = { from: s, to: s + more.long };
       else if (type === 'bridge') this.gorge = { from: s, to: s + more.long, lane, half: more.half, level: more.level, deep: more.deep };
       else if (type === 'slalom') for (let i = 0; i < more.count; i++) this.laid.trees.push([this.lane(lane, s + i * more.every) + (i % 2 ? 1 : -1) * more.wide, s + i * more.every, 0.72, true]);
       else if (type === 'island') for (let i = 0; i < 4; i++) this.laid.trees.push([this.lane(lane, s + i * 5) + [0.4, -1.1, 1.2, -0.3][i], s + i * 5, [0.8, 1.05, 0.9, 0.7][i]]);
@@ -162,11 +173,11 @@ export class Terrain {
     return Math.max(0, h);
   }
 
+  /** Height of the bare hill at s: steeper and mellower, and level with its foot at the end. */
+  floor(s) { let h = this.style.canyon ? 1.2 * step(10, 60, s) : 0; for (const [size, long, phase] of this.shape.pitch) h += size * (1 + Math.sin(s / long + phase)); return h * (1 - step(this.length - 90, this.length - 8, s)); }
   shapeAt(x, s) {
-    const { pitch, banks } = this.shape, S = this.style;
-    let h = 0;
-    for (const [size, long, phase] of pitch) h += size * (1 + Math.sin(s / long + phase)); // steeper and mellower
-    h *= 1 - step(this.length - 90, this.length - 8, s); // runs out level with the foot of the hill
+    const { banks } = this.shape, S = this.style;
+    let h = this.floor(s);
     for (const [a, b, rise] of S.flats ?? []) h += rise * (even(a, b, s) - even(b, b + BACK, s));
     const G = this.gorge, level = G ? this.near([G.from, G.to], s) : 0; h += ((G?.level ?? 0) - h) * level;
     const settled = step(6, 45, s) * (1 - step(this.length - 50, this.length - 6, s)), c = this.centre(s), side = x > c ? 1 : 0, beside = Math.abs(x - c) - this.half(s);
@@ -179,6 +190,7 @@ export class Terrain {
     for (const w of this.walls) if (s > w.from && s < w.to) h += wallAt(w, c, this.half(s), x, s);
     if (G && s > G.from && s < G.to) h -= G.deep * drop(s - G.from, G.to - G.from) * (1 - step(0.3, 0.52, (x - c) / this.half(s))); // solid ground on her left: the long way round
     for (const p of this.pipes) h += pipeAt(p, Math.abs(x - this.lane(p.lane, s)), s);
+    if (S.canyon) h += S.canyon.high * step(-1, 7, beside) * step(S.canyon.from, S.canyon.from + 40, s) * (1 - step(S.canyon.to - 40, S.canyon.to, s));
     if (S.rough) h += 0.075 * this.rough(s) * (1 + Math.sin((s / RIPPLE) * 2 * Math.PI)) * (1 - step(0, 3, beside));
     for (const f of this.features) {
       const u = s - f.s;
@@ -186,6 +198,7 @@ export class Terrain {
       const v = Math.abs(x - this.middle(f, s));
       if (v < f.half + 3.4) h += SHAPES[f.type].at(f, u) * (1 - step(f.half, f.half + (f.soft ?? 3.4), v));
     }
+    for (const t of this.tubes) { const k = beforeTube(t, s); if (k > 0) h += (this.floor(s) + round(t, Math.abs(x - this.lane(t.lane, s)), s) - h) * k; }
     h *= step(0, 11, this.width / 2 - Math.abs(x)); // rolls down to the flat along both sides
     return h + this.runOut(s);
   }
@@ -193,7 +206,7 @@ export class Terrain {
   /** Trees and rocks: thick beside the run, a few rocks to dodge on it, never down the middle or where jumps land. */
   placeThings(rand) {
     this.things = []; this.poles = [];
-    const free = (x, s, r) => s > 24 && Math.abs(x) < this.width / 2 - 4 && this.things.every((t) => Math.hypot(t.x - x, t.s - s) > r + t.size)
+    const free = (x, s, r) => s > 24 && Math.abs(x) < this.width / 2 - 4 && this.things.every((t) => Math.hypot(t.x - x, t.s - s) > r + t.size) && this.tubes.every((t) => s < t.from - 45 || s > t.to + 30) && this.splits.every((b) => Math.hypot(b.x - x, b.s - s) > b.size + 4)
       && this.features.every((f) => s < f.s - 12 || s > f.s + f.length + 26 || Math.abs(x - this.middle(f, s)) > f.half + 5);
     for (const c of this.laid?.cables ?? []) for (const d of this.towers(c.long, c.every)) this.poles.push([this.lane(c.lane, c.s + d) - 1.6, c.s + d]);
     for (const [x, s, size, slalom] of this.laid?.trees ?? []) this.things.push({ kind: 'tree', x, s, size, turn: rand() * 6.28, slalom: !!slalom });
@@ -211,7 +224,7 @@ export class Terrain {
 
   /** Powder collects beside the run and drifts over it in places; wind polishes some of the run to ice. */
   placeSnow(rand, between) {
-    this.patches = { powder: [], ice: [...this.laid?.ice ?? []] };
+    this.patches = { powder: [...this.laid?.powder ?? []], ice: [...this.laid?.ice ?? []] };
     const { powder, ice } = this.style;
     if (powder) for (let s = 60; s < this.length - 20; s += between([40, 75]) / powder) {
       const across = rand() < 0.3, c = this.centre(s), side = rand() < 0.5 ? -1 : 1;

@@ -80,6 +80,7 @@ export class LabBoard {
     this.teeth = k.build();
     this.tip.add(this.teeth);
     this.brass = new Kit().box([0.12, 0.012, 0.05], '#454b54', { soft: 0.004, at: [0, TOP + 0.005, 0], mat: 'metal' }).cyl(0.026, 0.026, 0.026, '#c4933f', { at: [0, TOP + 0.022, 0], sides: 32, mat: 'metal' }).cyl(0.017, 0.017, 0.006, '#e0b056', { at: [0, TOP + 0.036, 0], sides: 6, mat: 'metal' }).build(); this.tip.add(this.brass);
+    this.lamp = new Kit().box([0.075, 0.02, 0.045], '#23262c', { soft: 0.006, at: [0, TOP + 0.012, 0] }).cyl(0.021, 0.024, 0.026, '#454b54', { at: [0, TOP + 0.022, 0.032], rot: [Math.PI / 2, 0, 0], sides: 24, mat: 'metal' }).cyl(0.019, 0.019, 0.003, '#ffe9b8', { at: [0, TOP + 0.022, 0.047], rot: [Math.PI / 2, 0, 0], sides: 24, mat: 'glow', vary: 0 }).torus(0.055, 0.007, '#d9693a', { at: [0, TOP + 0.006, -0.055], rot: [Math.PI / 2, 0, 0], sides: 28, tube: 6 }).build(); this.lamp.position.z = 0.17; this.tip.add(this.lamp); // hers, laid out on the deck
     // little brass plates mark where parts go
     this.plates = this.sockets.map((s) => {
       const p = new Kit().cyl(0.024, 0.024, 0.004, '#c4933f', { at: [0, 0.001, 0], sides: 32, mat: 'metal' }).cyl(0.008, 0.008, 0.007, '#454b54', { at: [0, 0.002, 0], sides: 6, mat: 'metal' }).build();
@@ -96,15 +97,25 @@ export class LabBoard {
   choose(key, i) { this.choice[key] = i; this.shape(); this.weigh(); this.kick(0.25); }
 
   shape() {
-    const { length, flex, edges, stance, weight } = this.options;
+    const { length, flex, edges, stance, weight, shape, lamp } = this.options;
     this.half = HALF * length.scale;
     if (this.deck) this.deck.scale.z = length.scale;
     for (const s of this.sockets) if (!s.owner) s.at.position.set(s.x, s.y, s.f * this.half);
     for (const b of this.bindings) b.position.z = b.userData.f * this.half * stance.apart;
     this.brass.visible = !!weight.brass; this.brass.position.z = weight.brass * BRASS_AT * this.half;
     this.rods.forEach((r, i) => { r.visible = flex.rods === i + 1; r.scale.z = length.scale; });
+    this.bow(shape.bow); this.lamp.visible = !!lamp.lit;
     this.teeth.visible = edges.teeth;
     this.teeth.scale.z = length.scale;
+  }
+
+  /** The ends of the deck turned up, or as they came. */
+  bow(k) {
+    if (!this.deck || this.bowed === k) return; this.bowed = k; this.deck.updateMatrixWorld(true); const back = this.deck.matrixWorld.clone().invert(), m = new THREE.Matrix4(), v = new THREE.Vector3();
+    this.deck.traverse((o) => {
+      if (!o.isMesh || o.isSkinnedMesh) return; const p = o.geometry.attributes.position, flat = o.userData.flat ??= p.clone(); m.multiplyMatrices(back, o.matrixWorld); const undo = m.clone().invert();
+      for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(flat, i).applyMatrix4(m); v.y += k * 0.085 * Math.max(0, (Math.abs(v.z) / HALF - 0.42) / 0.58) ** 2; v.applyMatrix4(undo); p.setXYZ(i, v.x, v.y, v.z); } p.needsUpdate = true; o.geometry.computeVertexNormals();
+    });
   }
 
   /** All sockets there are right now, including the ones on top of mounted parts. */

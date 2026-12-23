@@ -10,6 +10,7 @@
 #minimap i { flex: none; width: 14px; height: 14px; border-radius: 50%; background: #ffd873; }
 #minimap i.sunset { background: linear-gradient(#ff8a3c 58%, transparent 0 68%, #ff8a3c 0 82%, transparent 0); }
 #minimap i.snow { height: 9px; border-radius: 9px; background: #c9d3de; }
+#minimap i.mist { border-radius: 0; background: linear-gradient(#e8ecff 0 22%, transparent 0 40%, #e8ecff 0 62%, transparent 0 80%, #e8ecff 0); }
 #minimap i.night { background: radial-gradient(circle at 80% 28%, transparent 48%, #e8ecff 52%); }
 :is(.at-title, .in-lab, .opening, .in-movie, .at-results, .show-info) #minimap { display: none; }
 @media (min-width: 701px) { #chatter { max-width: min(560px, calc(100vw - 420px)); } }

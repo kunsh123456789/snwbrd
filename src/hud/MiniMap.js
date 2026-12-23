@@ -83,6 +83,9 @@ export function drawHill(T, park, c = document.createElement('canvas')) {
     if (f.type === 'rollers') { g.fillStyle = DRIFT; for (let i = 0; i < f.count; i++) g.fillRect(f.x - f.half, z(f.s + (i + 0.5) * f.run) - 0.9, f.half * 2, 1.8); continue; }
     const lip = z(f.s + f.run); g.fillStyle = ORANGE; g.beginPath(); g.moveTo(x - f.half, lip - 3); g.lineTo(x, lip); g.lineTo(x + f.half, lip - 3); g.lineTo(x + f.half, lip); g.lineTo(x, lip + 3); g.lineTo(x - f.half, lip); g.fill(); // an arrow over the edge
   }
+  if (T.slide) { g.fillStyle = '#a9b7c9'; for (let s = T.slide.from; s < T.slide.to; s += 26) { const x = T.centre(s); g.beginPath(); g.moveTo(x - 9, z(s)); g.lineTo(x + 9, z(s)); g.lineTo(x, z(s) + 7); g.fill(); } } // the way the snow comes down after her
+  for (const t of T.tubes) { g.lineCap = 'butt'; for (const [w, c] of [[11, INK], [8, STEEL]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); for (let s = t.from; s <= t.to; s += 4) g.lineTo(T.lane(t.lane ?? 0, s), z(s)); g.stroke(); } }
+  for (const r of T.icicles) { g.strokeStyle = '#4f9ed0'; g.lineWidth = 1.6; g.setLineDash([1.6, 1.6]); const x = T.lane(r.lane ?? 0, r.at ?? r.s), h = r.half ?? 8; g.beginPath(); g.moveTo(x - h, z(r.at ?? r.s)); g.lineTo(x + h, z(r.at ?? r.s)); g.stroke(); g.setLineDash([]); }
   g.lineCap = 'round'; for (const l of park.lines) { if (l.kind === 'fence') continue; g.strokeStyle = l.kind === 'log' ? HOUSE : STEEL; g.lineWidth = 1.5; g.beginPath(); for (const [x, s] of l.at) g.lineTo(x, z(s)); g.stroke(); }
   return c;
 }

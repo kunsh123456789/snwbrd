@@ -1,6 +1,6 @@
 /** What time it is on the mountain when each kind of weather comes in, in minutes past midnight. Read down the list `Weather` goes through, time never seems to run backwards: evening, next morning, night, next noon. */
-const COMES = { sunset: 16 * 60 + 20, snow: 8 * 60 + 40, night: 21 * 60 + 15, day: 11 * 60 + 30 };
-const LASTS = { sunset: 75, snow: 420, night: 560, day: 270 }; // minutes until the sky would no longer fit
+const COMES = { sunset: 16 * 60 + 20, snow: 8 * 60 + 40, night: 21 * 60 + 15, mist: 23 * 60 + 40, day: 11 * 60 + 30 };
+const LASTS = { sunset: 75, snow: 420, night: 560, mist: 400, day: 270 }; // minutes until the sky would no longer fit
 const PACE = 6, DAY = 1440;       // seconds played for a minute on the clock
 const SWEEP = 1.4;                // s that the hands take to get to another time of day
 

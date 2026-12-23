@@ -43,6 +43,7 @@ export class SnowContact {
     const wide = (r.stance ?? 1) - 1, heavy = (r.weight ?? 1) - 1; // feet close together tip her over sooner, far apart later; a weight on the nose sinks it in powder, on the tail it keeps it up
     if (wide) k.lean *= 1 - 0.1 * wide;
     if (heavy) { const p = k.powder; if (p) { const f = heavy < 0 ? 1 + 0.6 * p : 1 - 0.65 * p; k.drag *= k.drag > 0 ? f : 1; k.suck *= f; } k.pop *= 1 + 0.07 * heavy; k.grip *= 1 - 0.04 * heavy; }
+    if (r.shape === 1) { const p = 1 - 0.5 * k.powder; k.drag *= k.drag > 0 ? p : 1; k.suck *= p; k.pop *= 1.08; k.grip *= 1 - 0.1 * k.ice; k.lean *= 1.06; } // its ends turned up: over the snow, not through it, and less edge on ice
     if (flex) { k.grip *= 1 + flex * (0.05 + 0.1 * k.ice); k.pop *= 1 - 0.13 * flex; }
   }
 

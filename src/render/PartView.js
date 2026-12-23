@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { Kit } from '../resort/Kit.js';
-import { crank, gauge, blade, spring, nozzle } from '../story/machine.js';
+import { crank, gauge, blade, spring, nozzle, pump, pipe, core } from '../story/machine.js';
 
-const MADE = { crank, gauge, blade, spring, nozzle }, SIZE = 6, NEAR = 3.4;           // times as big as it is, to be seen from up the hill; m she has to come within
+const MADE = { crank, gauge, blade, spring, nozzle, pump, pipe, core }, SIZE = 6, NEAR = 3.4;           // times as big as it is, to be seen from up the hill; m she has to come within
 
 /** The lost part of the snow machine lying on this run: turning over the snow under a marker, until she has it. */
 export class PartView {

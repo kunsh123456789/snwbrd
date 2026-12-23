@@ -78,6 +78,8 @@ export function banked(c, top) {
 const SCALE = [1, 1.125, 1.25, 1.5, 1.667, 2, 2.25, 2.5]; // five notes to an octave: any of them sound well together
 const step = (i) => { const n = Math.min(14, Math.max(0, i)); return SCALE[n % 5] * 2 ** Math.floor(n / 5); }; // up the same five notes for as long as you like
 const WIN = (delay) => [1.5, 2, 2.5].map((r, i) => s('note', 0.13, r, { delay: delay + 0.09 * i }));
+/** Something very big, a good way off, breathing in and out. `gain`: how near. */
+export const breath = (gain) => [{ name: 'whoosh', gain: 0.5 * gain, rate: 0.34 }, { name: 'sub', gain: 0.35 * gain, rate: 0.35 }, { name: 'whoosh', gain: 0.8 * gain, rate: 0.24, delay: 1.35 }, { name: 'sub', gain: 0.5 * gain, rate: 0.27, delay: 1.4 }];
 export const chime = { step: () => [s('note', 0.09, 1.25)], learnt: () => [s('note', 0.12, 1.5), s('note', 0.12, 2, { delay: 0.1 })], pip: () => [s('note', 0.1, 1, { delay: 0.35 }), s('note', 0.12, 1.5, { delay: 0.43 }), s('note', 0.12, 2, { delay: 0.51 })], empty: () => [s('thud', 0.2, 1.5)], win: () => WIN(0) };
 
 /** What rings while she is at it. `n`: how many tricks are in the combo, so every one is a step higher than the last. */

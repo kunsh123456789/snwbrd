@@ -1,6 +1,13 @@
 import * as THREE from 'three';
 import { RAPIER } from '../physics/PhysicsWorld.js';
 import { GROUPS } from './Grind.js';
+import { WIDE } from './Gaps.js';
+
+/** Corners of one half of a split boulder: a dome cut down the middle, its flat side to the gap. */
+export function half(size, side) {
+  const out = []; for (let i = 0; i <= 8; i++) for (let j = 0; j <= 6; j++) { const a = (i / 8 - 0.5) * Math.PI, b = (j / 6) * Math.PI / 2, k = 1 + 0.09 * Math.sin(i * 2.3 + j * 1.7 + side); out.push(side * (WIDE / 2 + 0.05 + size * 0.95 * k * Math.cos(a) * Math.cos(b) + 0.12 * Math.sin(b)), size * 1.35 * k * Math.sin(b) - 0.4, size * 1.05 * k * Math.sin(a) * Math.cos(b)); }
+  return new Float32Array(out);
+}
 
 /** The solid parts of the trees and rocks on the generated hill. Drawing them is up to `render/Things.js`. */
 export class Obstacles {
@@ -25,6 +32,10 @@ export class Obstacles {
     });
     for (const [x, s] of this.terrain.poles) { // the towers of the old lift
       this.ground.point(x, s, at); const body = world.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(at.x, at.y + 2.5, at.z)); world.createCollider(RAPIER.ColliderDesc.capsule(2.5, 0.2), body); this.bodies.push(body);
+    }
+    for (const t of this.terrain.snags) { this.ground.point(t.x, t.s, at); const body = world.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(at.x, at.y + t.tall / 2, at.z)); world.createCollider(RAPIER.ColliderDesc.capsule(t.tall / 2, 0.26), body); this.bodies.push(body); }
+    for (const b of this.terrain.splits) for (const side of [-1, 1]) { // the two halves of a boulder
+      this.ground.point(b.x, b.s, at); const body = world.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(at.x, at.y, at.z).setRotation(this.slope.rotation)); world.createCollider(RAPIER.ColliderDesc.convexHull(half(b.size, side)).setFriction(0.1), body); this.bodies.push(body);
     }
     // Side rails: smooth, so she slides along them, and to the physics too tall to be thrown over.
     const a = new THREE.Vector3(), b = new THREE.Vector3(), m = new THREE.Matrix4(), dir = new THREE.Vector3(), out = new THREE.Vector3(), n = this.slope.normal;

@@ -5,12 +5,12 @@ import { LIFTS } from './lifts.js';
 export const CHAPTERS = [
   { id: 'gone', name: 'The machine is gone', ready: true },
   { id: 'snowdrop', name: 'Snowdrop: the crank handle', part: 'crank', ready: true }, { id: 'shadow', name: 'Long Shadow: the pressure gauge', part: 'gauge', ready: true }, { id: 'icebox', name: 'The Icebox: the fan blade', part: 'blade', ready: true },
-  { id: 'harold', name: 'Harold\'s Leap: the big spring', part: 'spring', ready: true }, { id: 'washboard', name: 'The Washboard: the snow nozzle', part: 'nozzle', ready: true }, { id: 'rope', name: 'Past the Rope: the pump' },
-  { id: 'throat', name: 'The Throat: the long pipe' }, { id: 'quiet', name: 'The Quiet Side: the engine core' }, { id: 'garage', name: 'The garage' },
+  { id: 'harold', name: 'Harold\'s Leap: the big spring', part: 'spring', ready: true }, { id: 'washboard', name: 'The Washboard: the snow nozzle', part: 'nozzle', ready: true }, { id: 'rope', name: 'Past the Rope: the pump', part: 'pump', ready: true },
+  { id: 'throat', name: 'The Throat: the long pipe', part: 'pipe', ready: true }, { id: 'quiet', name: 'The Quiet Side: the engine core', part: 'core', ready: true }, { id: 'garage', name: 'The garage' },
   { id: 'backroad', name: 'The Backroad' }, { id: 'basement', name: 'The basement' },
 ];
 /** The chapter that a run is for. */
-export const CLIMB = { green: 1, blue: 2, black: 3, harold: 4, washboard: 5 };
+export const CLIMB = { green: 1, blue: 2, black: 3, harold: 4, washboard: 5, rope: 6, throat: 7, quiet: 8 };
 const NEW = { at: 0, told: {}, got: {}, bag: {}, prints: 0, turn: 0 }; // `got`: the parts of the machine that have been found; the chapter, which scenes have been and what was picked in them, and how often it has been jumped about in
 
 /** How far the story is, kept with the rest of the game. */
@@ -34,7 +34,7 @@ export class Story {
   /** Edges and flex are earned, but who had the workshop before that was so keeps them (`kept`). Asked at the lab's door. */
   settle() { if (this.state.kept === undefined) this.put({ kept: !!this.save.progress.board }); }
   /** What can be done to the board so far. */
-  get tools() { const { kept, told } = this.state; return { wax: told.crank !== undefined, edges: !!kept || told.gauge !== undefined, flex: !!kept || told.blade !== undefined, stance: told.spring !== undefined, weight: told.nozzle !== undefined }; }
+  get tools() { const { kept, told } = this.state; return { wax: told.crank !== undefined, edges: !!kept || told.gauge !== undefined, flex: !!kept || told.blade !== undefined, stance: told.spring !== undefined, weight: told.nozzle !== undefined, shape: told.pump !== undefined, lamp: told.pipe !== undefined }; }
   reach(n) { if (n > this.state.at) this.put({ at: n }); }
   /** To a chapter, back or on. What belongs to it and to later ones has not happened yet. */
   jump(n) { const { told, got, turn } = this.state, parts = CHAPTERS.slice(0, n).map((c) => c.part), before = new Set([...SCENES, ...LIFTS].filter((s) => s.from < n).map((s) => s.id)); this.put({ at: n, turn: turn + 1, prints: 0, bag: n ? this.state.bag : {}, told: Object.fromEntries(Object.entries(told).filter(([id]) => before.has(id))), got: Object.fromEntries(Object.entries(got).filter(([id]) => parts.includes(id))) }); }

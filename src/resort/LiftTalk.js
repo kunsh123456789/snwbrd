@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { Hands, GRIPS, facing } from '../story/Hands.js';
 import { Telling } from '../story/Telling.js';
 import { ChoiceBox } from '../story/ChoiceBox.js';
+import { breath } from '../sound/moments.js';
 
 const { clamp, lerp, smoothstep } = THREE.MathUtils, V = (x, y, z) => new THREE.Vector3(x, y, z), _v = new THREE.Vector3(), _w = new THREE.Vector3();
 export const APART = 0.34;                              // m from the middle of the seat to her, and on the other side to him
@@ -17,10 +18,10 @@ export class LiftTalk {
   get on() { return !!this.tale; }
   /** `onEnd(picked)`: they are through. */
   start(scene, onEnd) {
-    const { chatter } = this; this.yaw = LOOKS.ahead[0]; this.pitch = LOOKS.ahead[1]; this.look = 'ahead'; this.free = 0; this.t = 0; this.pat = 9; this.show = this.jig = this.drop = 9; this.halted = this.together = false; this.go = 1; this.joined = 0; this.out = null; chatter.hush();
+    const { chatter } = this; this.yaw = LOOKS.ahead[0]; this.pitch = LOOKS.ahead[1]; this.look = 'ahead'; this.free = 0; this.t = 0; this.pat = 9; this.show = this.jig = this.drop = 9; this.halted = this.together = false; this.go = 1; this.joined = 0; this.out = null; this.held = undefined; chatter.hush();
     document.body.classList.add('lift-talk'); this.hands.group.visible = true;
     const host = {
-      get line() { return chatter.line; }, say: (l, who) => chatter.say(l[0].replace(/\*/g, ''), l[1], who), eye: () => {}, halt: (on) => { this.halted = on; this.fx.all([{ name: 'metal', gain: 0.35, rate: on ? 0.5 : 0.65 }, { name: 'cloth', gain: 0.3, delay: 0.1 }]); }, pray: (on) => { this.together = on; this.fx.play({ name: 'cloth', gain: 0.3 }); }, faint: () => { this.out = 0; this.fx.play({ name: 'cloth', gain: 0.4, rate: 0.8, delay: 0.5 }); this.fx.play({ name: 'thud', gain: 0.35, rate: 0.9, delay: 0.75 }); }, drip: () => { this.drop = 0; }, bounce: () => { this.jig = 0; for (let i = 0; i < 5; i++) this.fx.play({ name: 'cloth', gain: 0.3, rate: 1.4, delay: 0.32 * i }); }, speaker: () => { this.fx.play({ name: 'click', gain: 0.6, rate: 0.8 }); this.fx.play({ name: 'metal', gain: 0.12, rate: 1.9, delay: 0.15 }); },
+      get line() { return chatter.line; }, say: (l, who) => chatter.say(l[0].replace(/\*/g, ''), l[1], who), eye: () => {}, halt: (on) => { this.halted = on; this.fx.all([{ name: 'metal', gain: 0.35, rate: on ? 0.5 : 0.65 }, { name: 'cloth', gain: 0.3, delay: 0.1 }]); }, pray: (on) => { this.together = on; this.fx.play({ name: 'cloth', gain: 0.3 }); }, faint: () => { this.out = 0; this.fx.play({ name: 'cloth', gain: 0.4, rate: 0.8, delay: 0.5 }); this.fx.play({ name: 'thud', gain: 0.35, rate: 0.9, delay: 0.75 }); }, drip: () => { this.drop = 0; }, breathe: () => { this.fx.all(breath(0.5)); }, hold: () => { this.held = 0; this.fx.play({ name: 'cloth', gain: 0.4 }); }, bounce: () => { this.jig = 0; for (let i = 0; i < 5; i++) this.fx.play({ name: 'cloth', gain: 0.3, rate: 1.4, delay: 0.32 * i }); }, speaker: () => { this.fx.play({ name: 'click', gain: 0.6, rate: 0.8 }); this.fx.play({ name: 'metal', gain: 0.12, rate: 1.9, delay: 0.15 }); },
       look: (n) => { this.look = n; }, laugh: () => this.laugh(), shake: () => { this.show = 0; for (const d of [0.1, 0.35, 0.6, 0.85]) this.fx.play({ name: 'cloth', gain: 0.35, rate: 1.5, delay: d }); }, pat: () => { this.pat = 0; for (const d of [0.1, 0.45]) this.fx.play({ name: 'cloth', gain: 0.4, rate: 1.3, delay: d }); },
       ask: (o) => { chatter.hold = !!o; if (!o) chatter.hush(); this.choices.show(o); },
     };
@@ -51,8 +52,10 @@ export class LiftTalk {
     const at = this.chatter.line || this.tale.asking; this.walker.glance = { yaw: at || Math.sin(this.t * 0.4) > 0.3 ? -1.25 : -0.12, pitch: 0.02 };
     const rub = this.show < 1.4 ? Math.sin(Math.PI * this.show / 1.4) : 0; // how he waxes a board: along the bar and back
     const j = smoothstep(this.joined, 0, 1);
+    const lent = this.held === undefined ? 0 : smoothstep(this.held += dt, 0.2, 1.1); // his left hand, in hers
     for (const h of this.hands.both) {
       const s = h.side, x = rope.x + APART + 0.03 + s * 0.13 + (s > 0 ? 0.07 * rub * Math.sin(this.show * 25) : 0), on = _w.set(x, rope.y + BAR[0] + 0.05 - 0.25 * limp, rope.z + BAR[1] + 0.088), q = facing(-s * 0.05, -0.12), elbow = V(x + s * 0.09, rope.y + BAR[0] + 0.02, rope.z + 0.42);
+      if (s < 0 && lent) { on.lerp(_v.set(rope.x + APART - 0.19, rope.y + EYES - 0.42, rope.z - 0.16), lent); q.slerp(facing(0.35, 0.05, 0.9), lent); }
       if (j > 0.001) { on.lerp(_v.set(rope.x + APART - 0.1 + s * 0.0165, rope.y + EYES - 0.21, rope.z - 0.27), j); q.slerp(facing(0, 1.12, -s * Math.PI / 2), j); elbow.lerp(_v.set(rope.x + APART - 0.02 + s * 0.24, rope.y + EYES - 0.48, rope.z + 0.05), j); } // palm to palm, fingers up
       h.put(on, q, elbow, false); h.pose(j > 0.5 ? GRIPS.flat : GRIPS.hold, 1);
     }

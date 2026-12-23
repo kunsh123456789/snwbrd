@@ -15,7 +15,7 @@ The story itself is in STORY.md. Each step ends with something to play, and the 
 | 4. Her and him (done) | The Stamp; Orders; Eyes up, piggy; the bag | they work on Snowdrop and in the village |
 | 5. Slopes 2 and 3 (done) | slalom and fallen trees, banked corners, ice bridge; lifts 2 and 3; edges and flex become things to earn; The M Word | |
 | 6. Slopes 4 and 5 (done) | half-pipe, quarter-pipe, rooftops, lift cable, rail lines, groomer; lifts 4 and 5; stance and weight; the tow rope | |
-| 7. Slopes 6 to 8 | off-road: rock gaps, split boulder, snowballs, giant pipe, icicles, avalanche; night and fog; lifts 6 to 8; board shape and headlamp | all eight parts can be found |
+| 7. Slopes 6 to 8 (done) | off-road: rock gaps, split boulder, snowballs, giant pipe, icicles, avalanche; night and fog; lifts 6 to 8; board shape and headlamp | all eight parts can be found |
 | 8. Side missions | in batches of five or six, with the lab scenes and While she's distracted; can be done in between steps 5 to 7 | |
 | 9. The garage and the Backroad | the garage, the old woman, riding in first person, the camp, the ninth part | |
 | 10. The end of Act 1 | the confrontation, the basement, the backstory, lights out | Act 1 plays from start to finish |

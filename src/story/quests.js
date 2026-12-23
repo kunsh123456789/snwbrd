@@ -40,6 +40,23 @@ const QUESTS = {
     { text: 'Bring it to Lily in the lab', to: 'lab', done: (n) => n.told('nozzle') !== undefined },
     { text: 'Put ballast on the nose or the tail', to: 'lab', done: (n) => n.has('brass') },
   ],
+  rope: [
+    { text: 'Ride the lift to Past the Rope', to: 'lift', done: (n) => n.has('pump') || n.on === 'rope' },
+    { text: 'Find the pump', to: 'pump', done: (n) => n.has('pump') },
+    { text: 'Bring it to Lily in the lab', to: 'lab', done: (n) => n.told('pump') !== undefined },
+    { text: 'Turn the ends of the board up', to: 'lab', done: (n) => n.has('bow') },
+  ],
+  throat: [
+    { text: 'Ride the lift up The Throat', to: 'lift', done: (n) => n.has('pipe') || n.on === 'throat' },
+    { text: 'Find the long pipe', to: 'pipe', done: (n) => n.has('pipe') },
+    { text: 'Bring it to Lily in the lab', to: 'lab', done: (n) => n.told('pipe') !== undefined },
+    { text: 'Switch on the headlamp', to: 'lab', done: (n) => n.has('beam') },
+  ],
+  quiet: [
+    { text: 'Ride the lift up The Quiet Side', to: 'lift', done: (n) => n.has('core') || n.on === 'quiet' },
+    { text: 'Find the engine core', to: 'core', done: (n) => n.has('core') },
+    { text: 'Bring it to Lily in the lab', to: 'lab', done: (n) => n.told('core') !== undefined },
+  ],
 };
 export const inOrder = CHAPTERS.filter((c) => QUESTS[c.id]);
 

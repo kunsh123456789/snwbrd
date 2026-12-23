@@ -292,6 +292,14 @@ export class Tricks {
   roofed() { this.item('Rooftop', 450, { step: 0.5, bonus: true }); this.on('roofed'); }
   /** Over the groomer. */
   groomed() { this.item('Over the groomer', 900, { bonus: true }); this.boost(5); this.on('groomed'); }
+  /** Out there: from rock to rock, through a split boulder, over a snowball, under icicles that stayed up, round the giant pipe, and away from an avalanche. */
+  gapped() { this.item('Rock gap', 700, { bonus: true }); this.boost(4); this.on('wilds', 'gap'); }
+  threaded() { this.item('Split boulder', 600, { step: 0.5, bonus: true }); this.burst(4); this.on('wilds', 'split'); }
+  overBall() { this.item('Snowball jumped', 650, { bonus: true }); this.burst(4); this.on('wilds', 'ball'); }
+  hushed() { this.item('Not a sound', 350, { step: 0.5, bonus: true }); this.on('wilds', 'quiet'); }
+  overhead() { this.item('Upside down', 500, { step: 0.5, bonus: true }); this.on('wilds', 'over'); }
+  looped(n) { this.item('Full loop', 1000, { bonus: true }).label = n > 1 ? `Full loop × ${n}` : 'Full loop'; this.on('wilds', 'loop', n); }
+  outran() { this.item('Outran it', 2000, { bonus: true }); this.boost(6); this.on('wilds', 'out'); }
   /** Hopped over a branch of a fallen tree. */
   branch() { this.item('Branch hopped', 250, { step: 0.5, bonus: true }); this.on('branch'); }
   /** All the way over the ice bridge before it was gone. */

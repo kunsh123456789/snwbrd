@@ -38,3 +38,5 @@
 
 /* he held his breath until he went: dark, and back again */
 .lift-faint { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; z-index: 1; }
+/* eight runs, two by two */
+@media (min-width: 760px) { .resort-runs { width: min(800px, calc(100vw - 32px)); grid-template-columns: 1fr 1fr; } .resort-runs :is(h2, .resort-ghost, .resort-back) { grid-column: 1 / -1; } }

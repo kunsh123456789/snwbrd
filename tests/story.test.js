@@ -34,7 +34,7 @@ for (const s of SCENES) {
   }
 }
 for (const L of LIFTS) { // the talk on the lift, every way through it, against the story file
-  const no = +L.id.slice(4), text = readFileSync(new URL('../docs/STORY.md', import.meta.url), 'utf8'), part = text.slice(text.indexOf(`### Lift ${no}.`), text.indexOf(`### Lift ${no + 1}.`)), plain = (x) => x.replace(/\*/g, ''), heard = new Set(), faces = new Set(), odd = []; let least = 1e9, most = 0;
+  const no = +L.id.slice(4), text = readFileSync(new URL('../docs/STORY.md', import.meta.url), 'utf8'), from = text.indexOf(`### Lift ${no}.`), part = text.slice(from, from + 5 + text.slice(from + 5).search(/^##/m)), plain = (x) => x.replace(/\*/g, '').replace('[, @]', ', [name]'), heard = new Set(), faces = new Set(), odd = []; let least = 1e9, most = 0;
   for (let w = 0; w < 32; w++) {
     const h = stage(); h.ask = (o) => { h.options = o; for (const x of o ?? []) if (!x.act) heard.add(x.text); }; let end = null, n = 0; const t = new Telling(L, h, (p) => { end = p; }); let k = 0;
     while (end === null && n++ < 30000) { h.tick(t, 1 / 60); if (t.asking) { if (t.options.length === 1) t.pick(0); else t.pick((w >> k++) & 1); } }
@@ -93,7 +93,8 @@ for (const L of LIFTS) { // the talk on the lift, every way through it, against 
   s.find('crank'); seen.push(next()); s.tell('crank', ''); seen.push(next()); s.find('wax'); check('one step after another, to the end', new Set(seen).size === 6 && now().name.startsWith('Long Shadow') && now().next.to === 'lift', seen.join(' > '));
   const go = [], part = (id, run, tool) => { go.push(next()); s.climb(run); go.push(next({ on: run })); s.find(id); go.push(next()); s.tell(id, ''); go.push(next()); if (tool) s.find(tool); };
   part('gauge', 'blue', 'teeth'); check('Long Shadow is done when the edges have been tried', now().name.startsWith('The Icebox')); part('blade', 'black'); s.tell('mword', 'B'); check('The Icebox: then bend the board', next() === 'Choose how far the board bends', next()); s.find('bend'); check('and then Harold\'s Leap', now().name.startsWith('Harold'), now().name);
-  part('spring', 'harold', 'feet'); check('it is done when he has chosen how she stands', now().name.startsWith('The Washboard') && s.tools.stance, now().name); part('nozzle', 'washboard', 'brass'); check('the weight too, and there is no more yet', s.tools.weight && now().over, [...go, next()].join(' > '));
+  part('spring', 'harold', 'feet'); check('it is done when he has chosen how she stands', now().name.startsWith('The Washboard') && s.tools.stance, now().name); part('nozzle', 'washboard', 'brass'); check('the weight too', s.tools.weight && now().name.startsWith('Past the Rope'));
+  part('pump', 'rope', 'bow'); part('pipe', 'throat', 'beam'); check('out past the rope: the shape, then the lamp', s.tools.shape && s.tools.lamp && now().name.startsWith('The Quiet Side'), now().name); part('core', 'quiet'); check('all eight parts, and there is no more yet', now().over && ['crank', 'gauge', 'blade', 'spring', 'nozzle', 'pump', 'pipe', 'core'].every((p) => s.has(p) && s.told(p) !== undefined), [...go, next()].join(' > '));
   s.jump(1); check('and back with the story', next() === seen[2]); s.jump(0); check('from the very start too', next({ seenLab: false }) === seen[0]);
 }
 console.log(failed ? `${failed} failed` : 'all passed'); process.exit(failed ? 1 : 0);

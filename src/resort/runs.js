@@ -66,6 +66,40 @@ const WASHBOARD = [
 ];
 
 /**
+ * Past the Rope: nobody grooms it. Powder up to her knees, which holds any board without a weight on its tail; rocks to jump between down the middle, a boulder
+ * split in two in every lane, and what comes rolling after her. The dead trees are scratched, higher up than anybody could reach.
+ */
+const gap = (s, lane, wide, more) => ['gap', s, lane, { wide, ...more }], split = (s, lane) => ['split', s, lane], ball = (s, lane) => ['ball', s, lane], snag = (s, lane, scratched = true) => ['snag', s, lane, { scratched, tall: 6.5 + (s % 5) * 0.5 }];
+const ROPE = [
+  ['powder', 400, 0, { half: 62, long: 372 }],
+  gap(96, 0, 8), split(172, 0), gap(214, 0, 10), split(300, 0), ['kicker', 338, 0, { run: 10, high: 1.6, half: 3.8 }], gap(398, 0, 11, { high: 3 }), split(486, 0), fallen(516, 40, 14, 28), gap(588, 0, 12, { high: 3.1 }), split(676, 0),
+  shave(80, 6, 13), split(190, -1), shave(226, 7, 13), ['drop', 336, -1, { run: 22, high: 1.7, half: 6 }], split(392, -1), shave(424, 8, 13), ['kicker', 556, -1, { run: 10, high: 1.6, half: 3.8 }], shave(604, 6, 13),
+  bumps(76, 5), split(186, 1), ['drop', 230, 1, { run: 24, high: 1.8, half: 6 }], bumps(288, 5), gap(410, 1, 9), split(470, 1), bumps(500, 6), split(636, 1),
+  ball(134, 1), ball(262, -1), ball(368, 1), ball(456, -1), ball(554, 1), ball(640, 0),
+  snag(118, 0.5), snag(158, -0.55), snag(264, 0.5), snag(330, -0.5), snag(380, 0.52), snag(462, -0.5), snag(494, 0.5), snag(560, -0.52), snag(570, 0.5), snag(660, 0.5), snag(668, -0.5),
+];
+/**
+ * The Throat: a gorge of ice that gets narrower until it is a pipe, twice. Over the open stretches hang rows of icicles that do not like noise.
+ */
+const THROAT = [
+  glass(96, 0.4, 7, 18), glass(150, -0.4, 7, 20), glass(204, 0, 14, 14), glass(430, 0.3, 9, 20), glass(480, 0, 14, 18), glass(668, 0, 14, 20),
+  ['kicker', 78, 0, { run: 9, high: 1.2, half: 3.4 }], ['icicles', 122, 0, { n: 6 }], ['rail', 132, -0.9, { long: 26 }], ['icicles', 170, 0, { n: 7 }], ['kicker', 176, 0.5, { run: 9, high: 1.3, half: 3.2 }], ['icicles', 206, 0, { n: 6 }],
+  ['tube', 256, 0, { long: 118 }],
+  ['icicles', 414, 0, { n: 7 }], ['table', 420, 0, { run: 9, high: 1.2, half: 3.8 }], ['icicles', 452, 0, { n: 6 }], ['icicles', 482, 0, { n: 7 }],
+  ['tube', 528, 0, { long: 112 }],
+  ['icicles', 676, 0, { n: 6 }], ['icicles', 694, 0, { n: 7 }],
+];
+/** The Quiet Side: night, fog, and nobody about. Further down the snow above her lets go. */
+const QUIET = [
+  ['powder', 130, 1, { half: 12, long: 50 }], ['powder', 360, -1, { half: 13, long: 60 }], ['powder', 700, 0, { half: 60, long: 46 }],
+  ['table', 90, 0, { run: 10, high: 1.2, half: 4 }], fallen(140, 40, 14, 28), split(226, 0), ['drop', 262, 0, { run: 24, high: 1.8, half: 7 }], gap(326, 0, 9), fallen(392, 42, 15, 29), split(462, 0),
+  shave(78, 6), shave(200, 6), split(312, -1), shave(340, 7), ['kicker', 460, -1, { run: 10, high: 1.5, half: 3.8 }],
+  bumps(82, 5), split(196, 1), bumps(224, 5), ['kicker', 330, 1, { run: 10, high: 1.5, half: 3.8 }], bumps(372, 5),
+  ['slide', 476, 0, { long: 206 }], ['drop', 512, 0, { run: 24, high: 1.8, half: 9 }], split(556, 0), split(566, -0.8), split(574, 0.8), ['kicker', 590, 0, { run: 11, high: 1.9, half: 5 }], fallen(626, 34, 16), ['kicker', 606, -0.9, { run: 10, high: 1.6, half: 3.8 }], ['kicker', 606, 0.9, { run: 10, high: 1.6, half: 3.8 }],
+  snag(168, 0.5), snag(296, -0.5), snag(440, 0.5),
+];
+
+/**
  * The marked runs of the resort, easiest first. Each is a hill number and a style for `Terrain`: what it leaves out of
  * this list stays as wild as a random hill. `groomed` is how much of the lumps is left (1 = untouched snow).
  */
@@ -80,6 +114,12 @@ export const RUNS = [
     style: { lay: HAROLD, path: [[10, 58, 0.4]], pitch: 0.55, width: 23, swing: 0.12, banks: 0.6, noise: 0.35, groomed: 0.3, powder: 0, ice: 0, runRocks: false, rails: true, heavy: true } },
   { id: 'washboard', name: 'The Washboard', level: 'Orange', sign: '▲', color: '#d9662b', seed: 58, about: 'Half-pipes, rail after rail, and a groomer in the way.', part: { id: 'nozzle', name: 'Snow nozzle', s: 718 },
     style: { lay: WASHBOARD, path: [[8, 62, 1.2]], rough: [[78, 148], [396, 452], [606, 666]], pitch: 0.4, width: 25, swing: 0.07, banks: 0.4, noise: 0.25, groomed: 0.2, powder: 0, ice: 0, runRocks: false, rails: true } },
+  { id: 'rope', name: 'Past the Rope', level: 'Closed', sign: '✕', color: '#7a4fa3', seed: 341, off: true, about: 'Deep powder, rock gaps, and snowballs coming after you.', part: { id: 'pump', name: 'Pump', s: 716 },
+    style: { lay: ROPE, path: [[12, 60, 0.9]], pitch: 0.5, width: 23, banks: 0.7, noise: 0.7, groomed: 0.9, powder: 0, ice: 0, runRocks: false, rails: false, off: true } },
+  { id: 'throat', name: 'The Throat', level: 'Closed', sign: '✕', color: '#1f8fa6', seed: 77, off: true, about: 'A gorge of ice, and a pipe you can ride upside down.', part: { id: 'pipe', name: 'Long pipe', s: 718 },
+    style: { lay: THROAT, path: [[7, 58, 0.5]], canyon: { from: 60, to: 740, high: 8 }, pitch: 0.45, width: 12.5, swing: 0.08, banks: 0.3, noise: 0.3, groomed: 0.4, powder: 0, ice: 0, runRocks: false, rails: false, off: true } },
+  { id: 'quiet', name: 'The Quiet Side', level: 'Closed', sign: '✕', color: '#4a5a78', seed: 418, off: true, dark: true, about: 'Night and fog. Bring a lamp.', part: { id: 'core', name: 'Engine core', s: 722, up: 0.75 },
+    style: { lay: QUIET, path: [[9, 62, 2.2]], pitch: 0.5, width: 21, banks: 0.6, noise: 0.45, groomed: 0.6, powder: 0, ice: 0, runRocks: false, rails: false, off: true } },
 ];
 /** Where the game begins (src/intro). Not on the piste map: straight, wide and smooth, with small jumps once the lessons are over. */
 export const FIRST = { id: 'first', name: 'First slope', color: '#e0702c', seed: 7,

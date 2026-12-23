@@ -66,7 +66,7 @@ function check(name, ok, info) {
     }
     return { id, wall, time, over, top, slowest, airs };
   };
-  const rides = RUNS.flatMap((r) => [0, 1, -1].map((wall) => [r, wall]));
+  const rides = RUNS.filter((r) => !r.off).flatMap((r) => [0, 1, -1].map((wall) => [r, wall]));
   if (!isMainThread) {
     const mine = [];
     for (let seed = workerData; seed <= HILLS; seed += threads) mine.push(ride(seed));

@@ -25,6 +25,12 @@ export const KINDS = {
     sky: sky({ low: [0.030, 0.050, 0.105], high: [0.004, 0.009, 0.028], glow: [0.10, 0.14, 0.23], blaze: [0.10, 0.13, 0.19], shade: [0.012, 0.018, 0.034], shadeSun: [0.045, 0.060, 0.095], lit: [0.045, 0.062, 0.10], litSun: [0.34, 0.42, 0.56], cover: [0.52, 0.80], thick: 0.8 }),
     disc: [4.2, 4.6, 5.2], halo: 0.10, dome: [0.085, 0.140, 0.30], ground: [0.075, 0.095, 0.16], fill: [0.62, 0.66, 0.86], loose: [0.13, 0.20, 0.38], fall: 240, wind: 1.1, gale: 0.12, shine: 0.25,
   },
+  /** Only on The Quiet Side: the same night, in fog. */
+  mist: {
+    air: air({ away: [0.082, 0.106, 0.158], thick: 12, toward: [0.150, 0.180, 0.235], much: 0.7, up: [0.030, 0.042, 0.078], glow: 1.5, sun: [0.062, 0.088, 0.15], shade: [0.24, 0.215, 0.175], lamps: 1, night: 1 }),
+    sky: sky({ low: [0.082, 0.106, 0.158], high: [0.040, 0.055, 0.092], glow: [0.11, 0.135, 0.185], blaze: [0.03, 0.04, 0.06], shade: [0.030, 0.042, 0.070], shadeSun: [0.055, 0.070, 0.10], lit: [0.055, 0.072, 0.11], litSun: [0.12, 0.15, 0.20], cover: [0.2, 0.7], thick: 1.1 }),
+    disc: [1.2, 1.35, 1.6], halo: 0.25, dome: [0.140, 0.168, 0.225], ground: [0.105, 0.120, 0.155], fill: [0.62, 0.66, 0.78], loose: [0.17, 0.21, 0.31], fall: 900, wind: 0.5, gale: 0.05, shine: 0.05,
+  },
 };
 export const ORDER = ['sunset', 'snow', 'night', 'day'];
 const LASTS = 260, SLOW = 28;    // s: how long one stays when you do nothing about it, and how long the next takes to come
