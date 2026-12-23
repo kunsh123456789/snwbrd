@@ -70,7 +70,8 @@ export const SCENES = [
     id: 'blade', name: 'The fan blade', where: 'bench', from: 3, when: (saved) => !!saved.story?.got?.blade,
     shots: { her: { at: [0.5, 1.5, 1.75], to: [1.02, 1.1, 0] }, bench: { at: [0.42, 1.52, 1.5], to: [0.82, 1.12, 0] } },
     play: [
-      { eye: 'her', do: 'offer', rest: 1.7 },
+      { eye: 'her', do: 'offer', rest: 1.5 },
+      { say: ['You carried that all the way down? In your *hands*? ...I\'d have used a bag.', 'smug', 'Talk'] },
       { eye: 'bench', do: 'give', rest: 1.5 },
       { eye: null, do: null },
     ],
@@ -146,6 +147,24 @@ export const SCENES = [
           { say: ['I\'m *so* worried about you.', 'happy', 'Talk'] }, { do: 'lower', rest: 0.4 },
         ] },
       ] },
+      { eye: null, do: null },
+    ],
+  },
+  {
+    id: 'spring', name: 'The big spring', where: 'bench', from: 4, when: (saved) => !!saved.story?.got?.spring,
+    shots: { her: { at: [0.5, 1.5, 1.75], to: [1.02, 1.1, 0] }, bench: { at: [0.42, 1.52, 1.5], to: [0.82, 1.12, 0] } },
+    play: [
+      { eye: 'her', do: 'offer', rest: 1.7 },
+      { eye: 'bench', do: 'give', rest: 1.5 },
+      { eye: null, do: null },
+    ],
+  },
+  {
+    id: 'nozzle', name: 'The snow nozzle', where: 'bench', from: 5, when: (saved) => !!saved.story?.got?.nozzle,
+    shots: { her: { at: [0.5, 1.5, 1.75], to: [1.02, 1.1, 0] }, bench: { at: [0.42, 1.52, 1.5], to: [0.82, 1.12, 0] } },
+    play: [
+      { eye: 'her', do: 'offer', rest: 1.7 },
+      { eye: 'bench', do: 'give', rest: 1.5 },
       { eye: null, do: null },
     ],
   },

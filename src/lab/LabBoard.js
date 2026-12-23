@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { Kit } from './bays/Kit.js';
 import { CHOICES, PARTS, onBench } from './parts.js';
 
+const BRASS = 0.9, BRASS_AT = 0.86;                    // kg of the little weight, and how far out it goes, in halves of the board
 const HALF = 0.78, WIDTH = 0.26, BARE_MASS = 4, TOP = 0.017;
 const MAX_STACK = 3;
 const { clamp } = THREE.MathUtils;
@@ -78,6 +79,7 @@ export class LabBoard {
     for (let i = 0; i < 26; i++) for (const s of [-1, 1]) k.cyl(0.011, 0.001, 0.02, '#dfe4ea', { at: [s * (WIDTH / 2 - 0.011), 0.008, -0.55 + i * 0.044], rot: [0, 0, -s * Math.PI / 2], sides: 4, mat: 'metal' });
     this.teeth = k.build();
     this.tip.add(this.teeth);
+    this.brass = new Kit().box([0.12, 0.012, 0.05], '#454b54', { soft: 0.004, at: [0, TOP + 0.005, 0], mat: 'metal' }).cyl(0.026, 0.026, 0.026, '#c4933f', { at: [0, TOP + 0.022, 0], sides: 32, mat: 'metal' }).cyl(0.017, 0.017, 0.006, '#e0b056', { at: [0, TOP + 0.036, 0], sides: 6, mat: 'metal' }).build(); this.tip.add(this.brass);
     // little brass plates mark where parts go
     this.plates = this.sockets.map((s) => {
       const p = new Kit().cyl(0.024, 0.024, 0.004, '#c4933f', { at: [0, 0.001, 0], sides: 32, mat: 'metal' }).cyl(0.008, 0.008, 0.007, '#454b54', { at: [0, 0.002, 0], sides: 6, mat: 'metal' }).build();
@@ -94,11 +96,12 @@ export class LabBoard {
   choose(key, i) { this.choice[key] = i; this.shape(); this.weigh(); this.kick(0.25); }
 
   shape() {
-    const { length, flex, edges } = this.options;
+    const { length, flex, edges, stance, weight } = this.options;
     this.half = HALF * length.scale;
     if (this.deck) this.deck.scale.z = length.scale;
     for (const s of this.sockets) if (!s.owner) s.at.position.set(s.x, s.y, s.f * this.half);
-    for (const b of this.bindings) b.position.z = b.userData.f * this.half;
+    for (const b of this.bindings) b.position.z = b.userData.f * this.half * stance.apart;
+    this.brass.visible = !!weight.brass; this.brass.position.z = weight.brass * BRASS_AT * this.half;
     this.rods.forEach((r, i) => { r.visible = flex.rods === i + 1; r.scale.z = length.scale; });
     this.teeth.visible = edges.teeth;
     this.teeth.scale.z = length.scale;
@@ -123,9 +126,9 @@ export class LabBoard {
 
   /** Mass, centre of mass and swing weight, from what is really on the board. */
   weigh() {
-    const { length, flex } = this.options;
+    const { length, flex, weight } = this.options;
     const deck = BARE_MASS * length.scale + flex.mass, L = this.half * 2;
-    const things = [{ m: deck, at: new THREE.Vector3(0, 0.02, 0), size: [WIDTH, 0.02, L] }];
+    const things = [{ m: deck, at: new THREE.Vector3(0, 0.02, 0), size: [WIDTH, 0.02, L] }]; if (weight.brass) things.push({ m: BRASS, at: new THREE.Vector3(0, TOP + 0.02, weight.brass * BRASS_AT * this.half), size: [0.12, 0.04, 0.05] });
     // Where each socket is on the board, worked out from the sockets themselves: a part may still be flying to its place.
     const where = (s) => { s.at.updateMatrix(); return s.owner ? where(s.owner.socket).multiply(s.at.matrix) : s.at.matrix.clone(); };
     for (const s of this.all()) {

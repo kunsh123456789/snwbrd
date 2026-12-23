@@ -41,6 +41,31 @@ const ICEBOX = [
 ];
 
 /**
+ * Harold's Leap: everything on it throws her high, and she comes down hard, which folds any board but a stiff one. Cabins snowed in up to the roof on the left,
+ * the old lift cable in the middle, quarter-pipes on the right. The part lies up on a ledge at the end.
+ */
+const cabin = (s, long = 14) => ['roof', s, 1, { long }], quarter = (s, more) => ['quarter', s, -1, more], cable = (s, long, high = 5.2) => ['cable', s, 0, { long, high }], big = (s, high) => ['table', s, 0, { run: 10, high, half: 4.4 }];
+const HAROLD = [
+  cabin(92), cabin(222, 18), cabin(368), cabin(506, 22),
+  big(84, 1.7), cable(142, 138), big(326, 1.9), ['kicker', 402, 0, { run: 11, high: 2.1, half: 4 }], cable(484, 100, 4.8), big(612, 1.8),
+  quarter(104), men(172, -1), quarter(226, { high: 3.5 }), quarter(330), men(400, -1), quarter(470, { high: 3.6 }), quarter(580),
+  ...[60, 182, 304, 440].map((s) => ['island', s, 0.52]), ...[70, 280, 390, 540].map((s) => ['island', s, -0.5]),
+  men(655, 0, 4), ['ledge', 694, 0, { long: 10 }],
+];
+/**
+ * The Washboard: ridges from side to side that shake her to bits unless she stands wide, and between them two long half-pipes down the middle, rail after rail
+ * on the left, and on the right the groomer, with a ramp in tow.
+ */
+const line = (s, count) => ['rails', s, 1.14, { count, long: 18, gap: 5.5, aside: 0.012 }];
+const WASHBOARD = [
+  ['pipe', 160, 0, { long: 215, half: 8.5, high: 3.7 }], ['pipe', 458, 0, { long: 138, half: 8.2, high: 3.9 }],
+  line(168, 4), ['kicker', 296, 1.14, { run: 10, high: 1.4, half: 3.6 }], line(466, 5), ['groomer', 200, -1.14, { long: 105 }],
+  men(100, -1), men(372, -1.1), ['table', 470, -1.14, { run: 10, high: 1.3, half: 4 }], ['kicker', 540, -1.14, { run: 10, high: 1.5, half: 3.6 }], men(612, -1),
+  ...[60, 392].flatMap((s) => [['island', s, 0.52], ['island', s + 8, -0.5]]),
+  men(684, 0, 4),
+];
+
+/**
  * The marked runs of the resort, easiest first. Each is a hill number and a style for `Terrain`: what it leaves out of
  * this list stays as wild as a random hill. `groomed` is how much of the lumps is left (1 = untouched snow).
  */
@@ -51,6 +76,10 @@ export const RUNS = [
     style: { lay: SHADOW, path: [[13, 52, 0.6]], flats: [[212, 296, 8], [468, 556, 8.5]], pitch: 0.35, width: 22, banks: 0.4, noise: 0.35, groomed: 0.3, powder: 0, ice: 0, runRocks: false, rails: true } },
   { id: 'black', name: 'The Icebox', level: 'Black', sign: '◆', color: '#23262c', seed: 103, about: 'Blue ice, banked corners and a bridge that breaks.', part: { id: 'blade', name: 'Fan blade', s: 716 },
     style: { lay: ICEBOX, path: [[16, 36, -2.596]], straight: [415, 482], pitch: 0.6, width: 20, banks: 0.5, noise: 0.5, groomed: 0.4, powder: 0, ice: 0, runRocks: false, rails: true } },
+  { id: 'harold', name: 'Harold\'s Leap', level: 'Double black', sign: '◆◆', color: '#8b2338', seed: 211, about: 'Rooftops, the old lift cable, and a very long way down.', part: { id: 'spring', name: 'Big spring', s: 714 },
+    style: { lay: HAROLD, path: [[10, 58, 0.4]], pitch: 0.55, width: 23, swing: 0.12, banks: 0.6, noise: 0.35, groomed: 0.3, powder: 0, ice: 0, runRocks: false, rails: true, heavy: true } },
+  { id: 'washboard', name: 'The Washboard', level: 'Orange', sign: '▲', color: '#d9662b', seed: 58, about: 'Half-pipes, rail after rail, and a groomer in the way.', part: { id: 'nozzle', name: 'Snow nozzle', s: 718 },
+    style: { lay: WASHBOARD, path: [[8, 62, 1.2]], rough: [[78, 148], [396, 452], [606, 666]], pitch: 0.4, width: 25, swing: 0.07, banks: 0.4, noise: 0.25, groomed: 0.2, powder: 0, ice: 0, runRocks: false, rails: true } },
 ];
 /** Where the game begins (src/intro). Not on the piste map: straight, wide and smooth, with small jumps once the lessons are over. */
 export const FIRST = { id: 'first', name: 'First slope', color: '#e0702c', seed: 7,

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Kit, rnd } from '../lab/Kit.js';
 import { Hands, GRIPS, facing } from './Hands.js';
-import { crank, gauge, blade, wrench } from './machine.js';
+import { crank, gauge, blade, spring, nozzle, wrench } from './machine.js';
 
 const { smoothstep: ease, lerp } = THREE.MathUtils, V = (x, y, z) => new THREE.Vector3(x, y, z), _e = new THREE.Vector3(), _d = new THREE.Vector3(), _q = new THREE.Quaternion();
 export const TOP = 0.838; const SLAM = 0.24; // s until his hands are down, and how high his wrists are then
@@ -10,6 +10,8 @@ const BROUGHT = {
   crank: { make: crank, grip: V(0, 0.034, 0.088), laid: { x: 0.8, y: TOP + 0.022, z: 0.3, yaw: 0.45, pitch: 0 } },
   gauge: { make: gauge, grip: V(0, -0.09, 0.12), pitch: -0.35, laid: { x: 0.6, y: TOP + 0.022, z: 0.36, yaw: -0.25, pitch: -Math.PI / 2 } },
   blade: { make: blade, grip: V(0, 0.036, 0.1), laid: { x: 0.4, y: TOP + 0.03, z: 0.532, yaw: 1.54, pitch: 0 } },
+  spring: { make: spring, grip: V(0, 0.053, 0.088), laid: { x: 0.98, y: TOP + 0.05, z: 0.53, yaw: 1.3, pitch: 0 } },
+  nozzle: { make: nozzle, grip: V(0, 0.045, 0.1), laid: { x: 0.7, y: TOP + 0.055, z: 0.6, yaw: 1.2, pitch: 0 } },
 };
 const FLOOR = ['kneel', 'step', 'stomp', 'again', 'grind', 'harder', 'off'], HOME = [-0.19, 0.12, 0.05, 0], NONE = [0, 0, 0, 0, 0, 0], POPS = [4, 3, 2, 1, 5, 0]; // her right ankle at rest; the little finger comes back first, the palm last
 /** Where the bucket is, seen from his eyes: right, up, ahead of him (m), and how far it is tipped towards him. */

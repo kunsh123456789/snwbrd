@@ -1,5 +1,6 @@
 /**
- * What is said on the way up, word for word from docs/STORY.md. Steps as in scenes.js, and `laugh`: she does; `look`: his eyes go to 'her', 'boots' or 'ahead'.
+ * What is said on the way up, word for word from docs/STORY.md. Steps as in scenes.js, and `laugh`: she does; `look`: his eyes go to 'her', 'boots' or 'ahead'. `halt`: the lift stops, or goes on;
+ * `pray`: his hands together; `faint`, `drip` (on his nose), `bounce`; `speaker`: she has the lift's microphone; `who`: somebody else says it.
  * Five choices each. What she asks next depends on the one just made, so every answer brings the rest of the ride with it.
  */
 const her = (text, face = 'smug', more = {}) => ({ say: [text, face], look: 'her', ...more }), laughs = (text, face = 'joy') => her(text, face, { laugh: true }), he = (reply) => ({ reply: reply.replace(/\*/g, '') });
@@ -154,6 +155,104 @@ export const LIFTS = [
         ask: her('You\'ll end up on your back, sore and crying.', 'happy'),
         a: ['Not this time.', her('I meant *afterwards*, when I tell the village.')],
         b: ['Promise?', her('...I need a new assistant.', 'whoa')],
+      } },
+    ]),
+  },
+  {
+    id: 'lift4', name: 'The lift up Harold\'s Leap', where: 'lift', run: 'harold', from: 4,
+    play: ride([
+      { a: {
+        ask: [{ look: 'ahead', rest: 1.2 }, { halt: true, rest: 2.2 }, her('It starts when I hear it.')],
+        a: ['I\'ve got some self-respect.', her('Where? Turn out your pockets.')],
+        b: ['Yes, mommy.', laughs('And I hadn\'t even *asked*. Who\'s my good piggy?')],
+      } },
+      { a: {
+        ask: her('I can wait. I\'ve left men hanging for *much* longer.'),
+        a: ['I\'m not like them.', her('No. They had *stamina*.')],
+        b: ['How much longer?', her('Why have you got a *notebook*?', 'whoa')],
+      }, b: {
+        ask: her('Again. Like you\'re in church.'),
+        a: ['That\'s blasphemy!', her('So is your browser history.')],
+        b: [{ text: 'Put your hands together', act: true }, { pray: true, look: 'ahead', rest: 0.9 }, he('Our mommy, who art in the lab...'), her('*Oh my God*.', 'whoa'), he('Hallowed be thy boots.'), laughs('Do NOT stop.'), { pray: false, rest: 0.4 }],
+      } },
+      { a: {
+        ask: her('Whisper it, and nobody needs to know.', 'happy'),
+        a: ['...mommy.', { speaker: true, rest: 0.8 }, her('Did everyone GET that?', 'joy')],
+        b: ['Can I shout it?', her('Can you *what*?', 'whoa')],
+      }, b: {
+        ask: her('Say it to the people behind us.'),
+        a: ['There\'s a priest!', her('He\'s heard worse. He\'s met *Harold*.')],
+        b: ['SHE\'S MY MOMMY!', { look: 'ahead', rest: 2.4 }, { say: ['...Good for you, son.', null], who: 'The priest' },
+          he('I\'d be your ashtray.'), her('I don\'t smoke.', 'eyeroll'), he('You could *start*.')],
+      } },
+      { a: {
+        ask: her('What do good piggies get?'),
+        a: ['Paid?', her('*Spanked* or *ignored*. Pick one.')],
+        b: ['Whatever they\'re given.', her('I didn\'t even teach you that. You came with it *installed*.', 'happy')],
+      }, b: {
+        ask: her('Tell me what you are.'),
+        a: ['A grown man.', her('Say it without your *lip* wobbling.')],
+        b: ['Your worthless little piggy.', her('You\'ve got that on a *mug*, haven\'t you?', 'whoa'), he('...It\'s dishwasher safe.'),
+          he('I\'d sell my kidney for your used napkin.'), her('You already *have* my napkin.', 'eyeroll'), he('I\'d sell the other one for a second.')],
+      } },
+      { a: {
+        ask: { ...her('Right. Big jump, long way down, brace yourself.'), halt: false, look: 'ahead' },
+        a: ['I\'ve had bigger.', her('You\'ve *had* bigger? Tell me everything.', 'whoa')],
+        b: ['Will you catch me?', her('I\'ll *film* you.', 'happy')],
+      }, b: {
+        ask: { ...her('I\'m starting the lift. You can let go of my leg.'), halt: false },
+        a: ['I wasn\'t holding it!', her('There\'s a *dent*.')],
+        b: ['Five more minutes?', { pat: true, rest: 1 }, her('Three. And stop *sniffing* it.', 'happy'),
+          he('I\'d let you ride me to work.'), laughs('Have you got the back for it?'), he('I\'ve been doing *exercises*.')],
+      } },
+    ]),
+  },
+  {
+    id: 'lift5', name: 'The lift up The Washboard', where: 'lift', run: 'washboard', from: 5,
+    play: ride([
+      { a: {
+        ask: her('Hold my drink. Hold my gloves. Hold your breath.'),
+        a: ['And who holds *me*?', her('Statistically? *Nobody*.')],
+        b: [{ text: 'Hold it until you faint', act: true }, { look: 'ahead', rest: 1.6 }, { faint: true, rest: 3.4 }, laughs('You went down *beautifully*. Didn\'t spill a drop.'),
+          he('I\'d sniff your boots to guess where you\'d been.'), her('Go on, then.'), { look: 'boots', cut: true, rest: 1.3 }, he('...Bakery. Lift. Bakery *again*.'), her('That\'s *incredible*. And *awful*.', 'whoa')],
+      } },
+      { a: {
+        ask: her('Would you like a cuddle?', 'happy'),
+        a: ['No.', her('There\'s a *tear* on your goggles. On the *inside*.')],
+        b: ['Yes, please.', her('Ask the goat.')],
+      }, b: {
+        ask: her('What would you do to be my chair?'),
+        a: ['I\'d never!', her('You\'re already on all *fours*.')],
+        b: ['I\'ve been practising.', her('With *whom*?', 'whoa'), he('Grandma.'), her('She said you were *wobbly*.', 'eyeroll'),
+          he('I\'d be your bike seat.'), her('I haven\'t *got* a bike.', 'eyeroll'), he('I\'ll buy you a bike.')],
+      } },
+      { a: {
+        ask: { ...her('It\'s bouncy and rough, and it goes on for ages. Everything you\'re not.'), look: 'ahead' },
+        a: ['I can be rough!', her('You apologised to a *door*.', 'eyeroll')],
+        b: ['I can be bouncy.', { ...her('Please don\'t show me. *Please* don\'t... he\'s showing me.', 'grimace'), bounce: true }],
+      }, b: {
+        ask: her('Rate me out of ten.'),
+        a: ['Nine.', her('Walk home.', 'eyeroll')],
+        b: ['Numbers aren\'t good enough for you.', her('You\'ve got a *tattoo* of me, haven\'t you?', 'whoa'), he('It\'s temporary.'), her('Is it?'), he('...It was meant to be.'),
+          he('I\'d drink your sweat after a run.'), her('I know you would. *Earn* it.'), he('How?'), her('Carry my board up, my bag down, and me over the puddles. *Then* I wring out the headband.'), { drip: true, rest: 1.7 }, her('That one was free. The next one costs.', 'happy')],
+      } },
+      { a: {
+        ask: her('Do you want to know what the porter said about you?'),
+        a: ['I don\'t care.', her('He said your room is very *quiet*. Every night. *Tragically* quiet.')],
+        b: ['Was it nice?', her('He thought you were a *monk*.', 'happy')],
+      }, b: {
+        ask: her('I might get a second piggy.'),
+        a: ['Good!', her('You\'re hyperventilating.')],
+        b: ['I can share.', her('You\'d be the one *watching*, piggy.'), he('...I can watch.'), { laugh: true, look: 'her', rest: 1.1 }, { laugh: true, rest: 1.3 }, { laugh: true, rest: 1.6 }, her('No second piggy. Nobody could follow *you*.', 'joy')],
+      } },
+      { a: {
+        ask: { ...her('You\'ll be sore in places you didn\'t know you had.'), look: 'ahead' },
+        a: ['I know all my places.', her('You *would*. You\'ve had the time.')],
+        b: ['Will you rub them?', her('With my *boot*.')],
+      }, b: {
+        ask: her('If you fall, what do you save?'),
+        a: ['Myself.', her('*Bad* piggy.', 'eyeroll'), he('...Your drink, sorry, your drink, I panicked.')],
+        b: ['Your drink. Then your gloves. Then your other glove.', her('And you?'), he('Who?'), laughs('*Perfect*.')],
       } },
     ]),
   },

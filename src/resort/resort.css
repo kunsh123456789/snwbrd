@@ -7,12 +7,14 @@
 .resort-prompt.on { display: flex; }
 #resort kbd { display: inline-grid; place-items: center; min-width: 26px; height: 26px; border-radius: 4px; background: #f4ecd9; color: #23262c; font: 700 14px/1 "Trebuchet MS", sans-serif; }
 .resort-runs { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); display: none; width: min(430px, calc(100vw - 32px)); box-sizing: border-box; padding: 18px; border-radius: 8px; background: #23262c; }
-.resort-runs.on { display: grid; gap: 8px; }
+.resort-runs.on { display: grid; gap: 8px; max-height: calc(100vh - 24px); overflow-y: auto; }
+@media (max-height: 620px) { .resort-runs.on { gap: 5px; padding-block: 10px; } .resort-runs button { min-height: 48px !important; padding-block: 4px !important; } }
 .resort-runs h2 { margin: 0 0 4px; font-size: 20px; }
 .resort-runs button { display: flex; align-items: center; gap: 14px; min-height: 60px; padding: 8px 12px; border: 0; border-radius: 6px; background: #f4ecd9; text-align: left; cursor: pointer; }
 #resort .resort-runs button { color: #23262c; }
 .resort-runs button:hover { background: #fff; }
 .resort-runs button i { width: 26px; font: 26px/1 sans-serif; text-align: center; }
+#resort .resort-runs button i.two { font-size: 14px; letter-spacing: -2px; white-space: nowrap; }
 .resort-runs button span { flex: 1; }
 .resort-runs button b { display: block; font-size: 17px; }
 .resort-runs button small { font-size: 14px; color: #4a4f58; }
@@ -28,3 +30,6 @@
 @media (max-width: 760px) { .lift-talk #resort .resort-prompt { bottom: auto; top: 62px; right: 34px; } .lift-talk #chatter { top: 126px; } }
 
 .resort-goal:empty { display: none; }
+
+/* he held his breath until he went: dark, and back again */
+.lift-faint { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; z-index: 1; }

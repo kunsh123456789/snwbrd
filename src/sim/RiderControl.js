@@ -152,7 +152,7 @@ export class RiderControl {
   fly(s, inp) {
     s.lean *= 0.97;
     const spin = s.angularVelocity.dot(s.up);
-    let target = -inp.steer * C.spinRate;
+    const rate = C.spinRate * [1.18, 1, 0.92][this.rider.stance ?? 1]; let target = -inp.steer * rate;
     if (Math.abs(inp.steer) < 0.1) {
       _ref.copy(s.velocity).addScaledVector(s.up, -s.velocity.dot(s.up));
       if (_ref.lengthSq() > 1) {
@@ -160,7 +160,7 @@ export class RiderControl {
         // Where the spin will carry her, folded to the nearest of nose-first and tail-first.
         const off = Math.atan2(s.forward.dot(_side), s.forward.dot(_ref));
         const goal = Math.round((off + spin * 0.12) / Math.PI) * Math.PI;
-        target = clamp((goal - off) * C.spinSettle, -C.spinRate, C.spinRate);
+        target = clamp((goal - off) * C.spinSettle, -rate, rate);
       }
     }
     _alpha.addScaledVector(s.up, C.spinResponse * (target - spin));

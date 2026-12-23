@@ -304,7 +304,7 @@ export class Resort {
 
     if (riding) {
       const [a, b, secs] = STAGES[this.stage];
-      this.t += dt; const talking = this.talk?.on, v = talking ? pace(LIFT_LENGTH - this.lift.along(this.chair)) : (b - a) / secs;
+      this.t += dt; const talking = this.talk?.on, v = talking ? pace(LIFT_LENGTH - this.lift.along(this.chair)) * this.talk.go : (b - a) / secs;
       this.lift.update((dt * v) / 5);
       this.seat(); this.turn = turn;
       w.velocity.set(0, 0, -v);

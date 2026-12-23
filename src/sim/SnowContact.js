@@ -10,6 +10,8 @@ const _vp = new THREE.Vector3();
 const _f = new THREE.Vector3();
 const STICKY = 0.27;            // 1/s, how the old snow on the long flats holds a board without wax
 const STIFF = 0.22;             // m/s^2 a stiff board is faster by
+const RATTLE = 0.38;            // 1/s, what the ridges of a washboard take off her
+const NOSE = 1.1;               // m/s^2 straight down, that a weight on the nose pulls her on with
 const WAX = 0.6;               // m/s^2, waxed: more than what the base's own friction takes
 const RUSH = 0.14;            // 1/s, about what snow and air take off her speed, given back during a flying start
 const _origin = new THREE.Vector3();
@@ -38,6 +40,9 @@ export class SnowContact {
     if ((bumps?.terrain?.bridge?.deck(x, d) ?? null) !== null) blend(0, Bridge.ice, k);
     const teeth = r.teeth && k.grip < 0.98 ? k.ice : 0, flex = (r.flex ?? 1) - 1;
     if (teeth) { k.bite += 0.38 * teeth; k.grip += 0.46 * teeth; k.wash -= 0.6 * teeth; k.skid += 0.35 * teeth; }
+    const wide = (r.stance ?? 1) - 1, heavy = (r.weight ?? 1) - 1; // feet close together tip her over sooner, far apart later; a weight on the nose sinks it in powder, on the tail it keeps it up
+    if (wide) k.lean *= 1 - 0.1 * wide;
+    if (heavy) { const p = k.powder; if (p) { const f = heavy < 0 ? 1 + 0.6 * p : 1 - 0.65 * p; k.drag *= k.drag > 0 ? f : 1; k.suck *= f; } k.pop *= 1 + 0.07 * heavy; k.grip *= 1 - 0.04 * heavy; }
     if (flex) { k.grip *= 1 + flex * (0.05 + 0.1 * k.ice); k.pop *= 1 - 0.13 * flex; }
   }
 
@@ -144,6 +149,10 @@ export class SnowContact {
     // Old, wet snow on the flats, and nothing on the board against it.
     const sticky = r.calm ? 0 : r.physics.bumps?.terrain?.sticky?.(r.physics.slope.distanceAlong(s.position)) ?? 0; r.stuck = r.wax ? 0 : sticky;
     if (r.stuck > 0 && v > 1) r.applyForce(_f.copy(_vp).multiplyScalar(-STICKY * v * r.stuck * s.mass), null, 0xbb88ff);
+    // Ridges across the run. A wide stance soaks them up, a narrow one makes them worse.
+    r.shaken = r.calm ? 0 : (r.physics.bumps?.terrain?.rough?.(r.physics.slope.distanceAlong(s.position)) ?? 0) * [1.35, 1, 0][r.stance ?? 1];
+    if (r.shaken > 0 && v > 5) r.applyForce(_f.copy(_vp).multiplyScalar(-RATTLE * (v - 5) * r.shaken * s.mass), null, 0xbb88ff);
+    if (r.weight === 0 && !r.calm && !r.input.brake && v > 4) r.applyForce(_f.copy(_vp).multiplyScalar(NOSE * Math.max(0, -_vp.y) * (1 - s.snow.powder) * (1 - THREE.MathUtils.smoothstep(v, 30, 40)) * s.mass), null, 0x88ffee); // it wants to go down
     if (r.flex === 2 && !r.calm && !r.input.brake && v > 4) r.applyForce(_f.copy(_vp).multiplyScalar(STIFF * Math.abs(cos) * (1 - THREE.MathUtils.smoothstep(v, 30, 40)) * s.mass), null, 0x88ffee);
 
     // The hill's helping hand. Not for beginners on the first slope, nor while she is trying to stop.

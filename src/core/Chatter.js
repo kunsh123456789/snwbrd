@@ -102,7 +102,7 @@ export class Chatter {
     return line;
   }
 
-  say(text, face = null) { text = this.call(text); this.line = { text, face, shown: 0, left: 2.4 + text.length * 0.045 }; this.next = between(45, 95); }
+  say(text, face = null, who = null) { text = this.call(text); this.line = { text, face, who, shown: 0, left: 2.4 + text.length * 0.045 }; this.next = between(45, 95); }
   hush() { this.line = null; }
 
   /** `eyes`: the player is looking her in the face. `still`: she is just standing there. */
@@ -138,7 +138,7 @@ export class Chatter {
 export class ChatterBox {
   constructor() {
     this.root = document.createElement('p'); this.root.id = 'chatter';
-    const name = document.createElement('b'); name.textContent = 'Lily';
+    const name = this.name = document.createElement('b'); name.textContent = 'Lily';
     this.said = document.createElement('span'); this.unsaid = document.createElement('span'); this.unsaid.className = 'unsaid'; // keeps the box its final size
     this.root.append(name, this.said, this.unsaid);
     document.body.append(this.root);
@@ -146,6 +146,7 @@ export class ChatterBox {
   show(line) {
     this.root.classList.toggle('on', !!line);
     if (!line) return;                       // the words stay while it fades out
+    if (this.name.textContent !== (line.who ?? 'Lily')) this.name.textContent = line.who ?? 'Lily';
     const n = Math.floor(line.shown), said = line.text.slice(0, n);
     if (this.said.textContent !== said || this.unsaid.textContent !== line.text.slice(n)) { this.said.textContent = said; this.unsaid.textContent = line.text.slice(n); }
   }

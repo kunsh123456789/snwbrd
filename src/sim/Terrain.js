@@ -3,6 +3,7 @@ import { SLOPE } from '../config.js';
 import { hillside } from '../resort/runs.js';
 import { wallAt } from './Banks.js';
 import { drop } from './Bridge.js';
+import { pipeAt } from './HalfPipe.js';
 
 const CELL = 0.5;             // m per height cell
 const { smoothstep, lerp } = THREE.MathUtils;
@@ -33,6 +34,18 @@ const FEATURES = {
   drop: { length: (f) => f.run + 1.5, run: [24, 32], high: [1.0, 2.0], half: [10, 15],
     at: (f, u) => (u < f.run ? f.high * step(0, f.run, u) : f.high * (1 - step(f.run, f.run + 1.2, u))) },
 };
+/** Only on the runs laid out by hand. */
+const LAID = {
+  /** A quarter of a circle, steep at its lip: it throws her up more than on. */
+  quarter: { length: (f) => f.run + 1.2, run: [8.5], high: [3.2], half: [3.8],
+    at: (f, u) => { const R = (f.run ** 2 + f.high ** 2) / (2 * f.high); return u < f.run ? R - Math.sqrt(R * R - u * u) : f.high * (1 - step(f.run, f.run + 0.8, u)); } },
+  /** A cabin snowed in up to its eaves: a drift leads onto the roof, and at the far end there is only the drop. */
+  roof: { length: (f) => f.run + f.long + 1, run: [15], high: [3.1], half: [3.7],
+    at: (f, u) => (u < f.run ? f.high * even(0, f.run, u) : u < f.run + f.long ? f.high : f.high * (1 - step(f.run + f.long, f.run + f.long + 0.7, u))) },
+};
+LAID.ledge = { ...LAID.roof, run: [16], high: [2.6], half: [5] }; // the same without the cabin
+const SHAPES = { ...FEATURES, ...LAID };
+const RIPPLE = 2.6;                                   // m from one ridge of a washboard to the next
 
 /** An untouched hill. The resort's runs (resort/runs.js) turn some of this down and put up `rails`. */
 const WILD = { bends: 1, pitch: 1, width: 14, banks: 1, noise: 1, features: Object.keys(FEATURES), high: 1, gap: [30, 58], groomed: 1, powder: 1, ice: 1, runRocks: true, rails: false };
@@ -69,7 +82,7 @@ export class Terrain {
     for (const p of this.shape.pitch) p[0] *= S.pitch;
 
     // Features down the run, with room between them to line up the next one.
-    this.features = []; this.racks = []; this.walls = []; this.gorge = this.bridge = null; this.laid = null;
+    this.features = []; this.racks = []; this.walls = []; this.pipes = []; this.groomer = null; this.gorge = this.bridge = null; this.laid = null;
     let last = null;
     if (S.lay) this.lay(S.lay); else for (let s = S.from ?? between([45, 60]); s < this.length - 70;) {
       const names = S.features.filter((n) => n !== last || S.features.length === 1), type = last = names[Math.floor(rand() * names.length)], F = FEATURES[type];
@@ -98,17 +111,23 @@ export class Terrain {
   near(span, s) { return span ? step(span[0] - SHOULDER, span[0], s) * (1 - step(span[1], span[1] + SHOULDER, s)) : 0; }
   /** How sticky the snow is: old, wet snow lies on the long flats, and only wax gets her over it. 0..1 */
   sticky(s) { let k = 0; for (const [a, b] of this.style.flats ?? []) k = Math.max(k, step(a, a + 14, s) * (1 - step(b - 10, b, s))); return k; }
+  /** How badly the snow shakes: ridges across the run, one after another, that only a wide stance soaks up. 0..1 */
+  rough(s) { let k = 0; for (const [a, b] of this.style.rough ?? []) k = Math.max(k, step(a, a + 8, s) * (1 - step(b - 8, b, s))); return k; }
   /** One of the three ways down a run laid out by hand: -1, 0 or 1, and anything between. */
   lane(l, s) { return this.centre(s) + l * 0.6 * this.half(s); }
   /** Where the middle of a feature is at s. The laid ones bend with their lane. */
   middle(f, s) { return f.lane === undefined ? f.x : this.lane(f.lane, s); }
   /** A run laid out by hand: `list` of [what, s, lane, more]. Rails, trees and snowmen are kept for whoever puts them up. */
   lay(list) {
-    this.laid = { rails: [], trees: [], ice: [] };
+    this.laid = { rails: [], trees: [], ice: [], cables: [], groomer: null };
     for (const [type, s, lane, more = {}] of list) {
-      const F = FEATURES[type];
+      const F = SHAPES[type];
       if (F) { const f = { type, s, lane, off: 0, count: 1, run: F.run[0], high: F.high[0], half: F.half[0], ...more }; f.length = F.length(f); f.x = this.lane(lane, s + f.run); this.features.push(f); }
       else if (type === 'rail' || type === 'log') this.laid.rails.push({ kind: type, s, lane, long: more.long ?? 24, branches: more.branches });
+      else if (type === 'rails') for (let i = 0; i < more.count; i++) this.laid.rails.push({ kind: 'rail', s: s + i * (more.long + more.gap), lane: lane + (i % 2 ? 1 : -1) * (more.aside ?? 0), long: more.long, chain: s, link: i }); // one after another, to be ridden without touching the snow
+      else if (type === 'cable') this.laid.cables.push({ s, lane, ...more });
+      else if (type === 'pipe') this.pipes.push({ from: s, to: s + more.long, lane, half: more.half, high: more.high });
+      else if (type === 'groomer') this.laid.groomer = { s, lane, to: s + more.long };
       else if (type === 'corner') this.walls.push({ from: s - more.long / 2, to: s + more.long / 2, side: Math.sign(this.centre(s)) || 1, high: more.high });
       else if (type === 'ice') this.laid.ice.push([this.lane(lane, s), s, more.half, more.long]);
       else if (type === 'bridge') this.gorge = { from: s, to: s + more.long, lane, half: more.half, level: more.level, deep: more.deep };
@@ -118,8 +137,10 @@ export class Terrain {
     }
     this.features.sort((a, b) => a.s - b.s);
   }
+  /** Where the towers of a lift cable `long` metres long stand, m along it: the first where it has come up, then one after another, and one at its end. */
+  towers(long, every = 28) { const out = []; for (let d = 26; d < long - 8; d += every) out.push(d); return [...out, long]; }
   /** Half the width of the groomed-looking part between the banks. */
-  half(s) { return this.style.width + this.style.width * 0.28 * Math.sin(s / 41 + this.shape.wide); }
+  half(s) { return this.style.width + this.style.width * (this.style.swing ?? 0.28) * Math.sin(s / 41 + this.shape.wide); }
 
   /** Where the side rails stand, as a list of posts down each side; empty on a wild hill. */
   rails(every = 6) {
@@ -157,11 +178,13 @@ export class Terrain {
     h += settled * (1 - level) * S.noise * lerp(0.35, 1.7, beyond) * (this.noise(x, s, 13) + 0.5) + settled * beyond * 0.7 * this.noise(x, s, 5);
     for (const w of this.walls) if (s > w.from && s < w.to) h += wallAt(w, c, this.half(s), x, s);
     if (G && s > G.from && s < G.to) h -= G.deep * drop(s - G.from, G.to - G.from) * (1 - step(0.3, 0.52, (x - c) / this.half(s))); // solid ground on her left: the long way round
+    for (const p of this.pipes) h += pipeAt(p, Math.abs(x - this.lane(p.lane, s)), s);
+    if (S.rough) h += 0.075 * this.rough(s) * (1 + Math.sin((s / RIPPLE) * 2 * Math.PI)) * (1 - step(0, 3, beside));
     for (const f of this.features) {
       const u = s - f.s;
       if (u < 0 || u > f.length) continue;
       const v = Math.abs(x - this.middle(f, s));
-      if (v < f.half + 3.4) h += FEATURES[f.type].at(f, u) * (1 - step(f.half, f.half + 3.4, v));
+      if (v < f.half + 3.4) h += SHAPES[f.type].at(f, u) * (1 - step(f.half, f.half + (f.soft ?? 3.4), v));
     }
     h *= step(0, 11, this.width / 2 - Math.abs(x)); // rolls down to the flat along both sides
     return h + this.runOut(s);
@@ -169,9 +192,10 @@ export class Terrain {
 
   /** Trees and rocks: thick beside the run, a few rocks to dodge on it, never down the middle or where jumps land. */
   placeThings(rand) {
-    this.things = [];
+    this.things = []; this.poles = [];
     const free = (x, s, r) => s > 24 && Math.abs(x) < this.width / 2 - 4 && this.things.every((t) => Math.hypot(t.x - x, t.s - s) > r + t.size)
       && this.features.every((f) => s < f.s - 12 || s > f.s + f.length + 26 || Math.abs(x - this.middle(f, s)) > f.half + 5);
+    for (const c of this.laid?.cables ?? []) for (const d of this.towers(c.long, c.every)) this.poles.push([this.lane(c.lane, c.s + d) - 1.6, c.s + d]);
     for (const [x, s, size, slalom] of this.laid?.trees ?? []) this.things.push({ kind: 'tree', x, s, size, turn: rand() * 6.28, slalom: !!slalom });
     for (let i = 0; i < 4000 && this.things.length < 260; i++) {
       const s = 20 + rand() * (this.length - 40), x = (rand() - 0.5) * this.width, beside = Math.abs(x - this.centre(s)) - this.half(s);
@@ -203,8 +227,10 @@ export class Terrain {
     return (H[k] * (1 - a) + H[k + 1] * a) * (1 - b) + (H[k + cols] * (1 - a) + H[k + cols + 1] * a) * b;
   }
 
-  /** What she would ride on: the ice bridge where it stands, or the ground. */
-  ride(x, s) { return this.bridge?.deck(x, s) ?? this.height(x, s); }
+  /** Height of something that stands on the ground and can be ridden: the ice bridge, the groomer. Null where there is nothing of the kind. */
+  deck(x, s) { return this.bridge?.deck(x, s) ?? this.groomer?.deck(x, s) ?? null; }
+  /** What she would ride on: that, or the ground. */
+  ride(x, s) { return this.deck(x, s) ?? this.height(x, s); }
 
   /**
    * For the graphics: height, its slope both ways, and how much sun gets there. The last is found by tracing a ray
