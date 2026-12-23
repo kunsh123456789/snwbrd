@@ -860,21 +860,26 @@ function whereTo() {
   const to = quests().next?.to; if (!to) return null; if (!(to in PLACES)) return partView.id === to ? { name: run.part.name, at: partView.group.position, lit: true } : null;
   return { name: PLACES[to], at: resort.spots.find((s) => s.id === to).at };
 }
+/** While something is going on that the map must not cut into, nothing says that there is one. */
+const noMap = () => !!(intro.on || resort.talk.on || stamp.on || lying.now);
 /** The whole map. Everything waits meanwhile. */
 function openMap() {
-  if (fullMap.on || menu.paused || !minimap.root.classList.contains('on') || intro.on || resort.ui.fading || resort.talk.on || stamp.on || lying.now) return;
+  if (fullMap.on || menu.paused || !minimap.root.classList.contains('on') || resort.ui.fading || noMap()) return;
   hadLook = look.locked; look.free(); still = 1; fx.play({ name: 'paper', gain: 0.5 });
   fullMap.open({ at: resort.active ? resort.walker.position : riderView.group.position, way: resort.active ? resort.walker.heading : mapOut.way ?? 0, run: run?.name ?? 'Random hill', point: whereTo(), todo: quests().next?.text });
 }
 /** Out there the map shows the way back, and how far it is. */
 function homeward(foot) { if (foot || place !== wild) return null; const p = riderView.group.position, d = outside(p.x, p.z); return d < 60 ? null : { name: `Home ${d < 1000 ? `${Math.round(d / 10) * 10} m` : `${(d / 1000).toFixed(1)} km`}`, at: { x: THREE.MathUtils.clamp(p.x, -BOX.x + 20, BOX.x - 20), z: THREE.MathUtils.clamp(p.z, BOX.z0 + 40, BOX.z1 - 30) } }; }
+/** How far into the picture the map and the list under it come: looked up now and then, because asking is slow. */
+const _corner = { x: 0, y: 0, wait: 0 };
+function corner(dt) { if ((_corner.wait -= dt) <= 0) { _corner.wait = 0.4; const a = minimap.root.getBoundingClientRect(), b = questList.root.getBoundingClientRect(); _corner.x = Math.max(a.right, b.right); _corner.y = Math.max(a.bottom, b.bottom); } return _corner; }
 /** The map and the time: while she is out on the hill or in the village, and nothing is being shown. */
 function mapOut(dt) {
   const foot = resort.active, w = resort.walker, v = rider.state.velocity, on = !lab?.active && !finale.on && !intro.filming && !closet.on && !results.on && !(foot && (resort.title || resort.opening || resort.ui.choosing));
   gfx.camera.getWorldDirection(_ahead); if (foot || rider.state.speed > 1.5) mapOut.way = foot ? w.heading : Math.atan2(v.x, v.z);
-  const to = on && !intro.on ? whereTo() : null; waypoint.update(foot && (resort.room || resort.mode === 'lift') || stamp.on ? null : to, gfx.camera, foot ? w.position : riderView.group.position);
+  const to = on && !intro.on ? whereTo() : null; waypoint.update(foot && (resort.room || resort.mode === 'lift') || stamp.on ? null : to, gfx.camera, foot ? w.position : riderView.group.position, corner(dt));
   minimap.update(dt, { on, map: !(foot && resort.room), p: foot ? w.position : riderView.group.position, yaw: !foot && (cam.frontMix > 0.02 || cam.show) ? null : Math.atan2(_ahead.x, _ahead.z), way: mapOut.way ?? 0, speed: rider.state.speed, foot, goal: to, ran: !foot && score.on && !intro.on ? score.time : null, sky: gfx.weather.sky, ghost: !foot && ghostView.group.visible ? ghostView.group.position : null, home: homeward(foot) });
-  questList.root.hidden = !!intro.on; if (on && !intro.on) questList.update(dt, quests());
+  minimap.root.classList.toggle('shut', noMap()); questList.root.hidden = !!intro.on; if (on && !intro.on) questList.update(dt, quests());
 }
 
 let fps = 60, info = false;
@@ -914,6 +919,7 @@ const loop = new Loop({
     mapOut(Math.min(frameTime, 0.1));
     boast -= frameTime; slow = Math.max(0, slow - frameTime); loop.rate += ((slow > 0 ? slowTo : 1) - loop.rate) * (1 - Math.exp(-(slow > 0 ? 40 : 9) * frameTime)); if (loop.rate > 0.995) loop.rate = 1;
     if (!resort.active && !lab?.active && (tricks.busy || !rider.state.grounded)) for (const k of ['KeyP', 'KeyE']) input.consume(k); // a finger beside the trick keys must not end the run. Q is remembered until she is down
+    if (intro.on) for (const k of ['KeyP', 'KeyN']) input.consume(k); // the first slope ends at its foot, or with X: not in the lab before the machine has blown up, nor on another hill
     if (jukebox.worn && jukebox.playing && !finale.on && input.consume('KeyH')) jukebox.step(1);
     if (input.consume('KeyM')) openMap();
     if (resort.talk.on || stamp.on || lying.now || errands.talking) input.consume('KeyP');

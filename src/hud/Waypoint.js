@@ -7,13 +7,14 @@ export class Waypoint {
     const root = this.root = document.createElement('div'); root.id = 'waypoint'; const p = document.createElement('p'); this.name = document.createElement('span'); this.far = document.createElement('b'); p.append(this.name, this.far); this.tip = document.createElement('i'); root.append(p, this.tip); root.setAttribute('aria-hidden', 'true'); document.body.append(root);
     this.beam = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.9, 60, 20, 1, true).translate(0, 30, 0), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 0.8, 0.25), transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })); this.beam.visible = false; scene.add(this.beam);
   }
-  /** `point`: { name, at, lit: it has a light of its own } or null. `from`: where she is. */
-  update(point, camera, from) {
+  /** `point`: { name, at, lit: it has a light of its own } or null. `from`: where she is. `corner`: { x, y }, how far the map and the list under it reach. */
+  update(point, camera, from, corner = null) {
     this.root.classList.toggle('on', !!point); this.beam.visible = !!point && !point.lit; if (!point) return;
     const d = Math.hypot(point.at.x - from.x, point.at.z - from.z), w = window.innerWidth, h = window.innerHeight; this.beam.position.copy(point.at); this.beam.material.opacity = 0.2 * Math.min(1, Math.max(0, (d - 5) / 15));
     if (d < 5) return void this.root.classList.remove('on');
     if (this.name.textContent !== point.name) this.name.textContent = point.name; const far = `${Math.round(d)} m`; if (this.far.textContent !== far) this.far.textContent = far;
-    const spot = place(_v.copy(point.at).setY(point.at.y + UP + (point.lit ? 2 : 1.6)).applyMatrix4(camera.matrixWorldInverse), camera, w, h);
+    const spot = place(_v.copy(point.at).setY(point.at.y + UP + (point.lit ? 2 : 1.6)).applyMatrix4(camera.matrixWorldInverse), camera, w, h), long = 34 + this.name.textContent.length * 5;
+    if (corner && spot.edge && spot.x - long < corner.x && spot.y - 44 < corner.y) { if (corner.y + 60 < h - 80 && Math.cos(spot.turn) < -0.7) spot.y = corner.y + 60; else spot.x = Math.min(w - 92, corner.x + long + 20); } // beside the list, not under it
     this.root.classList.toggle('edge', spot.edge); this.root.style.transform = `translate(${spot.x.toFixed(1)}px, ${spot.y.toFixed(1)}px)`; if (spot.edge) this.tip.style.setProperty('--to', `${spot.turn.toFixed(3)}rad`);
   }
 }

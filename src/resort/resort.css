@@ -35,6 +35,8 @@
 @media (max-width: 760px) { .lift-talk #resort .resort-prompt { bottom: auto; top: 62px; right: 34px; } .lift-talk #chatter { top: 126px; } }
 
 .resort-goal:empty { display: none; }
+@media (max-width: 1100px) { .show-info .resort-goal { display: none; } } /* the keys reach that far */
+@media (min-width: 701px) and (max-width: 1100px) { .resort-goal { left: calc(50% + 120px); max-width: calc(100vw - 640px); } } /* clear of the map's button */
 
 /* he held his breath until he went: dark, and back again */
 .lift-faint { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; z-index: 1; }
