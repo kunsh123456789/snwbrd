@@ -1,4 +1,4 @@
-import { airway } from './aloft.js';
+import { airway, Timbre } from './aloft.js';
 import { Beat } from './Beat.js';
 
 const TRACK = new URL('../../assets/audio/music.mp3', import.meta.url).href; // one 6:20 pass; it fades to near silence at both ends, so a plain loop is clean
@@ -30,7 +30,7 @@ export class Music {
     await this.fetched; const audio = this.audio;
     const all = this.all = ctx.createGain(), g = this.g = ctx.createGain(), f = this.f = ctx.createBiquadFilter();
     all.gain.value = 0; g.gain.value = 0; f.type = 'lowpass'; f.Q.value = 0.4; f.frequency.value = 800;
-    const src = ctx.createMediaElementSource(audio), ear = this.ear = ctx.createAnalyser(); ear.fftSize = 512; ear.smoothingTimeConstant = 0.55; ear.maxDecibels = -8; this.bins = new Uint8Array(ear.frequencyBinCount); src.connect(ear);
+    const src = ctx.createMediaElementSource(audio), ear = this.ear = ctx.createAnalyser(); ear.fftSize = 512; ear.smoothingTimeConstant = 0.55; ear.maxDecibels = -8; this.bins = new Uint8Array(ear.frequencyBinCount); this.timbre = new Timbre(ear.frequencyBinCount, ctx.sampleRate / ear.fftSize); src.connect(ear);
     src.connect(g).connect(all).connect(f); this.way = airway(ctx); f.connect(this.way.in); this.way.out.connect(out);
     // Sound off or a hidden tab suspends ctx. Some browsers only let an element start during a key or click, so those try again.
     const follow = () => { if (ctx.state !== 'running') audio.pause(); else if (audio.paused) audio.play().catch(() => {}); };
@@ -38,12 +38,12 @@ export class Music {
     this.ctx = ctx; this.place = null; this.set(this.volume); follow();
   }
   /** Off the snow, and on it again: what `Aloft` says. */
-  air(how) { this.way?.set(how); }
+  air(how) { this.way?.set({ ...how, gain: this.timbre.makeup(how.tone) }); }
   get heard() { return !!this.ctx && !this.audio.paused && mix(this.place ?? 'none').gain > 0; }
   /** Listens for the beat, as the jukebox does. */
   hear(dt) {
     let want = 0; if (this.heard) { this.ear.getByteFrequencyData(this.bins); for (let i = 1; i < 12; i++) want += this.bins[i] / 11 / 255; }
-    if (want) this.beat.hear(dt, (this.bins[0] + this.bins[1] + this.bins[2]) / 765); this.loud += (want - this.loud) * (1 - Math.exp(-14 * dt));
+    if (want) this.timbre.hear(dt, this.bins, this.ear.minDecibels, this.ear.maxDecibels), this.beat.hear(dt, (this.bins[0] + this.bins[1] + this.bins[2]) / 765); this.loud += (want - this.loud) * (1 - Math.exp(-14 * dt));
   }
   /** 0 to 2. Over 1 it is SnowSound that makes it louder. */
   set(volume) { this.volume = Math.min(1, volume); this.all?.gain.setTargetAtTime(LOUD * volume ** 1.6, this.ctx.currentTime, 0.1); }

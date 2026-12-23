@@ -1,6 +1,6 @@
 import fire from './files/fire.mp3?base64';
 import { SONGS, hear } from './songs.js';
-import { airway } from './aloft.js';
+import { airway, Timbre } from './aloft.js';
 import { Beat } from './Beat.js';
 import { Shelf } from './Shelf.js';
 
@@ -14,7 +14,7 @@ export class Jukebox {
   }
   async build(ctx, out) {
     const audio = this.audio = new Audio(), g = this.g = ctx.createGain(), all = this.all = ctx.createGain(), f = this.f = ctx.createBiquadFilter(), ear = this.ear = ctx.createAnalyser(); this.ctx = ctx;
-    audio.preload = 'auto'; g.gain.value = 0; all.gain.value = this.strength; f.type = 'lowpass'; f.Q.value = 0.4; ear.fftSize = 512; ear.smoothingTimeConstant = 0.55; ear.maxDecibels = -8; this.bins = new Uint8Array(ear.frequencyBinCount);
+    audio.preload = 'auto'; g.gain.value = 0; all.gain.value = this.strength; f.type = 'lowpass'; f.Q.value = 0.4; ear.fftSize = 512; ear.smoothingTimeConstant = 0.55; ear.maxDecibels = -8; this.bins = new Uint8Array(ear.frequencyBinCount); this.timbre = new Timbre(ear.frequencyBinCount, ctx.sampleRate / ear.fftSize);
     const src = ctx.createMediaElementSource(audio); src.connect(ear); src.connect(g).connect(all).connect(f); this.way = airway(ctx); f.connect(this.way.in); this.way.out.connect(this.base.tunes);
     audio.addEventListener('ended', () => this.over());
     audio.addEventListener('loadedmetadata', () => { if (this.goTo) audio.currentTime = this.goTo; this.goTo = 0; });
@@ -24,7 +24,7 @@ export class Jukebox {
     this.place = null; if (this.song) { this.load(this.part); follow(); }
     const loop = this.base.voice(ctx, await this.base.decode(ctx, fire), 10, 'lowpass', out); loop.f.frequency.value = 6500; this.fire = loop.g;
   }
-  air(how) { this.way?.set(how); }
+  air(how) { this.way?.set({ ...how, gain: this.timbre.makeup(how.tone) }); }
   start() { this.audio.play().catch(() => {}); }
   /** Some pages will not let a sound be played straight from its file: then it is fetched whole first. */
   async fetched(part) {
@@ -45,7 +45,7 @@ export class Jukebox {
   play(i = this.i < 0 ? this.at(this.shelf.next(this.from)) : this.i, from = this.from) {
     if (i < 0) return;
     const same = i === this.i; this.from = from; this.i = i; this.wanted = true; this.hush = false; this.broken = null;
-    if (!same) this.part = 0; if (this.audio) { if (!same) { this.load(0); this.beat.clear(); this.set(this.volume); } this.start(); }
+    if (!same) this.part = 0; if (this.audio) { if (!same) { this.load(0); this.beat.clear(); this.timbre?.clear(); this.set(this.volume); } this.start(); }
     if (!same) this.onSong(this.song);
   }
   pause() { this.wanted = false; this.audio?.pause(); }
@@ -97,7 +97,7 @@ export class Jukebox {
       if (place === 'none') { clearTimeout(this.off); this.off = setTimeout(() => { if (this.place === 'none') this.audio.pause(); }, 1600); } else if (back && this.wanted) this.start();
     }
     let want = 0; if (this.playing && !this.audio.paused) { this.ear.getByteFrequencyData(this.bins); for (let i = 1; i < 12; i++) want += this.bins[i] / 11 / 255; }
-    if (want) { this.beat.hear(dt, (this.bins[0] + this.bins[1] + this.bins[2]) / 765); const { parts } = this.song, n = parts[this.part + 1]; if (n && !this.next && this.audio.duration - this.audio.currentTime < 25) { this.next = new Audio(); this.next.preload = 'auto'; this.next.src = n.url; } } // the rest of a long one, ready before it is needed
+    if (want) { this.timbre.hear(dt, this.bins, this.ear.minDecibels, this.ear.maxDecibels); this.beat.hear(dt, (this.bins[0] + this.bins[1] + this.bins[2]) / 765); const { parts } = this.song, n = parts[this.part + 1]; if (n && !this.next && this.audio.duration - this.audio.currentTime < 25) { this.next = new Audio(); this.next.preload = 'auto'; this.next.src = n.url; } } // the rest of a long one, ready before it is needed
     this.loud += (want - this.loud) * (1 - Math.exp(-14 * dt));
   }
 }
