@@ -14,7 +14,7 @@ export class Waypoint {
     if (d < 5) return void this.root.classList.remove('on');
     if (this.name.textContent !== point.name) this.name.textContent = point.name; const far = `${Math.round(d)} m`; if (this.far.textContent !== far) this.far.textContent = far;
     const spot = place(_v.copy(point.at).setY(point.at.y + UP + (point.lit ? 2 : 1.6)).applyMatrix4(camera.matrixWorldInverse), camera, w, h), long = 34 + this.name.textContent.length * 5;
-    if (corner && spot.edge && spot.x - long < corner.x && spot.y - 44 < corner.y) { if (corner.y + 60 < h - 80 && Math.cos(spot.turn) < -0.7) spot.y = corner.y + 60; else spot.x = Math.min(w - 92, corner.x + long + 20); } // beside the list, not under it
+    if (corner && spot.edge && spot.x - long < corner.x && spot.y - 44 < corner.y) { if (corner.y + 60 < h - 80 && (Math.cos(spot.turn) < -0.7 || corner.x + long + 20 > w - 92)) spot.y = corner.y + 60; else spot.x = Math.min(w - 92, corner.x + long + 20); } // beside the list, not under it
     this.root.classList.toggle('edge', spot.edge); this.root.style.transform = `translate(${spot.x.toFixed(1)}px, ${spot.y.toFixed(1)}px)`; if (spot.edge) this.tip.style.setProperty('--to', `${spot.turn.toFixed(3)}rad`);
   }
 }
