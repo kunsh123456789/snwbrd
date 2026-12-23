@@ -5,9 +5,17 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>snwbrd</title>
     <meta name="claude:search" content="A physics-based downhill snowboarding game in 3D. A low-poly snowboarder in a black puffer jacket and cargo pants rides down a long snowy slope; lean to carve, skid and powerslide, tuck for speed, hockey stop and jump. Minimal prototype with a force debug overlay." />
+    <link rel="preload" href="/node_modules/@fontsource/unbounded/files/unbounded-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/src/style.css" />
+    <link rel="stylesheet" href="/src/title/loading.css" />
   </head>
   <body>
+    <div id="loading">
+      <i></i><i></i>
+      <h1>snwbrd</h1>
+      <i></i>
+      <button type="button" aria-live="polite" disabled>Loading</button>
+    </div>
     <canvas id="game"></canvas>
     <aside id="info">
       <div id="hud"></div>
