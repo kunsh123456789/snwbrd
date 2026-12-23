@@ -93,7 +93,9 @@ export class CloudSea {
       vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.5, 1.0); }',
       fragmentShader: `varying vec2 vUv; uniform sampler2D uSeen, uFar; uniform mat4 uToView, uBack;
         void main() {
-          vec4 c = texture2D(uSeen, vUv); if (c.a < 0.004) discard;
+          vec2 px = 0.75 / vec2(textureSize(uSeen, 0)); vec4 c = vec4(0.0); // through its neighbours, so that its grain does not show
+          for (int i = 0; i < 4; i++) { vec4 s = texture2D(uSeen, vUv + px * vec2(i < 2 ? -1.0 : 1.0, i % 2 == 0 ? -1.0 : 1.0)); c += vec4(s.rgb * s.a, s.a); }
+          if (c.a < 0.016) discard; c = vec4(c.rgb / c.a, c.a * 0.25);
           vec4 v = uBack * vec4(vUv * 2.0 - 1.0, 1.0, 1.0), at = uToView * vec4(normalize(v.xyz / v.w) * texture2D(uFar, vUv).r, 1.0);
           gl_FragDepth = clamp(at.z / at.w * 0.5 + 0.5, 0.0, 0.9999999); gl_FragColor = c;
         }` }));
@@ -104,9 +106,9 @@ export class CloudSea {
   /** Before every picture. `much`: how much of it there is in this weather, 0 to 1. `fine`: whether there is time for it to be sharp. */
   update(dt, camera, much, fine) {
     this.time += dt; const show = much * above(camera.position.y), low = much * under(camera.position.y); this.mesh.visible = show + low > 0.003; if (!this.mesh.visible) return;
-    const [w, h] = this.size, d = fine ? 2 : 4, W = Math.max(1, Math.round(w / d)), H = Math.max(1, Math.round(h / d)); this.target.setSize(W, H);
+    const [w, h] = this.size, d = fine ? 2 : 3, W = Math.max(1, Math.round(w / d)), H = Math.max(1, Math.round(h / d)); this.target.setSize(W, H);
     camera.updateMatrixWorld(); const u = this.uniforms, m = this.mesh.material.uniforms;
-    u.uToWorld.value.copy(camera.matrixWorld).multiply(camera.projectionMatrixInverse); u.uEye.value.setFromMatrixPosition(camera.matrixWorld); u.uDrift.value = this.time * 0.0009; u.uShow.value = show; u.uUnder.value = low; u.uSteps.value = fine ? 56 : 36;
+    u.uToWorld.value.copy(camera.matrixWorld).multiply(camera.projectionMatrixInverse); u.uEye.value.setFromMatrixPosition(camera.matrixWorld); u.uDrift.value = this.time * 0.0009; u.uShow.value = show; u.uUnder.value = low; u.uSteps.value = fine ? 56 : 46;
     m.uToView.value.copy(camera.projectionMatrix); m.uBack.value.copy(camera.projectionMatrixInverse);
     const gl = this.renderer, was = gl.getRenderTarget(); gl.setRenderTarget(this.target); this.march.render(gl); gl.setRenderTarget(was);
   }
