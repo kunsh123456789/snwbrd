@@ -110,7 +110,7 @@ The rider is `rider_sheet.glb`, built from the character sheet. The earlier one,
 skeleton and is a hidden outfit now (`src/wardrobe/old.js`).
 `tools/build_rider_sheet.py` rebuilds the `sheet` model.
 
-Her hidden costumes are modelled in Blender too: `python tools/costumes.py [name ...]` (`pip install bpy`) sculpts one body for them all, cuts the cloth to it, lets the skirts hang, and writes `assets/models/costumes.json`, which `src/wardrobe/sewn.js` reads. What they are made with is in `tools/costume_kit.py`.
+Two of her hidden costumes, Katara and the summer one, are modelled in Blender too: `python tools/costumes.py [name ...]` (`pip install bpy`) sculpts one body for both, cuts the cloth to it, lets the skirts hang, and writes `assets/models/costumes.json`, which `src/wardrobe/sewn.js` reads. What they are made with is in `tools/costume_kit.py`.
 
 In the closet the wheel, a pinch or `+`/`-` brings the camera closer and dragging or the up and down arrows move it over her (`lean`, `rise` in `lab/Lab.js`); where you look for long, she remarks on (`wardrobe/stare.js`).
 
@@ -180,7 +180,7 @@ into the ride yet.
   Each area beside the bench is a file in `bays/`, a `Bay`: a scene of its own with its own lamps, drawn only while it is in view.
 - **The closet** (`bays/closet.js`) is where Lily's look is changed: `src/wardrobe/Closet.js` is the list of clothes, and the Lily behind the curtain is
   the same `Walker` as in the village.
-- **Hidden outfits** (`src/wardrobe/outfits.js`, sewn onto her body with `body.js`): ten more, each with its own board, and each behind something to find in the lab, the village
+- **Hidden outfits** (`src/wardrobe/outfits.js`, her winter clothes in other colours with a few things of their own, laid on with `body.js`): thirteen with their own boards, each behind something to find in the lab, the village
   or on the mountain. What finds which is in `src/wardrobe/eggs.js` (`QuizCard.js` is the spider's question, `postcard.js` what comes in the post after a swim); until then the closet shows `???` and Lily gives a hint. `npm run test:eggs`.
 - **What she is a fan of** (`bays/fandom.js`, posters in `bays/posters.js`) is scattered through all the areas, drawn in code as homage. Asking the four Marvel things
   (spider, moon, clock, heart) fills in the empty page in the closet and unlocks a costume (`src/wardrobe/costumes.js`).
