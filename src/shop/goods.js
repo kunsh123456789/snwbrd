@@ -1,7 +1,9 @@
 /**
- * What the three shops in the village sell, and for how much: points from the runs are the money (Purse.js).
+ * What the shops in the village sell, and for how much: points from the runs are the money (Purse.js).
  *   snack   eaten on the spot, half of it by her; does something for one run
  *   wear    in Lily's closet from then on (wardrobe/styles.js)
+ *   toy     raced down the street from then on (race.js)
+ *   bake    decorated on the spot (cookie.js)
  *   part    in the lab from then on (lab/parts.js)
  */
 export const SHOPS = {
@@ -19,6 +21,16 @@ export const SHOPS = {
     { id: 'gloves.fingers', kind: 'wear', name: 'Two-tone gloves', price: 6000, about: 'With white fingers.' },
     { id: 'gloves.fluffy', kind: 'wear', name: 'Fluffy gloves', price: 11000, about: 'With a fluffy cuff.' },
   ] },
+  toys: { name: 'Toys', offer: 'Look at the toys', about: 'Buy one, then race it down the street. First place pays 2,000.', goods: [
+    { id: 'toy.mouse', kind: 'toy', name: 'Tin mouse', price: 4000, about: 'Quick and nimble. Its spring runs down in no time.' },
+    { id: 'toy.pig', kind: 'toy', name: 'Tin pig', price: 8000, about: 'Steady, with a longer spring.' },
+    { id: 'toy.yeti', kind: 'toy', name: 'Tin yeti', price: 15000, about: 'Hard to steer, hard to stop.' },
+    { id: 'ride.sledge', kind: 'wear', name: 'Wooden sledge', price: 40000, about: 'She rides it in the village instead of her board.' },
+  ] },
+  ginger: { name: 'Gingerbread', offer: 'Decorate a gingerbread Lily', about: 'You do the icing. Lily rates it out of ten.', goods: [
+    { id: 'lily', kind: 'bake', name: 'Gingerbread Lily', price: 1500, about: 'Plain, with six colours of icing and some sweets.' },
+  ] },
+  photo: { name: 'Photo booth', offer: 'Look at the pictures', about: 'It takes one whenever she lands a good trick. Prints hang in the living room of the lab.', goods: [] },
   dealer: { name: 'Used parts', offer: 'Look at the used parts', about: 'No refunds. It goes to the lab.', goods: [
     { id: 'party', kind: 'part', name: 'Party rocket', price: 45000, about: 'Twice the kick, in one go. Sometimes backwards.' },
     { id: 'whoopee', kind: 'part', name: 'Whoopee cushion', price: 25000, about: 'Soft landings, with a rude noise. Can throw you back up.' },
@@ -30,3 +42,5 @@ export const GOODS = Object.values(SHOPS).flatMap((s) => s.goods);
 export const good = (id) => GOODS.find((g) => g.id === id);
 /** For one run: what it is called on the way, and what it does. */
 export const SNACKS = { chestnuts: { name: 'Warm hands', grab: 1.5 }, almonds: { name: 'Sugar rush', full: true }, punch: { name: 'Soft knees', mercy: 1.3 } };
+/** A print from the photo booth. */
+export const PRINT = 3000;

@@ -24,23 +24,24 @@ export const TABS = [
   { name: 'Hair', view: 'head', rows: [
     { key: 'hair', name: 'Colour', dyes: [['brown', 'Brown', null], ['black', 'Black', '#17141a'], ['blonde', 'Blonde', '#b88a48'], ['copper', 'Copper', '#7f3514'], ['silver', 'Silver', '#8c909c'], ['pink', 'Pink', '#c4557f'], ['blue', 'Blue', '#3a68c4'], ['mint', 'Mint', '#62b79c'], ['violet', 'Violet', '#7647b0']] }] },
   { name: 'Board', view: 'board', rows: [
-    { key: 'board', name: 'Design', options: [['peaks', 'Peaks'], ['sunset', 'Sunset'], ['checker', 'Checkerboard'], ['flames', 'Flames'], ['berry', 'Strawberry'], ['aurora', 'Northern lights'], ['piggy', 'Piggy']] }] },
+    { key: 'board', name: 'Design', options: [['peaks', 'Peaks'], ['sunset', 'Sunset'], ['checker', 'Checkerboard'], ['flames', 'Flames'], ['berry', 'Strawberry'], ['aurora', 'Northern lights'], ['piggy', 'Piggy']] },
+    { key: 'ride', name: 'In the village', options: [['board', 'Her board'], ['sledge', 'Wooden sledge']] }] },
   { name: 'Costumes', view: 'all', rows: [
     { key: 'costume', name: 'The whole thing', options: [['none', 'No costume'], ['magik', 'Magik (winter)'], ['gwenpool', 'Gwenpool (winter)'], ...Object.entries(EGGS).map(([id, e]) => [id, e.name])] },
     { key: 'mask', name: 'Mask', options: [['on', 'Mask on'], ['off', 'Mask off']], when: (l) => l.costume === 'nightsilk' }] },
   { name: 'Poses', view: 'all', rows: [], poses: true }, // filled from poses.js; not part of the look, and not saved
 ];
 /** What has to be found first, and what a costume leaves alone: picking anything else takes it off. */
-export const SECRET = 'gwenpool', LOCKED = new Set([SECRET, ...Object.keys(EGGS)]), UNDER = new Set(['costume', 'board', 'mask']);
-/** What Woollens in the village sells (shop/goods.js): `key.id` of it. */
-export const WOOLLENS = new Set(['hat.flaps', 'hat.longcap', 'hat.pig', 'extra.stripes', 'extra.cowl', 'gloves.fingers', 'gloves.fluffy']);
+export const SECRET = 'gwenpool', LOCKED = new Set([SECRET, ...Object.keys(EGGS)]), UNDER = new Set(['costume', 'board', 'mask', 'ride']);
+/** What the shops in the village sell for her (shop/goods.js): `key.id` of it. */
+export const WOOLLENS = new Set(['hat.flaps', 'hat.longcap', 'hat.pig', 'extra.stripes', 'extra.cowl', 'gloves.fingers', 'gloves.fluffy', 'ride.sledge']);
 const ROWS = TABS.flatMap((t) => t.rows), listOf = (r) => r.options ?? r.dyes;
 export const USUAL = Object.fromEntries(ROWS.map((r) => [r.key, listOf(r)[0][0]]));
 Object.assign(USUAL, { hatdye: 'cherry', extradye: 'cherry', glovedye: 'cherry' });
 /** Whatever was saved, made into something she can wear. */
 export const tidyLook = (look) => Object.fromEntries(ROWS.map((r) => [r.key, listOf(r).some(([id]) => id === look?.[r.key]) ? look[r.key] : USUAL[r.key]]));
 export const colorOf = (key, look) => ROWS.find((r) => r.key === key).dyes.find(([id]) => id === look[key])[2];
-export const anyLook = (random = Math.random, has = () => false) => Object.fromEntries(ROWS.map((r) => { const l = listOf(r).filter(([id]) => !WOOLLENS.has(`${r.key}.${id}`) || has(`${r.key}.${id}`)); return [r.key, r.key === 'costume' ? 'none' : l[Math.floor(random() * l.length)][0]]; }));
+export const anyLook = (random = Math.random, has = () => false) => Object.fromEntries(ROWS.filter((r) => r.key !== 'ride').map((r) => { const l = listOf(r).filter(([id]) => !WOOLLENS.has(`${r.key}.${id}`) || has(`${r.key}.${id}`)); return [r.key, r.key === 'costume' ? 'none' : l[Math.floor(random() * l.length)][0]]; }));
 
 /** What she says about it, now and then: [words, face]. */
 export const SAYS = {
@@ -52,6 +53,7 @@ export const SAYS = {
   Board: [['Now THAT is a board.', 'joy'], ['It matches my personality. Fast.', 'smug']],
   Costumes: [['This isn\'t dress-up. It\'s *field research*.', 'smug'], ['Don\'t get ideas. ...What ideas did you get?', 'wink']],
   Poses: [['Hold still? *Me*? ...Fine. For you.', 'smug'], ['I\'m saving the good ones. You\'ll know when.', 'wink']],
+  pig: [['Now we match. Except I look good.', 'smug']],
   magik: [['Queen of Limbo. The horns stay on. Everything else is a conversation.', 'wink'], ['Big sword. I know how to use it. Do you?', 'smug']],
   gwenpool: [['Wait. Who\'s been moving me with the arrow keys?', 'joy'], ['I can see the edge of the panel from here. Hi, piggy.', 'wink']],
   locked: [['That one\'s a secret. There\'s an empty page on the wall behind you. Start there.', 'wink'], ['Patience. Ask the spider, the moon, the clock and the heart.', 'smug']],

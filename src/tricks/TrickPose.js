@@ -96,6 +96,7 @@ export class TrickPose {
       if (act.kind === 'flip') { const u = ramp(0.06, 0.94, act.u ?? 0); turns = m.turns.map((n) => n * u); out = (m.out ?? [0, 0, 0]).map((v) => v * Math.sin(Math.PI * Math.min(1, u * 1.0)) ** 0.6); free = 1; }
     } else if (whirl) { pose = whirl.move.pose; w = whirl.w ?? 0; }
     else if (press || this.lastPress) { const p = press ?? this.lastPress; pose = p.move.pose; w = press === tricks.rail && press ? Math.min(1, press.t / 0.1) : tricks.pressMix; this.lastPress = w > 0.02 ? p : null; }
+    if (this.seat) { this.now = { pose: { ...this.seat, board: { at: [0, 0, 0], ...this.seat.board } }, w: 1 }; if (this.way < 0) this.now.pose = mirrored(this.now.pose); return; } // on the sledge there are none
     if (!pose) return;
     pose = { ...pose, board: { at: [0, 0, 0], ...pose.board } };
     if (turns) Object.assign(pose.board, { free, at: out, turns });
