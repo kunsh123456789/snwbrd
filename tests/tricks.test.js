@@ -110,4 +110,17 @@ for (const [kind, set] of Object.entries({ flip: FLIPS, whirl: WHIRLS, wild: WIL
   check('a rank for every total, and how far the next one is', rank(0).rank === 'D' && rank(34999).rank === 'B' && rank(34999).next.short === 1 && rank(1e6).rank === 'SS' && !rank(1e6).next);
 }
 
+{ // near misses: how close, how many in a row, and what does not count
+  const { Shave, closeness, shaveBurst } = await import('../src/sim/Shave.js');
+  const past = (things, { x = 0, v = 16, high = 0, hit = null, to = 60, dawdle = 0 } = {}) => { const got = [], S = new Shave((e) => got.push(e)); let s = 0, u = v; for (; s < to; s += u / 120) { if (hit !== null && s > hit) u = v * 0.5; S.step(1 / 120, things, x, s, high, u); } return got; };
+  const T = (x, s, more = {}) => ({ kind: 'tree', x, s, size: 1, ...more });
+  const far = past([T(1.7, 20)]), near = past([T(0.75, 20)]);
+  check('the closer to the tree, the more it counts', far.length === 1 && near.length === 1 && near[0].k > 0.8 && far[0].k < 0.2, `${far[0]?.k.toFixed(2)} and ${near[0]?.k.toFixed(2)}`);
+  check('and the harder the push; slalom trees most', shaveBurst(near[0].k) > shaveBurst(far[0].k) + 1 && shaveBurst(1, 1, true) > shaveBurst(1) + 1 && closeness(9) === 0, `${shaveBurst(far[0].k).toFixed(1)} and ${shaveBurst(near[0].k).toFixed(1)} m/s`);
+  check('not from two metres off, slowly, or over the top', !past([T(2.4, 20)]).length && !past([T(1, 20)], { v: 9 }).length && !past([T(1, 20)], { high: 6 }).length && !past([T(1, 20, { kind: 'rock' })], { high: 1.5 }).length);
+  check('nor for running into it', !past([T(0.6, 20)], { hit: 19.5 }).length);
+  const row = past([14, 28, 42, 56].map((s, i) => T(i % 2 ? 1 : -1, s, { slalom: true })), { to: 70 }); check('they build up in a row', row.map((e) => e.n).join() === '1,2,3,4' && row.every((e) => !e.needle) && row.map((e) => e.side).join() === '-1,1,-1,1');
+  const late = past([T(1, 10), T(1, 90)], { to: 100 }); check('and start again after a while', late.map((e) => e.n).join() === '1,1');
+  const gap = past([T(1.1, 20), T(-1.1, 21)]); check('between two at once', gap.length === 2 && !gap[0].needle && gap[1].needle);
+}
 console.log(failed ? `${failed} failed` : 'all good'); process.exit(failed ? 1 : 0);

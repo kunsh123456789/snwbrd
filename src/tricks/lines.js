@@ -27,6 +27,8 @@ export const SHAVED = [
   ['Any closer and it owes me dinner.', 'smug'],
   ['I felt the breeze on that one.', 'whoa'],
 ];
+/** Five trees in a row. */
+export const SHAVED_FIVE = ['Five trees and *not one* got a hand on me. Losers.', 'smug'];
 export const GRINDING = [
   ['Mmm. Nothing like a good grind.', 'smug'],
   ['Long, hard and slippery. The rail, piggy.', 'wink'],

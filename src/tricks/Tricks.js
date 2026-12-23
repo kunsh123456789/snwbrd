@@ -264,8 +264,13 @@ export class Tricks {
     const c = this.combo, names = c.items.map((i) => i.name), kinds = new Set(c.items.filter((i) => this.jumped.includes(i.name)).map((i) => (i.name === 'Spin' ? 'spin' : i.kind)));
     for (const x of SPECIALS) if (!c.seen[x.name] && x.when({ names, kinds, jump: this.jumped, items: c.items })) { this.item(x.name, x.points, { bonus: true }); this.on('special', x); }
   }
-  /** Something she went close by at speed: keeps a combo alive, or starts one. */
-  near(kind) { const it = this.item('Close shave', 200, { step: 0.5, bonus: true }); this.on('near', kind); return it; }
+  /** Something she went close by at speed: keeps a combo alive, or starts one. `k`: how close, 0..1; `n`: in a row; `push`: m/s, on top of any other. */
+  near({ k = 0, n = 1, needle = false, push = 0 } = {}) {
+    const it = this.item('Close shave', 150 + 200 * k + 50 * Math.min(6, n - 1), { step: 0.5, bonus: true }); if (n > 1) it.label = `Close shave × ${n}`;
+    if (needle) this.item('Squeezed through', 500, { step: 0.5, bonus: true });
+    this.on('near', { k, n, needle }); if (push && !this.rider.input.brake) { this.carved(push); this.on('burst', push); }
+    return it;
+  }
   /** Out of a banked corner, having been so high up it: 0..1. */
   wall(k) { this.item('High wall', 150 + 450 * k, { step: 0.5, bonus: true }); this.burst(2.5 + 6 * k); this.on('wall', k); }
   /** Down from the n-th wall of a half-pipe in a row, having been `high` m over it. */
