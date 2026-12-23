@@ -1,29 +1,12 @@
-/* What is there before the game is. Everything that moves here is moved by the browser alone (transform and opacity),
-   so it goes on falling while the page is too busy starting up to do anything else. */
-#loading { --u: min(1vw, 1.7778vh); --ink: #23151a; position: fixed; inset: 0; z-index: 100; overflow: hidden; color: var(--ink); background: url("./loading.svg") 50% 100% / cover #ecd9bd; font-family: Unbounded, "Arial Black", sans-serif; transition: opacity .8s ease-in; user-select: none; -webkit-user-select: none; }
+/* What is there before the game is: the name on white, and a line under it that says loading, then click to play. */
+#loading { --u: min(1vw, 1.7778vh); position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(2.4 * var(--u)); color: #23151a; background: #fff; font-family: Unbounded, "Arial Black", sans-serif; transition: opacity .8s ease-in; user-select: none; -webkit-user-select: none; }
 #loading.ready { cursor: pointer; }
 #loading.gone { opacity: 0; cursor: default; }
-#loading h1 { position: absolute; left: calc(5.5 * var(--u)); top: 8.5%; margin: 0; font-size: calc(9.25 * var(--u)); line-height: 1; font-weight: 800; letter-spacing: -.047em; } /* where title.css has it */
-
-/* the snow: three sheets of it, each one pattern taller than the window and dropped by one pattern, over and over */
-#loading i { position: absolute; left: -10%; right: -10%; top: calc(-1 * var(--h)); bottom: 0; background-size: var(--w) var(--h); animation: snowfall var(--t) linear infinite; will-change: transform; }
-#loading i:nth-of-type(1) { --w: 340px; --h: 420px; --t: 19s; --x: 40px; opacity: .75; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 340 420' fill='%23fff'%3E%3Cpath d='M22 31l4-1 1 4-4 1zM118 12l3 2-2 3-3-2zM205 66l4 0 0 4-4-1zM301 38l3 1-1 4-3-1zM68 122l4 2-2 3-3-2zM160 151l4-1 1 4-4 0zM262 139l3 2-2 3-3-2zM36 214l4 0-1 4-3-1zM128 238l3 1-1 4-4-1zM214 226l4 1-1 3-4-1zM318 205l3 2-2 3-3-2zM84 312l4-1 0 4-4 0zM178 331l3 2-2 3-3-2zM282 301l4 0-1 4-3-1zM12 372l3 1-1 4-3-1zM236 392l4-1 1 4-4 0z'/%3E%3C/svg%3E"); }
-#loading i:nth-of-type(2) { --w: 470px; --h: 560px; --t: 13s; --x: -60px; opacity: .92; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 470 560' fill='%23fff'%3E%3Cpath d='M52 44l6-2 3 5-4 4-6-2zM246 92l6 1 1 6-6 1-3-4zM402 30l5 3-1 6-6-1-1-5zM140 206l6-1 2 6-5 2-4-3zM338 248l6 2 0 5-6 1-3-5zM36 352l5-2 4 5-4 4-6-3zM222 396l6 1 1 6-6 1-3-5zM430 420l5-2 3 5-4 4-5-2zM118 498l6 1 0 6-6 0-2-4z'/%3E%3C/svg%3E"); }
-#loading i:nth-of-type(3) { --w: 760px; --h: 820px; --t: 8.5s; --x: 90px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 760 820' fill='%23fff'%3E%3Cpath d='M96 82l11-3 6 8-6 9-11-3zM520 168l12 1 3 10-10 5-9-7zM284 372l10-5 8 7-4 10-12-1zM676 486l11 0 4 10-9 6-9-7zM148 628l11-3 6 9-7 8-11-4zM452 742l11 2 1 10-10 3-7-7z'/%3E%3C/svg%3E"); }
-@keyframes snowfall { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(0, var(--h), 0); } }
-
-/* one block, like the title's buttons: it says that it is loading, then that you may come in */
-#loading button { position: absolute; left: 50%; bottom: 13%; isolation: isolate; translate: -50% 0; margin: 0; padding: .42em 1.5em .5em 1.1em; border: 0; background: none; color: #fff; font: 800 max(20px, calc(2.6 * var(--u)))/1.25 Unbounded, "Arial Black", sans-serif; letter-spacing: -.03em; white-space: nowrap; cursor: inherit; transition: transform .2s cubic-bezier(.2, 1.7, .4, 1); }
-#loading button::before, #loading button::after { content: ""; position: absolute; background: var(--ink); transform-origin: 0 50%; }
-#loading button::before { z-index: -1; inset: 0; clip-path: polygon(2% 0, 100% 16%, 98.5% 92%, 0 100%); }
-#loading button::after { left: calc(100% + .28em); top: 4%; width: .82em; height: 92%; clip-path: polygon(0 34%, 74% 0, 100% 0, 100% 41%, 8% 41%, 0 34%, 0 64%, 100% 64%, 80% 100%, 32% 70%, 0 64%); transform: scale(.72); }
-#loading:not(.ready) button::after { animation: splinter .9s cubic-bezier(.2, 1.4, .4, 1) infinite alternate; }
-#loading.ready button { animation: come-in .45s cubic-bezier(.2, 1.7, .4, 1), breathe 1.9s .45s ease-in-out infinite alternate; }
-#loading.ready:hover button { animation-play-state: paused; }
-#loading.ready:hover button::after { transform: translateX(.16em) scale(1.2); }
+#loading h1 { margin: 0; font-size: calc(9.25 * var(--u)); line-height: 1; font-weight: 800; letter-spacing: -.047em; }
+#loading button { margin: 0; padding: 0; border: 0; background: none; color: inherit; font: 500 max(16px, calc(1.7 * var(--u)))/1.3 Unbounded, "Arial Black", sans-serif; letter-spacing: -.02em; cursor: inherit; }
+#loading:not(.ready) button { opacity: .5; }
+#loading.ready button { animation: blink 1.1s ease-in-out infinite alternate; }
 #loading button:focus-visible { outline: 0; } /* all of the window is the button */
-@keyframes splinter { from { transform: scale(.45); } to { transform: translateX(.16em) scale(1); } }
-@keyframes come-in { from { transform: scale(.82) rotate(2deg); } to { transform: none; } }
-@keyframes breathe { from { transform: none; } to { transform: scale(1.05) rotate(-1.2deg); } }
-@media (max-aspect-ratio: 1/1) { #loading { --u: 1.6vw; } #loading h1 { top: 5%; } }
-@media (prefers-reduced-motion: reduce) { #loading i, #loading button, #loading button::after { animation: none !important; } #loading button { transition: none; } }
+@keyframes blink { from { opacity: 1; } to { opacity: .35; } }
+@media (max-aspect-ratio: 1/1) { #loading { --u: 1.6vw; } }
+@media (prefers-reduced-motion: reduce) { #loading.ready button { animation: none; } }
