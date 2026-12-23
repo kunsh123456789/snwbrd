@@ -1,8 +1,10 @@
 /**
- * Who is about in the village: eight who work there, eight on holiday, and eight others who live there or are passing through.
+ * Who is about in the village: eight who work there, eight on holiday, and eight others who live there or are passing through. The rest are in crowd.js.
  * `haunts` are where they like to be: a sign's name for the front of that building, or a place in People.js. `wear.dye(y, x, z)`
  * colours the jacket by height, distance from the middle, and front or back; `wear.legs` is one of LEGS in bodies.js.
  */
+import { CROWD } from './crowd.js';
+
 const SKIN = ['#e6b796', '#d3a084', '#c18a64', '#9a6644', '#6f4730', '#edc6a8'];
 const [FAIR, WARM, TAN, BROWN, DEEP, PALE] = SKIN;
 const yoke = (at, c) => (y) => (y > at ? c : null), band = (a, b, c) => (y) => (y > a && y < b ? c : null), bars = (c, ...ys) => (y) => (ys.some((v) => Math.abs(y - v) < 0.022) ? c : null);
@@ -38,4 +40,4 @@ export const OTHERS = [
   { id: 'girl', build: 'woman', size: 0.62, big: 1.36, pace: 1.1, skin: FAIR, hair: ['pigtails', '#a4532a'], face: { freckles: true, high: 44, eyes: '#4a7a4a' }, wear: { legs: 'skirt', stripe: '#d9a53a', bands: true, hem: 0.6, jacket: '#c8506a', dye: yoke(1.4, '#f3e6d8'), pants: '#5a7f9a', boots: '#e0b030' }, has: [['coat', '#c8506a', 0.78], ['scarf', '#e0b030']], haunts: ['snowman', 'tree', 'BAKERY', 'snowman'] },
   { id: 'painter', build: 'woman', size: 1.02, skin: PALE, hair: ['bob', '#23191a'], wear: { legs: 'tight', jacket: '#2f2f38', hood: false, pants: '#2f2f38', gloves: '#8a2f35', boots: '#23232a' }, has: [['beret', '#a8343a'], ['coat', '#2f2f38', 0.5], ['scarf', '#d8cdb8']], haunts: ['patio', 'tree', 'gondola', 'CHEESE & CHOCOLATE'] },
 ];
-export const CAST = [...STAFF.map((p) => ({ ...p, kind: 'staff' })), ...GUESTS.map((p) => ({ ...p, kind: 'guest' })), ...OTHERS.map((p) => ({ ...p, kind: 'other' }))];
+export const CAST = [...STAFF.map((p) => ({ ...p, kind: 'staff' })), ...GUESTS.map((p) => ({ ...p, kind: 'guest' })), ...OTHERS.map((p) => ({ ...p, kind: 'other' })), ...CROWD];

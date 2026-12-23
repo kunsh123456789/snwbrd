@@ -8,11 +8,12 @@ const _v = new THREE.Vector3(), FAR = 15, SHOUT = 50, _c = new THREE.Vector3();
 export class Bubbles {
   constructor(people) { this.people = people; this.root = document.createElement('div'); this.root.id = 'bubbles'; document.body.append(this.root); this.all = new Map(); }
   make(p) { const e = document.createElement('p'), said = document.createElement('span'), unsaid = document.createElement('span'); unsaid.className = 'unsaid'; e.append(said, unsaid); this.root.append(e); const b = { e, said, unsaid }; this.all.set(p, b); return b; }
-  update(camera, on) {
+  /** `room`: only whoever is in the same room. */
+  update(camera, on, room = false) {
     this.root.hidden = !on; if (!on) return;
     for (const p of this.people) {
-      const s = p.saying, b = this.all.get(p) ?? (s && this.make(p)); if (!b) continue;
-      _v.set(p.x, TERRACE.y + land(p.x, p.z) + 1.96 * p.who.size + (p.who.big ? 0.1 : 0), p.z + TERRACE.z); const near = _v.distanceTo(camera.position) < (s?.loud ? SHOUT : FAR); _c.copy(_v).applyMatrix4(camera.matrixWorldInverse); _v.project(camera);
+      const s = !room === !p.spot ? p.saying : null, at = p.spot ?? p, b = this.all.get(p) ?? (s && this.make(p)); if (!b) continue;
+      _v.set(at.x, TERRACE.y + (p.spot ? 0 : land(p.x, p.z)) + 1.96 * p.who.size + (p.who.big ? 0.1 : 0), at.z + TERRACE.z); const near = _v.distanceTo(camera.position) < (s?.loud ? SHOUT : FAR); _c.copy(_v).applyMatrix4(camera.matrixWorldInverse); _v.project(camera);
       const out = s?.loud && (_c.z > -0.5 || Math.abs(_v.x) > 1); if (out) _v.set(_c.x < 0 ? -1 : 1, 0.25, 0); // shouted from behind her: at that side of the screen
       b.e.classList.toggle('out', !!out);
       const show = !!s && near && _v.z < 1 && Math.abs(_v.x) < 1.15; b.e.classList.toggle('on', show); if (!s) continue; // the words stay while it fades

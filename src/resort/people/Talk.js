@@ -33,10 +33,12 @@ export class Talk {
     if (id === 'grandma' && this.printed?.() && !this.admired) { this.admired = true; return NICE_ONE; }
     if (p === this.suitor) return this.tries < TRIES.length ? TRIES[this.tries++] : GIVEN_UP[p.said++ % GIVEN_UP.length];
     if (HINTS[id] && this.time > COSY && this.time - this.hinted > EERIE && this.random() < 0.4) { this.hinted = this.time; return HINTS[id]; }
-    return TALK[id][p.said++ % TALK[id].length];
+    return TALK[id] ? TALK[id][p.said++ % TALK[id].length] : null; // null: nothing but a wave
   }
   /** She goes up to somebody and talks. */
-  start(p) { if (this.busy) return; if (p === this.suitor) this.pause = between(this.random, 45, 70); this.begin(p, this.choose(p), true); }
+  start(p) { if (this.busy) return; if (p === this.suitor) this.pause = between(this.random, 45, 70); const l = this.choose(p); if (l) this.begin(p, l, true); else this.wave(p); }
+  /** Somebody without a line of their own yet. */
+  wave(p) { p.sign = { what: 'wave', until: this.stroll.time + 1.9 }; p.wait = Math.max(p.wait, 2.5); }
   /** `stay`: they stop for it and turn to her. `loud`: shouted after her, however fast she goes. */
   begin(p, lines, stay, loud = false) {
     if (this.now) this.end();
@@ -49,12 +51,14 @@ export class Talk {
     if (n.i % 2) { this.say(...line); n.wait = 0.9 + line[0].length * 0.05; } // time to read it
     else { n.p.saying = { text: line, shown: 0, left: 2.2 + line.length * 0.03, loud: n.loud }; n.wait = n.loud ? 0.7 + line.length * 0.03 : 0.8 + line.length * (PER_LETTER + 0.018); }
   }
+  /** Held for one of story/errands.js, by somebody or by Lily alone (null): nobody else speaks up until it is over. */
+  keep(p) { if (this.now) this.end(); if (p) { this.now = { p, lines: [], i: 0, wait: Infinity, stay: true, kept: true }; p.hold = true; p.come = null; p.saying = null; } else this.gap = Math.max(this.gap, 12); }
   /** Get on with it. */
-  hurry() { if (this.now) this.now.wait = 0; }
+  hurry() { if (this.now && !this.now.kept) this.now.wait = 0; }
   end() {
     const n = this.now; if (!n) return;
     n.p.hold = false; this.now = null; this.gap = between(this.random, 8, 15);
-    if (n.p === this.suitor && n.stay) { n.p.wait = 0; this.stroll.leave(n.p); }     // off he goes
+    if (n.p === this.suitor && n.stay && !n.kept) { n.p.wait = 0; this.stroll.leave(n.p); }     // off he goes
   }
   stop() { this.end(); for (const p of this.stroll.people) { p.saying = null; p.come = null; } }
 
@@ -90,6 +94,7 @@ export class Talk {
   /** `her`: { x, z, vx, vz } if she is about on foot or on her board, else null. `free`: she is standing on her own feet with nothing else to do. */
   update(dt, her, free = true) {
     for (const p of this.stroll.people) { const s = p.saying; if (!s) continue; s.shown = Math.min(s.text.length, s.shown + dt / PER_LETTER); if (s.shown >= s.text.length && (s.left -= dt) < 0) p.saying = null; }
+    if (this.now?.kept) return;
     if (!her && this.now?.loud && (this.lost += dt) < 2) { if ((this.now.wait -= dt) <= 0) this.next(); return; } // only in the air
     if (!her) { if (this.now) this.stop(); if (this.suitor) this.suitor.come = null; return; }
     this.time += dt; this.gap -= dt; this.pause -= dt;
@@ -105,7 +110,7 @@ export class Talk {
     if (this.court(dt, her, far, speed)) return;
     if (this.gap > 0 || speed > 5) return;
     const p = this.stroll.people.find((o) => o !== this.suitor && far(o) < HEARS && this.time > (o.next ?? 0));
-    if (p) { p.next = this.time + p.quiet + 45; this.begin(p, this.choose(p), true); }
+    if (p) { p.next = this.time + p.quiet + 45; const l = this.choose(p); if (l) this.begin(p, l, true); else { this.wave(p); p.next += 40; this.gap = 5; } }
   }
   /** He sees her standing about, comes over, and tries. Returns true while he is on his way. */
   court(dt, her, far, speed) {

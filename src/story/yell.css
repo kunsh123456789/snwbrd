@@ -9,3 +9,5 @@
 #yell[data-loud="3"] b { font-size: clamp(28px, 6.2vw, 78px); } #yell[data-loud="3"] { animation-duration: .08s; }
 @keyframes yell { from { transform: translate(-5px, 3px) rotate(-1.6deg); } to { transform: translate(5px, -3px) rotate(1.4deg); } }
 @media (prefers-reduced-motion: reduce) { #yell.on { animation: none; } }
+/* over a game box, or over somebody he is talking to */
+#yell.high { bottom: max(230px, 34vh); }

@@ -20,15 +20,21 @@ export class Effects {
       const up = name === 'rise', long = up ? 0.45 : 0.32, f = up ? 180 * rate : 150 * rate; s = c.createOscillator(); s.type = up ? 'triangle' : 'sine';
       s.frequency.setValueAtTime(f, t); s.frequency.exponentialRampToValueAtTime(up ? f * 6 : f * 0.28, t + long * (up ? 1 : 0.5));
       g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(gain, t + (up ? long * 0.8 : 0.004)); g.gain.exponentialRampToValueAtTime(0.0001, t + long); stop = t + long + 0.02;
-    } else if (name === 'note' || name === 'voice') {
-      s = c.createOscillator(); const f = hz ?? NOTE * rate, long = name === 'note' ? 0.42 : 0.06; s.type = 'triangle';
+    } else if (name === 'note' || name === 'voice' || name === 'buzz') { // `buzz`: something in a box, against its sides
+      s = c.createOscillator(); const f = hz ?? (name === 'buzz' ? 92 : NOTE) * rate, long = name === 'note' ? 0.42 : name === 'buzz' ? 0.34 : 0.06; s.type = name === 'buzz' ? 'sawtooth' : 'triangle';
       s.frequency.setValueAtTime(f, t); if (name === 'voice') s.frequency.exponentialRampToValueAtTime(f * 0.9, t + long);
       g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(gain, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + long); stop = t + long + 0.02;
+    } else if (name === 'bark') {                                                   // a grown man
+      s = c.createOscillator(); s.type = 'sawtooth'; const f = 210 * rate, low = c.createBiquadFilter(); low.type = 'lowpass'; low.frequency.value = 1100; low.Q.value = 3; s.frequency.setValueAtTime(f * 0.8, t); s.frequency.exponentialRampToValueAtTime(f * 1.7, t + 0.05); s.frequency.exponentialRampToValueAtTime(f * 0.6, t + 0.17);
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(gain, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.2); stop = t + 0.22; s.connect(low); s = Object.assign(s, { from: low });
+    } else if (name === 'scratch') {                                                // claws, through a wall
+      const long = 0.7 / rate, b = c.createBuffer(1, Math.ceil(c.sampleRate * long), c.sampleRate), d = b.getChannelData(0); let grit = 0; for (let i = 0; i < d.length; i++) { if (i % 90 === 0) grit = Math.random() ** 3; const u = i / d.length; d[i] = (Math.random() * 2 - 1) * (0.2 + grit) * Math.sin(Math.PI * u) ** 0.6; }
+      s = c.createBufferSource(); s.buffer = b; const band = c.createBiquadFilter(); band.type = 'bandpass'; band.Q.value = 1.3; band.frequency.setValueAtTime(2100 * rate, t); band.frequency.exponentialRampToValueAtTime(700 * rate, t + long); g.gain.value = gain; s.connect(band); s = Object.assign(s, { from: band });
     } else {
       const set = this.sets[SAME[name] ?? name]; let i = Math.floor(Math.random() * set.length); if (set.length > 1 && i === this.prev[name]) i = (i + 1) % set.length; this.prev[name] = i;
       s = c.createBufferSource(); s.buffer = set[i]; s.playbackRate.value = rate * (0.95 + 0.1 * Math.random()); g.gain.value = gain;
     }
-    let end = s.connect(g); if (pan) { const p = c.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan)); end = end.connect(p); } end.connect(this.out);
+    let end = (s.from ?? s).connect(g); if (pan) { const p = c.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan)); end = end.connect(p); } end.connect(this.out);
     this.live++; s.onended = () => { this.live--; }; s.start(t); if (stop) s.stop(stop);
   }
   /** A small bright bell: a few pure tones that are not quite in step, the high ones gone first. */

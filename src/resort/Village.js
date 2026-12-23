@@ -8,6 +8,7 @@ import { TERRACE, RUNS } from './runs.js';
 import { STATION } from './Lift.js';
 import { uRoom } from './skins.js';
 import { calm } from './calm.js';
+import { cosy } from './cosy.js';
 import { MACHINE } from '../movie/Machine.js';
 import { GONDOLA } from './Gondola.js';
 import { LEVELS, LIMITS, SIZE, MID, YARD, RAMPS, BOOSTS, HILL, PIPE, ROLLERS, land, sheet, bare, rise, along, tiers } from './land.js';
@@ -47,7 +48,7 @@ export class Village {
     this.near(-11, 64, 1, () => this.cafe());
     this.near(0, 120, 2, () => this.street());
     this.near(-32, 132, 2, () => this.pool());
-    this.homes(); this.signs(); this.edge(); this.lamps(); this.park(); this.scatter(); this.ground(); this.trees(); this.smoke();
+    this.homes(); this.signs(); this.edge(); this.lamps(); this.park(); this.scatter(); cosy(this, board); this.cosy.seat(); this.ground(); this.trees(); this.smoke();
     calm(this.group);
     this.props.build();
     for (const p of this.props.all) { const { r, box, h, rope } = PROPS[p.kind], w = { x: p.x, z: p.z, y: p.y, h, prop: p }; if (rope) continue; if (box) this.walls.boxes.push({ ...w, hw: box[0], hd: box[1], rot: p.rot }); else this.walls.circles.push({ ...w, r }); }
@@ -454,6 +455,7 @@ export class Village {
 
   /** Is this somewhere she might be riding, or people walking? */
   busy(x, z) {
+    if (this.cosy.busy(x, z)) return true;
     if (Math.abs(x) < 15 && z < 262 || Math.abs(Math.abs(x) - 112) < 5.5) return true;
     if (Math.hypot(x - HILL.x, z - HILL.z) < HILL.r + 1 || (Math.abs(x - PIPE.x) < PIPE.foot + 1 && z > PIPE.z0 - 10 && z < PIPE.z1 + 8)) return true;
     if (ROLLERS.some((r) => Math.abs(x - r.x) < r.half + 3.5 && z > r.z0 - 8 && z < r.z1 + 8)) return true;
@@ -486,7 +488,7 @@ export class Village {
     if (!near) return;
     this.flames.set(t, 1 + 0.1 * Math.sin(t * 7.3) + 0.06 * Math.sin(t * 13.1));
     for (const [i, f] of this.flags.entries()) { const p = f.geometry.attributes.position; for (let j = 0; j < p.count; j++) p.setZ(j, 0.22 * p.getX(j) * Math.sin(t * 3.1 + i - p.getX(j) * 4)); p.needsUpdate = true; f.geometry.computeVertexNormals(); }
-    this.fumes.begin();
+    this.cosy.update(t, her); this.fumes.begin();
     this.chimneys.forEach((at, i) => { for (let j = 0; j < 10; j++) { const u = (t * 0.075 + (j + i * 0.37) / 10) % 1, own = (i * 0.37 + j * 0.618) % 1; this.fumes.put(at.x - 3.6 * u ** 1.6 + 0.25 * u * Math.sin(t * 0.6 + j), at.y + 0.1 + 6 * u ** 0.85, at.z - 1.6 * u, 0.38 + 2.0 * u, 0.62 * Math.min(1, u * 9) * (1 - u) ** 1.25, u, own, 0.80, 0.77, 0.78); } });
     this.fumes.end();
   }

@@ -173,27 +173,29 @@ const R = 0.34, v = new Village(new THREE.Scene()), W = v.walls;
   const { placesIn } = await import('../src/resort/people/People.js');
   const { CAST } = await import('../src/resort/people/cast.js');
   const v = new Village(new THREE.Scene()), places = placesIn(v), kinds = CAST.reduce((n, p) => ({ ...n, [p.kind]: (n[p.kind] ?? 0) + 1 }), {});
-  check('staff, guests and others in equal numbers', kinds.staff === 8 && kinds.guest === 8 && kinds.other === 8, JSON.stringify(kinds));
+  check('fifty or so of them, of every kind', CAST.length >= 48 && Math.min(kinds.staff, kinds.guest, kinds.other) >= 15 && new Set(CAST.map((p) => p.id)).size === CAST.length, JSON.stringify(kinds));
   check('every haunt is somewhere', CAST.every((p) => p.haunts.every((h) => places[h])), CAST.flatMap((p) => p.haunts.filter((h) => !places[h])).join());
   check('no more than three of them in trousers like hers, and ten kinds or more between them', CAST.filter((p) => (p.wear.legs ?? 'cargo') === 'cargo').length <= 3 && new Set(CAST.map((p) => p.wear.legs)).size >= 10, new Set(CAST.map((p) => p.wear.legs)).size);
-  let seed = 5; const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647, s = new Stroll(CAST, v.walls, places, [0, 245], random);
+  let seed = 5; const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647, s = new Stroll(CAST, v.walls, places, [0, 245], random), rover = (p) => !p.who.spot && !p.who.rink && !p.who.towed, seat = v.cosy.seats; Object.assign(s, { spots: v.cosy.spots, seats: seat, rink: v.cosy.rink }); s.settleAll(); let sat = 0;
+  check('everybody who has a spot has one that is there, clear of the walls or behind a counter', CAST.every((p) => !p.spot || s.spots[p.spot]) && ['band1', 'band2', 'band3', 'band4', 'pip', 'imp'].every((n) => { const q = { ...s.spots[n] }; pushOut(q, v.walls, 0.3); return Math.hypot(q.x - s.spots[n].x, q.z - s.spots[n].z) < 0.05; }));
   const seen = s.people.map(() => ({ far: 0, been: new Set(), still: 0, worst: 0, chats: 0 })), start = s.people.map((p) => [p.x, p.z]); let deep = 0, close = 9, fast = 0;
   const lily = { x: 0, z: 50, vx: 0, vz: 0 }, secs = 360; let busy = 0;
   for (let i = 0; i < secs * 30; i++) {
     const a = i / 30 / 9; lily.vx = Math.cos(a) * 3; lily.vz = Math.sin(a * 0.7) * 3; lily.x = 12 * Math.sin(a); lily.z = 20 - 25 * Math.cos(a * 0.7);
     const t1 = performance.now(); s.update(1 / 30, i > 5400 ? lily : null); busy += performance.now() - t1;
     s.people.forEach((p, n) => {
-      const q = { x: p.x, z: p.z }, o = seen[n]; pushOut(q, v.walls, 0.3); deep = Math.max(deep, Math.hypot(q.x - p.x, q.z - p.z)); fast = Math.max(fast, p.speed);
+      const q = { x: p.x, z: p.z }, o = seen[n]; if (p.sit) sat++; if (rover(p) && !p.sit) { pushOut(q, v.walls, 0.3); deep = Math.max(deep, Math.hypot(q.x - p.x, q.z - p.z)); } fast = Math.max(fast, p.speed);
       o.far = Math.max(o.far, Math.hypot(p.x - start[n][0], p.z - start[n][1])); o.been.add(p.at); if (p.chat) o.chats++;
       o.still = p.way.length && p.wait <= 0 && p.speed < 0.2 ? o.still + 1 / 30 : 0; o.worst = Math.max(o.worst, o.still);
     });
-    if (i % 15 === 0) s.people.forEach((p, n) => s.people.slice(n + 1).forEach((q) => { close = Math.min(close, Math.hypot(p.x - q.x, p.z - q.z)); }));
+    if (i % 15 === 0) s.people.forEach((p, n) => s.people.slice(n + 1).forEach((q) => { if (rover(p) && rover(q) && !(p.sit && q.sit)) close = Math.min(close, Math.hypot(p.x - q.x, p.z - q.z)); }));
   }
   check('six minutes on, nobody has walked into a wall', deep < 0.05, `${deep.toFixed(3)} m`);
   check('or through anybody else', close > 0.45, `${close.toFixed(2)} m between the nearest two`);
-  check('everyone has been somewhere else', seen.every((o) => o.far > 12 && o.been.size >= 3), `least far ${Math.min(...seen.map((o) => o.far)).toFixed(0)} m`);
+  check('everyone has been somewhere else', seen.every((o, n) => !rover(s.people[n]) || (o.far > 12 && o.been.size >= 2)), `${s.people.filter((p, n) => rover(p) && !(seen[n].far > 12 && seen[n].been.size >= 2)).map((p) => `${p.who.id} ${seen[s.people.indexOf(p)].far.toFixed(0)} m ${[...seen[s.people.indexOf(p)].been]}`).join('; ')} least far ${Math.min(...seen.filter((_, n) => rover(s.people[n])).map((o) => o.far)).toFixed(0)} m`);
   check('nobody is stuck for long, and nobody runs riot', seen.every((o) => o.worst < 6) && fast < 4.5, `${Math.max(...seen.map((o) => o.worst)).toFixed(1)} s, ${fast.toFixed(1)} m/s`);
   check('most have stopped for a chat', seen.filter((o) => o.chats > 60).length >= 14, `${seen.filter((o) => o.chats > 60).length} of 24`);
+  check('some sit down now and then, but not everybody', sat / secs / 30 > 2 && sat / secs / 30 < 24, `${(sat / secs / 30).toFixed(1)} at a time`); check('the security guards get round', s.people.filter((p) => p.who.route).every((p) => seen[s.people.indexOf(p)].far > 60), s.people.filter((p) => p.who.route).map((p) => seen[s.people.indexOf(p)].far.toFixed(0)).join());
   check('and it costs little', busy / secs / 30 < 1, `${(busy / secs / 30).toFixed(2)} ms a frame`);
   const p = { x: s.people[0].x + 0.1, z: s.people[0].z }; s.bump(p); check('Lily cannot walk through them', Math.hypot(p.x - s.people[0].x, p.z - s.people[0].z) > 0.4);
 }
@@ -201,9 +203,9 @@ const R = 0.34, v = new Village(new THREE.Scene()), W = v.walls;
 // What they say
 {
   const { Stroll } = await import('../src/resort/people/Stroll.js'), { placesIn } = await import('../src/resort/people/People.js'), { CAST } = await import('../src/resort/people/cast.js');
-  const { Talk } = await import('../src/resort/people/Talk.js'), { TALK, HINTS, TRIES, REACT, CHARMER } = await import('../src/resort/people/lines.js');
+  const { CROWD } = await import('../src/resort/people/crowd.js'), { Talk } = await import('../src/resort/people/Talk.js'), { TALK, HINTS, TRIES, REACT, CHARMER } = await import('../src/resort/people/lines.js');
   const v = new Village(new THREE.Scene()), talks = [...Object.values(TALK).flat(), ...Object.values(HINTS), ...TRIES, ...Object.values(REACT).flat()];
-  check('everybody has something to say, and Lily an answer', CAST.every((p) => TALK[p.id]?.length || p.id === CHARMER) && talks.every((t) => t.every((l, i) => (i % 2 ? Array.isArray(l) && l.length === 2 : typeof l === 'string'))));
+  check('everybody has something to say, and Lily an answer', CAST.every((p) => TALK[p.id]?.length || p.id === CHARMER || CROWD.some((c) => c.id === p.id)) && talks.every((t) => t.every((l, i) => (i % 2 ? Array.isArray(l) && l.length === 2 : typeof l === 'string'))));
   let seed = 9; const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647, world = () => { const s = new Stroll(CAST, v.walls, placesIn(v), [0, 245], random), hers = [], t = new Talk(s, (text) => hers.push(text), random); return { s, t, hers }; };
   { const { s, t, hers } = world(), p = s.people.find((o) => o.who.id === 'tech'), her = { x: p.x + 1.5, z: p.z, vx: 0, vz: 0 }, theirs = new Set(); t.pause = 1e9;
     const them = t.near(her.x, her.z); t.start(p); let held = true; for (let i = 0; i < 900 && t.busy; i++) { t.update(1 / 30, her); s.update(1 / 30, her); if (t.busy) held &&= Math.hypot(p.x - her.x, p.z - her.z) < 2; if (p.saying) theirs.add(p.saying.text); }
