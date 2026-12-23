@@ -4,7 +4,7 @@ import { Forest, standing } from '../render/Trees.js';
 import { rockGeometry } from '../render/Scenery.js';
 import { surface } from '../render/surfaces.js';
 import { snowMaterial } from '../resort/snow.js';
-import { BOX, WILD_GLSL, outside, shift } from './land.js';
+import { BOX, WILD_GLSL, cragGlsl, outside, shift } from './land.js';
 import { jumpsNear, heightAt } from './Wild.js';
 
 const SEEN = 380, CHUNK = 32, AGAIN = 20;               // m to the last fir that is drawn as one; m of a patch; m she goes before the woods are looked through again
@@ -46,8 +46,9 @@ export class WildView {
           h -= 0.12 + 3.0 * smoothstep(0.0, 8.0, min(inner.x, inner.y)) + 14.0 * smoothstep(0.0, 6.0, -wVillage(w)); // under the better snow
           transformed = vec3(position.x, h, position.z);`);
       sh.fragmentShader = sh.fragmentShader
-        .replace('#include <common>', `#include <common>\nvarying float vOut; uniform float uSeen; ${WILD_GLSL.replace(/float hillside[^\n]*\n/, 'float hillside(float z) { return 0.0; }\n')}`)
-        .replace('float path = 0.0;', `float path = 0.0; { float wide = max(length(dFdx(vAt.xz)), length(dFdy(vAt.xz))), icy = wIce(vAt.xz, vOut); if (wide < 14.0) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.36, 0.57, 0.71), icy * (1.0 - smoothstep(6.0, 14.0, wide))); // the woods that are too far off to draw a tree at a time
+        .replace('#include <common>', `#include <common>\nvarying float vOut; uniform float uSeen; ${WILD_GLSL.replace(/float hillside[^\n]*\n/, 'float hillside(float z) { return 0.0; }\n')}\n float wOne(vec2 p) { return wNoise(p, 1.0, 71u) + 0.5; } ${cragGlsl('wOne')}`)
+        .replace('float path = 0.0;', `float path = 0.0; { float wide = max(length(dFdx(vAt.xz)), length(dFdy(vAt.xz))), icy = wIce(vAt.xz, vOut); if (wide < 14.0) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.36, 0.57, 0.71), icy * (1.0 - smoothstep(6.0, 14.0, wide)));
+            vec4 stone = crag(vAt.xz, vAt.y, 1.25 * length(vSlope)); diffuseColor.rgb = mix(diffuseColor.rgb, stone.rgb, stone.a * (1.0 - smoothstep(10.0, 40.0, wide))); // the woods that are too far off to draw a tree at a time
             float off = length(vViewPosition), here = smoothstep(uSeen * 0.72, uSeen * 1.05, off);
             if (here > 0.0) { float px = max(length(dFdx(vAt.xz)), length(dFdy(vAt.xz))), thick = wWoods(vAt.xz, vOut), one = mix(smoothstep(0.42, 0.62, gN(vAt.xz * 0.24) * 0.6 + gN(vAt.xz * 0.61) * 0.4), 0.55, smoothstep(2.0, 9.0, px));
               diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.075, 0.115, 0.115), here * thick * one * 0.86); } }`);
@@ -79,7 +80,7 @@ export class WildView {
     }
     for (const m of this.rocks) m.instanceMatrix.needsUpdate = true; this.forest.show(firs); wild.prune(x, z, SEEN + 120);
     let c = 0; o.scale.setScalar(1); o.rotation.set(0, 0, 0);
-    for (const f of jumpsNear(x, z, 260)) if (f.type !== 'waves') for (const s of [-1, 1]) for (const back of f.type === 'kicker' ? [0.4, f.run * 0.7] : [1]) { if (c >= STAKES) break; const w = s * (f.half + 0.5), px = f.x + f.dir.z * w - f.dir.x * back, pz = f.z - f.dir.x * w - f.dir.z * back; o.position.set(px, heightAt(px, pz), pz); o.updateMatrix(); this.stakes.setMatrixAt(c++, o.matrix); }
+    for (const f of jumpsNear(x, z, 260)) if (f.type !== 'waves' && f.type !== 'roller') for (const s of [-1, 1]) for (const back of f.type === 'kicker' ? [0.4, f.run * 0.7] : [1]) { if (c >= STAKES) break; const w = s * (f.half + 0.5), px = f.x + f.dir.z * w - f.dir.x * back, pz = f.z - f.dir.x * w - f.dir.z * back; o.position.set(px, heightAt(px, pz), pz); o.updateMatrix(); this.stakes.setMatrixAt(c++, o.matrix); }
     this.stakes.count = c; this.stakes.instanceMatrix.needsUpdate = true;
   }
 }

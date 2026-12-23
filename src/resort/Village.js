@@ -256,12 +256,13 @@ export class Village {
     k.box([23, 0.2, 15], '#a08c7f', { at: [X, 0.02, Z], vary: 0.02 });
     for (let i = 0; i < 26; i++) for (let j = 0; j < 17; j++) if ((i + j) % 2) k.box([0.8, 0.02, 0.8], '#8d7a6e', { at: [X - 11 + i * 0.88, 0.125, Z - 7 + j * 0.88], vary: 0.06 });
     const ring = (rx, rz, h, color, y, o) => k.cyl(1, 1, h, color, { at: [X, y, Z], scale: [rx, 1, rz], sides: 30, ...o });
-    ring(5.9, 3.9, 0.3, '#a5968a', 0.16, { vary: 0.05 }); ring(5.4, 3.4, 0.05, '#4fb8c4', 0.32, { skin: 'water' }); this.block(X, Z, 0, 4.6, 3.3, 0.5); for (const s of [-1, 1]) this.round(X + s * 3.2, Z, 2.7);
-    for (const [x, z, r, h] of [[-7, 2.6, 1.7, 1.5], [-5.2, 4.3, 1.4, 1.0], [-7.6, 0.2, 1.2, 0.9], [5.4, -4.4, 1.3, 0.9]]) { k.cyl(r, r * 0.86, h, '#9c8468', { at: [X + x, h / 2, Z + z], sides: 9, vary: 0.1 }).cyl(r * 0.96, r * 0.8, 0.42, SNOW, { at: [X + x, h + 0.18, Z + z], sides: 14, vary: 0.012 }); this.round(X + x, Z + z, r); }
+    ring(5.9, 3.9, 0.3, '#a5968a', 0.16, { vary: 0.05 }); ring(5.4, 3.4, 0.05, '#4fb8c4', 0.32, { skin: 'water' }); { const { boxes, circles } = this.walls, a = boxes.length, b = circles.length; this.block(X, Z, 0, 4.6, 3.3, 0.5); for (const s of [-1, 1]) this.round(X + s * 3.2, Z, 2.7); for (const w of [...boxes.slice(a), ...circles.slice(b)]) w.wet = true; } // nobody walks into it. On the board she can
+    this.poolAt = { x: this.ox + X, z: this.oz + Z, y: this.oy + 0.34, rx: 5.8, rz: 3.8 };
+    for (const [x, z, r, h] of [[-7, 2.6, 1.7, 1.5], [-5.2, 4.3, 1.4, 1.0], [-7.6, 0.2, 1.2, 0.9], [8.6, 5.6, 1.3, 0.9]]) { k.cyl(r, r * 0.86, h, '#9c8468', { at: [X + x, h / 2, Z + z], sides: 9, vary: 0.1 }).cyl(r * 0.96, r * 0.8, 0.42, SNOW, { at: [X + x, h + 0.18, Z + z], sides: 14, vary: 0.012 }); this.round(X + x, Z + z, r); }
     for (const u of [-0.35, 0.35]) k.pipe([[X + 5.1, 0.3, Z + u], [X + 5.2, 1.0, Z + u], [X + 5.9, 1.0, Z + u], [X + 6.1, 0.2, Z + u]], 0.03, '#d5d9de', { mat: 'metal' });
     for (let i = 0; i < 7; i++) this.prop('lounger', X - 8.6 + i * 1.8, Z - 5.7, 0);
     const fence = (x0, z0, x1, z1) => { const l = Math.hypot(x1 - x0, z1 - z0), n = Math.round(l / 2.6), r = -Math.atan2(z1 - z0, x1 - x0), m = [(x0 + x1) / 2, (z0 + z1) / 2]; for (let i = 0; i <= n; i++) { const x = x0 + (x1 - x0) * i / n, z = z0 + (z1 - z0) * i / n; k.box([0.26, 1.35, 0.26], BEAM, { at: [x, 0.67, z] }).ball(0.24, SNOW, { at: [x, 1.4, z], scale: [1, 0.6, 1] }); } for (const y of [0.2, 1.1]) k.box([l, 0.07, 0.07], IRON, { at: [m[0], y, m[1]], rot: [0, r, 0] }); for (let i = 1; i < l / 0.32; i++) { const t = i * 0.32 / l; k.box([0.035, 0.9, 0.035], IRON, { at: [x0 + (x1 - x0) * t, 0.65, z0 + (z1 - z0) * t], vary: 0 }); } this.block(m[0], m[1], r, l / 2, 0.14, 1.4); };
-    fence(X - 11.4, Z - 7.4, X + 7, Z - 7.4); fence(X - 11.4, Z - 7.4, X - 11.4, Z + 7.4); fence(X - 11.4, Z + 7.4, X + 11.4, Z + 7.4); fence(X + 11.4, Z + 7.4, X + 11.4, Z - 2.5);
+    fence(X - 11.4, Z - 7.4, X + 7, Z - 7.4); fence(X - 11.4, Z - 7.4, X - 11.4, Z + 7.4); fence(X - 11.4, Z + 7.4, X + 11.4, Z + 7.4); fence(X + 11.4, Z + 7.4, X + 11.4, Z + 3.8); // wide open towards the village, for whoever comes on a board
     this.here.add(k.build());
     for (const [x, z] of [[-3, 0.6], [0.6, -1], [3, 1]]) this.chimneys.push(new THREE.Vector3(this.ox + X + x, this.oy + 0.2, this.oz + Z + z)); // steam
   }

@@ -52,10 +52,11 @@ const ease = (t) => 1 - (1 - t) ** 3;
 
 /** The workshop: pick parts off the bench, snap them to the board, and hear what Lily makes of it. */
 export class Lab {
-  constructor(renderer, { post, fx = null, jukebox = null, onRide, onErrand = null, onDress = () => {}, secret = () => false, onSecret = () => {}, onChange = () => {}, onSound = () => {}, saved = null, sound = true, call = (text) => text, story = null, folded = false, onFold, quests = () => null }) {
+  constructor(renderer, { post, fx = null, jukebox = null, onRide, onErrand = null, onDress = () => {}, secret = () => false, eggs = null, onSecret = () => {}, onChange = () => {}, onSound = () => {}, saved = null, sound = true, call = (text) => text, story = null, folded = false, onFold, quests = () => null }) {
     this.story = story; this.tale = null; this.eye = null; // the scene that is playing (src/story), and where his eyes are in it
     this.call = call;                    // puts the player's name into what she says
     this.onChange = onChange;
+    this.eggs = eggs;                    // the outfits hidden about the place: (id) => a line of hers once one is found (wardrobe/eggs.js)
     this.secret = secret; this.onSecret = onSecret; // the costume hidden in the closet: whether it has been found
     this.onDress = onDress;              // opens the closet's list of clothes: ({ onView, onClose })
     this.below = false; this.depth = 0; this.side = this.sideTo = 0; // down in the basement or not, how far the camera has sunk, and how far along it has moved there
@@ -327,7 +328,10 @@ export class Lab {
     return o.it;
   }
   touch(it) {
-    const line = it.press?.(); this.sound.tick(); this.aside(line ?? this.turn(`thing ${it.id}`, SAY.THINGS[it.id])); }
+    const line = it.press?.(), egg = this.eggs?.(it.id); this.sound.tick();
+    if (egg?.n && !egg.line) [0, 0.09].forEach((d, i) => this.sound.tone?.(520 + 90 * egg.n, 520 + 90 * egg.n + 130 * i, 0.09, 0.035, 'triangle', 0.05 + d)); // warmer
+    if (egg?.line) { [523, 659, 784, 1047, 1319].forEach((f, i) => this.sound.tone?.(f, f, 0.16, 0.05, 'square', i * 0.08)); this.say([...(line ? [Object.assign([...line], { poke: true })] : []), Object.assign([...egg.line], { poke: true }), ...this.waiting]); return; }
+    this.aside(line ?? this.turn(`thing ${it.id}`, SAY.THINGS[it.id])); }
   /** Say something in between. If she was in the middle of explaining, she goes back to it. */
   aside(line) { this.say([Object.assign([...line], { poke: true }), ...this.waiting]); }
   get waiting() { return this.queue.length ? [...(this.now && !this.now.poke ? [this.now] : []), ...this.queue] : []; }

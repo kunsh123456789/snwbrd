@@ -3,27 +3,31 @@ import { Slope } from '../sim/Slope.js';
 import { Bumps } from '../sim/Bumps.js';
 import { blend } from '../sim/SnowMap.js';
 import { RIDE_Y } from '../resort/runs.js';
-import { BOX, ground, outside, inVillage, downhill, woods, snowAt } from './land.js';
+import { BOX, ground, outside, inVillage, downhill, woods, snowAt, steepness, onTarn } from './land.js';
 
 export const CELL = 0.5, TILE = 32, SLOTS = 16, SIDE = TILE * SLOTS, TILE_M = TILE * CELL, REACH = 6; // m per cell; cells to a tile; tiles kept each way; m; tiles shown to each side of hers
 const KEEP = REACH + 1, SPOT = 56, CHUNK = 32, SOLID = 42;  // and made ahead; m between one jump and the next; m of a patch of wood; m round her in which trees are solid
 const step = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, lerp = (a, b, t) => a + (b - a) * t;
 /** Dice for one place: the same place always throws the same. */
-function dice(i, j, n) { let a = (Math.imul(i, 73856093) ^ Math.imul(j, 19349663) ^ Math.imul(n, 83492791)) >>> 0; return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+export function dice(i, j, n) { let a = (Math.imul(i, 73856093) ^ Math.imul(j, 19349663) ^ Math.imul(n, 83492791)) >>> 0; return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
 /** What stands up from the snow: height at u metres from its foot. */
 const SHAPES = {
   kicker: { run: [8, 11], high: [1.2, 2.3], half: [2.4, 3.4], long: (f) => f.run + 0.8, at: (f, u) => (u < f.run ? f.high * (u / f.run) ** 1.7 : f.high * (1 - step(f.run, f.run + 0.7, u))) },
   /** The wind has built the snow up, and then it falls away. */
   lip: { run: [20, 26], high: [1.6, 3.2], half: [9, 13], long: (f) => f.run + 1.6, at: (f, u) => (u < f.run ? f.high * step(0, f.run, u) : f.high * (1 - step(f.run, f.run + 1.5, u))) },
+  /** Three soft steps down, one after another: hop, hop, hop. */
+  pillows: { run: [7, 9], high: [1.1, 1.7], half: [4, 6], long: (f) => f.run + 15, at: (f, u) => { if (u < f.run) return f.high * step(0, f.run, u); u -= f.run; const n = Math.min(2, Math.floor(u / 5)), v = u - 5 * n; return f.high / 3 * (3 - n - step(3, 5, v) + 0.25 * Math.sin(Math.PI * Math.min(1, v / 3))); } },
+  /** One big smooth roller, to float over. */
+  roller: { run: [15, 19], high: [1.5, 2.4], half: [11, 16], long: (f) => f.run * 2, at: (f, u) => f.high * 0.5 * (1 - Math.cos(u / f.run * Math.PI)) },
   waves: { run: [12, 13], high: [0.7, 1.1], half: [6, 8], long: (f) => f.run * 3, at: (f, u) => f.high * 0.5 * (1 - Math.cos((u / f.run) * 2 * Math.PI)) },
 };
 const spots = new Map();
 /** The jump in one square of the land, or null. `x`, `z`: its lip; `dir`: the way it sends her, down the hill. */
-export function jumpIn(i, j) {
+export function jumpIn(i, j) { // never on a cliff, or out onto a lake
   const key = `${i},${j}`; let f = spots.get(key); if (f !== undefined) return f; if (spots.size > 4000) spots.clear();
-  const rand = dice(i, j, 1), kind = rand(), x = (i + 0.5) * SPOT + 24 * (rand() - 0.5), z = (j + 0.5) * SPOT + 24 * (rand() - 0.5), type = kind < 0.36 ? 'kicker' : kind < 0.48 ? 'lip' : kind < 0.56 ? 'waves' : null; f = null;
-  if (type && outside(x, z) > 55) { const S = SHAPES[type], dir = downhill(x, z); if (dir.steep > 0.13) { f = { type, x, z, dir }; for (const k of ['run', 'high', 'half']) f[k] = lerp(...S[k], rand()); f.long = S.long(f); } }
+  const rand = dice(i, j, 1), kind = rand(), x = (i + 0.5) * SPOT + 24 * (rand() - 0.5), z = (j + 0.5) * SPOT + 24 * (rand() - 0.5), type = kind < 0.27 ? 'kicker' : kind < 0.38 ? 'lip' : kind < 0.46 ? 'waves' : kind < 0.56 ? 'pillows' : kind < 0.66 ? 'roller' : null; f = null;
+  if (type && outside(x, z) > 55) { const S = SHAPES[type], dir = downhill(x, z); if (dir.steep > 0.13 && dir.steep < 0.62 && !onTarn(x + dir.x * 14, z + dir.z * 14) && ![-14, -6, 0, 8].some((a) => steepness(x + dir.x * a, z + dir.z * a) > 0.8)) { f = { type, x, z, dir }; for (const k of ['run', 'high', 'half']) f[k] = lerp(...S[k], rand()); f.long = S.long(f); } }
   spots.set(key, f); return f;
 }
 /** All that could reach a place `r` m wide. */
@@ -37,8 +41,8 @@ export const heightAt = (x, z) => ground(x, z) + rise(jumpsNear(x, z), x, z);
 export function patch(i, j) {
   const rand = dice(i, j, 2), out = [], x0 = i * CHUNK, z0 = j * CHUNK; if (outside(x0 + CHUNK / 2, z0 + CHUNK / 2) < 14) return out;
   const jumps = jumpsNear(x0 + CHUNK / 2, z0 + CHUNK / 2, 34), free = (x, z, r) => outside(x, z) > (z < BOX.z0 - 15 ? 80 : 24) && !out.some((t) => Math.hypot(t.x - x, t.z - z) < r) && !jumps.some((f) => { const [u, v] = lie(f, x, z); return u > -26 && u < f.long + 34 && v < f.half + 4; });
-  for (let k = 0; k < 13; k++) { const x = x0 + 1.5 + rand() * (CHUNK - 3), z = z0 + 1.5 + rand() * (CHUNK - 3), want = rand(), size = 0.75 + 0.75 * rand() + (rand() < 0.08 ? 0.5 : 0), turn = rand() * 6.28; if (want < 0.025 + 0.85 * woods(x, z) && free(x, z, 4.4)) out.push({ kind: 'tree', x, z, size, turn }); }
-  for (let k = 0; k < 2; k++) { const x = x0 + 2 + rand() * (CHUNK - 4), z = z0 + 2 + rand() * (CHUNK - 4), want = rand(), size = 0.7 + 2.1 * rand() ** 2, turn = rand() * 6.28; if (want < 0.16 && free(x, z, 3 + size)) out.push({ kind: 'rock', x, z, size, turn }); }
+  for (let k = 0; k < 13; k++) { const x = x0 + 1.5 + rand() * (CHUNK - 3), z = z0 + 1.5 + rand() * (CHUNK - 3), want = rand(), size = 0.75 + 0.75 * rand() + (rand() < 0.08 ? 0.5 : 0), turn = rand() * 6.28; if (want < 0.025 + 0.85 * woods(x, z) && free(x, z, 4.4) && !onTarn(x, z) && steepness(x, z, 1.2) < 0.85) out.push({ kind: 'tree', x, z, size, turn }); }
+  for (let k = 0; k < 2; k++) { const x = x0 + 2 + rand() * (CHUNK - 4), z = z0 + 2 + rand() * (CHUNK - 4), want = rand(), size = 0.7 + 2.1 * rand() ** 2, turn = rand() * 6.28; if (want < 0.16 && free(x, z, 3 + size) && !onTarn(x, z) && steepness(x, z, 1.2) < 0.85) out.push({ kind: 'rock', x, z, size, turn }); }
   for (const t of out) { t.y = ground(t.x, t.z) + rise(jumps, t.x, t.z); t.s = t.z - BOX.z0; }
   return out;
 }

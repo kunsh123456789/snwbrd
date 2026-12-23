@@ -1,4 +1,4 @@
-import { BOX, ground, outside, woods, snowAt } from './land.js';
+import { BOX, ground, outside, snowAt, steepness } from './land.js';
 import { jumpsNear, patch } from './Wild.js';
 
 const M = 32, PX = 1, MOST = 300;                       // m of one tile, pixels to a metre; tiles kept
@@ -10,13 +10,13 @@ export class WildMap {
   tile(i, j) {
     const c = document.createElement('canvas'), n = M * PX; c.width = c.height = n; const g = c.getContext('2d'), w = n / 4 + 2, img = g.createImageData(w, w), k = {}, x0 = i * M, z0 = j * M;
     for (let b = 0; b < w; b++) for (let a = 0; a < w; a++) { // one more all round, so that the edges run together
-      const x = x0 + (a - 0.5) * 4, z = z0 + (b - 0.5) * 4; snowAt(x, z, k); const lit = 1 + 0.55 * Math.max(-0.35, Math.min(0.2, (ground(x + 3, z, 3) - ground(x - 3, z, 3)) / 6)), deep = 0.45 * k.powder; // lit from one side, so that the shape of it shows
-      img.data.set([0, 1, 2].map((q) => (SNOW[q] + (DRIFT[q] - SNOW[q]) * deep) * (1 - k.ice) * lit + ICE[q] * k.ice).concat(255), (b * w + a) * 4);
+      const x = x0 + (a - 0.5) * 4, z = z0 + (b - 0.5) * 4; snowAt(x, z, k); const lit = 1 + 0.55 * Math.max(-0.35, Math.min(0.2, (ground(x + 3, z, 3) - ground(x - 3, z, 3)) / 6)), deep = 0.45 * k.powder, rock = Math.min(1, Math.max(0, (steepness(x, z, 1.6) - 0.75) * 2.5)); // lit from one side, so that the shape of it shows
+      img.data.set([0, 1, 2].map((q) => (SNOW[q] + (DRIFT[q] - SNOW[q]) * deep) * (1 - k.ice) * lit + ICE[q] * k.ice).map((v, q) => v + ([126, 104, 100][q] - v) * rock).concat(255), (b * w + a) * 4);
     }
     const small = document.createElement('canvas'); small.width = small.height = w; small.getContext('2d').putImageData(img, 0, 0); g.drawImage(small, -4, -4, n + 8, n + 8);
     g.setTransform(PX, 0, 0, PX, -x0 * PX, -z0 * PX);
     for (const t of patch(i, j)) { g.fillStyle = t.kind === 'tree' ? FIRS : STONE; g.beginPath(); g.arc(t.x, t.z, t.kind === 'tree' ? 1.5 * t.size : 0.8 * t.size, 0, 7); g.fill(); }
-    g.strokeStyle = ORANGE; g.lineWidth = 1.6; for (const f of jumpsNear(x0 + M / 2, z0 + M / 2, 24)) if (f.type !== 'waves') { g.beginPath(); g.moveTo(f.x + f.dir.z * f.half, f.z - f.dir.x * f.half); g.lineTo(f.x - f.dir.z * f.half, f.z + f.dir.x * f.half); g.stroke(); }
+    g.strokeStyle = ORANGE; g.lineWidth = 1.6; for (const f of jumpsNear(x0 + M / 2, z0 + M / 2, 24)) if (f.type !== 'waves' && f.type !== 'roller') { g.beginPath(); g.moveTo(f.x + f.dir.z * f.half, f.z - f.dir.x * f.half); g.lineTo(f.x - f.dir.z * f.half, f.z + f.dir.x * f.half); g.stroke(); }
     return c;
   }
   /** `g` is set to metres of the world. At most `many` new ones at a time. */

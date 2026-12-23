@@ -9,7 +9,7 @@ const smooth = (t) => t * t * (3 - 2 * t);
 /** On her board in the village: what she would only just have clipped, she slips past at the last moment. What she rides straight at, she hits. Village axes. */
 export class Dodge {
   /** `walls`: { boxes, circles, limits }. `props`: things that break. `on(side, n)`: it has begun; `n` in a row. */
-  constructor(walls, props, on = () => {}) { this.fixed = [...walls.boxes, ...walls.circles].filter((w) => !w.prop); Object.assign(this, { props, limits: walls.limits, on, spared: null, lean: 0, n: 0, rest: 0, since: 9 }); }
+  constructor(walls, props, on = () => {}) { this.fixed = [...walls.boxes, ...walls.circles].filter((w) => !w.prop && !w.wet); Object.assign(this, { props, limits: walls.limits, on, spared: null, lean: 0, n: 0, rest: 0, since: 9 }); }
   reset() { this.now = this.spared = null; this.lean = this.n = 0; }
 
   /** What of `o` lies in her way: how far to either side of her line (`lo`, `hi`), and along it (`near`, `far`). */
