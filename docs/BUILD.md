@@ -42,3 +42,7 @@ Points from the runs are the money: every finished run pays its total (`src/shop
 - Used parts, behind the Woollens stall: party rocket, whoopee cushion, rusty spring, trolley wheel. Better than the good ones, until they are not.
 
 The dealer, the Woollens seller and Lily have no lines about the shops yet. Not built: Toys, Gingerbread, Photo booth.
+
+## Lily's iPod (done)
+
+H held for a moment (a tap is the next song), or the pause menu. `src/hud/IPod.js` is what is seen, `src/sound/Jukebox.js` (`now`, `later`, `flip`, `drop`, `mix`) what it does, on the same songs, queue and favourites as the jukebox in the lab. The game waits while it is open. Stopped on it, it is quiet; with the headphones off the mountain has its own music back. A queue goes round; a queue of one is followed by all the others. `tests/ipod.test.js`.

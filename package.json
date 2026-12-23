@@ -18,6 +18,7 @@
     "test:park": "node tests/park.test.js",
     "test:sound": "node tests/sound.test.js",
     "test:save": "node tests/save.test.js",
+    "test:ipod": "node tests/ipod.test.js",
     "test:shops": "node tests/shops.test.js",
     "test:looks": "node tests/looks.test.js",
     "test:weather": "node tests/weather.test.js",

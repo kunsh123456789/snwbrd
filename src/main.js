@@ -65,6 +65,7 @@ import { WildsView } from './render/WildsView.js';
 import { Headlamp } from './render/Headlamp.js';
 import { Tow } from './story/Tow.js';
 import { fading } from './render/looks.js';
+import { IPod, Held } from './hud/IPod.js';
 import { PhotoMode } from './photo/PhotoMode.js';
 import { dressFirs, shaken } from './render/Trees.js';
 import { Shed } from './render/Shed.js';
@@ -383,7 +384,7 @@ const menu = new TitleMenu({
   save, onPlay: play, onFirst: () => first(), onSetting: (key, v) => { setting[key](v); still = 3; },
   onRestart: () => { save.restart(); lying.rebuild(); stamp.show(0); resort.seenLab = false; deeds.look(); bolted(); lab?.startOver(); first(); },
   onResume: (click) => { input.down.clear(); input.pressed.clear(); look.take(); finale.sound.ctx?.resume(); window.focus(); if (click && hadMouse) look.lock(); },
-  onAgain: () => reset(), onLeave: () => resort.ui.fade(() => toVillage('finish')), onSkip: () => skipSlope(), onUnwear: () => jukebox.wear(false), onTitle: () => toTitle(), onPhoto: () => openPhoto(),
+  onAgain: () => reset(), onLeave: () => resort.ui.fade(() => toVillage('finish')), onSkip: () => skipSlope(), onUnwear: () => jukebox.wear(false), onTitle: () => toTitle(), onPhoto: () => openPhoto(), onPod: () => openPod(),
   onRandomHill: () => { window.focus(); look.lock(); chatter.hush(); freeRide(); },
 });
 /** Back to the title from wherever you are. What you have done is kept; where she stood is not. */
@@ -419,9 +420,18 @@ function pause() {
   if (menu.paused || resort.title || closet.on || results.on || (resort.active && resort.ui.choosing)) return;
   const riding = !resort.active && !lab?.active && !finale.on && !intro.on, shootable = canShoot();
   look.free(); input.down.clear(); finale.sound.ctx?.suspend(); still = 1;
-  menu.pause({ worn: jukebox.worn && jukebox.playing, run: riding && place === hill, away: riding, intro: intro.on, photo: shootable });
+  menu.pause({ worn: jukebox.worn && jukebox.playing, run: riding && place === hill, away: riding, intro: intro.on, photo: shootable, pod: canListen() });
 }
 window.addEventListener('pointerdown', () => window.focus());
+
+/** H held: Lily's iPod (hud/IPod.js). She waits where she is, even in the air, and the music plays on. */
+const ipod = new IPod(jukebox, {
+  volume: () => save.settings.music, onVolume: (v) => { if (v === save.settings.music) return; setting.music(v); save.set('music', v); }, calm: () => calmly.matches,
+  onPress: () => fx.play({ name: 'click', gain: 0.4, rate: 1.7 }),
+  onClose: (click) => { halt = false; still = 0; look.take(); input.down.clear(); input.pressed.clear(); if (hadLook) look.lock(); if (click) window.focus(); },
+}), podKey = new Held();
+const canListen = () => game() && !shopBox.on && !fullMap.on && !photo.on && !ipod.on && !resort.ui.fading && !noMap() && !errands.talking;
+function openPod() { if (!canListen()) return; hadLook = look.locked; look.free(); input.down.clear(); still = 2; ipod.open(); }
 
 /** U: everything stands still and the camera is his (photo/PhotoMode.js). Not in Lily's rooms, nor while somebody is telling him something. */
 const photo = new PhotoMode({
@@ -841,10 +851,10 @@ function film(dt, { still, indoors, ...how }, soft = 0, her = null) {
   q.focus.value.set(her ? Math.max(1, gfx.camera.position.distanceTo(her)) : 5, q.fine ? soft : 0); q.wet.value.set(resort.active ? hold.wet : hold.wet * (1 - cam.frontMix), hold.time); // never on her face
 }
 function hearMoments(dt) {
-  const ears = { lab: lab?.active ? (lab.inLiving ? 'living' : 'lab') : null, worn: jukebox.worn, paused: menu.paused, film: finale.on }, from = where(ears), record = from !== 'none' && jukebox.playing;
+  const ears = { lab: lab?.active ? (lab.inLiving ? 'living' : 'lab') : null, worn: jukebox.worn, paused: menu.paused, film: finale.on }, from = where(ears), record = from !== 'none' && (jukebox.playing || (jukebox.hush && from !== 'living' && from !== 'lab'));
   jukebox.update(lab?.silent ? 'none' : from, dt, crackle(ears)); headphones.update(dt, !lab?.active && !finale.on);
   music.update(lab?.active && lab.silent ? 'cut' : record ? 'jukebox' : menu.paused ? 'paused' : lab?.active ? 'lab' : finale.on ? (finale.i < 4 ? 'village' : 'none') : inDark() ? 'none' : resort.active ? (resort.mode === 'lift' ? 'lift' : resort.room ? 'inside' : 'village') : 'ride');
-  const how = aloft.update(!menu.paused && !photo.on && !lab?.active && !resort.active && !finale.on && !intro.waiting && !rider.state.grounded && !tricks.rail, dt); if (how) { music.air(how); jukebox.air(how); } // under in the air, and back when she lands
+  const how = aloft.update(!menu.paused && !photo.on && !ipod.on && !lab?.active && !resort.active && !finale.on && !intro.waiting && !rider.state.grounded && !tricks.rail, dt); if (how) { music.air(how); jukebox.air(how); } // under in the air, and back when she lands
   const open = !!(menu.sheetOpen || menu.paused || closet.on || resort.ui.choosing || results.on);
   if (open !== heard.open) { heard.open = open; if (closet.on) fx.play({ name: 'cloth', gain: 0.5 }); else if (!results.on) fx.play({ name: 'paper', gain: 0.35, rate: open ? 1 : 1.2 }); }
   fx.all(heard.count.update(results));
@@ -1067,10 +1077,10 @@ let fps = 60, info = false;
 const _chest = new THREE.Vector3();
 // Tab shows the numbers and the keys, and hides them again. Where there are buttons to step through it is left alone.
 window.addEventListener('keydown', (e) => { if (e.code !== 'Tab' || e.altKey || e.ctrlKey || e.metaKey || !game()) return; e.preventDefault(); if (!e.repeat) { info = !info; document.body.classList.toggle('show-info', info); } });
-const game = () => !menu.paused && !resort.title && !lab?.active && !closet.on && !results.on && !finale.on && !intro.on && !resort.ui.choosing && !resort.opening;
+const game = () => !menu.paused && !resort.title && !lab?.active && !closet.on && !results.on && !finale.on && !intro.on && !resort.ui.choosing && !resort.opening && !ipod.on;
 const loop = new Loop({
   step() {
-    if (menu.paused || fullMap.on || photo.on || lab?.active || resort.active || intro.waiting) return;
+    if (menu.paused || fullMap.on || photo.on || ipod.on || lab?.active || resort.active || intro.waiting) return;
     input.applyTo(rider.input);
     if (stepOff.on || crossed) { rider.input.brake = true; rider.input.tuck = false; }
     else if (!finale.on) tricks.update(physics.dt, input.tricks());
@@ -1088,10 +1098,11 @@ const loop = new Loop({
     if (!resort.active && place.slope.isOff(p) && !resort.ui.fading) { if (place === yard) resort.ui.fade(() => toVillage('gate')); else reset(); }
   },
   render(alpha, frameTime) {
-    snowSound.update(menu.paused || fullMap.on || photo.on || lab?.active || resort.active || finale.on || intro.waiting ? null : rider.state, !!riderView.trickPose?.touch, gfx.weather.state.gale * gfx.weather.gust, rider.carve.dig, hero.mix);
+    snowSound.update(menu.paused || fullMap.on || photo.on || ipod.on || lab?.active || resort.active || finale.on || intro.waiting ? null : rider.state, !!riderView.trickPose?.touch, gfx.weather.state.gale * gfx.weather.gust, rider.carve.dig, hero.mix);
     hearVillage(); hearMoments(Math.min(frameTime, 0.1));
     if (photo.on) { photo.update(frameTime); return; }
-    if (menu.paused || fullMap.on) { if (still-- > 0) { if (lab?.active) lab.render(); else gfx.render(0); } return; }
+    ipod.update(frameTime);
+    if (menu.paused || fullMap.on || ipod.on) { if (still-- > 0) { if (lab?.active) lab.render(); else gfx.render(0); } return; }
     if (!(resort.active && (resort.ui.choosing || results.on)) && input.consume('Escape')) { hadMouse = false; halt = true; } // the run chooser closes with it instead
     if (halt && !resort.ui.fading) { pause(); if (menu.paused) return; }
     resort.ui.update(frameTime); results.update(frameTime);
@@ -1103,7 +1114,8 @@ const loop = new Loop({
     boast -= frameTime; slow = Math.max(0, slow - frameTime); loop.rate += ((slow > 0 ? slowTo : 1) - loop.rate) * (1 - Math.exp(-(slow > 0 ? 40 : 9) * frameTime)); if (loop.rate > 0.995) loop.rate = 1;
     if (!resort.active && !lab?.active && (tricks.busy || !rider.state.grounded)) for (const k of ['KeyP', 'KeyE']) input.consume(k); // a finger beside the trick keys must not end the run. Q is remembered until she is down
     if (intro.on) for (const k of ['KeyP', 'KeyN']) input.consume(k); // the first slope ends at its foot, or with X: not in the lab before the machine has blown up, nor on another hill
-    if (jukebox.worn && jukebox.playing && !finale.on && input.consume('KeyH')) jukebox.step(1);
+    const h = podKey.tick(input.consume('KeyH'), input.has('KeyH'), frameTime); // a tap: the next song. Held: the iPod
+    if (h === 'tap' && !finale.on) { if (jukebox.heard) jukebox.step(1); else if (canListen()) headphones.tell(); } else if (h === 'hold' && canListen()) { openPod(); return; }
     if (input.consume('KeyM')) openMap();
     if (input.consume('KeyU')) { openPhoto(); if (photo.on) return; }
     if (resort.talk.on || stamp.on || lying.now || errands.talking) input.consume('KeyP');
@@ -1188,4 +1200,4 @@ Promise.all([within(seen(4), 25000), within(music.fetched, 8000)]).then(() => lo
 
 // Handy for poking at the sim from the browser console.
 gfx.night.on = () => { if (!resort.title && !intro.on && !finale.on && !lab?.active && !chatter.line && !errands.talking && boast <= 0) { lily(chatter.pick(WISHES)); boast = 20; } };
-window.snwbrd = { photo, openPhoto, purse, shopBox, deeds, dial, bolted, trail, toSummit, offBy, gateOf, aboard, hero, birds, lanterns, eggs, postcard, swim, animals, animalsView, feat, rockets, errands, carry, startErrand, goto: (id) => { const r = RUNS.find((o) => o.id === id); newHill(r.seed, r); riding(true); reset(); }, loading, tube, balls, icicles, slide, gaps, wildsView, headlamp, wildView, roam, wild, ghosts, ghostView, haunt, aloft, pipe, lips, groomer, ridesView, tow, bridge, banks, SCENES, LIFTS, quests, gaze, orders, dodge, stamp, lying, fullMap, openMap, whereTo, owe: (why) => { owed = why; spared = -1; }, pump, snowmen, partView, minimap, shaken, shed, story, park, things, terrain, parkView, sparks, loop, music, jukebox, fx, heard, score, results, snowSound, villageSound, save, closet, wardrobe, finale, intro, firstSlope, menu, toTitle, gfx, cam, hold, physics, slope, snowMap, bumps, terrain, newHill, resort, toVillage, RUNS, input, look, chatter, get place() { return place === wild ? 'wild' : place === yard ? 'yard' : 'hill'; }, yard, hill, hopOff, rider, riderView, reset, tricks, trickHud, MOVES, camera: gfx.camera, get lab() { return lab; } };
+window.snwbrd = { ipod, photo, openPhoto, purse, shopBox, deeds, dial, bolted, trail, toSummit, offBy, gateOf, aboard, hero, birds, lanterns, eggs, postcard, swim, animals, animalsView, feat, rockets, errands, carry, startErrand, goto: (id) => { const r = RUNS.find((o) => o.id === id); newHill(r.seed, r); riding(true); reset(); }, loading, tube, balls, icicles, slide, gaps, wildsView, headlamp, wildView, roam, wild, ghosts, ghostView, haunt, aloft, pipe, lips, groomer, ridesView, tow, bridge, banks, SCENES, LIFTS, quests, gaze, orders, dodge, stamp, lying, fullMap, openMap, whereTo, owe: (why) => { owed = why; spared = -1; }, pump, snowmen, partView, minimap, shaken, shed, story, park, things, terrain, parkView, sparks, loop, music, jukebox, fx, heard, score, results, snowSound, villageSound, save, closet, wardrobe, finale, intro, firstSlope, menu, toTitle, gfx, cam, hold, physics, slope, snowMap, bumps, terrain, newHill, resort, toVillage, RUNS, input, look, chatter, get place() { return place === wild ? 'wild' : place === yard ? 'yard' : 'hill'; }, yard, hill, hopOff, rider, riderView, reset, tricks, trickHud, MOVES, camera: gfx.camera, get lab() { return lab; } };
