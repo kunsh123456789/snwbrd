@@ -412,7 +412,7 @@ function newHill(seed = 1 + Math.floor(Math.random() * 9999), marked = null) {
 // The workshop is its own scene; the slope waits, frozen, while it is open.
 let lab = null;
 function openLab() {
-  lab ??= new Lab(gfx.renderer, { folded: save.settings.folded, onFold: (v) => save.set('folded', v), post: gfx.post, fx, jukebox, call: (text) => naming.say(text), story, onRide: closeLab, onDress: (how) => closet.open(how), saved: save.progress.board, secret: () => !!save.progress.secret, onSecret: () => save.note({ secret: true }), sound: save.settings.sound, onChange: (board) => { save.note({ board }); waxed(); }, onSound: (on) => { save.set('sound', on); setting.sound(on); } });
+  lab ??= new Lab(gfx.renderer, { quests, folded: save.settings.folded, onFold: (v) => save.set('folded', v), post: gfx.post, fx, jukebox, call: (text) => naming.say(text), story, onRide: closeLab, onDress: (how) => closet.open(how), saved: save.progress.board, secret: () => !!save.progress.secret, onSecret: () => save.note({ secret: true }), sound: save.settings.sound, onChange: (board) => { save.note({ board }); waxed(); }, onSound: (on) => { save.set('sound', on); setting.sound(on); } });
   look.free();
   lab.enter();
   document.body.classList.remove('in-resort');
@@ -471,7 +471,7 @@ reset();
 resort.waiting = (r) => { story.climb(r.id); if (story.state.tongue) story.put({ tongue: false }); lie(); return story.lift(r.id); };
 resort.onTold = (scene, picked) => story.tell(scene.id, picked);
 /** The story's steps as they stand now, for the list under the map and for the arrow over the place to go. */
-const quests = () => ({ ...todo({ at: story.state.at, seenLab: resort.seenLab, told: (id) => story.told(id), has: (p) => story.has(p), on: (resort.active ? !resort.title && resort.mode === 'foot' && resort.walker.position.z < SEAM : place === hill) ? run?.id : null }), jobs: story.jobs.filter((j) => j.open && !j.done).length });
+const quests = () => ({ ...todo({ at: story.state.at, seenLab: resort.seenLab || !!lab?.active, told: (id) => story.told(id), has: (p) => story.has(p), on: (resort.active ? !resort.title && resort.mode === 'foot' && resort.walker.position.z < SEAM : place === hill) ? run?.id : null }), jobs: story.jobs.filter((j) => j.open && !j.done).length });
 resort.errand = () => quests().next?.to ?? null;
 waxed();
 

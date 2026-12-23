@@ -157,3 +157,18 @@
 .lab-warm { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(120% 105% at 50% 42%, rgb(255 150 60 / .1) 30%, rgb(255 118 30 / .26) 72%, rgb(236 78 12 / .52) 100%); animation: lab-warm 5.3s ease-in-out infinite; }
 @keyframes lab-warm { 0%, 100% { opacity: .82; } 22% { opacity: 1; } 37% { opacity: .88; } 61% { opacity: .97; } 78% { opacity: .8; } }
 @media (prefers-reduced-motion: reduce) { .lab-warm { animation: none; } }
+/* the next step of the story, on the same crooked block as out on the hill; pressing it does it */
+#lab .lab-quest { position: fixed; left: 50%; top: 16px; translate: -50% 0; isolation: isolate; box-sizing: border-box; display: grid; grid-template-columns: auto auto; align-items: center; gap: 5px 16px; max-width: min(460px, calc(100vw - 560px)); min-height: 44px; padding: 10px 12px 12px 16px; border: 0; background: none; color: #fff; text-align: left; font: 500 14px/1.25 Unbounded, "Arial Black", sans-serif; letter-spacing: -.03em; cursor: pointer; transition: scale .2s cubic-bezier(.2, 1.7, .4, 1), rotate .2s cubic-bezier(.2, 1.7, .4, 1); }
+#lab .lab-quest[hidden] { display: none; }
+.lab-quest::before { content: ""; position: absolute; z-index: -1; inset: 0; background: #23151a; clip-path: polygon(0 5px, 100% 0, calc(100% - 6px) calc(100% - 3px), 5px 100%); }
+.lab-quest b { grid-column: 1 / -1; font-weight: 700; font-size: 12px; color: #ffb27d; }
+.lab-quest i { padding: 7px 11px 8px; color: #23151a; background: #f8f1ea; clip-path: polygon(3px 0, 100% 3px, calc(100% - 3px) 100%, 0 calc(100% - 3px)); font-style: normal; font-weight: 800; font-size: 13px; white-space: nowrap; }
+#lab .lab-quest:hover { scale: 1.04; rotate: -1deg; }
+.lab-quest:hover i { background: #ffb27d; }
+.lab-quest.fresh { animation: quest-in .4s ease-out backwards; }
+.lab-choice.here { animation: lab-here .5s ease-in-out 5 alternate; }
+@keyframes lab-here { to { background: #ffb27d; box-shadow: 0 0 0 5px #ffb27d; } }
+:is(.telling, .slapping, .waxing) .lab-quest, :is(.at-jukebox, .at-closet) .lab-quest { visibility: hidden; }
+#lab.small .lab-quest { font-size: 12px; padding: 8px 10px 10px 13px; }
+#lab.narrow .lab-quest { left: 12px; right: 12px; top: 112px; translate: none; max-width: none; grid-template-columns: 1fr auto; }
+@media (prefers-reduced-motion: reduce) { #lab .lab-quest { transition: none; } .lab-quest.fresh { animation: none; } .lab-choice.here { animation: none; background: #ffb27d; } }
