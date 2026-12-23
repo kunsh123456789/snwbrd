@@ -278,8 +278,10 @@ const play = async (b) => {
 const setting = {
   mouse: (v) => { look.speed = v; }, picture: (v) => gfx.setPicture(v), sound: (v) => { lab?.setSound(v); finale.sound.on = v; snowSound.set(v); },
   music: (v) => { music.set(v); jukebox.set(v); }, name: (v) => naming.set(v), painted: (v) => painted.set(v),
+  folded: (v) => lab?.ui.fold(v), records: (v) => jukebox.shelf.recall(v),
   bumps: (v) => { yard.bumps.on = bumps.on = v; }, weather: (v) => { gfx.weather.choose(v); blow(0); }, ghost: (v) => { haunt.on = v; resort.ui.haunt(v); }, print: (v) => stamp.set(v), camera: (v) => { hold.steady = v === 'steady' || calmly.matches; },
 };
+jukebox.shelf.onChange = () => save.set('records', jukebox.shelf.kept);
 const menu = new TitleMenu({
   story: { chapters: CHAPTERS, scenes: [...LIFTS, ...SCENES], now: () => story.state.at, told: (id) => story.told(id), free: () => !intro.on && !finale.on, onJump: (n) => { story.jump(n); waxed(); lie(); lying.rebuild(); stamp.show(0); }, onPlay: (scene) => playScene(scene) },
   bag: () => FINDS.filter((f) => story.state.bag[f.id]).map((f) => [f.name, story.state.bag[f.id] === 'hidden' ? 'Lily doesn\'t know' : 'Lily has it']),
@@ -366,7 +368,7 @@ function newHill(seed = 1 + Math.floor(Math.random() * 9999), marked = null) {
 // The workshop is its own scene; the slope waits, frozen, while it is open.
 let lab = null;
 function openLab() {
-  lab ??= new Lab(gfx.renderer, { post: gfx.post, fx, jukebox, call: (text) => naming.say(text), story, onRide: closeLab, onDress: (how) => closet.open(how), saved: save.progress.board, secret: () => !!save.progress.secret, onSecret: () => save.note({ secret: true }), sound: save.settings.sound, onChange: (board) => { save.note({ board }); waxed(); }, onSound: (on) => { save.set('sound', on); setting.sound(on); } });
+  lab ??= new Lab(gfx.renderer, { folded: save.settings.folded, onFold: (v) => save.set('folded', v), post: gfx.post, fx, jukebox, call: (text) => naming.say(text), story, onRide: closeLab, onDress: (how) => closet.open(how), saved: save.progress.board, secret: () => !!save.progress.secret, onSecret: () => save.note({ secret: true }), sound: save.settings.sound, onChange: (board) => { save.note({ board }); waxed(); }, onSound: (on) => { save.set('sound', on); setting.sound(on); } });
   look.free();
   lab.enter();
   document.body.classList.remove('in-resort');
@@ -769,7 +771,7 @@ const loop = new Loop({
     mapOut(Math.min(frameTime, 0.1));
     boast -= frameTime; slow = Math.max(0, slow - frameTime); loop.rate += ((slow > 0 ? slowTo : 1) - loop.rate) * (1 - Math.exp(-(slow > 0 ? 40 : 9) * frameTime)); if (loop.rate > 0.995) loop.rate = 1;
     if (!resort.active && !lab?.active && (tricks.busy || !rider.state.grounded)) for (const k of ['KeyP', 'KeyQ', 'KeyE']) input.consume(k); // a finger beside the trick keys must not end the run
-    if (jukebox.worn && jukebox.playing && !finale.on && input.consume('KeyH')) jukebox.play((jukebox.i + 1) % jukebox.songs.length);
+    if (jukebox.worn && jukebox.playing && !finale.on && input.consume('KeyH')) jukebox.step(1);
     if (input.consume('KeyM')) openMap();
     if (resort.talk.on || stamp.on || lying.now) input.consume('KeyP');
     if (input.consume('KeyP') && !results.on && !resort.opening && !resort.ui.fading && !finale.on) { if (resort.title) { menu.close(); resort.enter('lab'); } if (lab?.active) closeLab(); else openLab(); }

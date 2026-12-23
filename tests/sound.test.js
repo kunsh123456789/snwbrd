@@ -21,6 +21,12 @@ check('a bump is no landing', fall(0.6)[0] === 0);
 { // the jukebox
   const { SONGS, hear, where } = await import('../src/sound/songs.js'), { existsSync } = await import('node:fs'), { fileURLToPath } = await import('node:url');
   check('every record in the jukebox is there, and she has a word about it', SONGS.length >= 9 && SONGS.every((s) => (s.parts ?? [s]).every((p) => existsSync(fileURLToPath(p.url)) && (!s.parts || p.long > 0)) && s.name && s.by && s.hers.length === 3) && new Set(SONGS.map((s) => s.id)).size === SONGS.length);
+  const { Shelf } = await import('../src/sound/Shelf.js'), q = new Shelf(['a', 'b', 'c', 'd', 'own4']); let told = 0; q.onChange = () => told++;
+  for (const id of ['c', 'a', 'own4']) q.toggle('queue', id); q.toggle('favs', 'd');
+  check('the headphones play what was put in them, in that order, round and round', q.next('queue', 'c') === 'a' && q.next('queue', 'own4') === 'c' && q.next('queue', 'c', -1) === 'own4' && q.next('queue', 'b') === 'c' && q.next('all', 'c') === 'd' && q.next('favs', 'd') === 'd');
+  check('the queue can be moved about', q.move(2, 0) && q.queue.join() === 'own4,c,a' && q.move(0, 9) && q.queue.join() === 'c,a,own4' && !q.move(1, 1) && !q.move(7, 0) && told === 6);
+  const again = new Shelf(['a', 'b', 'c', 'd']); again.recall(JSON.parse(JSON.stringify({ favs: [...q.kept.favs, 'gone'], queue: q.kept.queue })));
+  check('it is all there next time, but for records that are not', again.queue.join() === 'c,a' && again.favs.join() === 'd' && (again.recall(null), again.queue.length === 0) && (again.toggle('queue', 'b'), again.toggle('queue', 'b'), again.next('queue', 'b') === 'c'));
   const { Beat } = await import('../src/sound/Beat.js'); let worst = 0, most = 0;
   for (const bpm of [72, 88, 96, 120, 128]) { // a drum with something quieter in between, at the uneven frames of a real screen
     const b = new Beat(), gap = 60 / bpm; let t = 0.13, i = 0; const near = []; while (t < 14) { const dt = i++ % 3 ? 0.0167 : 0.021; t += dt; const u = (t % gap) / gap, v = ((t + gap / 2) % gap) / gap; b.hear(dt, 0.3 + 0.5 * Math.exp(-u * 9) + 0.15 * Math.exp(-v * 9)); if (t > 8) near.push(Math.abs(((b.count - t / gap) % 1 + 1.5) % 1 - 0.5)); }
