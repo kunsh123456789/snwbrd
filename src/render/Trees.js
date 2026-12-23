@@ -39,7 +39,7 @@ export function firGeometry(seed, far = false) {
   const g = new THREE.BufferGeometry(); for (const [name, list, size] of [['position', pos, 3], ['normal', nor, 3], ['uv', uv, 2], ['color', shade, 3]]) g.setAttribute(name, new THREE.Float32BufferAttribute(list, size)); g.setIndex(index); return g;
 }
 
-const MANY = 6;                 // firs that shake, or have lost their snow, at one time: the last ones touched
+const MANY = 9;                 // firs that shake, or have lost their snow, at one time: the last ones touched
 const SHAKE = { value: Array.from({ length: MANY }, () => new THREE.Vector4(1e6, 1e6, 0, 0)) }, BARE = { value: new Float32Array(MANY) }; // where it stands, how far its top is bent over; how much of its snow is gone
 
 /** Bends with the wind, more the higher up, each in its own time, and with whatever ran into it. */
@@ -99,6 +99,15 @@ export class Forest {
     }
     return hit;
   }
+  /** The wind of something fast going by: the ones it has just passed, once each. Their snow stays on. */
+  breeze(p, v, room = 5) {
+    const o = this.parent.position, fast = Math.hypot(v.x, v.z); if (fast < 11) return;
+    for (const t of this.at) {
+      const dx = t.x + o.x - p.x, dz = t.z + o.z - p.z; if (Math.abs(dx) > room || Math.abs(dz) > room) { t.blown = false; continue; }
+      const d = Math.hypot(dx, dz); if (t.blown || d > room || dx * v.x + dz * v.z > 0) continue; t.blown = true; const k = 0.055 * (1 - 0.6 * d / room);
+      shaken.push(t.x + o.x, t.z + o.z, v.x * k + dx / d * 0.5, v.z * k + dz / d * 0.5, 0);
+    }
+  }
   /** Give it a push: `x`, `z` m/s at the top. `bare`: how much of its snow comes off. */
   shake(t, x, z, bare) { const o = this.parent.position; shaken.push(t.x + o.x, t.z + o.z, x, z, bare); return { x: t.x + o.x, y: t.y + o.y, z: t.z + o.z, s: t.s }; }
   update(camera) {
@@ -115,7 +124,7 @@ export class Shaken {
   constructor() { this.list = []; }
   push(x, z, vx, vz, bare) {
     let s = this.list.find((o) => Math.abs(o.x - x) + Math.abs(o.z - z) < 0.1); if (s) this.list.splice(this.list.indexOf(s), 1); else s = { x, z, dx: 0, dz: 0, vx: 0, vz: 0, bare: 0, want: 0 };
-    s.vx += vx; s.vz += vz; s.want = Math.min(1, Math.max(s.want, bare)); this.list.push(s); if (this.list.length > MANY) this.list.shift();
+    s.vx += vx; s.vz += vz; s.want = Math.min(1, Math.max(s.want, bare)); this.list.push(s); if (this.list.length > MANY) { const i = this.list.findIndex((o) => o !== s && o.want < 0.05); this.list.splice(i < 0 ? 0 : i, 1); } // rather one that still has its snow
   }
   clear() { this.list.length = 0; this.write(); }
   update(dt) {

@@ -4,6 +4,7 @@ import { land } from './land.js';
 import { LEAP } from '../config.js';
 import { Walker, turnTo, SPRINT } from './Walker.js';
 import { inside } from './walls.js';
+import { LiftBodies } from './LiftBodies.js';
 import { Lift, LIFT_LENGTH } from './Lift.js';
 import { APART } from './LiftTalk.js';
 import { pace } from './pace.js';
@@ -39,12 +40,12 @@ export class Resort {
     this.lamp = 0;                                      // 1 while the title's light still lies on the snow
     const { slope, terrain, fx: { field } } = hill;
     this.village = new Village(scene);
-    this.lift = new Lift(scene); this.gondola = new Gondola(scene);
+    this.lift = new Lift(scene); this.gondola = new Gondola(scene); this.ropes = new LiftBodies(physics, [this.lift, this.gondola], (...a) => this.onRope?.(...a));
     const { uTerrain, uBounds, uGroomed } = field.uniforms;
     this.far = new FarHill(scene, slope, terrain, { uTerrain, uBounds, uGroomed });
     this.yard = new Yard(physics, this.walls());
     this.trod = { map: this.village.paths, size: SIZE, offset: [0, TERRACE.z + MID - this.yard.slope.origin.z] };
-    this.open = this.walls();
+    this.open = this.walls(); this.open.boxes.push(...this.ropes.boxes); // the chairs and cabins that come by
     this.beside = 0;                                    // 0..1, how far the camera has moved over for whoever is talking to her
     this.people = new People(scene, this.village, (text, face) => this.say?.(text, face)); // `say`: see main.js
     this.walker = new Walker(scene, this.open, (gltf) => this.people.dress(gltf));
@@ -277,7 +278,7 @@ export class Resort {
   }
 
   update(dt) {
-    dt = Math.min(dt, 0.1);
+    dt = Math.min(dt, 0.1); this.ropes.caught();
     this.village.update(dt, this.active, this.active ? { x: this.walker.position.x, z: this.walker.position.z - TERRACE.z } : this.riderAt?.()); this.gondola.update(dt);
     const w = this.walker, riding = this.mode === 'lift';
     if (!this.active) { this.lift.update(dt); return; }
@@ -313,7 +314,7 @@ export class Resort {
       if (!talking && this.t > secs - 0.35) this.next();
       ui.offer('Skip the ride'); ui.say(`${this.run.sign} ${this.run.name}`);
     } else {
-      this.lift.update(dt);
+      this.lift.update(dt); if (!this.room && !opening && !w.busy) this.ropes.walk(dt, w);
       const can = !ui.choosing && !ui.fading && !document.body.classList.contains('at-results') && !this.held, his = this.his;
       if (can && !opening && !this.room && !w.busy && (this.kneeling || input.has('KeyZ', 'Mouse2'))) { if (!his.on && his.start(this.kneeling ? w.heading + Math.PI : this.yaw)) this.peeked = true; } else if (his.on) { his.stop(); this.yaw = his.yaw; this.pitch = 0.16; this.dragged = 1.5; }
       his.update(dt, this.kneeling ? 1 : 0);

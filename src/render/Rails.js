@@ -9,7 +9,7 @@ const MAX = 320, EVERY_FLAG = 3;
 export class Rails {
   constructor(scene, slope, terrain, ground) {
     Object.assign(this, { slope, terrain, ground });
-    this.time = { value: 0 };
+    this.time = { value: 0 }; this.her = { value: new THREE.Vector4(1e6, 0, 0, 0) }; // where she is and how fast: the flags whip as she goes by
     const make = (geo, mat, cast = true) => { const m = new THREE.InstancedMesh(geo, mat, MAX * (geo.userData.per ?? 1)); m.count = 0; m.castShadow = cast; m.receiveShadow = true; m.frustumCulled = false; scene.add(m); return m; };
     this.post = make(new RoundedBoxGeometry(0.14, 1.5, 0.14, 1, 0.018).translate(0, 0.45, 0), surface('wood', { grain: 'y' }));
     const bar = new RoundedBoxGeometry(0.07, 0.15, 1, 1, 0.014), cap = new THREE.CylinderGeometry(0.052, 0.052, 1, 6, 10, true).rotateX(Math.PI / 2).scale(1, 1.15, 1).translate(0, 0.066, 0), hat = new THREE.SphereGeometry(0.092, 8, 5).scale(1, 0.72, 1).translate(0, 1.2, 0);
@@ -25,8 +25,9 @@ export class Rails {
     flag.computeVertexNormals();
     this.cloth = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.85 });
     this.cloth.onBeforeCompile = (sh) => {
-      sh.uniforms.uTime = this.time;
-      sh.vertexShader = 'uniform float uTime;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      sh.uniforms.uTime = this.time; sh.uniforms.uHer = this.her;
+      sh.vertexShader = 'uniform float uTime; uniform vec4 uHer;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+        float gust = uHer.w * smoothstep(17.0, 3.0, distance(instanceMatrix[3].xz, uHer.xz)); transformed.z += position.x * gust * (0.30 * sin(uTime * 31.0 - position.x * 9.0) + 0.22);
         transformed.z += position.x * 0.16 * sin(uTime * 7.0 - position.x * 6.5 + instanceMatrix[3].z);
         transformed.y -= position.x * 0.1;`);
     };
@@ -57,5 +58,5 @@ export class Rails {
     for (const m of all) m.instanceMatrix.needsUpdate = true;
   }
 
-  update(dt) { this.time.value += dt; }
+  update(dt, p = null, speed = 0) { this.time.value += dt; if (p) this.her.value.set(p.x, p.y, p.z, Math.min(1, speed / 24)); else this.her.value.w = 0; }
 }
