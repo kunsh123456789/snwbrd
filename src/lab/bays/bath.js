@@ -55,7 +55,7 @@ export function bath(x) {
   // the other seat
   const lx = 1.86, lz = BACK + 0.5; k.box([0.5, 0.4, 0.2], WHITE, { at: [lx, 0.78, BACK + 0.2], vary: 0.02 }).box([0.54, 0.05, 0.24], WHITE, { at: [lx, 1.0, BACK + 0.2] }).box([0.08, 0.02, 0.02], GOLD, { at: [lx - 0.17, 0.9, BACK + 0.32], ...M }).cyl(0.13, 0.11, 0.3, WHITE, { at: [lx, 0.15, lz], vary: 0.02 }).cyl(0.13, 0.22, 0.16, WHITE, { at: [lx, 0.36, lz + 0.03], sides: 18, vary: 0.02 }).torus(0.17, 0.035, PALE, { at: [lx, 0.46, lz + 0.03], rot: [Math.PI / 2, 0, 0], sides: 20 }).cyl(0.14, 0.14, 0.01, '#7fc4d6', { at: [lx, 0.42, lz + 0.03] });
   k.box([0.24, 0.3, 0.2], WHITE, { at: [lx, 0.46, BACK + 0.22], vary: 0.02 });
-  const lid = b.hang(new Kit().cyl(0.21, 0.21, 0.03, PALE, { at: [0, 0, 0.2], sides: 20 }).build(), lx, 0.5, lz - 0.17); let up = false, tilt = 0; b.ticks.push((t, dt) => { tilt += ((up ? -1.65 : 0) - tilt) * (1 - Math.exp(-9 * dt)); lid.rotation.x = tilt; });
+  const lid = b.hang(new Kit().cyl(0.21, 0.21, 0.03, PALE, { at: [0, 0, 0.2], sides: 20 }).build(), lx, 0.5, lz - 0.17); let up = false, tilt = 0; b.lid = (on) => { up = on; }; b.ticks.push((t, dt) => { tilt += ((up ? -1.65 : 0) - tilt) * (1 - Math.exp(-9 * dt)); lid.rotation.x = tilt; });
   for (let i = 0; i < 5; i++) k.box([0.2, 0.025, 0.27], [RED, CREAM, TEAL, GOLD, '#e8eef0'][i], { at: [lx - 0.42, 0.02 + i * 0.026, lz + 0.18], rot: [0, 0.25 * Math.sin(i * 2), 0] });
   k.cyl(0.055, 0.055, 0.11, '#ffffff', { at: [lx + 0.12, 1.08, BACK + 0.2], rot: [0, 0, Math.PI / 2] }).cyl(0.055, 0.055, 0.11, '#ffffff', { at: [lx - 0.06, 1.08, BACK + 0.21], rot: [0, 0, Math.PI / 2] });
 

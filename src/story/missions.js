@@ -6,6 +6,8 @@ const HER = { turn: 0, stance: 'over', at: [0.08, -0.02] }, SITS = { turn: 0, st
   her: { at: [0.1, 1.45, 1.85], to: [0.08, 1.1, 0] }, table: { at: [0.1, 1.45, 1.62], to: [0.08, 0.68, 0.2], tall: { at: [0.1, 1.6, 1.9], to: [0.08, 0.75, 0.2], fov: 52 } }, near: { at: [0.02, 1.12, 1.0], to: [0.0, 0.78, 0.6] }, away: { at: [-4.9, 1.5, 2.5], to: [-1.2, 1.25, 0.4], dash: 'table' },
 };
 const WORTHLESS = 'I\'m a worthless little piggy and I don\'t deserve mugs', FOUR = [{ do: 'four', say: ['Four. Lower.', 'smug', 'Point'] }, { eye: 'lower', fall: true, rest: 0.9 }, { reply: WORTHLESS }];
+const MORNING = [{ reply: 'Good morning, mommy' }, { reply: 'May I sit?' }, { say: ['No.', 'smug', 'Talk'] }, { reply: 'May I breathe?' }, { say: ['Through your nose. Quietly.', 'eyeroll', 'Talk'] }, { game: { kind: 'hold', head: 'Breathe. Quietly', text: 'Hold to breathe in', part: 'breath', need: 4, wander: 0.2, pace: 1.1 } }];
+const UNDER = { move: { at: [1.9, 1.9, 0.43], turn: Math.PI }, eye: 'under', do: 'wrap' }, TEXT = 'She could step on me and I\'d say thank you.';
 export const MISSIONS = [
   {
     id: 'wrestling', name: 'Arm Wrestling', where: 'study', from: 3, needs: 'mword', her: SITS, shots: SHOTS,
@@ -93,7 +95,7 @@ export const MISSIONS = [
     play: [
       { eye: 'floor', fall: true, rest: 1.1 },
       { do: 'rest', rest: 1.1 },
-      { game: { kind: 'still' } },
+      { game: { kind: 'still', then: { held: [], fell: [{ say: ['I\'ve had *chairs* with more stamina.', 'eyeroll', 'Talk'] }] } } },
       { ask: [
         { text: 'Say nothing', act: true, then: [{ rest: 0.8 }, { say: ['Best footrest I\'ve ever had.', 'content', 'Talk'] }] },
         { text: 'Complain', act: true, then: [{ say: ['Footrests don\'t talk.', 'eyeroll', 'Talk'] }] },
@@ -114,6 +116,7 @@ export const MISSIONS = [
       { game: { kind: 'tap', head: 'Pull!', text: 'As fast as you can', need: 15, slips: 2.2 } },
       { eye: 'back', fall: true, do: 'fly', rest: 1.7 },
       { say: ['On your back already? I haven\'t even started.', 'smug', 'Talk'] },
+      { say: ['You can stop sniffing it now.', 'eyeroll', 'Talk'] },
       { eye: null, do: null },
     ],
   },
@@ -143,7 +146,7 @@ export const MISSIONS = [
       { eye: 'her', rest: 0.4 },
       { ask: [
         { text: 'Ask for a raise', act: true, then: [{ say: ['You get to stay. That\'s the raise.', 'smug', 'Talk'] }] },
-        { text: 'Grade her', act: true, then: [{ game: { kind: 'tap', head: 'Lily, out of ten', text: 'One more', need: 10, count: true } }, { say: ['Ten. Correct. Dismissed.', 'happy', 'Talk'] }] },
+        { text: 'Grade her', act: true, then: [{ game: { kind: 'tap', head: 'Lily, out of ten', text: 'One more', need: 10, count: true } }, { say: ['Only ten? I\'ll wait.', 'smug', 'Talk'] }, { game: { kind: 'tap', head: 'Lily, out of ten', text: 'One more', need: 10, from: 10, count: true } }, { say: ['Ten. Correct. Dismissed.', 'happy', 'Talk'] }] },
       ] },
       { eye: null, do: null },
     ],
@@ -152,7 +155,7 @@ export const MISSIONS = [
     id: 'bell', name: 'The Bell', where: 'study', from: 3, needs: 'mword', her: SITS, shots: SHOTS,
     play: [
       { eye: 'away', do: 'bell', rest: 1.6 },
-      { do: 'ring', rest: 0.5 }, { game: { kind: 'run' } }, { eye: 'table', do: 'pen1', rest: 1.7 },
+      { do: 'ring', rest: 0.5 }, { game: { kind: 'run', then: { there: [], tripped: [{ say: ['Two legs, piggy. Use *both*.', 'smug', 'Talk'] }] } } }, { eye: 'table', do: 'pen1', rest: 1.7 },
       { eye: 'away', rest: 1.2 }, { do: 'ring', rest: 0.4 }, { game: { kind: 'run' } }, { eye: 'table', do: 'pen2', rest: 1.7 },
       { eye: 'away', rest: 1.2 }, { do: 'ring', rest: 0.4 }, { game: { kind: 'run' } },
       { eye: 'her', rest: 1.2 }, { say: ['I just like how you run.', 'happy', 'Talk'] },
@@ -174,6 +177,162 @@ export const MISSIONS = [
         { text: WORTHLESS, then: [] },
       ] },
       { rest: 1 }, { do: 'nine', say: ['...Nine. That came out *fast*. Have you been practising?', 'whoa', 'Talk'] },
+      { eye: null, do: null },
+    ],
+  },
+  {
+    id: 'cut', name: 'Power Cut', where: 'study', from: 3, needs: 'mword', her: SITS,
+    shots: { her: { at: [0.1, 1.38, 1.85], to: [0.08, 1.05, 0.2] }, under: { at: [0.1, 1.06, 2.05], to: [0.08, 0.86, 0.6] } },
+    play: [
+      { eye: 'her', do: 'candle', rest: 1.6 },
+      { dark: true, do: 'cold', rest: 1.4 },
+      { game: { kind: 'tap', head: 'Freezing', text: 'Rub your hands', need: 12, slips: 1.6, part: 'cold' } },
+      { do: 'blanket', rest: 1 },
+      { ask: [
+        { text: 'Give it to her', act: true, then: [{ rest: 1 }, { say: ['...Get in. It\'s *science*. Body heat.', 'whoa', 'Talk'] }, { ...UNDER, rest: 4.5 }] },
+        { text: 'Take it', act: true, then: [{ say: ['Bold. Move over.', 'smug', 'Talk'] }, { ...UNDER, rest: 2.2 }, { say: ['Your feet are *ice*. Keep them on your side, piggy.', 'eyeroll', 'Talk'] }, { rest: 2.4 }] },
+      ] },
+      { say: ['The last one used to hum when it was dark.', 'content', 'Talk'] },
+      { rest: 2.6 },
+      { light: true, rest: 1.2 },
+      { say: ['We\'re never talking about this.', 'whoa', 'Talk'] },
+      { eye: null, do: null },
+    ],
+  },
+  {
+    id: 'loo', name: 'Toilet Duty', where: 'bath', from: 3, needs: 'mword', her: { turn: 0.55, stance: 'over', at: [0.85, -1.35] },
+    shots: { her: { at: [1.75, 1.2, 0.45], to: [0.98, 1.3, -1.35] }, bowl: { at: [1.62, 1.12, -0.6], to: [1.86, 0.36, -1.8], tall: { at: [1.7, 1.2, -0.4], to: [1.86, 0.4, -1.8], fov: 50 } } },
+    play: [
+      { eye: 'her', rest: 0.5 }, { say: ['On your knees. You know the position.', 'smug', 'Point'] },
+      { eye: 'bowl', fall: true, do: 'loo', rest: 1.1 },
+      { do: 'scrub', rest: 0.3 }, { game: { kind: 'beat', beats: 10, head: 'Scrub on the beat', text: 'Scrub', then: { done: [], poor: [{ eye: 'her', say: ['You missed a spot. You missed *all* the spots.', 'eyeroll', 'Talk'] }, { eye: 'bowl', rest: 0.8 }] } } },
+      { ask: [
+        { text: 'Scrub harder', act: true, then: [{ game: { kind: 'beat', beats: 8, quick: true, head: 'Harder', text: 'Scrub' } }, { eye: 'her', say: ['Look at that wrist. Somebody lives alone.', 'smug', 'Talk'] }] },
+        { text: 'Complain', act: true, then: [{ eye: 'her', say: ['I\'ve had men *beg* to clean that.', 'eyeroll', 'Talk'] }] },
+        { text: 'Ask for gloves', act: true, then: [{ eye: 'her', say: ['Gloves are for people who\'ve earned them.', 'smug', 'Talk'] }] },
+      ] },
+      { eye: 'bowl', rest: 0.9 }, { game: { kind: 'beat', beats: 8, quick: true, head: 'And the rest of it', text: 'Scrub' } },
+      { eye: 'her', rest: 0.5 }, { say: ['I could eat off that. *You* could eat off that.', 'happy', 'Talk'] },
+      { eye: 'bowl', rest: 1.5 }, { eye: 'her', say: ['...Don\'t. I saw you think about it.', 'whoa', 'Talk'] },
+      { eye: null, do: null },
+    ],
+  },
+  {
+    id: 'drawer', name: 'The Wrong Drawer', where: 'study', from: 3, needs: 'mword', her: { turn: -0.55, stance: 'over', at: [2.05, 0.4] },
+    shots: { her: { at: [-0.1, 1.45, 1.95], to: [1.7, 1.3, 0.5] }, drawers: { at: [0.02, 1.32, 1.95], to: [0.08, 0.4, 0.75] }, up: { at: [0.08, 1.05, 1.9], to: [-0.5, 1.75, -1.6] } },
+    play: [
+      { eye: 'her', do: 'drawers', rest: 0.6 }, { say: ['Second drawer. NOT the third.', 'smug', 'Point'] },
+      { eye: 'drawers', rest: 0.8 },
+      { ask: [
+        { text: 'Second drawer', act: true, then: [{ do: 'open2', rest: 1.8 }, { ask: [{ text: 'Third drawer', act: true }] }] },
+        { text: 'Third drawer', act: true, then: [] },
+      ] },
+      { do: 'open3', rest: 0.45 }, { eye: 'up', pink: true, fast: true, rest: 2.4 },
+      { ask: [
+        { text: 'Close it', act: true, then: [{ light: true, do: 'close3', rest: 0.5 }, { eye: 'her', say: ['You opened the third one.', 'eyeroll', 'Talk'] }] },
+        { text: 'What is it for?', act: true, then: [{ eye: 'her', say: ['Tuesdays.', 'smug', 'Talk'] }, { light: true, do: 'close3', rest: 0.6 }] },
+        { text: 'Why so big?', act: true, then: [{ eye: 'her', say: ['Ambition.', 'happy', 'Talk'] }, { light: true, do: 'close3', rest: 0.6 }] },
+      ] },
+      { eye: null, do: null },
+    ],
+  },
+  {
+    id: 'voice', name: 'Voice Control', where: 'bench', from: 3, needs: 'mword',
+    shots: { all: { at: [-0.1, 1.5, 2.55], to: [0.02, 1.2, -1] }, near: { at: [0.12, 1.55, 2.35], to: [-0.14, 1.14, 1.2] } },
+    play: [
+      { eye: 'all', do: 'voice', rest: 1.6 },
+      { game: { kind: 'hold', head: 'It only answers to moaning', text: 'Hold to moan', part: 'voice', need: 4.5, wander: 0.18, pace: 0.8 } },
+      { say: ['Oh, you\'ve *practiced*.', 'smug', 'Talk'] },
+      { do: 'grandma', rest: 1.1 }, { say: ['Louder. It can\'t hear you. *Grandma* can, but it can\'t.', 'smug', 'Talk'] },
+      { game: { kind: 'hold', head: 'Louder', text: 'Hold to moan', part: 'voice', need: 5.5, wander: 0.27, pace: 1.35 } },
+      { do: 'works', rest: 1.5 },
+      { eye: 'near', do: 'button', rest: 1.2 }, { say: ['It also has a button. I just wanted to see if you\'d do it.', 'joy', 'Talk'] },
+      { eye: null, do: null },
+    ],
+  },
+  {
+    id: 'permission', name: 'Permission', where: 'study', from: 3, needs: 'mword', her: { turn: 0, stance: 'notes', at: [0.08, -0.15] },
+    shots: { her: { at: [0.1, 1.5, 1.85], to: [0.08, 1.32, -0.15] }, low: { at: [0.1, 1.12, 1.9], to: [0.08, 1.38, -0.15] } },
+    play: [
+      { eye: 'her', rest: 0.8 }, ...MORNING,
+      { ask: [
+        { text: 'Sit down', act: true, then: [{ eye: 'low', fall: true, rest: 0.9 }, { say: ['Start again. From \'good morning, mommy\'.', 'eyeroll', 'Point'] }, { eye: 'her', rest: 0.6 }, ...MORNING, { ask: [{ text: 'Ask to stop asking', act: true }] }] },
+        { text: 'Ask to stop asking', act: true, then: [] },
+      ] },
+      { rest: 0.5 }, { say: ['That was very clever. No.', 'happy', 'Talk'] },
+      { eye: null },
+    ],
+  },
+  {
+    id: 'rack', name: 'Human Coat Rack', where: 'study', from: 3, needs: 'mword', her: SITS, shots: { rack: { at: [0.1, 1.55, 2.2], to: [0.08, 1.02, 0] } },
+    play: [
+      { eye: 'rack', do: 'rack', rest: 1 },
+      { game: { kind: 'still', list: 'coats', head: 'You are a coat rack. Hold still' } },
+      { say: ['Is that... a person?', 'content', 'Talk', 'Visitor'] }, { say: ['Barely.', 'smug', 'Talk'] },
+      { do: 'feather', rest: 1.2 },
+      { ask: [
+        { text: 'Sneeze', act: true, then: [{ do: 'sneeze', rest: 1.3 }, { say: ['It does that. I\'m getting it fixed.', 'eyeroll', 'Talk'] }] },
+        { text: 'Hold it in', act: true, then: [{ game: { kind: 'hold', head: 'Do not sneeze', text: 'Hold it in', part: 'breath', need: 4.5, wander: 0.27, pace: 1.6 } }, { do: 'rack', laugh: true, rest: 1.5 }, { say: ['Good rack. *Very* good rack.', 'joy', 'Talk'] }] },
+      ] },
+      { eye: null, do: null },
+    ],
+  },
+  {
+    id: 'text', name: 'The Wrong Text', where: 'study', from: 3, needs: 'mword', her: { turn: 1.25, stance: 'notes', at: [0.08, -0.12] },
+    shots: { mine: { at: [0.1, 1.45, 1.8], to: [0.08, 1.2, 0] }, table: { at: [0.1, 1.55, 1.95], to: [-0.3, 0.98, 0.15], tall: { at: [0.1, 1.6, 1.95], to: [0.08, 0.86, 0.2], fov: 54 } }, her: SHOTS.her },
+    play: [
+      { eye: 'mine', do: 'text', rest: 4 },
+      { eye: 'table', do: 'buzz', rest: 1 },
+      { game: { kind: 'sneak', head: 'Grab her phone', text: 'Hold to reach', then: {
+        there: [{ do: 'got', rest: 1.3 }, { move: { turn: 0, stance: 'watch' }, eye: 'her', rest: 2.2 }, { laugh: true, rest: 1.8 }],
+        late: [{ move: { turn: 0, stance: 'phone' }, eye: 'her', do: 'hers', rest: 1 }, { say: [TEXT, 'content', 'Talk'] }, { rest: 0.7 }, { say: ['She could *step* on me and I\'d say *thank you*.', 'smug', 'Talk'] }, { move: { stance: 'peek' }, rest: 1.6 }, { move: { stance: 'over' }, say: ['Which foot?', 'smug', 'Talk'] }],
+      } } },
+      { eye: null, do: null },
+    ],
+  },
+  {
+    id: 'dummy', name: 'Test Dummy', where: 'study', from: 3, needs: 'mword', her: SITS,
+    shots: { chair: { at: [0.1, 1.4, 1.8], to: [0.08, 0.92, 0.2] }, floor: { at: [0.5, 0.86, 2.7], to: [0.45, 1.85, 1.2] } },
+    play: [
+      { eye: 'chair', do: 'chair', rest: 1.5 },
+      { ask: [
+        { text: 'Gentle', act: true, then: [{ do: 'gentle', rest: 2.4 }] },
+        { text: 'Firm', act: true, then: [{ do: 'firm', rest: 2.4 }] },
+        { text: 'Divorce', act: true, then: [] },
+      ] },
+      { do: 'divorce', rest: 1.6 }, { say: ['It stops when you say please.', 'smug', 'Talk'] },
+      { game: { kind: 'still', list: 'ride', long: 8, head: 'Hold on' } },
+      { ask: [{ text: 'PLEASE!', loud: 1 }] }, { say: ['Huh. That\'s the *turbo* word.', 'whoa', 'Talk'] },
+      { do: 'turbo', rest: 0.8 }, { game: { kind: 'still', list: 'turbo', long: 6.5, head: 'Hold on!' } },
+      { eye: 'floor', fall: true, do: 'thrown', rest: 1.8 }, { laugh: true, rest: 1.5 },
+      { eye: null, do: null },
+    ],
+  },
+  {
+    id: 'employee', name: 'Employee of the Month', where: 'study', from: 3, needs: 'mword', her: { turn: -0.2, stance: 'over', at: [0.78, -0.1] },
+    shots: { all: { at: [0.1, 1.5, 2.3], to: [0.12, 1.28, 0], tall: { at: [0.1, 1.5, 3.2], to: [0.1, 1.25, 0], fov: 64 } } },
+    play: [
+      { eye: 'all', do: 'poster', rest: 2 },
+      { say: ['He\'s quiet, he\'s tied up and he never asks for lunch. *Learn* from him.', 'smug', 'Point'] },
+      { do: 'clap', rest: 0.5 },
+      { ask: [
+        { text: 'Clap', act: true, then: [{ game: { kind: 'tap', head: 'Clap for him', text: 'Clap', need: 14, slips: 1.5, part: 'clap' } }] },
+        { text: 'Clap slowly', act: true, then: [{ game: { kind: 'beat', beats: 5, gap: 1.05, head: 'Clap slowly', text: 'Clap' } }, { say: ['Faster. Like you mean it. Like you do for my *walk*.', 'eyeroll', 'Talk'] }, { game: { kind: 'tap', head: 'Faster', text: 'Clap', need: 18, slips: 2.2, part: 'clap' } }] },
+      ] },
+      { do: 'poster', laugh: true, rest: 1.6 },
+      { eye: null, do: null },
+    ],
+  },
+  {
+    id: 'promotion', name: 'The Promotion', where: 'study', from: 3, needs: 'mword', her: SITS, shots: SHOTS,
+    play: [
+      { eye: 'her', rest: 0.6 }, { say: ['You want a title?', 'smug', 'Talk'] }, { reply: 'Yes.' },
+      { say: ['Yes *what*?', 'smug', 'Talk'] }, { reply: '...Yes, mommy.' },
+      { eye: 'table', do: 'badge', rest: 1.8 },
+      { ask: [
+        { text: 'Wear it', act: true, then: [{ do: 'wear', rest: 2 }, { eye: 'her', say: ['Look at you. You\'re *glowing*. It\'s a bit sad.', 'happy', 'Talk'] }] },
+        { text: 'Throw it away', act: true, then: [{ do: 'throw', rest: 2 }, { do: 'more', rest: 2.6 }, { eye: 'her', laugh: true, rest: 1.7 }] },
+      ] },
       { eye: null, do: null },
     ],
   },

@@ -22,12 +22,17 @@
 #play .track b { position: absolute; left: 16%; top: 50%; width: 32px; height: 32px; margin: -20px 0 0 -20px; border: 4px solid #f8f1ea; rotate: 45deg; }
 #play .track b.hit { animation: play-hit .28s ease-out; } #play .track b.miss { animation: play-miss .28s ease-out; }
 #play .track i { position: absolute; top: 50%; width: 18px; height: 18px; margin: -9px 0 0 -9px; background: #ff9b3d; rotate: 45deg; }
+#play .track.hold b { width: 14px; height: 40px; margin: -20px 0 0 -7px; border: 0; background: #fff; box-shadow: 0 0 0 3px #23151a; rotate: none; } #play .track.hold u { position: absolute; top: 0; bottom: 0; background: #8a5a3c; } #play[data-how="yes"] .track.hold u { background: #ff9b3d; }
 @keyframes play-hit { from { background: #ffd06e; scale: 1.4; } } @keyframes play-miss { from { border-color: #ff5b3d; scale: .75; } }
 #play .word { display: flex; gap: 12px; width: 100%; } #play .word button { padding-left: 18px; }
 #play input { flex: 1; min-width: 0; min-height: 48px; box-sizing: border-box; padding: 0 14px; border: 0; border-radius: 0; background: #f8f1ea; color: #23151a; font: 700 18px/1 Unbounded, "Arial Black", sans-serif; letter-spacing: -.02em; user-select: text; }
 /* on the glass in front of his eyes: water out of a bottle, or frost from a buckle */
 #glass { position: fixed; inset: 0; z-index: 3; pointer-events: none; opacity: 0; transition: opacity 1.6s ease-in; }
 #glass.wet, #glass.ice { opacity: 1; transition: none; }
+#glass:is(.dark, .pink) canvas { display: none; } #glass:is(.dark, .pink) { opacity: 1; transition: opacity .25s; }
+#glass.dark { background: radial-gradient(ellipse 46% 62% at 50% 54%, rgba(255, 158, 70, .1), rgba(24, 12, 20, .42) 45%, rgba(8, 6, 16, .94) 100%); animation: candle 2.3s ease-in-out infinite; }
+#glass.pink { background: radial-gradient(ellipse 90% 95% at 50% 108%, rgba(255, 70, 170, .82), rgba(255, 60, 160, .38) 45%, rgba(120, 10, 80, .12) 100%); animation: candle .5s ease-in-out infinite; }
+@keyframes candle { 50% { opacity: .93; } } @media (prefers-reduced-motion: reduce) { #glass { animation: none !important; } }
 #glass canvas { width: 100%; height: 100%; }
 /* the list of side missions, over the lab */
 #lab .lab-jobs { position: fixed; left: 50%; top: 50%; z-index: 5; translate: -50% -50%; isolation: isolate; box-sizing: border-box; width: min(470px, calc(100vw - 60px)); max-height: calc(100vh - 40px); overflow: auto; padding: 22px 28px 26px; color: #fff; font: 500 16px/1.3 Unbounded, "Arial Black", sans-serif; letter-spacing: -.02em; background: #23151a; clip-path: polygon(8px 0, 100% 10px, calc(100% - 6px) calc(100% - 8px), 0 100%); }
@@ -42,3 +47,6 @@
 .telling .lab-jobs { display: none; }
 @media (max-width: 760px) { #play { padding: 12px 18px 16px; } #play h2 { font-size: 16px; margin-bottom: 8px; } }
 @media (prefers-reduced-motion: reduce) { #play, #play * { transition: none !important; animation: none !important; } }
+
+/* what he reaches for has to stay in sight */
+@media (min-aspect-ratio: 1/1) { #play[data-kind="sneak"] { left: max(16px, env(safe-area-inset-left)); right: auto; translate: none; margin-inline: 0; width: min(38vw, 380px); } }

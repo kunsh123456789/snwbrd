@@ -6,6 +6,7 @@ import { SnowField } from './SnowField.js';
 
 const HALF_LEN = BOARD.halfExtents.z, HALF_WID = BOARD.halfExtents.x;
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3();
+const VEILS = 420;            // the big slow breaths of powder that hang in the air: how many there may be
 const rand = (a, b) => a + Math.random() * (b - a);
 
 /**
@@ -71,7 +72,7 @@ class Spray {
     this.field = field;
     this.lumps = lumps;
     this.max = max;
-    this.next = 0;
+    this.next = this.nextVeil = 0; this.fine = true;
     this.debt = 0;
     this.up = new THREE.Vector3(0, 1, 0);
     this.depth = 0;           // top of the snow around the rider, along `up`: where grains drop back in
@@ -91,9 +92,8 @@ class Spray {
     this.object.frustumCulled = false;
   }
 
-  spawn(p, v, size, span) {
-    const i = this.next;
-    this.next = (i + 1) % this.max;
+  spawn(p, v, size, span, veil = false) {
+    let i; if (veil) { i = this.max - VEILS + this.nextVeil; this.nextVeil = (this.nextVeil + 1) % VEILS; } else { i = this.next; this.next = (i + 1) % (this.max - VEILS); } // they last, so nothing may write over them
     p.toArray(this.pos, i * 3);
     v.toArray(this.vel, i * 3);
     this.size[i] = size < 0.09 ? size * 0.5 : size;      // grains are millimetres
@@ -145,11 +145,22 @@ class Spray {
   }
 
   /** She comes down hard, 0..1: snow bursts out from under the whole board, and goes on doing so for a moment as it ploughs in. */
-  slam(hard) { this.hit = { hard, t: 0 }; this.crown = 0; }
+  slam(hard) { this.hit = { hard, t: 0 }; this.crown = 0; this.ringed = hard < 0.4; }
+  /** Off a big one a ring of it as well, running out over the snow all round her. */
+  ring(hard, group, s) {
+    const n = Math.round((this.fine ? 70 : 32) * hard * (1 - 0.8 * s.snow.ice)), out = 7 + 9 * hard;
+    for (let i = 0; i < n; i++) {
+      const a = ((i + Math.random()) / n) * Math.PI * 2, k = rand(0.8, 1.1); _a.set(Math.cos(a), 0, Math.sin(a)); _a.addScaledVector(s.groundNormal, -_a.dot(s.groundNormal)).normalize();
+      const back = Math.max(0, -_a.dot(s.velocity) / Math.max(s.speed, 1)); if (Math.random() < 0.75 * back) continue; // little of it between her and whoever looks on
+      _b.copy(group.position).addScaledVector(_a, 0.9).addScaledVector(s.groundNormal, 0.15);
+      _c.copy(s.velocity).multiplyScalar(0.8 - 0.5 * back).addScaledVector(_a, out * k).addScaledVector(s.groundNormal, rand(0.8, 2.6) * hard); this.spawn(_b, _c, rand(0.56, 0.8), rand(0.9, 1.7), true);
+    }
+  }
   /** What is left of that: wide and low with a curtain above it. It goes along with her, or she would be gone before it is up. */
   erupt(dt, group, s) {
     const h = this.hit; if (!h) return;
     const { powder, ice } = s.snow, { hard } = h, long = 0.12 + 0.2 * hard, k = 1 - h.t / long; h.t += dt; if (k <= 0 || !s.grounded && h.t > 0.1) { this.hit = null; return; }
+    if (!this.ringed && s.grounded) { this.ringed = true; this.ring(hard, group, s); }
     for (this.crown += hard * (11000 + 4000 * powder) * (1 - 0.75 * ice) * k * dt; this.crown >= 1; this.crown--) {
       const a = Math.random() * Math.PI * 2, x = Math.cos(a), z = Math.sin(a), up = Math.random() ** 1.5, out = (2.5 + 6.5 * hard) * (0.5 + 0.5 * k) * rand(0.55, 1) * (1 - 0.4 * up);
       _b.set(x * HALF_WID, 0.03, z * HALF_LEN).applyQuaternion(group.quaternion).add(group.position).addScaledVector(s.velocity, -Math.random() * dt);
@@ -166,6 +177,11 @@ class Spray {
   carve(dt, group, s, dig) {
     if (!s.grounded || dig < 0.04) return;
     const { powder, ice } = s.snow, side = Math.sign(s.lean || 1), fast = Math.min(1.25, s.speed / 18);
+    this.hang = Math.min((this.hang ?? 0) + dig * dig * fast * (this.fine ? 78 : 36) * (1 - ice) * dt, 12); // and over it a tall veil of the lightest, which stays when she has gone
+    for (; this.hang >= 1; this.hang--) {
+      const high = Math.random(); _b.set(-side * s.stance * HALF_WID, 0.1, -s.stance * HALF_LEN * rand(0.2, 1)).applyQuaternion(group.quaternion).add(group.position).addScaledVector(s.velocity, -Math.random() * dt);
+      _c.copy(s.velocity).multiplyScalar(rand(0.35, 0.6)).addScaledVector(s.right, side * s.stance * fast * rand(2.5, 6.5)).addScaledVector(s.groundNormal, fast * (1.5 + 7.5 * high * dig)); this.spawn(_b, _c, rand(0.56, 0.85) * (1 + 0.25 * powder), rand(1.8, 3.4), true);
+    }
     this.wall = Math.min((this.wall ?? 0) + dig * fast * (2300 + 700 * powder) * (1 - 0.75 * ice) * dt, 150);
     for (; this.wall >= 1; this.wall--) {
       const back = Math.random(), high = Math.random() ** 0.7;
@@ -219,18 +235,18 @@ class Spray {
       life[i] -= dt;
       const j = i * 3, k = Math.max(0, life[i] / span[i]);
       const mist = size[i] > 0.09; // powder is mostly air: it stops quickly, hangs and curls about; grains fly on, the light ones not far
-      const drag = Math.exp(-(mist ? 3.4 : Math.min(5, 0.012 / size[i] + 0.3)) * dt);
+      const veil = i >= this.max - VEILS, drag = Math.exp(-(veil ? 2.1 : mist ? 3.4 : Math.min(5, 0.012 / size[i] + 0.3)) * dt);
       if (mist) { // slow eddies, the same for grains of powder close together
         const x = pos[j] * 1.7, y = pos[j + 1] * 1.7, z = pos[j + 2] * 1.7, w = 3.2 * dt;
         vel[j] += w * (Math.sin(y * 1.3 + T * 1.9) + Math.cos(z * 0.9 - T * 1.1)); vel[j + 1] += 0.7 * w * (Math.sin(z * 1.1 + T * 1.5) + Math.cos(x * 1.2 + T)); vel[j + 2] += w * (Math.sin(x - T * 1.3) + Math.cos(y * 1.4 + T * 0.8));
       }
       vel[j] *= drag; vel[j + 2] *= drag;
-      vel[j + 1] = vel[j + 1] * drag - (mist ? 1.5 : 9.4) * dt;
+      vel[j + 1] = vel[j + 1] * drag - (veil ? 0.75 : mist ? 1.5 : 9.4) * dt;
       for (let c = 0; c < 3; c++) pos[j + c] += vel[j + c] * dt;
       if (!mist && pos[j] * n.x + pos[j + 1] * n.y + pos[j + 2] * n.z < depth) life[i] = 0; // back into the snow
       const old = 1 - k, q = i * 4;
       look[q] = size[i] * (mist ? 0.8 + 3.2 * Math.sqrt(old) : 1); // spreads fast at first, thinner as it does
-      look[q + 1] = mist ? 0.5 * k ** 1.3 * Math.min(1, old * 9 + 0.35) / (1 + 0.9 * old) : Math.min(1, k * 3) * 0.95;
+      look[q + 1] = veil ? 0.34 * k ** 1.2 * Math.min(1, old * 7 + 0.1) : mist ? 0.5 * k ** 1.3 * Math.min(1, old * 9 + 0.35) / (1 + 0.9 * old) : Math.min(1, k * 3) * 0.95;
       look[q + 2] = old;
     }
     this.geo.attributes.position.needsUpdate = true;
