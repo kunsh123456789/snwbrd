@@ -851,7 +851,7 @@ const loop = new Loop({
     if (trickHud.update(frameTime, tricks, !resort.active && !lab?.active && !finale.on && !intro.filming, rider.state.speed) && (ticking -= frameTime) <= 0) { ticking = 0.055; fx.play({ name: 'tick', gain: 0.1, rate: 1.5 }); }
     mapOut(Math.min(frameTime, 0.1));
     boast -= frameTime; slow = Math.max(0, slow - frameTime); loop.rate += ((slow > 0 ? slowTo : 1) - loop.rate) * (1 - Math.exp(-(slow > 0 ? 40 : 9) * frameTime)); if (loop.rate > 0.995) loop.rate = 1;
-    if (!resort.active && !lab?.active && (tricks.busy || !rider.state.grounded)) for (const k of ['KeyP', 'KeyE']) input.consume(k); // a finger beside the trick keys must not end the run
+    if (!resort.active && !lab?.active && (tricks.busy || !rider.state.grounded)) for (const k of ['KeyP', 'KeyQ', 'KeyE']) input.consume(k); // a finger beside the trick keys must not end the run
     if (jukebox.worn && jukebox.playing && !finale.on && input.consume('KeyH')) jukebox.step(1);
     if (input.consume('KeyM')) openMap();
     if (resort.talk.on || stamp.on || lying.now) input.consume('KeyP');
@@ -880,7 +880,7 @@ const loop = new Loop({
     }
     if (input.consume('KeyV') && !resort.ui.fading) { resort.ui.fade(() => toVillage('finish')); }
     if (place === wild && ['KeyQ', 'KeyE'].map((k) => input.consume(k)).some(Boolean)) { if (!chatter.line) lily(chatter.pick(NO_WALK)); }
-    if (offBoard.update(frameTime, input, place !== wild && !finale.on && !intro.waiting && !crossed && !score.done && !resort.ui.fading, offWanted, rider.state.grounded && !tricks.busy) || (place === yard && input.consume('KeyE'))) { if (!offWanted || !score.done) offWanted = !offWanted; }
+    if (offBoard.update(input, place !== wild && !finale.on && !intro.waiting && !crossed && !score.done && !resort.ui.fading, offWanted) || (place === yard && input.consume('KeyE'))) { if (!offWanted || !score.done) offWanted = !offWanted; }
     if (input.consume('KeyG')) { if (tow.held) tow.let(); else if (roped()) { tow.grab(rider.state.position, rider.state.velocity); fx.play({ name: 'cloth', gain: 0.5 }); told1.rope = true; dragged = 0; hint('let', 'G: let go'); } }
     if (input.consume('KeyR')) reset();
     if (input.consume('KeyX') && run) switchGhost();

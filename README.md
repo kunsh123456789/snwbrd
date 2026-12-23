@@ -9,7 +9,7 @@ npm run dev        # play at http://localhost:5173
 npm run test:sim   # headless physics checks
 ```
 
-**Controls:** A/D or ←/→ lean and turn · W tuck (pushes with one foot on the flat) · hold Q board off (a tap puts it on) · click to look with the mouse, Esc to free it · S skid / stop (with steer: powerslide) · Space ollie (with steer: spin; a 180 lands switch), W in the air grabs the board · hold C to see her face · T cycles the snow (mixed, all packed, all powder, all ice) · B bumps on/off · R reset · N new hill · F show forces · M swap rider model
+**Controls:** A/D or ←/→ lean and turn · W tuck (pushes with one foot on the flat) · Q board off / on · click to look with the mouse, Esc to free it · S skid / stop (with steer: powerslide) · Space ollie (with steer: spin; a 180 lands switch), W in the air grabs the board · hold C to see her face · T cycles the snow (mixed, all packed, all powder, all ice) · B bumps on/off · R reset · N new hill · F show forces · M swap rider model
 
 ## How the physics works
 
@@ -187,7 +187,7 @@ into the ride yet.
 
 `src/resort/` is where the game starts: a village at the foot of the hill, in the same world as the slope. Lily walks
 (WASD, Shift to sprint, click for mouse look, E to use) to the lab door or the chairlift; the lift goes up to the run you
-pick, and the run coasts out into the village. **Q** puts the board on anywhere, and held takes it off, also up on the hill. **V** goes there from anywhere, and "Free ride" is the random hills (**N** for a new one).
+pick, and the run coasts out into the village. **Q** puts the board on or takes it off anywhere, also up on the hill. **V** goes there from anywhere, and "Free ride" is the random hills (**N** for a new one).
 
 - **Runs** (`runs.js`): green, blue and black. Each is a hill number plus a style that turns parts of `Terrain` up or
   down, with side rails that hold her in (`Obstacles.js`) and flags (`render/Rails.js`).

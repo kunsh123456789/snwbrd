@@ -150,6 +150,13 @@ export class LabGuide {
     for (const [b] of this.now) { if (b.name === 'chest') b.rotateX(0.012 * breath); if (nod?.deep > 0.01 && NOD[b.name]) { b.rotateX(NOD[b.name] * nod.deep * nod.down); b.rotateZ(0.35 * NOD[b.name] * nod.deep * nod.side); } if (s?.warm && b.name.startsWith('forearm')) b.rotateX(0.045 * Math.sin(this.time * 1.3 + (b.name.endsWith('L') ? 0 : 1.4))); if (s?.stir && b.name === s.stir.replace('.', '')) { b.rotateX(0.09 * Math.sin(this.time * 5)); b.rotateZ(0.09 * Math.cos(this.time * 5)); } }
   }
 
+  /** The mixer writes a bone only when its clip moves it: whatever is done to her on top of the clips is taken off again first, or she comes back to her stool with her hips as low as the sofa. */
+  unbend() { for (const [b, k] of this.clip ?? []) { b.quaternion.copy(k.q); b.position.copy(k.p); } }
+  keep() {
+    this.clip ??= new Map([...new Set(Object.values(this.actions).flatMap((a) => a.getClip().tracks.map((t) => t.name.split('.')[0])))].map((n) => this.group.getObjectByName(n)).filter(Boolean).map((b) => [b, { q: b.quaternion.clone(), p: b.position.clone() }]));
+    for (const [b, k] of this.clip) { k.q.copy(b.quaternion); k.p.copy(b.position); }
+  }
+
   /** What she has in her hands for it: `carry` of the stance. */
   tools(s) {
     if (!s?.carry && !this.kit) return;
@@ -202,7 +209,7 @@ export class LabGuide {
   update(dt) {
     if (!this.mixer) return;
     this.time += dt;
-    this.mixer.update(dt); this.put(dt); this.hold(dt); this.step(); this.stroke(); this.tools(this.staying && STANCES[this.staying.stance]);
+    this.unbend(); this.mixer.update(dt); this.keep(); this.put(dt); this.hold(dt); this.step(); this.stroke(); this.tools(this.staying && STANCES[this.staying.stance]);
     if (this.name === 'Idle' && (this.fidget -= dt) < 0) { this.fidget = 9 + Math.random() * 9; this.play('Fidget'); }
     // turn her head toward what the player is doing, on top of the clip
     let yaw = 0, pitch = 0;
