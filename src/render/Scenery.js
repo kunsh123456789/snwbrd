@@ -183,7 +183,7 @@ export class Scenery {
     this.renderer = renderer;
     this.height = bake(renderer, HEIGHT_PASS, MAP, MAP, { type: THREE.FloatType, format: THREE.RedFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }).texture;
     [this.light, this.share] = bake(renderer, LIGHT_PASS, MAP, MAP, { count: 2, type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, anisotropy: 8 }, { uHeight: { value: this.height } }).textures;
-    this.skies = []; this.look = { uSkyMap: { value: null }, uSkyNext: { value: null }, uTurn: { value: 0 }, uDisc: { value: new THREE.Vector3() }, uHalo: { value: 1 }, uAir: AIR, uFine: { value: 1 }, uCloud: { value: 0 } }; this.sky('sunset', 'sunset', 1);
+    this.skies = []; this.look = { uSkyMap: { value: null }, uSkyNext: { value: null }, uTurn: { value: 0 }, uDisc: { value: new THREE.Vector3() }, uHalo: { value: 1 }, uAir: AIR, uFine: { value: 1 }, uCloud: { value: 0 }, uNorth: { value: 0 }, uShoot: { value: [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()] } }; this.sky('sunset', 'sunset', 1);
     this.time = { value: 0 }; this.shift = { value: new THREE.Vector3() }; this.away = { value: 0 }; this.clear = { value: new THREE.Vector4(1, 1, 0, 0) }; // how far the mountains have come along with her, and whether she is out there
     this.buildSky();
     this.buildPeaks();
@@ -194,7 +194,7 @@ export class Scenery {
     this.dome = new THREE.Mesh(new THREE.SphereGeometry(100, 48, 24), new THREE.ShaderMaterial({
       side: THREE.BackSide, depthWrite: false, depthTest: false, uniforms: this.look,
       vertexShader: 'varying vec3 vDir; void main() { vDir = position; gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.0); }',
-      fragmentShader: `${COMMON.replace(/const vec3 SUN = .*\n/, '')} varying vec3 vDir; uniform sampler2D uSkyMap, uSkyNext; uniform float uTurn, uHalo, uFine, uCloud; uniform vec3 uDisc; uniform vec4 uAir[6]; const vec3 SUN = vec3(${SUN.toArray().map((v) => v.toFixed(5)).join(',')});
+      fragmentShader: `${COMMON.replace(/const vec3 SUN = .*\n/, '')} varying vec3 vDir; uniform sampler2D uSkyMap, uSkyNext; uniform float uTurn, uHalo, uFine, uCloud, uNorth; uniform vec4 uShoot[3]; uniform vec3 uDisc; uniform vec4 uAir[6]; const vec3 SUN = vec3(${SUN.toArray().map((v) => v.toFixed(5)).join(',')});
         vec3 stars(vec3 d) {
           vec3 sum = vec3(0.0); vec3 a = abs(d); vec2 f = a.y > max(a.x, a.z) ? d.xz / d.y : a.x > a.z ? d.zy / d.x + 7.0 : d.xy / d.z + 13.0; // on the sides of a cube, so that they are round everywhere
           for (int k = 0; k < 2; k++) {
@@ -205,21 +205,36 @@ export class Scenery {
           float band = exp(-pow(dot(d, normalize(vec3(-0.55, 0.42, 0.72))) / 0.16, 2.0)); // the milky way
           return sum * (1.0 + 0.6 * band) + vec3(0.020, 0.024, 0.040) * band * (0.35 + 1.3 * fbm(f * 3.5));
         }
-        vec3 northern(vec3 d) { // curtains of green light, slowly waving, over the peaks to the side of the moon
-          float t = uAir[5].w; vec3 c = vec3(0.0); if (d.y < 0.04) return c;
-          for (int i = 0; i < 10; i++) {
-            float h = 0.62 + 0.06 * float(i); vec2 p = d.xz / (d.y + 0.12) * h + vec2(1.4, -0.4); float bend = noised(p * 0.7 + vec2(t * 0.010, 0.0)).x + 0.4 * noised(p * 2.1 - vec2(0.0, t * 0.021)).x;
-            float fold = abs(fract(p.x * 0.30 + bend * 0.75) - 0.5), rays = 0.55 + 0.45 * noised(vec2((p.x + bend) * 9.0, t * 0.12)).x;
-            c += mix(vec3(0.10, 0.95, 0.45), vec3(0.42, 0.22, 0.85), float(i) / 9.0) * exp(-fold * fold * 520.0) * rays * (1.0 - float(i) / 11.0);
+        vec3 northern(vec3 d) { // curtains of light over the peaks before her: green and sharp along their hem, violet where they thin out above
+          float t = uAir[5].w, a = atan(d.x, d.z), e = asin(clamp(d.y, -1.0, 1.0)); vec3 c = vec3(0.0); if (e < 0.02) return c;
+          int many = uFine > 0.5 ? 5 : 3;
+          for (int j = 0; j < many; j++) {
+            float n = float(j), x = a * (1.0 + 0.18 * n) + n * 5.3, slow = t * (0.012 + 0.004 * n);
+            float wave = noised(vec2(x * 1.7 + slow, n * 3.1)).x + 0.42 * noised(vec2(x * 4.6 - slow * 2.6, n * 7.7 + slow)).x + 0.12 * noised(vec2(x * 13.0 + slow * 6.0, n)).x;
+            float near = noised(vec2(x * 1.7 + 0.03 + slow, n * 3.1)).x + 0.42 * noised(vec2((x + 0.0176) * 4.6 - slow * 2.6, n * 7.7 + slow)).x, steep = abs(near + 0.12 * noised(vec2(x * 13.0 + slow * 6.0, n)).x - wave) / 0.03;
+            float hem = 0.06 + 0.055 * n + 0.17 * (wave - 0.5), h = e - hem; if (h < -0.02) continue;
+            float rays = noised(vec2(x * 30.0 + wave * 9.0, t * 0.10 + n)).x, thin = noised(vec2(x * 85.0 + wave * 22.0, t * 0.22 + n * 4.0)).x, tall = 0.075 + 0.17 * rays + 0.05 * thin;
+            float here = smoothstep(0.30, 0.66, noised(vec2(x * 1.15 - t * 0.017, n * 5.0 + t * 0.010)).x), up = h / tall;
+            float lit = (smoothstep(-0.010, 0.012, h) * exp(-1.25 * up) + 0.5 * exp(-pow(h / 0.016, 2.0))) * (0.30 + 0.75 * rays + 0.35 * thin) * (0.55 + 0.75 * min(steep, 1.6));
+            c += mix(vec3(0.05, 1.0, 0.42), mix(vec3(0.12, 0.50, 0.80), vec3(1.25, 0.24, 1.75), smoothstep(0.7, 1.9, up)), smoothstep(0.35, 1.3, up)) * lit * here;
+            c += vec3(0.02, 0.22, 0.12) * here * exp(-abs(h) * 7.0) * 0.5; // the glow about it
           }
-          return c * 0.12 * smoothstep(0.75, 0.2, dot(d, SUN)) * smoothstep(0.05, 0.22, d.y) * smoothstep(0.95, 0.5, d.y);
+          return c * 0.30 * smoothstep(0.988, 0.90, dot(d, SUN)) * smoothstep(0.02, 0.10, e) * uNorth;
+        }
+        vec3 shooting(vec3 d) { // [0] where from and how far on, [1] which way and how long, [2] how bright
+          vec3 a = uShoot[0].xyz, b = uShoot[1].xyz; float along = atan(dot(d, b), dot(d, a)), off = abs(dot(d, cross(a, b))), head = uShoot[0].w * uShoot[1].w * 1.25, tail = head - along, bright = uShoot[2].x * smoothstep(0.0, 0.12, uShoot[0].w) * smoothstep(1.0, 0.72, uShoot[0].w);
+          if (tail < -0.01 || tail > 0.4 || off > 0.02) return vec3(0.0); float wide = 0.0011 + 0.0006 * uShoot[2].x;
+          float line = exp(-pow(off / wide, 2.0)) * smoothstep(-0.002, 0.004, tail) * exp(-tail * 13.0), ball = exp(-(off * off + tail * tail) / (wide * wide * 5.0));
+          return (mix(vec3(1.0, 1.0, 1.1), vec3(0.35, 0.75, 1.0), smoothstep(0.0, 0.12, tail)) * line * 2.4 + vec3(3.2, 3.3, 3.6) * ball) * bright;
         }
         void main() {
           vec3 d = normalize(vDir);
           vec2 at = vec2(atan(d.x, d.z) / 6.2831853 + 0.5, asin(clamp(d.y, -1.0, 1.0)) / 3.14159265 + 0.5); vec4 seen = textureLod(uSkyMap, at, 0.0);
           if (uTurn > 0.0) seen = mix(seen, textureLod(uSkyNext, at, 0.0), uTurn);
           vec3 c = seen.rgb; float night = uAir[5].z, clear = 1.0 - seen.a;
-          if (night > 0.01 && d.y > 0.0) c += night * clear * clear * smoothstep(0.02, 0.25, d.y) * (stars(d) + uFine * northern(d));
+          if (night > 0.01 && d.y > 0.0) c += night * clear * clear * smoothstep(0.02, 0.25, d.y) * stars(d);
+          if (uNorth > 0.01) c += northern(d) * mix(0.30, 1.0, clear); // the thin clouds let some of it through
+          if (uShoot[2].x > 0.0) c += night * clear * shooting(d);
           float a = acos(clamp(dot(d, SUN), -1.0, 1.0));
           // Ice in the air: a faint ring round the sun, brighter level with it on either side.
           float ring = a - 0.384, side = exp(-pow((d.y - SUN.y) / 0.035, 2.0));
@@ -341,5 +356,9 @@ export class Scenery {
     u.uSkyMap.value = k >= 1 ? this.b : this.a; u.uSkyNext.value = this.b; u.uTurn.value = k >= 1 ? 0 : k * k * (3 - 2 * k);
   }
 
+  /** What is to be seen up there at night: see NightSky.js. */
+  night(n) {
+    const u = this.look, s = n.star, [a, b, c] = u.uShoot.value; u.uNorth.value = n.power; c.x = s ? s.bright : 0; if (s) { a.set(...s.from, s.t); b.set(...s.way, s.long); }
+  }
   update(dt) { this.time.value += dt; }
 }

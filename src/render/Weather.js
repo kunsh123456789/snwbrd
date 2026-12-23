@@ -25,6 +25,12 @@ export const KINDS = {
     sky: sky({ low: [0.030, 0.050, 0.105], high: [0.004, 0.009, 0.028], glow: [0.10, 0.14, 0.23], blaze: [0.10, 0.13, 0.19], shade: [0.012, 0.018, 0.034], shadeSun: [0.045, 0.060, 0.095], lit: [0.045, 0.062, 0.10], litSun: [0.34, 0.42, 0.56], cover: [0.52, 0.80], thick: 0.8 }),
     disc: [4.2, 4.6, 5.2], halo: 0.10, dome: [0.085, 0.140, 0.30], ground: [0.075, 0.095, 0.16], fill: [0.62, 0.66, 0.86], loose: [0.13, 0.20, 0.38], fall: 240, wind: 1.1, gale: 0.12, shine: 0.25, sea: 1,
   },
+  /** What a ride that sets off at sunset comes down into: the sun as good as gone, pink over blue, and the lamps on. */
+  dusk: {
+    air: air({ away: [0.150, 0.170, 0.360], thick: 0.95, toward: [0.66, 0.290, 0.300], much: 0.8, up: [0.070, 0.105, 0.300], glow: 1.55, sun: [0.42, 0.33, 0.62], shade: [0.62, 0.58, 0.74], lamps: 0.9, night: 0.38 }),
+    sky: sky({ low: [0.50, 0.270, 0.430], high: [0.030, 0.055, 0.205], glow: [1.25, 0.43, 0.27], blaze: [0.85, 0.24, 0.20], shade: [0.095, 0.095, 0.200], shadeSun: [0.42, 0.165, 0.225], lit: [0.44, 0.27, 0.42], litSun: [1.75, 0.60, 0.46], cover: [0.50, 0.78], thick: 0.9 }),
+    disc: [9, 3.4, 1.9], halo: 0.35, dome: [0.255, 0.300, 0.640], ground: [0.370, 0.310, 0.450], fill: [0.50, 0.50, 0.95], loose: [0.50, 0.42, 0.70], fall: 500, wind: 0.6, gale: 0, shine: 0.6, sea: 1,
+  },
   /** Only on The Quiet Side: the same night, in fog. */
   mist: {
     air: air({ away: [0.082, 0.106, 0.158], thick: 12, toward: [0.150, 0.180, 0.235], much: 0.7, up: [0.030, 0.042, 0.078], glow: 1.5, sun: [0.062, 0.088, 0.15], shade: [0.24, 0.215, 0.175], lamps: 1, night: 1 }),
@@ -33,7 +39,7 @@ export const KINDS = {
   },
 };
 export const ORDER = ['sunset', 'snow', 'night', 'day'];
-const LASTS = 260, SLOW = 28;    // s: how long one stays when you do nothing about it, and how long the next takes to come
+const LASTS = 260, SLOW = 28, FALLS = 0.07, RESTART = 0.3; // s: how long one stays when you do nothing about it, and how long the next takes to come; how much of the dusk can come in a second; and further back than this it is a new ride
 
 /** One state between two others: numbers and lists of numbers alike. */
 const between = (a, b, k) => (typeof a === 'number' ? a + (b - a) * k : Array.isArray(a) ? a.map((v, i) => between(v, b[i], k)) : Object.fromEntries(Object.keys(a).map((n) => [n, between(a[n], b[n], k)])));
@@ -42,12 +48,13 @@ const ease = (k) => k * k * (3 - 2 * k);
 export class Weather {
   constructor() {
     this.was = this.kind = 'sunset'; this.k = 1; this.choice = 'auto'; this.age = 0; this.time = 0; this.blown = [0, 0];
-    this.state = KINDS.sunset; this.gust = 1; this.news = null; this.cloud = 0; this.version = 0; // `version` counts the times it has settled: what mirrors the sky is looked at again
+    this.state = KINDS.sunset; this.gust = 1; this.news = null; this.cloud = 0; this.over = 0; this.goal = null; this.glow = [0, 0, 0]; // `over`: how far the evening has turned to dusk; `glow`: light from things in the sky this.version = 0; // `version` counts the times it has settled: what mirrors the sky is looked at again
   }
   /** `kind` from now on: at once, where a cut or a fade hides it, or slowly. */
   to(kind, slowly = false) {
-    this.age = 0; if (kind === this.kind && (this.k >= 1 || slowly)) return;
-    if (slowly) { if (this.k < 1) return; this.was = this.kind; this.kind = kind; this.k = 0; this.news = kind; } // one after the other
+    this.age = 0; if (this.over && !slowly) { this.over = 0; this.version++; this.mix(); }
+    if (kind === this.kind && (this.k >= 1 || slowly)) return;
+    if (slowly) { if (this.k < 1) return; this.was = this.sky; this.over = 0; this.kind = kind; this.k = 0; this.news = kind; } // one after the other
     else { if (kind !== this.kind) this.news = kind; this.was = this.kind = kind; this.k = 1; this.version++; }
     this.mix();
   }
@@ -56,22 +63,35 @@ export class Weather {
   /** A new run: other weather, if it is free to change. */
   turn() { this.to(this.choice === 'auto' ? this.next : this.choice); }
   get next() { return ORDER[(ORDER.indexOf(this.kind) + 1) % ORDER.length]; }
+  /** The kind it looks like just now. */
+  get sky() { return this.over > 0.5 ? 'dusk' : this.kind; }
+  /** Whether it is an evening that may turn to dusk: not one the player has picked. */
+  get turns() { return this.kind === 'sunset' && this.k >= 1 && this.choice === 'auto'; }
+  /** She is `u` of the way down, 0 to 1: the evening goes with her. To be told before every `update`. */
+  ride(u) { if (this.turns) this.goal = Math.min(1, Math.max(0, u)); }
   /** Said once, when it has changed. */
   told() { const n = this.news; this.news = null; return n; }
 
-  mix() { this.state = this.k >= 1 ? KINDS[this.kind] : between(KINDS[this.was], KINDS[this.kind], ease(this.k)); }
+  mix() { this.state = this.k >= 1 ? KINDS[this.kind] : between(KINDS[this.was], KINDS[this.kind], ease(this.k)); if (this.over) this.state = between(this.state, KINDS.dusk, ease(this.over)); }
+  /** The dusk comes as she rides; once it has begun it comes by itself where she stops. */
+  fall(dt) {
+    const { over } = this, to = this.goal ?? (over > 0 ? 1 : 0); this.over = to < over - RESTART ? to : over + Math.max(-FALLS * dt, Math.min(FALLS * dt, to - over)); if (this.over === over) return;
+    if (over < 0.7 && this.over >= 0.7) this.news = 'dusk'; if (this.over === 1 || this.over < over - RESTART) this.version++; this.mix();
+  }
   /** `still`: not to change by itself just now. */
   update(dt, still = false) {
     this.time += dt;
     if (this.k < 1) { this.k = Math.min(1, this.k + dt / SLOW); this.mix(); if (this.k >= 1) this.version++; }
-    else if (this.choice === 'auto' && !still && (this.age += dt) > LASTS) this.to(this.next, true);
+    else if (this.turns) this.fall(dt);
+    const riding = this.goal !== null; this.goal = null;
+    if (this.k >= 1 && this.choice === 'auto' && !still && !riding && !(this.over > 0 && this.over < 1) && (this.age += dt) > LASTS) this.to(this.next, true);
     const t = this.time, s = this.state; this.gust = 1 + (0.28 * Math.sin(t * 0.53) + 0.22 * Math.sin(t * 1.27 + 2)) * Math.min(1, s.wind / 3);
     const v = s.wind * this.gust; this.blown[0] = (this.blown[0] + 0.80 * v * 1.6 * dt) % 4000; this.blown[1] = (this.blown[1] - 0.60 * v * 1.6 * dt) % 4000; // across the hill, and up it
   }
   /** For every material out of doors: before each picture. */
   write(to = AIR.value) {
-    const a = this.state.air;
-    to.set([...a.away, a.thick, ...a.toward, a.much, ...a.up, a.glow, ...a.sun, a.drift, ...a.shade, a.lamps, ...this.blown, a.night, this.time % 3600]);
+    const a = this.state.air, up = this.glow;
+    to.set([...a.away, a.thick, ...a.toward, a.much, ...a.up, a.glow, ...a.sun, a.drift, ...a.shade.map((v, i) => v + up[i]), a.lamps, ...this.blown, a.night, this.time % 3600]);
     if (this.cloud > 0) { // in the cloud: white all round, lit from everywhere, and hardly any sun
       const k = this.cloud, light = [0, 1, 2].map((i) => 0.72 * a.toward[i] + 0.95 * a.away[i]), to_ = (i, v) => { to[i] += (v - to[i]) * k; };
       for (let i = 0; i < 3; i++) { to_(i, light[i] * 1.1); to_(4 + i, light[i] * 1.1 + 0.25 * a.toward[i]); to_(12 + i, a.sun[i] * 0.55); to_(16 + i, a.shade[i] * [2.3, 1.75, 1.05][i]); }

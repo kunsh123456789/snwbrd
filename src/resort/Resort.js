@@ -58,7 +58,7 @@ export class Resort {
     this.seenLab = false;
     this.yaw = Math.PI; this.pitch = 0.16; this.distance = 3.6; this.dragged = 0;
     this.snow = { powder: 0, ice: 0 };
-    this.eye = new THREE.Vector3();
+    this.eye = new THREE.Vector3(); this.skyward = false; this.gaze = 0;
     const v = this.village, at = (x, z) => new THREE.Vector3(x, TERRACE.y + land(x, z), z + TERRACE.z);
     this.spots = [
       { id: 'lab', at: at(...v.labDoor), text: 'Go down to the lab' },
@@ -393,7 +393,7 @@ export class Resort {
     cam.position.copy(this.eye).addScaledVector(dir, this.reach);
     if (!riding) cam.position.y = Math.max(cam.position.y, this.groundAt(cam.position.x, cam.position.z).y + 0.45);
     cam.up.set(0, 1, 0);
-    cam.lookAt(this.eye);
+    cam.lookAt(this.eye); this.gaze += ((this.skyward && !riding && !this.room ? 1 : 0) - this.gaze) * (1 - Math.exp(-1.6 * dt)); if (this.gaze > 0.002) cam.rotateX(0.27 * this.gaze); // up, to where there is something to see
     const fov = 55 + (riding ? 0 : 9 * THREE.MathUtils.smoothstep(Math.hypot(this.walker.velocity.x, this.walker.velocity.z), 4, 9)); // the world rushes a little in a sprint
     if (Math.abs(cam.fov - fov) > 0.01) { cam.fov = snap ? fov : cam.fov + (fov - cam.fov) * (1 - Math.exp(-5 * dt)); cam.updateProjectionMatrix(); }
     if (!riding) this.his.view();
