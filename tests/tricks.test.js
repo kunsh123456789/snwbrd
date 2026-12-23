@@ -85,7 +85,7 @@ for (const [kind, set] of Object.entries({ flip: FLIPS, whirl: WHIRLS, wild: WIL
   const n = (r) => r.r.log.filter((x) => x === 'burst').length;
   check('a clean jump ends in a shove', hop.got > 0.9 && n(hop) === 1, `${hop.got.toFixed(1)} m/s`);
   check('a trick gives more, a wild one more still', trick.got > hop.got + 0.2 && wild.got > trick.got, `${trick.got.toFixed(1)}, ${wild.got.toFixed(1)} m/s`);
-  check('a bad landing gives none, nor does just riding', bad.got < 0.3 && bad.r.log.join().startsWith('trick,touch,sketchy,banked') && bad.r.log[4] !== 'burst' && !n(plain), `${bad.got.toFixed(1)} m/s`);
+  check('a bad landing gives none, nor does just riding', bad.got < 0.3 && /^trick,(soon,)?touch,sketchy,banked(?!,burst)/.test(bad.r.log.join()) && !n(plain), `${bad.got.toFixed(1)} m/s`);
   const many = go(20, (t) => ({ press: `j${Math.floor(t / 1.6)}`, jump: t % 1.6 < 0.4 })); check('jumping all the way down stays rideable', many.up > 0.6 && many.rider.state.speed < 32, `${(many.rider.state.speed * 3.6).toFixed(0)} km/h`);
 }
 { // what a whole run comes to
@@ -110,6 +110,16 @@ for (const [kind, set] of Object.entries({ flip: FLIPS, whirl: WHIRLS, wild: WIL
   check('a rank for every total, and how far the next one is', rank(0).rank === 'D' && rank(34999).rank === 'B' && rank(34999).next.short === 1 && rank(1e6).rank === 'SS' && !rank(1e6).next);
 }
 
+{ // letting go of a grab at the last moment
+  const grab = (off) => go(4, (t) => ({ press: true, jump: t < 0.4, grab: t > 0.25, holding: t > 0.25 && t < off, dir: 'A' }));
+  const probe = grab(0.7), down = 0.7 + (probe.tricks.flew - probe.tricks.let); // when the board is down again
+  const r = Object.fromEntries([0.6, 0.3, 0.1, 0.03].map((g) => [g, grab(down - g)])), has = (g) => /Late release|Last second/.exec(r[g].names)?.[0] ?? '';
+  check('letting go of a grab late is worth something, last of all most', !has(0.6) && has(0.3) === 'Late release' && has(0.1) === 'Last second' && has(0.03) === 'Last second' && r[0.1].tricks.score > r[0.3].tricks.score && r[0.3].tricks.score > r[0.6].tricks.score, Object.entries(r).map(([g, x]) => `${g} s: ${x.names} ${x.tricks.score}`).join(' | '));
+  check('and none of them stumbles, or loses the perfect landing for it', Object.values(r).every((x) => !x.sketchy) && [0.3, 0.1, 0.03].every((g) => /Perfect/.test(r[g].names)));
+  check('she is told once, in time to do it', Object.values(r).slice(1).every((x) => x.log.filter((w) => w === 'soon').length <= 1) && r[0.1].log.includes('soon') && r[0.1].log.indexOf('soon') < r[0.1].log.indexOf('let'));
+  const over = grab(down + 0.1); check('a moment too long and it is lost', over.sketchy === 1 && !/Late|Last/.test(over.names));
+  const short = go(4, (t) => ({ press: true, jump: t < 0.4, grab: t > down - 0.33, holding: t > down - 0.33 && t < down - 0.05 })); check('a short one she has let go of does not trip her', !short.sketchy, short.names);
+}
 { // near misses: how close, how many in a row, and what does not count
   const { Shave, closeness, shaveBurst } = await import('../src/sim/Shave.js');
   const past = (things, { x = 0, v = 16, high = 0, hit = null, to = 60, dawdle = 0 } = {}) => { const got = [], S = new Shave((e) => got.push(e)); let s = 0, u = v; for (; s < to; s += u / 120) { if (hit !== null && s > hit) u = v * 0.5; S.step(1 / 120, things, x, s, high, u); } return got; };
