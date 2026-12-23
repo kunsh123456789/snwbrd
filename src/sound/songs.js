@@ -19,5 +19,7 @@ export const SONGS = [
 /** Where it is heard from. `lab`: living, lab (any other part of it) or null, outside. `worn`: it goes along in the headphones. */
 export function where({ lab, worn, paused, film }) { return film || (!lab && !worn) ? 'none' : paused ? 'paused' : lab === 'living' ? 'living' : worn ? 'headphones' : 'lab'; }
 export function hear(place) {
-  return { living: { gain: 1, tone: 18000, fire: 0.3 }, lab: { gain: 0.6, tone: 1500, fire: 0 }, headphones: { gain: 0.9, tone: 18000, fire: 0 }, paused: { gain: 0.5, tone: 800, fire: 0 }, none: { gain: 0, tone: 800, fire: 0 } }[place];
+  return { living: { gain: 1, tone: 18000 }, lab: { gain: 0.6, tone: 1500 }, headphones: { gain: 0.9, tone: 18000 }, paused: { gain: 0.5, tone: 800 }, none: { gain: 0, tone: 800 } }[place];
 }
+/** How loud the lab's fire is: all over it, music or not and headphones or not; the most beside it, the least while the game is paused. */
+export function crackle({ lab, paused, film }) { return film || !lab ? 0 : paused ? 0.1 : lab === 'living' ? 0.34 : 0.2; }

@@ -7,6 +7,7 @@ const ICONS = {
   play: '<path d="M5 2.6 21.4 12 5 21.4z"/>', pause: '<path d="M4.6 3h5.2v18H4.6zM14.2 3h5.2v18h-5.2z"/>',
   heart: '<path class="shape" d="M12 20.4 3.9 12.3a5 5 0 0 1 7.1-7.1l1 1 1-1a5 5 0 0 1 7.1 7.1z"/>',
   ear: '<path class="line" d="M4 15v-3a8 8 0 0 1 16 0v3"/><path class="shape" d="M3.4 13.6h4.2v6.8H5.2a1.8 1.8 0 0 1-1.8-1.8zM20.6 13.6h-4.2v6.8h2.4a1.8 1.8 0 0 0 1.8-1.8z"/>',
+  ban: '<path class="line" d="M12 3.4a8.6 8.6 0 1 0 0 17.2 8.6 8.6 0 0 0 0-17.2zM6 6l12 12"/>',
   grip: '<path d="M4 6h16v2.4H4zM4 10.8h16v2.4H4zM4 15.6h16V18H4z"/>', out: '<path class="line" d="m6 6 12 12M18 6 6 18"/>',
 };
 const icon = (parent, name, label, click, cls = '') => { const b = button(parent, undefined, click, `icon ${cls}`); draw(b, name); b.setAttribute('aria-label', label); b.title = label; return b; };
@@ -42,7 +43,7 @@ export class JukeboxUI {
   show(tab) { this.tab = tab; this.fill(); this.list.scrollTop = 0; }
   /** Liked or not, in the headphones or not. A list that it is no longer in closes up, and the next one along has the focus. */
   toggle(which, id, row = null) {
-    if (which === 'queue') this.box.pocket(id); else this.box.shelf.toggle(which, id);
+    if (which === 'queue') this.box.pocket(id); else if (which === 'banned') this.box.ban(id); else this.box.shelf.toggle(which, id);
     if (this.tab !== which) return this.count();
     const n = row ? this.rows.findIndex((r) => r.id === id) : -1; this.fill(); if (n >= 0) (this.rows[Math.min(n, this.rows.length - 1)]?.last ?? this.tabs[TABS.findIndex(([t]) => t === which)]).focus({ preventScroll: true });
   }
@@ -57,7 +58,7 @@ export class JukeboxUI {
       if (q) { r.grip = icon(li, 'grip', `Move ${s.name}: drag it, or the up and down keys`, () => {}, 'grip'); this.drag(r); }
       const b = r.b = button(li, undefined, () => this.do(() => box.play(i, tab)), 'row'); el('i', null, b, q ? String(n + 1) : `${'ABCDEFGHJKLMNP'[Math.floor(i / 3) % 14]}${(i % 3) + 1}`); const t = el('span', null, b); el('b', null, t, s.name); el('small', null, t, s.by);
       if (q) r.last = icon(li, 'out', `Take ${s.name} out of the headphones`, () => this.do(() => this.toggle('queue', id, li)));
-      else { r.heart = icon(li, 'heart', 'Favourite', () => this.do(() => this.toggle('favs', id, li)), 'heart'); r.ear = icon(li, 'ear', 'Add to headphones', () => this.do(() => this.toggle('queue', id, li))); r.last = r.heart; }
+      else { r.ban = icon(li, 'ban', '', () => this.do(() => this.toggle('banned', id, li)), 'ban'); r.heart = icon(li, 'heart', 'Favourite', () => this.do(() => this.toggle('favs', id, li)), 'heart'); r.ear = icon(li, 'ear', 'Add to headphones', () => this.do(() => this.toggle('queue', id, li))); r.last = r.heart; }
       return r;
     });
   }
@@ -93,7 +94,7 @@ export class JukeboxUI {
     put(this.name, s ? s.name : 'Pick a record'); put(this.by, b.broken ? 'This one won\'t play here' : s ? s.by : 'It\'s free. For you.'); draw(this.go, b.playing ? 'pause' : 'play'); call(this.go, b.playing ? 'Pause' : 'Play');
     mark(this.like, this.ear, s?.id); this.like.disabled = this.ear.disabled = !s;
     put(this.at, clock(b.time)); put(this.end, clock(b.long)); if ((this.pulled = Math.max(0, (this.pulled ?? 0) - dt)) === 0) this.seek.value = b.long ? 1000 * b.time / b.long : 0; this.seek.style.setProperty('--u', `${this.seek.value / 10}%`);
-    for (const r of this.rows) { const on = r.id === s?.id; press(r.b, on); r.li.classList.toggle('playing', on); if (r.heart) mark(r.heart, r.ear, r.id); }
+    for (const r of this.rows) { const on = r.id === s?.id; press(r.b, on); r.li.classList.toggle('playing', on); const not = b.shelf.banned.includes(r.id); r.li.classList.toggle('banned', not); if (r.heart) { mark(r.heart, r.ear, r.id); press(r.ban, not); call(r.ban, not ? 'Never plays by itself: allow it again' : 'Don\'t play this one'); } }
     if (b.playing && !this.resting && (this.idle += dt) > REST) this.listen(true);
   }
 }

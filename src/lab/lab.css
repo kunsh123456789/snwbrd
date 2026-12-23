@@ -153,3 +153,7 @@
 #lab:is(.small, .narrow) .lab-fold { top: 0; right: 0; }
 .narrow .lab-sheet.folded { right: auto; width: 236px; }
 @media (prefers-reduced-motion: reduce) { .lab-fold svg { transition: none; } }
+/* it is warm in here: firelight in from the edges, breathing */
+.lab-warm { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(120% 105% at 50% 42%, rgb(255 150 60 / .1) 30%, rgb(255 118 30 / .26) 72%, rgb(236 78 12 / .52) 100%); animation: lab-warm 5.3s ease-in-out infinite; }
+@keyframes lab-warm { 0%, 100% { opacity: .82; } 22% { opacity: 1; } 37% { opacity: .88; } 61% { opacity: .97; } 78% { opacity: .8; } }
+@media (prefers-reduced-motion: reduce) { .lab-warm { animation: none; } }

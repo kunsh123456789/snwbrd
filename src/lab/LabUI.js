@@ -4,7 +4,7 @@ const el = (tag, cls, parent, text) => { const e = document.createElement(tag); 
 export class LabUI {
   constructor({ choices, choice, onChoose, onStrip, onRide, onSound, onBubble, areas, onArea, onDress, onTune, onHelp, onStopWax, folded = false, onFold = () => {} }) {
     const root = (this.root = el('div', null, document.body));
-    root.id = 'lab';
+    root.id = 'lab'; el('div', 'lab-warm', root); // the light of the fire, over the room and under the paper
 
     this.speech = el('button', 'lab-bubble', root);
     this.speech.type = 'button';
