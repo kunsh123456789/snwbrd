@@ -12,5 +12,6 @@ check('nothing until there is a beat, or in silence', feel({ sure: 0 }, 1) === 0
   run(10, tune); check('with a record on everything moves', b.much > 0.8 && far > 0.6 && +els['#minimap'].style.scale >= 1 && !!els['#off-board'].style.translate);
   for (let i = 0; i < 600; i++, t += 1 / 60) { const u = (t % gap) / gap; beat.hear(1 / 60, 0.3 + 0.5 * Math.exp(-u * 9)); b.update(1 / 60, tune, right); if (u < 0.08) on = Math.max(on, BOP.value.z); if (Math.abs(u - 0.5) < 0.05) off = Math.max(off, BOP.value.z); } check('on the drum, not beside it', on > 4 * off, `${on.toFixed(3)} ${off.toFixed(3)}`);
   check('things to press are never turned or made bigger', !els['#off-board'].style.scale && !els['.resort-prompt'].style.rotate); check('the iPod keeps its own slant', !els['#ipod .body'].style.rotate);
+  check('the name on the title screen stands still', !els['#title h1']);
   b.on = false; run(2, tune); check('switched off it all stands as it did', still()); b.on = true; run(2, tune); check('and on again', !still()); run(2, null); check('with no music it stands still', still()); }
 console.log(failed ? `\n${failed} failed` : '\nall passed'); process.exit(failed ? 1 : 0);
