@@ -11,9 +11,13 @@ const { Tricks } = await import('../src/tricks/Tricks.js');
 const { Save } = await import('../src/core/Save.js');
 const { merge } = await import('../src/core/merge.js');
 const { Purse } = await import('../src/shop/Purse.js');
-const { SHOPS, GOODS, SNACKS } = await import('../src/shop/goods.js');
+const { SHOPS, GOODS, SNACKS, COUNTERS, HIRED, soldAt } = await import('../src/shop/goods.js');
 const { WOOLLENS, TABS, anyLook, tidyLook } = await import('../src/wardrobe/styles.js');
-const { TALK, SOLD_WITH, BOUGHT, COOKIE } = await import('../src/resort/people/lines.js');
+const { TALK, SOLD_WITH, BOUGHT, COOKIE, WELCOME } = await import('../src/resort/people/lines.js');
+const { EGGS, Eggs } = await import('../src/wardrobe/eggs.js');
+const { RUNS } = await import('../src/resort/runs.js');
+const { CAST } = await import('../src/resort/people/cast.js');
+const { PLANS } = await import('../src/resort/rooms/plans.js');
 const { CROWD } = await import('../src/resort/people/crowd.js');
 const { Race, TRACK, KINDS, PAY, SWEET } = await import('../src/shop/race.js');
 const { rate, tidyCookie, EYES, MOUTH, HEAD, BUN, TIPS, TALL, coatHalf, hairline } = await import('../src/shop/cookie.js');
@@ -30,7 +34,15 @@ check('everything for sale is something: a snack, a thing in the closet, or a pa
 check('the closet knows the woollens by those names', [...WOOLLENS].every((w) => { const [key, id] = w.split('.'), r = TABS.flatMap((t) => t.rows).find((q) => q.key === key), o = r.options.find((q) => q[0] === id); return o && o[1] === GOODS.find((g) => g.id === w).name; }));
 check('names, prices and words agree with the lab', GOODS.filter((g) => g.kind === 'part').every((g) => g.name === PARTS[g.id].name) && GOODS.every((g) => g.price > 0 && g.about));
 check('the used parts lie after all the others, so old boards stay as they were', ALL.slice(-4).every((id) => SOLD.has(id)) && !ALL.slice(0, -4).some((id) => SOLD.has(id)));
-check('every shop has somebody in it', Object.keys(SHOPS).every((id) => id === 'photo' || CROWD.some((p) => p.spot === id)));
+check('every shop has somebody in it', Object.keys(SHOPS).every((id) => id === 'photo' || CROWD.some((p) => p.spot === id) || Object.values(COUNTERS).some((c) => c.shop === id && CAST.some((p) => p.id === c.who) && WELCOME[id].length)));
+check('the counters indoors are inside their rooms, and she can get to them', Object.entries(COUNTERS).every(([door, { at: [x, z], clerk: c }]) => { const r = PLANS[door]; return r && Math.abs(x) < r.w / 2 - 0.4 && Math.abs(z) < r.d / 2 - 0.4 && Math.abs(c.x) < r.w / 2 && Math.hypot(c.x - x, c.z - z) < 2.2; }));
+check('every outfit in the shop is one of the costumes, by the same name, and the other way about', of('outfit') === Object.values(EGGS).filter((e) => e.sold).map((e) => e.sold).sort().join() && Object.entries(EGGS).every(([id, e]) => !e.sold || (e.sold === `costume.${id}` && GOODS.find((g) => g.id === e.sold).name === e.name)) && soldAt('costume.neon') === 'Sold at the sport shop' && soldAt('hat.pig') === 'Sold at Woollens');
+check('every board on hire does something', of('hire') === Object.keys(HIRED).sort().join() && GOODS.every((g) => g.kind !== 'hire' || g.name === HIRED[g.id].name));
+{ // outfits for what is done out there
+  const s = new Save(disk()), d = new Deeds(s), kept = new Set(), e = new Eggs({ has: (id) => kept.has(id), give: (id) => kept.add(id) }), got = []; d.goals = Object.values(EGGS).filter((o) => o.deed).map((o) => o.deed); d.after = () => got.push(...e.earned((w) => d.count(w)));
+  for (let i = 0; i < 14; i++) d.did('falls'); check('fourteen falls are not enough', !got.length); d.did('falls'); d.did('falls'); check('fifteen are, once', got.join() === 'harley'); d.did('far', 2900, true); check('nearly out where the yeti lives', got.length === 1); d.did('far', 3001, true); check('and there it is, in the middle of the ride', got[1] === 'yeti');
+  s.note({ runs: Object.fromEntries(RUNS.slice(1).map((r) => [r.id, { points: 1 }])) }); d.check(); check('all runs but one', !kept.has('champion')); s.note({ runs: Object.fromEntries(RUNS.map((r) => [r.id, { points: 1 }])) }); d.check(); check('every run on the map makes a champion', kept.has('champion') && EGGS.champion.deed[1] === RUNS.length, `${RUNS.length}`);
+}
 
 // ------------------------------------------------------------ the money
 {
@@ -44,6 +56,7 @@ check('every shop has somebody in it', Object.keys(SHOPS).every((id) => id === '
   const m = merge({ at: 2, progress: { earned: 50000, spent: 8000, bought: { 'hat.pig': 1 } } }, { at: 1, progress: { earned: 42000, spent: 20000, bought: { party: 1 } } }).progress;
   check('two devices: nothing bought is lost, nothing spent comes back', m.earned === 50000 && m.spent === 20000 && m.bought.party && m.bought['hat.pig']);
   const o = merge({ at: 2, progress: {} }, { at: 1, progress: { earned: 700, runs: {} } }).progress; check('an old save beside a new one keeps the money', o.earned === 700 && o.spent === 0);
+  { const t = new Save(disk()), q = new Purse(t); q.earn(100000); check('a board is hired for one run, one at a time, and goes back', q.buy('hire.race') && q.hired === 'hire.race' && q.why('hire.park') === 'out' && !q.buy('hire.park') && q.left === 95000 && !q.has('hire.race')); q.digest(); check('and can be hired again', !q.hired && q.buy('hire.race') && q.left === 90000); check('an outfit is bought once', q.buy('costume.neon') && q.why('costume.neon') === 'have'); }
   s.restart(); check('starting over empties the purse', p.left === 0 && !p.has('extra.stripes'));
 }
 { // the lab
@@ -85,6 +98,13 @@ const E = (from = 0.5) => (q, t) => { if (t > from && t < from + 0.1) q.input.ke
 {
   const none = ride(null, null, { long: 6 }), odd = ride('trolley', 'under the nose', { long: 6, luck: 0.95 }); check('the trolley wheel is quicker, and goes elsewhere', odd.d > none.d + 3 && odd.side > none.side + 1, `${(odd.d - none.d).toFixed(1)} m further, ${odd.side.toFixed(1)} m aside`);
   let n = 0; const seed = () => (n = (n * 16807 + 11) % 2147483647) / 2147483647; const all = ['party', 'whoopee', 'rusty', 'trolley'].map((id) => ride(id, ['party', 'whoopee'].includes(id) ? 'tail' : 'under the nose', { long: 14, luck: seed, keys: (q, t) => { hop(q, t); if (t % 3 < 0.1) q.input.keys.add('KeyE'); q.input.steer = Math.sin(t); } })); check('none of them breaks the ride', all.every((a) => !a.bad && a.v < 60), all.map((a) => a.v.toFixed(0)).join(' '));
+}
+
+// ------------------------------------------------------------ hired boards, on the hill
+{
+  const go = (id, o = {}, mode = null) => { r.hired = HIRED[id] ?? null; const m = H.map.setMode; if (mode) H.map.setMode = () => m.call(H.map, mode); const out = ride(null, null, { long: 6, ...o }); H.map.setMode = m; r.hired = null; return out; };
+  const none = go(null), race = go('hire.race'), up = go(null, { keys: hop }), park = go('hire.park', { keys: hop }), low = go('hire.race', { keys: hop }); check('the racing board is faster', race.d > none.d + 4 && race.v > none.v + 1, `${none.v.toFixed(1)} to ${race.v.toFixed(1)} m/s, ${(race.d - none.d).toFixed(1)} m further`); check('the park board jumps higher, the racing board hardly', park.high > up.high * 1.12 && low.high < up.high, `${low.high.toFixed(2)}, ${up.high.toFixed(2)}, ${park.high.toFixed(2)} s in the air`);
+  const deep = go(null, {}, 'powder'), float = go('hire.powder', {}, 'powder'); check('the powder board floats', float.d > deep.d + 2, `${(float.d - deep.d).toFixed(1)} m further`); check('nobody falls over for it', [race, park, float, low].every((a) => !a.bad && a.v < 60));
 }
 
 // ------------------------------------------------------------ the toys

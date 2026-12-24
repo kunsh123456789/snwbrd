@@ -33,7 +33,7 @@ function known(p) {
 }
 export class Deeds {
   /** `save`: core/Save.js. `on(id)`: a part has just been earned. */
-  constructor(save, on = () => {}) { this.save = save; this.on = on; this.pending = {}; this.look(); }
+  constructor(save, on = () => {}) { this.save = save; this.on = on; this.pending = {}; this.goals = []; this.after = null; /* more to reach than parts: [what, how many], and who is told after something was done: main.js */ this.look(); }
   get counts() { return this.save.progress.deeds ?? {}; }
   /** Read again after the save has changed underneath. Whoever built a board before parts had to be earned keeps what is on it. */
   look(ids = []) {
@@ -56,11 +56,11 @@ export class Deeds {
     this.check();
   }
   /** Whether that is the moment one of them is earned. */
-  nears(what, n) { return Object.values(EARNED).some((e) => e.what === what && this.count(what) < e.n && n >= e.n); }
+  nears(what, n) { return this.goals.some(([w, m]) => w === what && this.count(what) < m && n >= m) || Object.values(EARNED).some((e) => e.what === what && this.count(what) < e.n && n >= e.n); }
   flush() { const more = {}; for (const [k, n] of Object.entries(this.pending)) if (n) more[k] = (this.counts[k] ?? 0) + n; this.pending = {}; if (Object.keys(more).length) this.write(more); }
   write(change) { this.save.note({ deeds: { ...this.counts, ...change } }); }
   /** Tells of what has been earned since the last look. */
-  check() { for (const id of [...Object.keys(EARNED), ...SOLD]) if (!this.had.has(id) && this.has(id)) { this.had.add(id); this.on(id); } }
+  check() { for (const id of [...Object.keys(EARNED), ...SOLD]) if (!this.had.has(id) && this.has(id)) { this.had.add(id); this.on(id); } this.after?.(); }
 }
 /** Two counts of the same game: nobody loses anything. */
 export function together(a, b) {

@@ -21,7 +21,7 @@ import { Fireside, placesOn } from './Fireside.js';
 import { TALK } from './people/lines.js';
 import { Rooms } from './rooms/Rooms.js';
 import { PLANS } from './rooms/plans.js';
-import { SHOPS } from '../shop/goods.js';
+import { SHOPS, COUNTERS } from '../shop/goods.js';
 import { TitleShot } from '../title/TitleShot.js';
 import './resort.css';
 
@@ -227,16 +227,19 @@ export class Resort {
     if (!wasIn) { this.door = door; this.away = this.distance; } this.beside = 0; this.people.talk.stop();
     w.walls = { boxes: r.walls.boxes.map((b) => ({ ...b, z: b.z + TERRACE.z })), circles: r.walls.circles.map((c) => ({ ...c, z: c.z + TERRACE.z })), ceiling: r.walls.ceiling }; w.top = INDOORS;
     this.out = { id: 'out', at: at(...r.exit), text: o.out ?? 'Go outside', go: o.go };
+    const c = COUNTERS[door.id]; if (c) { this.clerk = { ...c, spot: { id: 'shop', shop: c.shop, at: at(...c.at), text: SHOPS[c.shop].offer }, p: null }; const p = this.people.stroll.people.find((q) => q.who.id === c.who); if (p && !p.posted && !this.task?.on) { this.clerk.p = p; p.saying = null; this.people.bring(p, this.rooms.root, { ...c.clerk }); } }
     const p = at(...(o.start ?? r.start)), h = o.heading ?? Math.PI; w.place(p.x, p.y, p.z, h);
     this.yaw = h; this.pitch = 0.24; this.distance = 3.3; this.dragged = 0; this.near = null;
     this.input.pressed.clear(); this.follow(1, true);
   }
   /** Back into the village, wherever she is going next. */
   goOut() {
-    if (!this.room) return;
+    if (!this.room) return; const c = this.clerk?.p; if (c) { this.people.bring(c, null, null); c.saying = null; Object.assign(c, { x: this.door.x + 2.2 * Math.sin(this.door.rot), z: this.door.z + 2.2 * Math.cos(this.door.rot), wait: 4 }); } this.clerk = this.fitting = null;
     this.beside = 0; this.room = null; this.rooms.leave(); this.gfx.room = null; this.scene.add(this.walker.group);
     this.walker.walls = this.open; this.walker.top = SPRINT; this.distance = this.away; this.near = null;
   }
+  /** Lily tries something on at the counter: `view` is what there is to see of it, all, head or back; null: she has done. */
+  fit(view) { if (!view) { if (this.fitting) { this.fitting = null; this.distance = 3.3; } return; } if (this.clerk) this.fitting = { face: this.clerk.face, view }; }
   /** And out of the door again. */
   stepOut() {
     const d = this.door; this.goOut();
@@ -408,9 +411,12 @@ export class Resort {
         w.heading += turnTo(w.heading, to) * (1 - Math.exp(-7 * dt));
         if (this.dragged < 0.5) this.yaw += turnTo(this.yaw, to + (off < 0 ? -1 : 1) * 0.95) * k;
       }
+      if (this.fitting) { // trying something on: she turns to be looked at, and the camera stays where it is
+        const { face, view } = this.fitting, to = face + (view === 'back' ? Math.PI - 0.35 : 0.2); w.heading += turnTo(w.heading, to) * (1 - Math.exp(-6 * dt)); this.yaw += turnTo(this.yaw, face + Math.PI) * (1 - Math.exp(-5 * dt)); this.pitch += (0.06 - this.pitch) * (1 - Math.exp(-5 * dt)); this.distance += ((view === 'head' ? 1.35 : view === 'back' ? 2.7 : 3.1) * (this.camera.aspect > 1 ? 1 : 1.25) - this.distance) * (1 - Math.exp(-5 * dt)); this.dragged = 1;
+      }
       this.beside += ((other ? 1 : 0) - this.beside) * (1 - Math.exp(-4 * dt)); this.other = other ?? this.other;
       this.rooms.update(dt); this.gates(w.position); const top = this.atTop;
-      this.near = this.room ? (this.out.at.distanceTo(w.position) < 1.7 ? this.out : undefined) : this.spots.filter((p) => p.at.distanceTo(w.position) < REACH).sort((p, q) => p.at.distanceTo(w.position) - q.at.distanceTo(w.position))[0];
+      this.near = this.room ? (this.out.at.distanceTo(w.position) < 1.7 ? this.out : this.clerk?.spot.at.distanceTo(w.position) < 1.5 ? this.clerk.spot : undefined) : this.spots.filter((p) => p.at.distanceTo(w.position) < REACH).sort((p, q) => p.at.distanceTo(w.position) - q.at.distanceTo(w.position))[0];
       const { talk } = this.people, gate = top && !this.near && nearest(w.position.x, w.position.z), person = !this.room && !top && !this.near?.text && !opening && talk.near(w.position.x, w.position.z - TERRACE.z);
       const task = !opening && !w.air && !(this.room && this.near) && this.task?.offer(w.position.x, w.position.z - TERRACE.z, this.room);
       if (task) this.near = { ...(this.room ? null : this.near), ...task }; else if (person) this.near = { ...this.near, id: 'person', text: person.who.id in TALK || person === talk.suitor ? 'Talk' : 'Say hello', person };
@@ -432,6 +438,7 @@ export class Resort {
     if (this.talk?.on && this.mode === 'lift') { this.talk.update(dt, this.lift.at(this.lift.along(this.chair), this.lift.dummy).position, this.turn ?? { x: 0, y: 0 }); return; }
     const p = this.walker.position, cam = this.camera, riding = this.mode === 'lift';
     _v.set(p.x, p.y + 1.35 - 0.4 * this.fireside.k, p.z); if (this.beside > 0.01 && this.other && !riding) { _v.x += (this.other.x - p.x) * 0.45 * this.beside; _v.z += (this.other.z + TERRACE.z - p.z) * 0.45 * this.beside; }
+    if (this.fitting) { const s = this.camera.aspect > 1 ? 0.2 * this.distance : 0; _v.x -= Math.cos(this.yaw) * s; _v.z += Math.sin(this.yaw) * s; _v.y += this.fitting.view === 'head' ? 0.3 : -0.35; } // beside the counter's list, or above it
     this.eye.lerp(_v, snap || riding ? 1 : 1 - Math.exp(-14 * dt));
     const cp = Math.cos(this.pitch), dir = _v.set(-Math.sin(this.yaw) * cp, Math.sin(this.pitch), -Math.cos(this.yaw) * cp);
     let d = this.distance;
@@ -440,7 +447,7 @@ export class Resort {
     cam.position.copy(this.eye).addScaledVector(dir, this.reach);
     if (!riding) cam.position.y = Math.max(cam.position.y, this.groundAt(cam.position.x, cam.position.z).y + 0.45);
     cam.up.set(0, 1, 0);
-    cam.lookAt(this.eye); this.gaze += ((this.skyward && !riding && !this.room ? 1 : 0) - this.gaze) * (1 - Math.exp(-1.6 * dt)); if (this.gaze > 0.002) cam.rotateX(0.27 * this.gaze); // up, to where there is something to see
+    cam.lookAt(this.eye); this.tip = (this.tip ?? 0) + ((this.fitting && cam.aspect <= 1 ? 0.25 : 0) - (this.tip ?? 0)) * (1 - Math.exp(-5 * dt)); if (this.tip > 0.002) cam.rotateX(-this.tip); this.gaze += ((this.skyward && !riding && !this.room ? 1 : 0) - this.gaze) * (1 - Math.exp(-1.6 * dt)); if (this.gaze > 0.002) cam.rotateX(0.27 * this.gaze); // up, to where there is something to see
     const fov = 55 + (riding ? 0 : 9 * THREE.MathUtils.smoothstep(Math.hypot(this.walker.velocity.x, this.walker.velocity.z), 4, 9)); // the world rushes a little in a sprint
     if (Math.abs(cam.fov - fov) > 0.01) { cam.fov = snap ? fov : cam.fov + (fov - cam.fov) * (1 - Math.exp(-5 * dt)); cam.updateProjectionMatrix(); }
     if (!riding) this.his.view();

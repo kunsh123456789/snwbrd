@@ -1,6 +1,7 @@
 /**
  * The hidden outfits, and what has to be done to find each. `each`: things in the lab to press, `need` different ones of them;
- * `press`: one thing, `need` times running; neither: found somewhere else (main.js) by calling `find`. `hint` is what Lily says in
+ * `press`: one thing, `need` times running; `deed`: something done often enough out there (lab/deeds.js), [what, how many, what to do]; `sold`: bought in the
+ * sport shop (shop/goods.js); none of these: found somewhere else (main.js) by calling `find`. `hint` is what Lily says in
  * the closet until then, `found` what she says when it happens: [words, face, clip].
  */
 export const EGGS = {
@@ -18,6 +19,15 @@ export const EGGS = {
   bikini: { name: 'Summer bikini', need: 1, hint: ['For that one I\'d need a pool. There\'s one by the lodge. Don\'t brake.', 'wink'], found: ['*In* the pool! On a snowboard! Okay, summer things are in the closet now.', 'joy', 'Celebrate'] },
   retro: { name: 'Old Lily', each: ['photos', 'longmirror', 'mirror'], need: 3, hint: ['Everybody has a before picture. Go through my photographs, then try both my mirrors. And then never speak of it.', 'grimace'], found: ['Wait. Photographs, mirror, mirror... Oh no. You found my *old model*. It\'s in the closet. Whoever\'s holding the controls: don\'t.', 'grimace', 'Worry'] },
   dinosaur: { name: 'Dinosaur', press: 'boiler', need: 5, hint: ['It\'s flat. It needs air. The boiler makes pressure, if you give it five good pushes.', 'eyeroll'], found: ['Psssshhh... it\'s *inflating*! Piggy, there is a DINOSAUR in my closet. Rawr. That means "carry me".', 'joy', 'Flip'] },
+  jinx: { name: 'Jinx', deed: ['smashed', 30, 'Break 30 things in the village'], hint: ['She likes it when things go *boom*. Break something in the village. Break a lot of things. I\'ll look the other way.', 'wink'], found: ['Thirty things in pieces, and you\'re *smiling*. *Jinx* is in my closet, piggy. She\'s so proud of you.', 'joy', 'Celebrate'] },
+  harley: { name: 'Harley Quinn', deed: ['falls', 15, 'Land badly 15 times'], hint: ['You have to be a bit mad for that one. Keep landing on your face and we\'ll call it even.', 'smug'], found: ['Fifteen crashes and you keep getting *up*. That\'s not brave, that\'s *Harley Quinn*. She\'s in the closet. With a mallet.', 'joy', 'Flip'] },
+  toph: { name: 'Toph', deed: ['rails', 25, 'Slide 25 rails'], hint: ['The greatest metalbender in the world wants to see you on some metal. Slide the rails.', 'smug'], found: ['Twenty-five rails! You\'re not sliding on metal any more, you\'re *bending* it. *Toph* is in my closet. The rocks float. Don\'t ask.', 'joy', 'Celebrate'] },
+  yeti: { name: 'Yeti', deed: ['far', 3000, 'Ride 3 km out of the village', 'm'], hint: ['Nobody\'s ever seen her up close. She lives a long way out. Leave the village and keep going.', 'content'], found: ['Three kilometres out, and guess who lives here. *The yeti.* It\'s me. I\'m the yeti. She\'s in the closet. She\'s so *soft*.', 'joy', 'Celebrate'] },
+  champion: { name: 'Champion', deed: ['marked', 8, 'Finish every run on the map'], hint: ['That one\'s only for people who\'ve finished every run on the map. So, me. And whoever\'s steering.', 'smug'], found: ['Every. Single. Run. There\'s a cape, piggy. There\'s a *cup*. *Champion* is in the closet, and I\'m never taking it off.', 'joy', 'Celebrate'] },
+  rescue: { name: 'Ski patrol', sold: 'costume.rescue', hint: ['There\'s a real patrol uniform in the sport shop on the square. I look *very* responsible in it.', 'smug'], found: ['Ski patrol. I have a radio *and* a rope. Get lost somewhere, quickly.', 'wink'] },
+  neon: { name: 'Neon 1986', sold: 'costume.neon', hint: ['The sport shop has had that one since 1986. Nobody\'s been brave enough. Until me.', 'joy'], found: ['It\'s so *loud*. I love it. They\'ll see me from the moon.', 'joy'] },
+  ramona: { name: 'Ramona Flowers', sold: 'costume.ramona', hint: ['Goggles, a star on her bag, hair in two colours. The sport shop has her. She\'s expensive. She\'s worth it.', 'content'], found: ['New hair, new bag. There\'s a door in it. If I go in, count to ten and follow me.', 'smug'] },
+  felicia: { name: 'Black Cat', sold: 'costume.felicia', hint: ['The most expensive thing in the sport shop. I could just *steal* it. That would be in character.', 'smug'], found: ['Purrfect. ...I\'m sorry. I\'m not sorry. Look at my *tail*.', 'wink'] },
 };
 export const isEgg = (id) => id in EGGS;
 
@@ -25,6 +35,8 @@ export const isEgg = (id) => id in EGGS;
 export class Eggs {
   constructor({ has = () => false, give = () => {} } = {}) { Object.assign(this, { has, give, seen: {}, last: null }); }
   find(id) { if (this.has(id)) return null; this.give(id); return id; }
+  /** Those that have been earned out there by now, and were not before: `count(what)` is how often it has been done. */
+  earned(count) { return Object.entries(EGGS).filter(([id, e]) => e.deed && count(e.deed[0]) >= e.deed[1] && this.find(id)).map(([id]) => id); }
   /** One more towards one of them, `what` being which. Returns { id, n, need, found } if it counted for something. */
   count(id, what) { const e = EGGS[id]; if (this.has(id)) return null; const s = this.seen[id] ??= new Set(); if (s.has(what)) return null; s.add(what); const found = s.size >= e.need; if (found) this.find(id); return { id, n: s.size, need: e.need, found }; }
   /** Something in the lab was pressed. The furthest on of whatever it counted for. */

@@ -10,23 +10,23 @@ const named = (list, first) => [[list[0][0], first, list[0][2]], ...list.slice(1
 export const TABS = [
   { name: 'Jacket', view: 'all', rows: [
     { key: 'jacket', name: 'Colour', dyes: DYES },
-    { key: 'pattern', name: 'Pattern', options: [['plain', 'Plain'], ['blocks', 'Two-tone'], ['fade', 'Sunset fade'], ['stripe', 'Chest stripe'], ['checks', 'Checks']] },
+    { key: 'pattern', name: 'Pattern', options: [['plain', 'Plain'], ['blocks', 'Two-tone'], ['fade', 'Sunset fade'], ['stripe', 'Chest stripe'], ['checks', 'Checks'], ['stars', 'Stars'], ['leopard', 'Leopard']] },
     { key: 'second', name: 'Second colour', dyes: [['cream', 'Cream', '#e9dfc8'], ...DYES.slice(1), ['ink', 'Ink', '#17171c']], when: (l) => l.pattern !== 'plain' }] },
   { name: 'Trousers', view: 'legs', rows: [
     { key: 'legs', name: 'Style', options: [['cargo', 'Cargo'], ['baggy', 'Baggy'], ['snow', 'Snow pants'], ['puffer', 'Puffer'], ['jogger', 'Joggers'], ['jeans', 'Rolled jeans'], ['check', 'Checked']] },
     { key: 'pants', name: 'Colour', dyes: DYES }] },
   { name: 'Hat', view: 'head', rows: [
-    { key: 'hat', name: 'Style', options: [['none', 'No hat'], ['beanie', 'Beanie'], ['pom', 'Bobble hat'], ['cat', 'Cat ears'], ['goggles', 'Goggles'], ['headband', 'Ear warmer'], ['headphones', 'Headphones'], ['cap', 'Cap'], ['beret', 'Beret'], ['flaps', 'Hat with flaps'], ['longcap', 'Sleeping cap'], ['pig', 'Pig hat'], ['santa', 'Christmas hat']] },
+    { key: 'hat', name: 'Style', options: [['none', 'No hat'], ['beanie', 'Beanie'], ['pom', 'Bobble hat'], ['cat', 'Cat ears'], ['goggles', 'Goggles'], ['headband', 'Ear warmer'], ['headphones', 'Headphones'], ['cap', 'Cap'], ['beret', 'Beret'], ['flaps', 'Hat with flaps'], ['longcap', 'Sleeping cap'], ['pig', 'Pig hat'], ['bunny', 'Bunny ears'], ['santa', 'Christmas hat']] },
     { key: 'hatdye', name: 'Colour', dyes: DYES, when: (l) => l.hat !== 'none' }] },
   { name: 'Extras', view: 'head', rows: [
-    { key: 'extra', name: 'Wear', options: [['none', 'Nothing'], ['scarf', 'Scarf'], ['shades', 'Sunglasses'], ['both', 'Both'], ['stripes', 'Striped scarf'], ['cowl', 'Chunky cowl']] },
-    { key: 'extradye', name: 'Scarf colour', dyes: DYES, when: (l) => l.extra !== 'none' && l.extra !== 'shades' },
+    { key: 'extra', name: 'Wear', options: [['none', 'Nothing'], ['scarf', 'Scarf'], ['shades', 'Sunglasses'], ['both', 'Both'], ['stripes', 'Striped scarf'], ['cowl', 'Chunky cowl'], ['hearts', 'Heart sunglasses']] },
+    { key: 'extradye', name: 'Scarf colour', dyes: DYES, when: (l) => !['none', 'shades', 'hearts'].includes(l.extra) },
     { key: 'gloves', name: 'Gloves', options: [['none', 'Her own'], ['fingers', 'Two-tone gloves'], ['fluffy', 'Fluffy gloves']] },
     { key: 'glovedye', name: 'Glove colour', dyes: DYES, when: (l) => l.gloves !== 'none' }] },
   { name: 'Hair', view: 'head', rows: [
     { key: 'hair', name: 'Colour', dyes: [['brown', 'Brown', null], ['black', 'Black', '#17141a'], ['blonde', 'Blonde', '#b88a48'], ['copper', 'Copper', '#7f3514'], ['silver', 'Silver', '#8c909c'], ['pink', 'Pink', '#c4557f'], ['blue', 'Blue', '#3a68c4'], ['mint', 'Mint', '#62b79c'], ['violet', 'Violet', '#7647b0']] }] },
   { name: 'Board', view: 'board', rows: [
-    { key: 'board', name: 'Design', options: [['peaks', 'Peaks'], ['sunset', 'Sunset'], ['checker', 'Checkerboard'], ['flames', 'Flames'], ['berry', 'Strawberry'], ['aurora', 'Northern lights'], ['piggy', 'Piggy']] },
+    { key: 'board', name: 'Design', options: [['peaks', 'Peaks'], ['sunset', 'Sunset'], ['checker', 'Checkerboard'], ['flames', 'Flames'], ['berry', 'Strawberry'], ['aurora', 'Northern lights'], ['piggy', 'Piggy'], ['pizza', 'Pizza'], ['koi', 'Koi pond'], ['mixtape', 'Mixtape']] },
     { key: 'ride', name: 'In the village', options: [['board', 'Her board'], ['sledge', 'Wooden sledge']] }] },
   { name: 'Costumes', view: 'all', rows: [
     { key: 'costume', name: 'The whole thing', options: [['none', 'No costume'], ['labday', 'Lab coat'], ['magik', 'Magik (winter)'], ['gwenpool', 'Gwenpool (winter)'], ...Object.entries(EGGS).flatMap(([id, e]) => [[id, e.name], ...Object.entries(WITH).filter(([, w]) => w[0] === id).map(([k, w]) => [k, w[1]])])] },
@@ -36,7 +36,7 @@ export const TABS = [
 /** What has to be found first, and what a costume leaves alone: picking anything else takes it off. */
 export const SECRET = 'gwenpool', LOCKED = new Set([SECRET, ...Object.keys(EGGS), ...Object.keys(WITH)]), UNDER = new Set(['costume', 'board', 'mask', 'ride']);
 /** What the shops in the village sell for her (shop/goods.js): `key.id` of it. */
-export const WOOLLENS = new Set(['hat.flaps', 'hat.longcap', 'hat.pig', 'extra.stripes', 'extra.cowl', 'gloves.fingers', 'gloves.fluffy', 'ride.sledge']);
+export const WOOLLENS = new Set(['hat.flaps', 'hat.longcap', 'hat.pig', 'extra.stripes', 'extra.cowl', 'gloves.fingers', 'gloves.fluffy', 'ride.sledge', 'pattern.stars', 'pattern.leopard', 'hat.bunny', 'extra.hearts', 'board.pizza', 'board.koi', 'board.mixtape']);
 const ROWS = TABS.flatMap((t) => t.rows), listOf = (r) => r.options ?? r.dyes;
 export const USUAL = Object.fromEntries(ROWS.map((r) => [r.key, listOf(r)[0][0]]));
 Object.assign(USUAL, { hatdye: 'cherry', extradye: 'cherry', glovedye: 'cherry' });
@@ -68,6 +68,15 @@ export const SAYS = {
   tidecaller: [['Snow\'s only water having a lie-down. Up you get, water.', 'smug'], ['I could freeze your boots to the floor. I won\'t. Today.', 'wink']],
   raven: [['I\'m not grumpy. I\'m *atmospheric*.', 'eyeroll'], ['Hood up means no talking. ...Okay, you can talk. Quietly. About me.', 'smug']],
   starfire: [['Please, do the hugging of me! ...Yes, I\'m doing the voice all day.', 'joy'], ['My hands glow green and my hair\'s down to here. Tell me you\'re not a *bit* scared.', 'wink']],
+  jinx: [['I made him myself. The little one. Don\'t press the nose.', 'wink'], ['Two plaits, one bomb, no plan. My best work.', 'joy']],
+  harley: [['Hiya, puddin\'! ...I\'ve been waiting all week to say that.', 'joy'], ['It\'s a croquet mallet. I don\'t play croquet.', 'smug']],
+  toph: [['I don\'t need to see you to know you\'re staring. I can feel it in my feet.', 'smug'], ['Rails are metal. I bend metal. You do the maths, piggy.', 'wink']],
+  yeti: [['Rawr. No photos. ...Okay, one. My left side.', 'wink'], ['It\'s warm in here. There\'s room for two. Barely.', 'content']],
+  champion: [['Every run on this mountain. Mine. I had it embroidered.', 'smug'], ['You may kiss the cup. *Only* the cup. For now.', 'wink']],
+  neon: [['I can\'t see a thing in this visor and I have never looked better.', 'joy'], ['It\'s called a bum bag. No, you may not check.', 'smug']],
+  rescue: [['Sir, are you hurt? No? Would you like to be?', 'wink'], ['Rule one of ski patrol: whoever I save, I keep.', 'smug']],
+  felicia: [['Nine lives. I\'ve used six. Five were your steering.', 'smug'], ['Purr. ...If you tell anybody, I have claws.', 'wink']],
+  ramona: [['To date me you have to beat my seven evil snowmen.', 'smug'], ['New hair every week and a half. Keep up, piggy.', 'wink']],
   labday: [['My work clothes. Outdoors. On a *board*. The coat has never been this happy.', 'joy'], ['If anybody asks, this is a field study.', 'smug']],
   campus: [['Three degrees, one blazer. It\'s seen every library on this mountain. There\'s one.', 'smug'], ['There will be a test. It\'s on *me*. You\'ve had ages to revise.', 'content']],
   suit: [['Let\'s circle back to how good I look.', 'smug'], ['You\'re hired. The hours are terrible. The boss is gorgeous.', 'wink']],

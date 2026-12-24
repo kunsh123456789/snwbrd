@@ -5,6 +5,9 @@
  *   toy     raced down the street from then on (race.js)
  *   bake    decorated on the spot (cookie.js)
  *   part    in the lab from then on (lab/parts.js)
+ *   outfit  a whole costume, in her closet from then on (wardrobe/eggs.js, `sold`)
+ *   hire    a board for one run, and what it does to the ride (HIRED)
+ * With `fitting` she tries things on first: the first press puts it on her, the second pays.
  */
 export const SHOPS = {
   chestnut: { name: 'Chestnuts', offer: 'Buy a snack', about: 'One snack at a time. It lasts for one run.', goods: [
@@ -37,6 +40,37 @@ export const SHOPS = {
     { id: 'rusty', kind: 'part', name: 'Rusty spring', price: 30000, about: 'Jumps far higher than a good one. When it isn\'t stuck.' },
     { id: 'trolley', kind: 'part', name: 'Trolley wheel', price: 20000, about: 'Rolls faster than snow slides. Always wants to go somewhere else.' },
   ] },
+  sport: { name: 'The sport shop', offer: 'Look at the clothes', about: 'She tries on whatever you pick. Pick it again to buy it.', fitting: true, goods: [
+    { id: 'extra.hearts', kind: 'wear', name: 'Heart sunglasses', price: 9000, about: 'Everything looks better. Mostly her.' },
+    { id: 'pattern.stars', kind: 'wear', name: 'Stars', price: 10000, about: 'A jacket pattern, in any two colours.' },
+    { id: 'pattern.leopard', kind: 'wear', name: 'Leopard', price: 14000, about: 'A jacket pattern, in any two colours. Loud.' },
+    { id: 'hat.bunny', kind: 'wear', name: 'Bunny ears', price: 16000, about: 'One of them never stands up.' },
+    { id: 'costume.rescue', kind: 'outfit', name: 'Ski patrol', price: 45000, about: 'With a radio, a rope and a board of its own.' },
+    { id: 'costume.neon', kind: 'outfit', name: 'Neon 1986', price: 50000, about: 'Shoulder pads, a visor, a bum bag and a board.' },
+    { id: 'costume.ramona', kind: 'outfit', name: 'Ramona Flowers', price: 60000, about: 'New hair, goggles, the star bag and a board.' },
+    { id: 'costume.felicia', kind: 'outfit', name: 'Black Cat', price: 80000, about: 'White fur, a mask, a tail and a board.' },
+  ] },
+  hire: { name: 'The hire shop', offer: 'Hire a board', about: 'Hired boards ride differently, and go back after one run. The last three are designs to keep.', fitting: true, goods: [
+    { id: 'hire.race', kind: 'hire', name: 'Racing board', price: 5000, about: 'Faster, and it holds an edge. Hardly jumps.' },
+    { id: 'hire.park', kind: 'hire', name: 'Park board', price: 4000, about: 'Jumps a third higher and turns quicker. Slips on ice.' },
+    { id: 'hire.powder', kind: 'hire', name: 'Powder board', price: 4500, about: 'Floats over deep snow that would slow her down.' },
+    { id: 'board.pizza', kind: 'wear', name: 'Pizza', price: 10000, about: 'A design to keep. No pineapple.' },
+    { id: 'board.koi', kind: 'wear', name: 'Koi pond', price: 12000, about: 'A design to keep. Two of them, going round.' },
+    { id: 'board.mixtape', kind: 'wear', name: 'Mixtape', price: 14000, about: 'A design to keep. Side A.' },
+  ] },
+};
+/** The two shops with a counter indoors: by the sign over the door, who stands behind it, and where the two of them stand; `face` is the way she turns to be looked at. */
+export const COUNTERS = {
+  SPORT: { shop: 'sport', who: 'violet', clerk: { x: 4.5, z: 1.85, heading: -Math.PI / 2 }, at: [2.85, 1.2], face: -Math.PI / 2 },
+  'SKI & BOARD HIRE': { shop: 'hire', who: 'tech', clerk: { x: 2.15, z: -1.15, heading: 0 }, at: [1.5, 0.55], face: 0 },
+};
+/** Where something is sold, for the closet. */
+export const soldAt = (id) => { const s = Object.values(SHOPS).find((o) => o.goods.some((g) => g.id === id)); return s ? `Sold at ${s.name.replace(/^The/, 'the')}` : ''; };
+/** For one run: what the snow feels like under a hired board (times what it was, SnowContact.feel), and `push`, m/s^2 that it is faster by. */
+export const HIRED = {
+  'hire.race': { name: 'Racing board', push: 0.75, feel: { grip: 1.14, wash: 0.8, pop: 0.8, turn: 0.95 } },
+  'hire.park': { name: 'Park board', push: 0, feel: { pop: 1.33, turn: 1.18, lean: 1.08 }, ice: 0.86 },
+  'hire.powder': { name: 'Powder board', push: 0, feel: { grip: 0.96 }, powder: 0.3 },
 };
 export const GOODS = Object.values(SHOPS).flatMap((s) => s.goods);
 export const good = (id) => GOODS.find((g) => g.id === id);

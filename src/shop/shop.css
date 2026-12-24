@@ -18,7 +18,10 @@
 #shop em { flex: none; font: 800 14px/1 Unbounded, "Arial Black", sans-serif; letter-spacing: -.02em; }
 #shop .goods button:is(.have, .eaten, .short) { color: #e6d8cb; background: #43333a; }
 #shop .goods button:is(.have, .eaten, .short) small { color: #d3c4bb; }
+#shop .goods button.out { color: #e6d8cb; background: #43333a; } #shop .goods button.out small { color: #d3c4bb; }
 #shop .goods .have em { color: #ffd76b; }
+/* what she has on to try */
+#shop .goods button.trying { color: #23151a; background: #ffb45e; } #shop .goods button.trying small { color: #4a2f1c; } #shop .goods button.trying em { color: #23151a; }
 #shop .word { min-height: 1.35em; margin: 13px 0 9px; color: #ffd76b; }
 #shop .back { align-self: flex-start; min-height: 44px; padding: 6px 20px 7px 12px; color: #fff; background: #54444a; font: 500 14px/1.2 Unbounded, "Arial Black", sans-serif; }
 #shop .back:is(:hover, :focus-visible) { background: #6a5860; }
@@ -43,3 +46,6 @@
 #toyrace[data-phase="go"] { grid-template-columns: auto 1fr; align-items: center; gap: 4px 16px; padding: 9px 20px 10px; } #toyrace[data-phase="go"] h2 { font-size: 16px; min-width: 8.4em; } #toyrace[data-phase="go"] .spring { height: 16px; } #toyrace[data-phase="go"] p { grid-column: 1 / -1; font-size: 13px; }
 #toyrace[data-phase="over"] .spring { display: none; }
 @media (max-width: 700px) { #toyrace { top: 10px; } #toyrace h2 { font-size: 17px; } }
+/* trying things on, on a phone: she needs the upper half */
+#shop .goods { grid-auto-rows: max-content; }
+@media (max-aspect-ratio: 1/1) { #shop.fitting { max-height: 48vh; } #shop.fitting .about { display: none; } #shop.fitting .goods { margin-top: 6px; } body:has(#shop.fitting.on) :is(#quests, #clock) { visibility: hidden; } }

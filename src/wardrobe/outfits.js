@@ -10,10 +10,10 @@ import { belt, flesh, fur, reach, rim, ring, sheet, strip, waist, with_ } from '
 const q = (c) => new THREE.Color(c), side = [-1, 1], bone = (n, s) => `${n}.${s > 0 ? 'L' : 'R'}`;
 const BLACK = q('#1d1b22'), WHITE = q('#f1eef2');
 /** Big round lenses in rims, `y` up and `z` in front, `turn`ed to the side they are on. */
-const lenses = (t, { x = 0.043, y = 1.708, z = 0.104, r = 0.034, rim, glass, tall = 1, wide = 1.1, tilt = 0, turn = 0.42 }) => { for (const s of side) { const put = (g) => g.rotateZ(s * tilt).rotateY(s * turn).translate(s * x, y, z); t.add(put(new THREE.TorusGeometry(r, r * 0.16, 7, 20).scale(wide, tall, 1)), rim, 'head', 0.04); if (glass) t.add(put(new THREE.CylinderGeometry(r, r, 0.008, 20).rotateX(Math.PI / 2).scale(wide, tall, 1)), glass, 'head', 0.03); } };
-const pouch = (t, x, y, color, flap, size = 1) => { const s = Math.abs(x) > 0.13 ? 0.5 : 0, z = reach(t, x, y) + 0.016; t.box([0.062 * size, 0.07 * size, 0.036], [x, y, z], color, with_(t)(x, y, z), [0, Math.sign(x) * (0.25 + s), 0]).box([0.066 * size, 0.026 * size, 0.042], [x, y + 0.026 * size, z + 0.001], flap, with_(t)(x, y, z), [0, Math.sign(x) * (0.25 + s), 0]); };
+export const lenses = (t, { x = 0.043, y = 1.708, z = 0.104, r = 0.034, rim, glass, tall = 1, wide = 1.1, tilt = 0, turn = 0.42 }) => { for (const s of side) { const put = (g) => g.rotateZ(s * tilt).rotateY(s * turn).translate(s * x, y, z); t.add(put(new THREE.TorusGeometry(r, r * 0.16, 7, 20).scale(wide, tall, 1)), rim, 'head', 0.04); if (glass) t.add(put(new THREE.CylinderGeometry(r, r, 0.008, 20).rotateX(Math.PI / 2).scale(wide, tall, 1)), glass, 'head', 0.03); } };
+export const pouch = (t, x, y, color, flap, size = 1) => { const s = Math.abs(x) > 0.13 ? 0.5 : 0, z = reach(t, x, y) + 0.016; t.box([0.062 * size, 0.07 * size, 0.036], [x, y, z], color, with_(t)(x, y, z), [0, Math.sign(x) * (0.25 + s), 0]).box([0.066 * size, 0.026 * size, 0.042], [x, y + 0.026 * size, z + 0.001], flap, with_(t)(x, y, z), [0, Math.sign(x) * (0.25 + s), 0]); };
 /** Points down both sides of a V on her front. */
-const chevron = (t, y, color, w = 0.009, up = 0.75, half = 0.135) => { for (const s of side) strip(t, [[0, y, w], [s * half, y + half * up, w]], color, { lift: 0.007, across: 2 }); };
+export const chevron = (t, y, color, w = 0.009, up = 0.75, half = 0.135) => { for (const s of side) strip(t, [[0, y, w], [s * half, y + half * up, w]], color, { lift: 0.007, across: 2 }); };
 /** Her hood, up, with a rolled edge round her face. */
 const hoodUp = (t, color, trim) => { t.shell(color, (a) => 1.60 - 0.03 * a, { thick: 0.045, rings: 7, jitter: 0.05, from: 0.98, to: 6.2832 - 0.98 }); t.shell(color, () => 1.832, { thick: 0.045, rings: 2, jitter: 0 });
   const on = (a, y) => { const w = Math.sqrt(Math.max(0, 1 - Math.max(0, (y - 1.725) / 0.178) ** 2)); return [Math.sin(a) * 0.129 * w, y, -0.004 + Math.cos(a) * 0.153 * w]; }, edge = [...[1.60, 1.65, 1.70, 1.75, 1.79].map((y) => on(-0.98, y)), ...[-0.85, -0.5, -0.17, 0.17, 0.5, 0.85].map((a) => on(a, 1.832)), ...[1.79, 1.75, 1.70, 1.65, 1.60].map((y) => on(0.98, y))]; t.tube(edge, 0.0145, trim, 'head', 7); };
@@ -24,7 +24,7 @@ const highCut = (t, suit, tights, boot) => {
   rim(t, 'JACKET', 1.058, suit, 0.006); t.trouser([[0.335, 0.066, 0.068], [0.345, 0.086, 0.088], [0.30, 0.094, 0.096], [0.262, 0.086, 0.088], [0.225, 0.096, 0.098], [0.17, 0.090, 0.094]], () => q(boot), { sides: 12, fold: 0.03, vary: 0.05 });
 };
 /** Her jacket ends at `y`, and there is her waist. */
-const short = (t, y, edge, trousers) => { waist(t, y); rim(t, 'JACKET', y, edge, 0.012, 0.006); rim(t, 'PANTS_hips', 1.040, trousers, -0.004, 0.003); };
+export const short = (t, y, edge, trousers) => { waist(t, y); rim(t, 'JACKET', y, edge, 0.012, 0.006); rim(t, 'PANTS_hips', 1.040, trousers, -0.004, 0.003); };
 
 export const OUTFITS = {
   // ---- a white hood, pink sleeves, and goggles with very big eyes. Takes after Spider-Gwen

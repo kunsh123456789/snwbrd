@@ -91,6 +91,9 @@ export class People {
   /** And whoever is in there. */
   inside(dt) { for (const v of this.views ?? []) if (v.p.spot && v.g.visible) this.pose(v, Math.min(dt, 0.1)); }
 
+  /** Somebody behind a counter in there: only time, their words and their face go on. */
+  serve(p, dt) { this.stroll.time += dt; this.talk.update(dt, null); if (p) { p.talking = !!p.saying && p.saying.shown < p.saying.text.length; p.mood = p.talking ? 'talk' : 'smile'; } this.inside(dt); }
+
   pose(v, dt) {
     const { p, g, at, walk, rest } = v, { who } = p, t = this.stroll.time;
     const s = p.spot ?? p, flat = p.flat ?? 0; g.position.set(s.x, (p.spot ? 0 : land(p.x, p.z)) + (p.up ?? 0) + 0.14 * flat - (p.low ?? 0) * (0.9 * who.size - (p.high ?? 0.45) - 0.1 * who.size) + (who.rink ? 0.17 : 0), s.z); g.rotation.order = 'YXZ'; g.rotation.y = p.heading; g.rotation.x = -1.5 * flat; g.rotation.z = -(p.lean ?? 0); if (p.doing === 'ski') { g.position.y -= 0.13 * (v.act ?? 0); if (!p.up) g.rotation.x = Math.atan(land(p.x, p.z) - land(p.x + Math.sin(p.heading), p.z + Math.cos(p.heading))); } // flat on his back

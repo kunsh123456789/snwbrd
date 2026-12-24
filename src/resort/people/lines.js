@@ -108,7 +108,11 @@ export const RAMPAGE = [
 export const NICE_ONE = ['Oh, that\'s a nice one, dear. Size six?'];
 
 /** What a seller says to him when he buys something: for `good.id`. */
-export const SOLD_WITH = { party: 'Point it away from your face. Either end.', 'hat.pig': 'For the lady? Or for you, love?' };
+export const SOLD_WITH = { party: 'Point it away from your face. Either end.', 'hat.pig': 'For the lady? Or for you, love?',
+  'costume.felicia': 'I\'ve waited four winters for somebody to buy that.', 'costume.neon': 'My mum wore that. In that size. I\'ve seen the photos.', 'costume.rescue': 'If anybody asks you for help, just point uphill.', 'costume.ramona': 'Don\'t open the bag in here, okay?', 'hat.bunny': 'The left ear does that. It\'s not broken. It\'s shy.',
+  'hire.race': 'She\'s fast. She doesn\'t like jumping. Don\'t argue with her.', 'hire.park': 'Bring it back in one piece. Two is extra.', 'hire.powder': 'Lean back and let it float. It knows more than you.', 'board.pizza': 'People will ask for a slice. Be strong.' };
+/** What the two behind the counters indoors say when Lily walks up. */
+export const WELCOME = { sport: ['Try on anything you like. The mirror\'s honest, I\'m not.', 'Oh, you\'d look good in the neon. Trust me.', 'No rush. Well, I close in March.'], hire: ['What\'ll it be? Fast, bouncy or floaty?', 'Rock damage is extra. I always check.', 'Boards on the left. Regrets on the right.'] };
 /** What Lily says about it. Him: `who` 'You'. */
 export const BOUGHT = {
   snack: [[['Half is mine. The other half is also mine, I\'m just being nice.', 'smug']], [['Open. Good piggy. That one fell on the floor.', 'wink']]],
@@ -119,6 +123,8 @@ export const BOUGHT = {
   sledge: [[['I sit, it goes, I do nothing. Finally, something built like you.', 'smug']]],
   ate: [[['You started with the boots. Of course you did.', 'smug']]],
   print: [[['Hang it lower. You\'ll be on the floor anyway.', 'smug']], [['Can I keep one under my pillow?', null, 'You'], ['You already do. I counted. Wash it.', 'eyeroll']]],
+  hire: [[['A rental. I feel so *used*. Let\'s go, quick, before he counts them.', 'wink']], [['It smells of somebody else\'s feet. Drive.', 'eyeroll']], [['Don\'t scratch it. ...Don\'t tell him if I scratch it.', 'smug']]],
+  board: [[['New art on the board. Everybody behind me gets a treat. Everybody\'s behind me.', 'smug']], [['Okay, that\'s gorgeous. I\'d stare at my back too.', 'joy']]],
   'hat.pig': [[['You bought me your own face to wear? ...I love it.', 'joy']]],
 };
 /** What she says about herself in gingerbread: from this many points out of ten on. */

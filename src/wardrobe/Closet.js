@@ -1,5 +1,6 @@
 import { TABS, USUAL, tidyLook, SAYS, anyLook, SECRET, LOCKED, UNDER, WITH, WOOLLENS } from './styles.js';
 import { EGGS } from './eggs.js';
+import { soldAt } from '../shop/goods.js';
 import { POSES, SLOTS } from './poses.js';
 import { deckIcon } from './deck.js';
 import './closet.css';
@@ -10,7 +11,8 @@ const button = (parent, text, click, cls) => { const b = el('button', cls, paren
 /** Lily's closet: tabs of things to wear. She puts them on as you pick them. */
 export class Closet {
   /** `onLook(look)` when something is picked, `say(text, face)` for what she thinks of it, `onView(name)` for what to show. */
-  constructor({ look, onLook, say, found = () => true, bought = () => true }) {
+  constructor({ look, onLook, say, found = () => true, bought = () => true, done = () => 0 }) {
+    this.done = done;                                      // how often something has been done out there: done('rails')
     this.bought = bought;                                  // whether something from Woollens has been: bought('hat.pig')
     this.found = found;                                    // whether a hidden one has been: found(id)
     Object.assign(this, { look: { ...look }, onLook, say, on: false, last: {}, chatty: 0 });
@@ -33,7 +35,9 @@ export class Closet {
   speak(about) { const l = SAYS[about]; let i = Math.floor(Math.random() * l.length); if (l.length > 1 && i === this.last[about]) i = (i + 1) % l.length; this.last[about] = i; this.say(...l[i]); }
   /** Still to be found? */
   shut(id) { return LOCKED.has(id) && !this.found(WITH[id]?.[0] ?? id); }
-  /** Knitted, and not paid for yet? */
+  /** What there is to do for one that is not hers yet, where it is no secret. */
+  goal(id) { const e = EGGS[id]; if (e?.sold) return soldAt(e.sold); if (!e?.deed) return ''; const [what, n, how, unit] = e.deed; return `${how} (${Math.floor(Math.min(n, this.done(what)))} of ${n}${unit ? ` ${unit}` : ''})`; }
+  /** In a shop, and not paid for yet? */
   unpaid(key, id) { const it = `${key}.${id}`; return WOOLLENS.has(it) && !this.bought(it); }
   set(change, about) {
     if (this.shut(change.costume)) return change.costume === SECRET ? this.speak('locked') : this.say(...EGGS[WITH[change.costume]?.[0] ?? change.costume].hint);
@@ -58,8 +62,9 @@ export class Closet {
       const set = el('div', r.dyes ? 'dyes' : 'styles', this.rows); set.setAttribute('role', 'group'); set.setAttribute('aria-label', r.name);
       const name = el('p', null, set, r.name);
       for (const [id, text, color] of r.dyes ?? r.options) {
-        const b = button(set, r.dyes ? '' : r.key === 'costume' && this.shut(id) ? '???' : text, () => this.set(id === 'santa' ? { hat: id, hatdye: 'cherry' } : { [r.key]: id }, r.key === 'mask' ? 'mask' : id !== 'none' && (r.key === 'costume' || id === 'piggy' || id === 'pig' || id === 'santa') ? id : undefined)), on = this.look[r.key] === id;
-        if (this.unpaid(r.key, id)) { b.disabled = true; b.classList.add('unpaid'); el('small', null, b, r.key === 'ride' ? 'Sold at Toys' : 'Sold at Woollens'); }
+        const b = button(set, r.dyes ? '' : r.key === 'costume' && this.shut(id) && !EGGS[id]?.sold ? '???' : text, () => this.set(id === 'santa' ? { hat: id, hatdye: 'cherry' } : { [r.key]: id }, r.key === 'mask' ? 'mask' : id !== 'none' && (r.key === 'costume' || id === 'piggy' || id === 'pig' || id === 'santa') ? id : undefined)), on = this.look[r.key] === id;
+        if (this.unpaid(r.key, id)) { b.disabled = true; b.classList.add('unpaid'); el('small', null, b, soldAt(`${r.key}.${id}`)); }
+        if (r.key === 'costume' && this.shut(id) && this.goal(id)) { b.classList.add('goal'); el('small', null, b, this.goal(id)); }
         b.dataset.id = `${r.key}.${id}`; b.setAttribute('aria-pressed', on);
         if (r.key === 'board') { b.classList.add('deck'); const i = el('i'), art = deckIcon(id); if (art) i.style.backgroundImage = `url(${art})`; b.prepend(i); }
         if (r.dyes) { b.style.setProperty('--c', color ?? (r.key === 'hair' ? '#4a2c1c' : '#24242a')); b.title = text; b.setAttribute('aria-label', text); if (on) el('span', null, name, text); }
