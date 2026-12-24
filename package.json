@@ -28,6 +28,7 @@
     "test:lite": "node tests/lite.test.js",
     "test:wacky": "node tests/wacky.test.js",
     "test:arcade": "node tests/arcade.test.js",
+    "test:parlour": "node tests/parlour.test.js",
     "test:visuals": "node tests/visuals.test.js",
     "test:touch": "node tests/touch.test.js",
     "test:hud": "node tests/hud.test.js",

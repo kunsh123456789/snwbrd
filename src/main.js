@@ -142,6 +142,10 @@ import { Purse } from './shop/Purse.js';
 import { ShopBox } from './shop/ShopBox.js';
 import { ToyRace, NTH, num } from './shop/ToyRace.js';
 import { PAY } from './shop/race.js';
+import { Parlour } from './parlour/Parlour.js';
+import { PRIZE } from './parlour/games.js';
+import { sideOf } from './parlour/tables.js';
+import { PARLOUR } from './parlour/lines.js';
 import { ArcadeBox } from './arcade/ArcadeBox.js';
 import { ARCADE } from './arcade/lines.js';
 import { CookieBox } from './shop/CookieBox.js';
@@ -427,7 +431,7 @@ const tiltNote = () => { if (menu.tiltNote) menu.tiltNote.textContent = save.set
 function askTilt() { if (touch.on) touch.motion.ask().then(tiltNote); }
 function fingers(dt) {
   if (!touch.on) return; if (!fingers.set) { fingers.set = true; intro.lessons.touch = touch; touch.meter(trickHud.meter); headphones.root.addEventListener('click', () => openPod()); minimap.canvas.addEventListener('click', () => openMap()); }
-  const busy = menu.paused || resort.title || fullMap.on || photo.on || replay.on || inHand() || results.on || closet.on || shopBox.on || cookieBox.on || arcade.on || finale.on || resort.ui.choosing || resort.opening || lying.now, pause = !busy && !toyRace.on && !intro.filming;
+  const busy = menu.paused || resort.title || fullMap.on || photo.on || replay.on || inHand() || results.on || closet.on || shopBox.on || cookieBox.on || arcade.on || parlour.on || finale.on || resort.ui.choosing || resort.opening || lying.now, pause = !busy && !toyRace.on && !intro.filming;
   if (busy || lab?.active || intro.filming) return touch.update(dt, { mode: 'off', pause });
   if (toyRace.on) return touch.update(dt, { mode: 'race', buttons: [['KeyE', 'Leave'], ['Space', 'Wind', true]] });
   if (!resort.active) return touch.update(dt, { mode: 'ride', pause, air: !rider.state.grounded && !rider.grind?.on, buttons: tow.held ? [['KeyG', 'Let go']] : roped() ? [['KeyG', 'Tow rope']] : [] });
@@ -1136,6 +1140,14 @@ function openShop(id, word) { purse.refund(); look.free(); resort.held = SHOPS[i
 resort.onShop = (id) => { const p = seller(id); if (resort.clerk) { openShop(id); fx.play({ name: 'bell', gain: 0.12, rate: 1.5 }); const l = WELCOME[id]; if (p) p.saying = { text: l[bag[`in-${id}`] = ((bag[`in-${id}`] ?? -1) + 1) % l.length], shown: 0, left: 3.5, loud: false }; return; } openShop(id); fx.play({ name: 'wood', gain: 0.4, rate: 1.2 }); if (p && !(resort.village.time - p.greeted < 90)) { p.greeted = resort.village.time; resort.people.talk.start(p); } };
 /** The gingerbread stall: hung up it goes into the save, and onto the wall in the living room. */
 const cookieBox = new CookieBox({ fx, onRate: (score) => { remarks.length = 0; chatter.say(...COOKIE.find(([n]) => score >= n)[1]); }, onDone: (what, c) => { if (what === 'hang') { save.note({ cookie: c }); atHome(); } openShop('ginger', what === 'hang' ? 'She hangs in the living room now.' : 'All gone.'); if (what === 'eat') remark('ate'); } });
+/** The games in the village's houses. She stands beside the table, and has something to say about it. */
+const parlour = resort.parlour = new Parlour({
+  camera: gfx.camera, fx, calm: () => calmly.matches, best: (id) => save.progress.parlour?.[id] ?? {},
+  onStart: (h) => { const w = resort.walker, [x, z] = sideOf(h); resort.held = h.name; look.free(); input.down.clear(); w.place(x + 0, w.position.y, z + TERRACE.z, h.rot + h.look); },
+  onOver: (h, n, m, fresh) => { const all = save.progress.parlour ?? {}, was = all[h.id] ?? {}; if (fresh) { let p = 0; for (let k = (was.medal ?? 0) + 1; k <= m; k++) p += PRIZE[k]; purse.earn(p); fx.all(COINS); parlour.tell(`${parlour.word.textContent} ${num(p)} points.`); } save.note({ parlour: { ...all, [h.id]: { best: Math.max(n, was.best ?? 0), medal: Math.max(m, was.medal ?? 0) } } }); deeds.check(); remarks.length = 0; chatter.say(...(m === 3 ? PARLOUR[h.id].gold : m ? PARLOUR[h.id].good : PARLOUR[h.id].none)); },
+  onStop: () => { resort.held = null; resort.walker.mood = null; input.down.clear(); input.pressed.clear(); if (resort.room) { const { x, z } = resort.play.at; resort.walker.place(x, resort.walker.position.y, z, parlour.house.rot + Math.PI); resort.yaw = parlour.house.rot + Math.PI; resort.follow(1, true); } look.lock(); },
+});
+parlour.onMood = (m) => { resort.walker.mood = m; }; resort.onPlay = (door, room) => parlour.start(door, room);
 /** The machines in the basement. What she says about it waits until he steps back from the screen. */
 let bragged = null; const arcade = new ArcadeBox({
   fx, best: (id) => save.progress.arcade?.[id]?.best ?? 0,
@@ -1238,7 +1250,7 @@ function whereTo() {
   return { name: PLACES[to], at: resort.spots.find((s) => s.id === to).at };
 }
 /** While something is going on that the map must not cut into, nothing says that there is one. */
-const noMap = () => !!(toyRace.on || cookieBox.on || intro.on || resort.talk.on || stamp.on || lying.now);
+const noMap = () => !!(toyRace.on || parlour.on || cookieBox.on || intro.on || resort.talk.on || stamp.on || lying.now);
 /** The whole map. Everything waits meanwhile. */
 function openMap() {
   if (fullMap.on || menu.paused || !minimap.root.classList.contains('on') || resort.ui.fading || noMap()) return;
@@ -1325,9 +1337,9 @@ const loop = new Loop({
     if (resort.active && !finale.on) { const w = resort.walker, v = Math.hypot(w.velocity.x, w.velocity.z), free = !resort.title && !resort.opening && resort.mode !== 'lift'; film(frameTime, { speed: v, foot: free ? w.phase : 0, still: !free, indoors: !!resort.room }, free ? 0.75 * resort.beside : 0, w.position); }
     if (finale.on) film(0, { still: true });
     if (resort.active) flair.rest(Math.min(frameTime, 0.1), gfx.weather.state, !!resort.room, falling());
-    if (resort.active && resort.room) { if (!errands.inside && !resort.clerk) resort.people.talk.stop(); if (resort.clerk && !errands.inside) resort.people.serve(resort.clerk.p, Math.min(frameTime, 0.05)); errand(Math.min(frameTime, 0.05)); bubbles.update(gfx.camera, errands.inside || !!resort.clerk, true); gfx.render(frameTime); input.pressed.clear(); return; }
+    if (resort.active && resort.room) { if (parlour.on) parlour.update(Math.min(frameTime, 0.1)); if (!errands.inside && !resort.clerk) resort.people.talk.stop(); if (resort.clerk && !errands.inside) resort.people.serve(resort.clerk.p, Math.min(frameTime, 0.05)); errand(Math.min(frameTime, 0.05)); bubbles.update(gfx.camera, errands.inside || !!resort.clerk, true); gfx.render(frameTime); input.pressed.clear(); return; }
     if (resort.active) {
-      if (toyRace.on) toyRace.update(Math.min(frameTime, 0.1));
+      if (toyRace.on) toyRace.update(Math.min(frameTime, 0.1)); if (parlour.on) parlour.stop();
       gfx.followSun(toyRace.on ? toyRace.at : resort.walker.position); headlamp.update(frameTime, false, null, null, 0, 0);
       if (resort.title) menu.slide(resort.shot.at.x, resort.shot.at.y);
       if (!finale.on) firs(Math.min(frameTime, 0.1), resort.walker.position, resort.walker.velocity);
@@ -1395,4 +1407,4 @@ Promise.all([within(seen(4), 25000), within(music.fetched, 8000)]).then(() => lo
 
 // Handy for poking at the sim from the browser console.
 gfx.night.on = () => { if (!resort.title && !intro.on && !finale.on && !lab?.active && !chatter.line && !errands.talking && boast <= 0) { lily(chatter.pick(WISHES)); boast = 20; } };
-window.snwbrd = { arcade, flight, replay, light, watchBest, moods, nightRide, flair, riding, standOn, roofRide, linger, touch, questList, pocket, lilyTime, openTime, bop, aloft, wreckList: () => obstacles.list, ipod, wreck, wrecks, snaps, toyRace, cookieBox, sledge, photo, openPhoto, purse, shopBox, deeds, dial, bolted, trail, toSummit, offBy, gateOf, aboard, hero, birds, lanterns, eggs, postcard, swim, animals, animalsView, feat, rockets, errands, carry, startErrand, goto: (id) => { const r = RUNS.find((o) => o.id === id); newHill(r.seed, r); riding(true); reset(); }, loading, tube, balls, icicles, slide, gaps, wildsView, headlamp, wildView, roam, wild, ghosts, ghostView, haunt, aloft, pipe, lips, groomer, ridesView, tow, bridge, banks, SCENES, LIFTS, quests, gaze, orders, dodge, stamp, lying, fullMap, openMap, whereTo, owe: (why) => { owed = why; spared = -1; }, pump, snowmen, partView, minimap, shaken, shed, story, park, things, terrain, parkView, sparks, loop, music, jukebox, fx, heard, score, results, snowSound, villageSound, save, closet, wardrobe, finale, intro, firstSlope, menu, toTitle, gfx, cam, hold, physics, slope, snowMap, bumps, terrain, newHill, resort, toVillage, RUNS, input, look, chatter, get place() { return place === wild ? 'wild' : place === yard ? 'yard' : 'hill'; }, yard, hill, hopOff, rider, riderView, reset, tricks, trickHud, MOVES, camera: gfx.camera, get lab() { return lab; } };
+window.snwbrd = { parlour, arcade, flight, replay, light, watchBest, moods, nightRide, flair, riding, standOn, roofRide, linger, touch, questList, pocket, lilyTime, openTime, bop, aloft, wreckList: () => obstacles.list, ipod, wreck, wrecks, snaps, toyRace, cookieBox, sledge, photo, openPhoto, purse, shopBox, deeds, dial, bolted, trail, toSummit, offBy, gateOf, aboard, hero, birds, lanterns, eggs, postcard, swim, animals, animalsView, feat, rockets, errands, carry, startErrand, goto: (id) => { const r = RUNS.find((o) => o.id === id); newHill(r.seed, r); riding(true); reset(); }, loading, tube, balls, icicles, slide, gaps, wildsView, headlamp, wildView, roam, wild, ghosts, ghostView, haunt, aloft, pipe, lips, groomer, ridesView, tow, bridge, banks, SCENES, LIFTS, quests, gaze, orders, dodge, stamp, lying, fullMap, openMap, whereTo, owe: (why) => { owed = why; spared = -1; }, pump, snowmen, partView, minimap, shaken, shed, story, park, things, terrain, parkView, sparks, loop, music, jukebox, fx, heard, score, results, snowSound, villageSound, save, closet, wardrobe, finale, intro, firstSlope, menu, toTitle, gfx, cam, hold, physics, slope, snowMap, bumps, terrain, newHill, resort, toVillage, RUNS, input, look, chatter, get place() { return place === wild ? 'wild' : place === yard ? 'yard' : 'hill'; }, yard, hill, hopOff, rider, riderView, reset, tricks, trickHud, MOVES, camera: gfx.camera, get lab() { return lab; } };
