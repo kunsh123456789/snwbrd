@@ -65,8 +65,8 @@ export class Cloth {
   sort(rods) {
     const { x, near, count, n } = this; count.fill(0);
     for (let r = 0; r < rods.length; r++) {
-      const o = rods[r], more = o.r + (o.front ? 0.14 : 0.06), lo = [0, 1, 2].map((j) => Math.min(o.a[j], o.b[j]) - more), hi = [0, 1, 2].map((j) => Math.max(o.a[j], o.b[j]) + more);
-      for (let i = 0, k = 0; i < n; i++, k += 3) if (count[i] < MOST && x[k] > lo[0] && x[k] < hi[0] && x[k + 1] > lo[1] && x[k + 1] < hi[1] && x[k + 2] > lo[2] && x[k + 2] < hi[2]) near[MOST * i + count[i]++] = r;
+      const o = rods[r], more = o.r + (o.front ? 0.14 : 0.06), [ax, ay, az] = o.a, [bx, by, bz] = o.b, x0 = Math.min(ax, bx) - more, x1 = Math.max(ax, bx) + more, y0 = Math.min(ay, by) - more, y1 = Math.max(ay, by) + more, z0 = Math.min(az, bz) - more, z1 = Math.max(az, bz) + more;
+      for (let i = 0, k = 0; i < n; i++, k += 3) if (x[k + 1] > y0 && x[k + 1] < y1 && x[k] > x0 && x[k] < x1 && x[k + 2] > z0 && x[k + 2] < z1 && count[i] < MOST) near[MOST * i + count[i]++] = r;
     }
   }
 

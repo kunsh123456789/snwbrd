@@ -284,12 +284,13 @@ class Lumps {
   spawn(p, v, size) {
     const o = this.items[this.next];
     this.next = (this.next + 1) % this.max;
-    o.on = true; o.still = false; o.size = size; o.squash = rand(0.65, 1);
+    this.any = true; o.on = true; o.still = false; o.size = size; o.squash = rand(0.65, 1);
     o.p.copy(p); o.v.copy(v);
     o.r.set(rand(0, 6), rand(0, 6), rand(0, 6));
   }
 
   update(dt) {
+    if (!(this.object.visible = this.any)) return; // nothing has been thrown up yet
     const { field, dummy } = this, n = field.slope.normal;
     this.items.forEach((o, i) => {
       if (!o.on || o.still) return;
@@ -316,7 +317,7 @@ class Lumps {
   }
 
   clear() {
-    this.dummy.scale.setScalar(0);
+    this.any = this.object.visible = false; this.dummy.scale.setScalar(0);
     this.dummy.updateMatrix();
     this.items.forEach((o, i) => { o.on = false; o.still = true; this.object.setMatrixAt(i, this.dummy.matrix); });
     this.object.instanceMatrix.needsUpdate = true;

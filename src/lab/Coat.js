@@ -1,3 +1,4 @@
+import { LITE } from '../render/Lite.js';
 import * as THREE from 'three';
 import data from '../../assets/models/lily_coat.json' with { type: 'json' };
 import { Cloth } from './Cloth.js';
@@ -74,6 +75,7 @@ export class Coat {
 
   /** `seat`: her stool, if she is on it. `on`: what else she sits on, half its sides, its height being her own; `air`: nothing under her. */
   update(dt, seat, on) {
+    if (LITE.value && !this.still && this.on === on) { this.owed = (this.owed ?? 0) + dt; if ((this.turn = !this.turn)) return; dt = this.owed; } this.owed = 0; // on a phone every other picture
     this.group.updateWorldMatrix(true, true); const { cloth, rods, want, last, box } = this;
     const hips = _v.setFromMatrixPosition(this.bones.hips.matrixWorld), jump = this.hip ? hips.distanceTo(this.hip) : 0; (this.hip ??= new THREE.Vector3()).copy(hips);
     if (jump > 0.3 || this.on !== on) { if (this.on !== undefined || jump > 0.3) this.still = 24; this.on = on; this.place(true); } else this.place(false);
@@ -82,7 +84,7 @@ export class Coat {
     if (under) { _w.toArray(box.m); _w.invert().toArray(box.w); box.half = under.map((h) => h + 0.014); }
     const pins = data.pins, { x } = cloth, opts = { rods, box: under && box, hand: (k) => { for (const i of pins) for (let j = 3 * i; j < 3 * i + 3; j++) x[j] = last[j] + (want[j] - last[j]) * k; }, keep: () => { for (const i of this.sleeve) for (let j = 3 * i; j < 3 * i + 3; j++) x[j] += (want[j] - x[j]) * 0.05; } };
     if (this.still) { const more = Math.min(this.still, 6); this.still -= more; for (let i = 0; i < more; i++) cloth.step(1 / 60, { ...opts, times: 4 }); }
-    cloth.step(Math.min(Math.max(dt, 1e-3), 1 / 30), { ...opts, times: dt > 0.02 ? 8 : 6 }); this.draw();
+    cloth.step(Math.min(Math.max(dt, 1e-3), 1 / 30), { ...opts, times: LITE.value ? 5 : dt > 0.02 ? 8 : 6 }); this.draw();
   }
 
   draw() {

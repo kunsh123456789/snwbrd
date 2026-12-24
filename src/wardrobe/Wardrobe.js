@@ -6,7 +6,8 @@ import { COSTUMES } from './costumes.js';
 import { scatter } from './riding.js';
 import { paint, brush, drawn, outline, erase, painted } from './painted.js';
 import { FIT, KINDS, has, sewn } from './sewn.js';
-import { with_ } from './body.js';
+import { reach, with_ } from './body.js';
+import { Wings } from './wings.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 const { clamp, smoothstep, lerp } = THREE.MathUtils;
@@ -55,11 +56,15 @@ export class Wardrobe {
       l.cloth = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide }); l.cloth.onBeforeCompile = parts.HEAD?.material.onBeforeCompile ?? (() => {}); brush(l.cloth, 'cloth');
       l.kinds = KINDS.map((k) => { if (k === 'cloth') return l.cloth; const m = l.cloth.clone(); m.onBeforeCompile = parts.HEAD?.material.onBeforeCompile ?? (() => {}); return brush(m, k); });
     }
-    this.lilies = this.lilies.filter((o) => !hairOnly || o.model !== model).concat(l); this.dress(l);
+    this.lilies = this.lilies.filter((o) => !hairOnly || o.model !== model).concat(l); this.dress(l); this.wing(l);
   }
   remove(model) { this.lilies = this.lilies.filter((l) => l.model !== model); }
 
-  wear(look) { this.look = tidyLook(look); for (const l of this.lilies) this.dress(l); }
+  wear(look) { this.look = tidyLook(look); for (const l of this.lilies) { this.dress(l); this.wing(l); } }
+  /** Her wings, over whatever else she has on. */
+  wing(l) { const id = this.look.wings; if (l.hairOnly || (l.wings?.id ?? 'none') === id) return; l.wings?.remove(); l.wings = id === 'none' ? null : new Wings(id, l.parts.JACKET, { x: 0.05, y: 1.27, z: reach(l.tailor, 0.05, 1.27, -1) - 0.012 }, l.soft); }
+  /** Every frame: see Wings.update. */
+  fly(dt, how) { for (const l of this.lilies) l.wings?.update(dt, how); }
 
   dress(l) {
     const k = this.look; let whole = COSTUMES[k.costume]; if ((whole?.old && this.wants('old')) || (whole?.lab && this.wants('lab'))) whole = null; // in her usual things until it is here

@@ -54,7 +54,7 @@ export class WildView {
               diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.075, 0.115, 0.115), here * thick * one * 0.86); } }`);
     };
     mat.customProgramCacheKey = () => 'snowWild';
-    this.far = new THREE.Mesh(geo, mat); this.far.frustumCulled = false; this.scene.add(this.far);
+    this.far = new THREE.Mesh(geo, mat); this.far.frustumCulled = false; this.far.userData.sheet = { round: true }; this.scene.add(this.far);
   }
 
   /** `p`: where she is; `out`: she is outside; `hill`: she is up on the run, or on her way there. */

@@ -159,8 +159,8 @@ export class SnowField {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
-    geo.setIndex(index); // for a phone every other line of the wide ones
-    const every = (l) => thinned(l, (v, i) => Math.abs(v) < 4 || Math.abs(v / (2 * STEP) - Math.round(v / (2 * STEP))) < 1e-3 || (l[Math.min(i + 1, l.length - 1)] - v > STEP * 1.01 && i % 2 === 0) || (v - l[Math.max(i - 1, 0)] > STEP * 1.01 && i % 2 === 0));
+    geo.setIndex(index); // for a phone every other line
+    const every = (l) => { const mid = l.indexOf(0); return thinned(l, (v, i) => ((i - mid) % 2 === 0 && (Math.abs(v) < side(0, 0, 5).at(-1) || l[Math.min(i + 1, l.length - 1)] - v > STEP * 1.01 || v - l[Math.max(i - 1, 0)] > STEP * 1.01)) || Math.abs(v / (2 * STEP) - Math.round(v / (2 * STEP))) < 1e-3); };
     this.indexes = [geo.index, () => new THREE.BufferAttribute(new Uint32Array(gridIndex(every(ax), every(az), ax.length)), 1)];
 
     this.uniforms = {
@@ -329,7 +329,7 @@ export class SnowField {
     this.mesh.position.copy(this.slope.origin);
     this.mesh.receiveShadow = true;
     this.mesh.renderOrder = 1; // after trees and rider: it is the costliest thing to draw, so what they hide is skipped
-    this.mesh.frustumCulled = false;
+    this.mesh.frustumCulled = false; this.mesh.userData.sheet = { round: true, at: this.uniforms.uMesh }; // see Lite.js
     scene.add(this.mesh);
   }
 
