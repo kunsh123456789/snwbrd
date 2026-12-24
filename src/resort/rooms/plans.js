@@ -101,7 +101,7 @@ export const PLANS = {
     for (const [x, z, l] of [[-1.8, b + 2.2, 10], [0.6, b + 2.2, 10], [2.9, 1.5, 6]]) r.lamp(x, 2.1, z, '#4a2b1d', l); r.art(1, 0.3, 1.9, 1.2, 0.8, 13); r.hang(slate('FONDUE', 1.2, 0.95, 3), -1, 0.2, 1.95);
   } },
 
-  'SKI & BOARD HIRE': { name: 'The hire shop', enter: 'Go into the hire shop', w: 11.5, d: 8.5, h: 3.2, windows: [[-3.5, 2.4], [3.5, 2.4]], wall: '#cdbf9f', low: WOOD, floor: '#8a7a68', make(r) {
+  'SKI & BOARD SHOP': { name: 'The board shop', enter: 'Go into the board shop', w: 11.5, d: 8.5, h: 3.2, windows: [[-3.5, 2.4], [3.5, 2.4]], wall: '#cdbf9f', low: WOOD, floor: '#8a7a68', make(r) {
     const { k } = r, b = -4.25;
     for (let i = 0; i < 15; i++) F.boardUp(k, -5.2 + i * 0.4, b + 0.4, GEAR[(i * 4) % 9], GEAR[(i * 4 + 5) % 9], 1.42 + (i % 3) * 0.08, 0.16); k.box([6.1, 0.16, 0.5], WOOD, { at: [-2.4, 0.08, b + 0.3] }).box([6.1, 0.1, 0.1], WOOD, { at: [-2.4, 1.12, b + 0.16] }); r.walls.boxes.push({ x: -2.4, z: b + 0.3, hw: 3.1, hd: 0.32, h: 1.8, rot: 0 });
     for (let i = 0; i < 5; i++) { const x = -4.6 + i * 1.1, c = GEAR[(i * 2 + 1) % 9]; k.box([1.0, 0.27, 0.04], c, { at: [x, 2.35 + (i % 2) * 0.32, b + 0.06], rot: [0, 0, 0.06] }).cyl(0.135, 0.135, 0.04, c, { at: [x - 0.5, 2.32 + (i % 2) * 0.32, b + 0.06], rot: [H, 0, 0] }).cyl(0.135, 0.135, 0.04, c, { at: [x + 0.5, 2.38 + (i % 2) * 0.32, b + 0.06], rot: [H, 0, 0] }); } // the good ones, up on the wall

@@ -140,7 +140,7 @@ import { CookieBox } from './shop/CookieBox.js';
 import { tidyCookie } from './shop/cookie.js';
 import { Snaps, crop } from './shop/Snaps.js';
 import { BOUGHT, COOKIE, WELCOME, SOLD_WITH } from './resort/people/lines.js';
-import { SHOPS, SNACKS, HIRED } from './shop/goods.js';
+import { SHOPS, SNACKS } from './shop/goods.js';
 import { BUMPED, FLOWN, FLUSHED, GOOD, WILD_LANDED, SKETCHY, SHAVED, SHAVED_FIVE, SMASHED, ONCE, LAST_SECOND, GRINDING, ON_FIRE, PIGGED, BUMPY, BOWLED } from './tricks/lines.js';
 import { Finale } from './movie/Finale.js';
 import { Story, CHAPTERS } from './story/Story.js';
@@ -458,11 +458,9 @@ function pressed(item) {
 }
 const purse = new Purse(save), snaps = new Snaps({ open: signedIn.then((a) => a?.ghosts ?? null), onNews: () => atHome() }); snaps.join();
 const closet = new Closet({ look: tidyLook(save.settings.look), say: (text, face) => lab?.aside([text, face, 'Talk']), bought: (it) => purse.has(it), done: (what) => deeds.count(what), found: (id) => (id === 'gwenpool' ? !!save.progress.secret : eggs.has(id)), onLook: (l) => { dressed(l); wardrobe.wear(l); save.set('look', l); } });
-wardrobe.fetchOld = oldSelf; wardrobe.fetchLab = labClothes; rented(true); wardrobe.wear(save.settings.look);
-/** The board from the hire shop, as long as it is out: how it rides, and (`seen`) what is painted on it. */
-function rented(seen = false) { rider.hired = HIRED[purse.hired] ?? null; if (seen) wardrobe.hired = purse.hired; }
+wardrobe.fetchOld = oldSelf; wardrobe.fetchLab = labClothes; wardrobe.wear(save.settings.look);
 /** What she wears for good, after trying things on, or with another board. */
-function asSaved() { rented(true); wardrobe.wear(save.settings.look); }
+function asSaved() { wardrobe.wear(save.settings.look); }
 let press = null;
 gfx.renderer.domElement.addEventListener('pointerdown', (e) => { press = resort.title && !menu.sheetOpen ? [e.clientX, e.clientY] : null; });
 window.addEventListener('pointerup', (e) => { if (press && resort.title && Math.hypot(e.clientX - press[0], e.clientY - press[1]) < 10 && resort.shot.hit(e.clientX, e.clientY)) resort.shot.poke(); press = null; });
@@ -550,7 +548,6 @@ function reset() {
   snow.clear();
   score.start(run ? { id: run.id, name: run.name } : { name: 'Random hill' });
   tricks.snack = intro.on ? null : SNACKS[purse.snack] ?? null; if (tricks.snack) { if (tricks.snack.full) tricks.pips = PIPS; trickHud.shout(tricks.snack.name, 'small', 2, 1); }
-  if (wardrobe.hired !== purse.hired) asSaved(); if (rider.hired && !intro.on) trickHud.shout(rider.hired.name, 'small', 2, 1);
   raise();
 }
 const intro = new Intro({ rider, tricks, camera: gfx.camera, say: (text, face) => chatter.say(text, face), onOver: () => save.note({ introDone: true }), onHome: () => { riding(false); finale.start(); }, onLeave: () => skipSlope() });
@@ -849,14 +846,14 @@ function overTheLine() {
   const done = score.finish(score.id && save.progress.runs[score.id]);
   if (stamp.prints) { stamp.show(0); story.put({ prints: 0 }); } if (done.falls >= 3) owed = 'falls'; // it has worn off; and there may be another
   save.note({ falls: done.falls }); if (run?.part) done.part = { name: run.part.name, got: story.has(run.part.id) };
-  purse.earn(done.total); done.purse = purse.left; if (tricks.snack) { done.snack = tricks.snack.name; tricks.snack = null; } if (rider.hired) { done.hired = `${rider.hired.name}, back it goes`; rider.hired = null; } purse.digest();
+  purse.earn(done.total); done.purse = purse.left; if (tricks.snack) { done.snack = tricks.snack.name; tricks.snack = null; } purse.digest();
   done.ghost = bury(done.time); if (done.id) save.note({ runs: { ...save.progress.runs, [done.id]: done.keep } }); deeds.did('fast', Math.round(done.top * 3.6)); deeds.flush(); deeds.check();
   stepOff.ask(false);
 }
 const results = new RunSheet({
   onAgain: () => resort.ui.fade(() => { resort.leave(); riding(true); reset(); look.take(); }),
   onOther: () => resort.ui.fade(() => { toSummit(); look.take(); }),
-  onClose: () => { document.body.classList.remove('at-results'); if (wardrobe.hired !== purse.hired) asSaved(); if (proud) { lily(proud); proud = null; } input.pressed.clear(); window.focus(); },
+  onClose: () => { document.body.classList.remove('at-results'); if (proud) { lily(proud); proud = null; } input.pressed.clear(); window.focus(); },
 });
 function freeRide() { if (!resort.active) return; gfx.weather.turn(); resort.leave(); riding(true); newHill(); }
 function toVillage(where) {
@@ -1059,13 +1056,12 @@ const COINS = [{ name: 'metal', gain: 0.22, rate: 2.1 }, { name: 'metal', gain: 
 const shopBox = new ShopBox({
   purse, snaps,
   onClose: () => { resort.held = null; input.pressed.clear(); look.lock(); if (resort.fitting) { resort.fit(null); asSaved(); } },
-  onTry: (g) => { if (resort.clerk?.p) resort.clerk.p.saying = null; const [key, id] = g.id.split('.'), l = tidyLook({ ...save.settings.look, ...(key === 'hire' ? {} : { [key]: id }), ...(['pattern', 'hat', 'extra'].includes(key) ? { costume: 'none' } : {}), ...(key === 'costume' ? { board: 'peaks' } : {}) }); if (id === 'leopard' && l.jacket === 'black') Object.assign(l, { jacket: 'butter', second: 'ink' }); wardrobe.hired = key === 'hire' ? g.id : key === 'board' ? null : purse.hired; wardrobe.wear(l); resort.fit(key === 'hire' || key === 'board' ? 'back' : key === 'hat' || key === 'extra' ? 'head' : 'all'); fx.play(key === 'hire' || key === 'board' ? { name: 'catch', gain: 0.45, rate: 0.8 } : { name: 'cloth', gain: 0.5 }); },
+  onTry: (g) => { if (resort.clerk?.p) resort.clerk.p.saying = null; const [key, id] = g.id.split('.'), l = tidyLook({ ...save.settings.look, [key]: id, ...(['pattern', 'hat', 'extra'].includes(key) ? { costume: 'none' } : {}), ...(key === 'costume' ? { board: 'peaks' } : {}) }); if (id === 'leopard' && l.jacket === 'black') Object.assign(l, { jacket: 'butter', second: 'ink' }); wardrobe.wear(l); resort.fit(key === 'board' ? 'back' : key === 'hat' || key === 'extra' ? 'head' : 'all'); fx.play(key === 'board' ? { name: 'catch', gain: 0.45, rate: 0.8 } : { name: 'cloth', gain: 0.5 }); },
   onPlay: (g) => { shopBox.close(); resort.held = 'The toy race'; resort.ui.fade(() => toyRace.start(g.id.slice(4))); },
   onBuy: (g, paid) => {
     if (!paid) { fx.play({ name: 'wood', gain: 0.4, rate: 0.8 }); return; }
     if (paid === 'down') { fx.play({ name: 'paper', gain: 0.5 }); return; }
-    if (paid === 'wear' || (paid && SHOPS[shopBox.id].fitting && g.kind !== 'hire')) { save.set('look', wardrobe.look); closet.look = wardrobe.look; } if (paid === 'wear') { fx.play({ name: 'zip', gain: 0.3 }); return; }
-    if (g.kind === 'hire') { fx.all(COINS); rented(true); remark('hire', g.id); return; }
+    if (paid === 'wear' || (paid && SHOPS[shopBox.id].fitting)) { save.set('look', wardrobe.look); closet.look = wardrobe.look; } if (paid === 'wear') { fx.play({ name: 'zip', gain: 0.3 }); return; }
     fx.all(COINS); if (g.kind === 'print') remark('print'); if (g.kind === 'print' || g.kind === 'toy') return;
     if (g.kind === 'bake') { shopBox.close(); resort.held = g.name; look.free(); cookieBox.open(); return; }
     if (g.id === 'ride.sledge') { const l = tidyLook({ ...save.settings.look, ride: 'sledge' }); save.set('look', l); closet.look = l; return; }
@@ -1075,7 +1071,7 @@ const shopBox = new ShopBox({
     else carry.treat(g.id, () => resort.walker.mouth(_ahead), (i, n, sip) => { fx.play(sip ? { name: 'zip', gain: 0.1, rate: 0.7 + 0.05 * i } : { name: 'crack', gain: 0.16, rate: 1.7 + 0.1 * (i % 3) }); resort.walker.mood = i === n - 1 ? null : 'happy'; });
   },
 });
-function openShop(id, word) { look.free(); resort.held = SHOPS[id].name; shopBox.open(id, word); }
+function openShop(id, word) { purse.refund(); look.free(); resort.held = SHOPS[id].name; shopBox.open(id, word); }
 resort.onShop = (id) => { const p = seller(id); if (resort.clerk) { openShop(id); fx.play({ name: 'bell', gain: 0.12, rate: 1.5 }); const l = WELCOME[id]; if (p) p.saying = { text: l[bag[`in-${id}`] = ((bag[`in-${id}`] ?? -1) + 1) % l.length], shown: 0, left: 3.5, loud: false }; return; } openShop(id); fx.play({ name: 'wood', gain: 0.4, rate: 1.2 }); if (p && !(resort.village.time - p.greeted < 90)) { p.greeted = resort.village.time; resort.people.talk.start(p); } };
 /** The gingerbread stall: hung up it goes into the save, and onto the wall in the living room. */
 const cookieBox = new CookieBox({ fx, onRate: (score) => { remarks.length = 0; chatter.say(...COOKIE.find(([n]) => score >= n)[1]); }, onDone: (what, c) => { if (what === 'hang') { save.note({ cookie: c }); atHome(); } openShop('ginger', what === 'hang' ? 'She hangs in the living room now.' : 'All gone.'); if (what === 'eat') remark('ate'); } });

@@ -52,7 +52,7 @@ export const ERRANDS = [
     peek: [{ do: 'open', rest: 1.9 }, { say: ['...That is *not* for her back.', 'whoa'] }, { do: 'shut', rest: 0.6 }],
   },
   {
-    id: 'lost', name: 'Lost Property', village: true, from: 3, needs: 'mword', start: 'lab', posts: { porter: 'HOTEL', barista: 'CAFÉ', tech: 'SKI & BOARD HIRE', racer: 'finish', grandma: 'fire' },
+    id: 'lost', name: 'Lost Property', village: true, from: 3, needs: 'mword', start: 'lab', posts: { porter: 'HOTEL', barista: 'CAFÉ', tech: 'SKI & BOARD SHOP', racer: 'finish', grandma: 'fire' },
     steps: [{ text: 'Find out who lost these', who: ['porter', 'barista', 'tech', 'racer'], offer: 'Ask whose it is' }, { text: 'Ask Grandma', who: ['grandma'], offer: 'Ask whose they are' }],
     meet: {
       ...Object.fromEntries(Object.keys(DENY).map((who) => [who, denies(who)])),

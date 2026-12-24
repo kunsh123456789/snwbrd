@@ -182,7 +182,7 @@ into the ride yet.
   the same `Walker` as in the village.
 - **Hidden outfits** (`src/wardrobe/outfits.js`, her winter clothes in other colours with a few things of their own, laid on with `body.js`): fourteen there and nine in `riding.js`, with their own boards (and her lab clothes, `lab.js`, which are there from the start), each behind something to find in the lab, the village
   or on the mountain. What finds which is in `src/wardrobe/eggs.js` (`QuizCard.js` is the spider's question, `postcard.js` what comes in the post after a swim); until then the closet shows `???` and Lily gives a hint. Five of the nine are earned by riding (`deed`, counted by `src/lab/deeds.js`; the closet shows how far along) and four are sold in the sport shop. `npm run test:eggs`.
-- **The two shops indoors**: the sport shop and the hire shop have a counter (`COUNTERS` in `src/shop/goods.js`). Lily tries on what you pick, a second press pays. Hired boards (`HIRED`) change how she rides until the end of one run.
+- **The two shops indoors**: the sport shop and the board shop have a counter (`COUNTERS` in `src/shop/goods.js`). Lily tries on what you pick, a second press pays. The board shop sells designs (`src/wardrobe/deck.js`), hers to keep.
 - **What she is a fan of** (`bays/fandom.js`, posters in `bays/posters.js`) is scattered through all the areas, drawn in code as homage. Asking the four Marvel things
   (spider, moon, clock, heart) fills in the empty page in the closet and unlocks a costume (`src/wardrobe/costumes.js`).
 - **Lily comes along**: each area has a `spot` for her, and `src/lab/stances.js` says how she sits or stands there (in the tub, on the closet rug, on her bed, in the
