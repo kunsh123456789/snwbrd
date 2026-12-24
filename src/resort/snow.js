@@ -54,7 +54,7 @@ export class FarHill {
     this.mesh = new THREE.Mesh(geo, snowMaterial({ land, turn: new THREE.Matrix3().setFromMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(slope.rotation)) }));
     this.mesh.quaternion.copy(slope.rotation);
     this.mesh.receiveShadow = true;
-    this.mesh.frustumCulled = false;
+    this.mesh.frustumCulled = false; this.mesh.userData.sheet = {};
     this.mesh.visible = false;
     scene.add(this.mesh);
   }

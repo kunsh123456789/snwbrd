@@ -7,13 +7,13 @@ const _eye = new THREE.Vector3(), _way = new THREE.Vector3(), TURN = Math.cos(0.
 export const FIR = { tall: 5, wide: 1.5 }; // m, at size 1: what the solid parts and the shadows on the hill go by
 
 /** A fir: a trunk with branches in rings, each a bent sheet with a picture of a branch on it (tools/fir_bough.py). `far`: fewer and broader ones. */
-export function firGeometry(seed, far = false) {
+export function firGeometry(seed, far = 0) {
   let n = seed * 7919 + 17; const rand = () => (n = (n * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 9; i++) rand();
   const pos = [], nor = [], uv = [], shade = [], index = [], v = new THREE.Vector3(), q = new THREE.Vector3(), out = new THREE.Vector3(), side = new THREE.Vector3(), lift = new THREE.Vector3();
-  const lop = rand() * 6.28, rings = far ? 12 : 18, slim = 0.86 + 0.24 * rand();
+  const lop = rand() * 6.28, rings = [18, 12, 9][+far], slim = 0.86 + 0.24 * rand();
   const put = (p, m, a, b, s) => { pos.push(p.x, p.y, p.z); nor.push(m.x, m.y, m.z); uv.push(a, b); shade.push(s, s, s); return pos.length / 3 - 1; };
   const bough = (y, turn, long, pitch, droop, broad, dark, taper = 0) => {
-    const steps = far ? 2 : 3, half = rand() < 0.5 ? 0 : 0.5, flip = rand() < 0.5 ? 1 : -1, roll = (rand() - 0.5) * 0.7, rows = []; out.set(Math.cos(turn), 0, Math.sin(turn)); side.set(-Math.sin(turn), 0, Math.cos(turn)); v.set(0, y, 0).addScaledVector(out, 0.03);
+    const steps = [3, 2, 1][+far], half = rand() < 0.5 ? 0 : 0.5, flip = rand() < 0.5 ? 1 : -1, roll = (rand() - 0.5) * 0.7, rows = []; out.set(Math.cos(turn), 0, Math.sin(turn)); side.set(-Math.sin(turn), 0, Math.cos(turn)); v.set(0, y, 0).addScaledVector(out, 0.03);
     for (let i = 0; i <= steps; i++) {
       const u = i / steps, wide = broad * (1 - taper * u), a = pitch - droop * u, row = []; if (i) v.addScaledVector(out, Math.cos(a) * long / steps).setY(v.y + Math.sin(a) * long / steps);
       lift.set(0, Math.cos(a), 0).addScaledVector(out, -Math.sin(a));
@@ -27,10 +27,10 @@ export function firGeometry(seed, far = false) {
     for (let i = 0; i < steps; i++) for (let k = 0; k < 2; k++) { const [a, b, c, d] = [rows[i][k], rows[i][k + 1], rows[i + 1][k], rows[i + 1][k + 1]]; index.push(a, b, c, b, d, c); }
   };
   for (let k = 0; k < rings; k++) {
-    const t = k / (rings - 1), y = 0.42 + 4.08 * t ** 0.86, many = Math.max(4, Math.round((far ? 5.4 : 7.4) - (far ? 1.6 : 2.4) * t)), reach = (1.42 * (1 - t) ** 0.86 + 0.2) * slim;
+    const t = k / (rings - 1), y = 0.42 + 4.08 * t ** 0.86, many = Math.max(4, Math.round((far > 1 ? 4.6 : far ? 5.4 : 7.4) - (far ? 1.6 : 2.4) * t)), reach = (1.42 * (1 - t) ** 0.86 + 0.2) * slim;
     for (let i = 0; i < many; i++) {
       const turn = k * 2.4 + (i + 0.55 * (rand() - 0.5)) / many * 6.283, long = reach * (0.8 + 0.36 * rand()) * (1 + 0.1 * Math.sin(turn - lop));
-      bough(y + (rand() - 0.5) * 0.16, turn, long, -0.12 + 0.62 * t ** 1.6 + 0.2 * (rand() - 0.5), 0.75 - 0.3 * t, (far ? 1.15 : 0.92) + 0.25 * t, 0.62 + 0.38 * t);
+      bough(y + (rand() - 0.5) * 0.16, turn, long, -0.12 + 0.62 * t ** 1.6 + 0.2 * (rand() - 0.5), 0.75 - 0.3 * t, (far > 1 ? 1.75 : far ? 1.15 : 0.92) + 0.25 * t, 0.62 + 0.38 * t);
     }
   }
   for (let i = 0; i < 3; i++) bough(4.32, i * 2.1 + lop, 0.5, 1.555, 0, 0.17, 1, 0.8); // the leader at the very top
@@ -91,7 +91,7 @@ export const standing = (m) => ({ m, x: m.elements[12], y: m.elements[13], z: m.
 export class Forest {
   constructor(parent, most) {
     const mat = firMaterial(); this.parent = parent; this.at = []; this.eye = new THREE.Vector3(1e9, 0, 0); this.way = new THREE.Vector3();
-    this.kinds = Array.from({ length: KINDS }, (_, k) => [false, true].map((far) => { const m = new THREE.InstancedMesh(firGeometry(k + 1, far), mat, Math.ceil(most / KINDS) + 1); m.castShadow = !far; m.receiveShadow = true; m.frustumCulled = false; m.count = 0; parent.add(m); return m; }));
+    this.kinds = Array.from({ length: KINDS }, (_, k) => [0, 1, 2].map((far) => { const m = new THREE.InstancedMesh(firGeometry(k + 1, far), mat, Math.ceil(most / KINDS) + 1); m.castShadow = !far; m.receiveShadow = true; m.frustumCulled = false; m.count = 0; parent.add(m); return m; }));
   }
   /** `list`: matrices. */
   set(list) { this.show(list.map(standing)); }
@@ -132,7 +132,7 @@ export class Forest {
     if (!turned && this.eye.distanceToSquared(eye) < 4) return; this.eye.copy(eye); this.lite = lite; const near = lite ? 15 : NEAR; let wide = -2;
     if (lite) { this.way.copy(way); const v = Math.tan(camera.fov * Math.PI / 360); wide = Math.cos(Math.min(3, Math.atan(v * Math.hypot(1, camera.aspect)) + 0.2)); }
     for (const k of this.kinds) for (const m of k) m.count = 0;
-    this.at.forEach((t, j) => { if (t.gone) return; const i = t.i ?? j; const d = Math.hypot(t.x - eye.x, t.y - eye.y, t.z - eye.z); if (lite && d > ROUND && (d > FAR || (t.x - eye.x) * way.x + (t.y - eye.y) * way.y + (t.z - eye.z) * way.z < wide * d)) return; t.near = d < near + (t.near ? KEEP : 0); const mesh = this.kinds[i % KINDS][t.near ? 0 : 1]; if (mesh.count < mesh.instanceMatrix.count) mesh.setMatrixAt(mesh.count++, t.m); });
+    this.at.forEach((t, j) => { if (t.gone) return; const i = t.i ?? j; const d = Math.hypot(t.x - eye.x, t.y - eye.y, t.z - eye.z); if (lite && d > ROUND && (d > FAR || (t.x - eye.x) * way.x + (t.y - eye.y) * way.y + (t.z - eye.z) * way.z < wide * d)) return; t.near = d < near + (t.near ? KEEP : 0); const mesh = this.kinds[i % KINDS][t.near ? 0 : lite && d > 70 ? 2 : 1]; if (mesh.count < mesh.instanceMatrix.count) mesh.setMatrixAt(mesh.count++, t.m); });
     for (const k of this.kinds) for (const m of k) { m.visible = m.count > 0; m.instanceMatrix.needsUpdate = true; }
   }
 }
