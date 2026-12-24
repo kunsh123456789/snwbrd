@@ -2,6 +2,8 @@ import { together } from '../lab/deeds.js';
 
 const best = (a = {}, b = {}) => ({ points: Math.max(a.points ?? 0, b.points ?? 0), time: Math.min(a.time ?? 1e9, b.time ?? 1e9) });
 
+/** The basement's machines and the village's games: the best of either. */
+const games = (a = {}, b = {}) => { const out = {}; for (const id of new Set([...Object.keys(a ?? {}), ...Object.keys(b ?? {})])) { const p = a?.[id] ?? {}, q = b?.[id] ?? {}; out[id] = { best: Math.max(p.best ?? 0, q.best ?? 0), won: !!(p.won || q.won), medal: Math.max(p.medal ?? 0, q.medal ?? 0) }; } return out; };
 /** How far the story is in both: jumped about in later (`turn`) counts alone. */
 function tale(a, b) { if (!a || !b) return a ?? b ?? null; if ((a.turn ?? 0) !== (b.turn ?? 0)) return (a.turn ?? 0) > (b.turn ?? 0) ? a : b; return { ...b, ...a, at: Math.max(a.at ?? 0, b.at ?? 0), told: { ...b.told, ...a.told }, got: { ...b.got, ...a.got }, bag: { ...b.bag, ...a.bag }, ...((a.kept ?? b.kept) === undefined ? {} : { kept: !!(a.kept || b.kept) }) }; }
 
@@ -16,5 +18,5 @@ export function merge(a, b) {
   if (ea !== eb) return { era: Math.max(ea, eb), at, settings, progress: (ea > eb ? a : b).progress };
   const p = last.progress ?? {}, q = first.progress ?? {}, runs = {};
   for (const id of new Set([...Object.keys(p.runs ?? {}), ...Object.keys(q.runs ?? {})])) runs[id] = best(p.runs?.[id], q.runs?.[id]);
-  return { era: ea, at, settings, progress: { ...q, ...p, introDone: !!(p.introDone || q.introDone), seenLab: !!(p.seenLab || q.seenLab), secret: !!(p.secret || q.secret), eggs: { ...q.eggs, ...p.eggs }, met: { ...q.met, ...p.met }, earned: p.earned == null ? q.earned ?? null : Math.max(p.earned, q.earned ?? 0), spent: Math.max(p.spent ?? 0, q.spent ?? 0), bought: p.bought || q.bought ? { ...q.bought, ...p.bought } : null, drop: Math.max(p.drop ?? 0, q.drop ?? 0), board: p.board ?? q.board ?? null, best: Math.max(p.best ?? 0, q.best ?? 0), far: Math.max(p.far ?? 0, q.far ?? 0), runs, deeds: together(p.deeds, q.deeds), story: tale(p.story, q.story) } };
+  return { era: ea, at, settings, progress: { ...q, ...p, introDone: !!(p.introDone || q.introDone), seenLab: !!(p.seenLab || q.seenLab), secret: !!(p.secret || q.secret), eggs: { ...q.eggs, ...p.eggs }, met: { ...q.met, ...p.met }, earned: p.earned == null ? q.earned ?? null : Math.max(p.earned, q.earned ?? 0), spent: Math.max(p.spent ?? 0, q.spent ?? 0), bought: p.bought || q.bought ? { ...q.bought, ...p.bought } : null, drop: Math.max(p.drop ?? 0, q.drop ?? 0), board: p.board ?? q.board ?? null, best: Math.max(p.best ?? 0, q.best ?? 0), far: Math.max(p.far ?? 0, q.far ?? 0), runs, deeds: together(p.deeds, q.deeds), story: tale(p.story, q.story), ...(p.arcade || q.arcade ? { arcade: games(p.arcade, q.arcade) } : {}), ...(p.parlour || q.parlour ? { parlour: games(p.parlour, q.parlour) } : {}), ...(p.roofs || q.roofs ? { roofs: [...new Set([...(p.roofs ?? []), ...(q.roofs ?? [])])] } : {}) } };
 }

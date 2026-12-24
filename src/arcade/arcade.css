@@ -1,0 +1,15 @@
+#arcade { position: fixed; inset: 0; z-index: 46; display: none; place-items: center; background: rgb(14 9 18 / .72); font-family: Unbounded, "Arial Black", sans-serif; }
+#arcade.on { display: grid; }
+#arcade .cab { --c: #4fb8e8; box-sizing: border-box; width: min(94vw, calc((100vh - 232px) * 4 / 3 + 56px), 860px); min-width: 300px; padding: 16px 28px 20px; color: #f8f1ea; background: #23151a; border: 3px solid var(--c); clip-path: polygon(0 10px, 100% 0, calc(100% - 8px) 100%, 6px calc(100% - 6px)); }
+#arcade[data-id=invaders] .cab { --c: #e2648f; } #arcade[data-id=bricks] .cab { --c: #f2c14e; } #arcade[data-id=kiss] .cab { --c: #b07cf0; }
+#arcade h2 { margin: 0 0 10px; color: var(--c); font-size: 24px; line-height: 1.1; letter-spacing: -.03em; text-align: center; }
+#arcade .tube { position: relative; padding: 8px; background: #0b0b10; border-radius: 14px; }
+#arcade .tube::after { content: ""; position: absolute; inset: 8px; pointer-events: none; background: repeating-linear-gradient(#0000 0 2px, #0002 2px 4px); border-radius: 8px; }
+#arcade canvas { display: block; width: 100%; aspect-ratio: 4 / 3; image-rendering: pixelated; border-radius: 8px; touch-action: none; cursor: pointer; }
+#arcade .bar { display: flex; justify-content: space-between; align-items: baseline; margin-top: 10px; }
+#arcade .bar p { margin: 0; } #arcade .points { font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; } #arcade .aim { color: #cdbcb2; font-size: 13px; }
+#arcade .how { min-height: 1.4em; margin: 4px 0 12px; color: #e6d8cb; font: 15px/1.4 system-ui, sans-serif; }
+#arcade .acts { display: flex; gap: 10px; }
+#arcade button { min-height: 44px; padding: 8px 18px; color: #f8f1ea; background: #3d2730; border: 0; font: 500 14px/1.2 Unbounded, "Arial Black", sans-serif; cursor: pointer; clip-path: polygon(3px 3px, 100% 0, calc(100% - 4px) 100%, 0 calc(100% - 3px)); }
+#arcade button.main { color: #23151a; background: var(--c); } #arcade button:focus-visible { outline: 3px solid #fff; outline-offset: -5px; }
+@media (max-height: 460px) { #arcade .cab { display: grid; grid-template-columns: auto 190px; column-gap: 18px; width: auto; padding: 10px 20px; } #arcade .tube { grid-row: 1 / 5; width: calc((100vh - 60px) * 4 / 3); } #arcade h2 { font-size: 17px; text-align: left; } #arcade .bar { display: block; } #arcade .how { font-size: 13px; } #arcade .acts { flex-direction: column; } }

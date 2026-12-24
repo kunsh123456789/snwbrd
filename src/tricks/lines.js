@@ -62,6 +62,7 @@ export const SMASHED = [
 export const SHAVED_FIVE = ['Five trees and *not one* got a hand on me. Losers.', 'smug'];
 /** On the slopes with roofs, pipes and a groomer, and on her rope: each once a run. */
 export const ONCE = {
+  spider: ['Yes! Crawl, my pretty! ...I mean the *legs*. You can crawl later.', 'joy'],
   rope: ['Comfy down there? Don\'t answer. Your mouth\'s full of snow.', 'smug'],
   groomer: ['I just went over a man at *work*. He\'ll be thinking about that all day.', 'wink'],
   pipe: ['Up, down, up, down. *Finally*, somebody with rhythm. Me.', 'happy'],

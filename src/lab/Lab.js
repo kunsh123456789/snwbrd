@@ -363,7 +363,7 @@ export class Lab {
     return o.it;
   }
   touch(it) {
-    const line = it.press?.(), egg = this.eggs?.(it.id); this.sound.tick();
+    const line = it.press?.(), egg = this.eggs?.(it.id); this.sound.tick(); if (line === false && !egg?.line) return; // it has opened something
     if (egg?.n && !egg.line) [0, 0.09].forEach((d, i) => this.sound.tone?.(520 + 90 * egg.n, 520 + 90 * egg.n + 130 * i, 0.09, 0.035, 'triangle', 0.05 + d)); // warmer
     if (egg?.line) { [523, 659, 784, 1047, 1319].forEach((f, i) => this.sound.tone?.(f, f, 0.16, 0.05, 'square', i * 0.08)); this.say([...(line ? [Object.assign([...line], { poke: true })] : []), Object.assign([...egg.line], { poke: true }), ...this.waiting]); return; }
     this.aside(line ?? this.turn(`thing ${it.id}`, SAY.THINGS[it.id])); }
