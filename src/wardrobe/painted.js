@@ -34,16 +34,24 @@ export function drawn(material) {
   material.customProgramCacheKey = () => `drawn-${key}`; return material;
 }
 
+/** How much snow sticks to her, 0 to 1: on her clothes, her boots, her hair and her board, thickest on what faces up. Nobody else has any. */
+export const SNOWED = { value: 0 };
+const STUCK = `
+      if (uSnowed > 0.004) {
+        float up = normalize((vec4(vNormal, 0.0) * viewMatrix).xyz).y; vec2 sq = vPaintP.xy * 38.0 + vPaintP.z * 23.0 + vPaintN.xz;
+        float clump = 0.55 * pNoise(sq * 0.55) + 0.3 * pNoise(sq * 1.7 + 11.0) + 0.15 * pHash(floor(sq * 3.2)), lies = clump + 0.34 * up + 0.10;
+        float on = smoothstep(1.08 - 0.60 * uSnowed, 1.24 - 0.60 * uSnowed, lies); diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.60, 0.68, 0.84), vec3(0.93, 0.95, 0.99), smoothstep(0.35, 0.9, clump + 0.25 * up)), on * 0.95);
+      }`;
 /** `folk` geometry says for every corner how bare it is (skin is painted softly) and whose it is, so no two wear the same marks: see `folk` below. */
 function brush(material, kind) {
   const k = KINDS[kind], before = material.onBeforeCompile, f = (n) => n.toFixed(4);
   material.onBeforeCompile = (sh, gl) => {
-    before?.call(material, sh, gl); sh.uniforms.uPainted = painted.on;
+    before?.call(material, sh, gl); sh.uniforms.uPainted = painted.on; sh.uniforms.uSnowed = SNOWED;
     if (kind === 'linen') sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 cut;');
     if (kind === 'cloth') { sh.uniforms.uFlap = FLAP; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 smoothed; uniform vec4 uFlap;').replace(...LOOSE); }
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vPaintP, vPaintN; varying vec2 vPaintWho; ${kind === 'folk' ? 'attribute vec2 paintWho;' : ''}`).replace('#include <begin_vertex>', '#include <begin_vertex>\nvPaintP = ' + (kind === 'linen' ? 'cut' : 'position') + '; vPaintN = normal; vPaintWho = ' + ({ folk: 'paintWho', crowd: 'vec2(0.0, float(gl_InstanceID) * 3.0)' }[kind] ?? 'vec2(0.0)') + ';');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec3 vPaintP, vPaintN; varying vec2 vPaintWho; uniform float uPainted;
+      varying vec3 vPaintP, vPaintN; varying vec2 vPaintWho; uniform float uPainted, uSnowed;
       float pHash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
       float pNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(pHash(i), pHash(i + vec2(1, 0)), f.x), mix(pHash(i + vec2(0, 1)), pHash(i + 1.0), f.x), f.y); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
@@ -64,7 +72,7 @@ function brush(material, kind) {
         tone *= mix(vec3(1.0), mix(vec3(0.90, 0.96, 1.14), vec3(1.10, 1.02, 0.90), v), ${f(k.tint)}); // cool where it is dark, warm where it is light
         tone *= mix(vec3(1.0), vec3(0.74, 1.10, 0.88), moss * ${f(0.8 * k.tint)}); tone *= mix(vec3(1.0), vec3(1.34, 0.92, 0.74), rust * ${f(0.7 * k.tint)});
         diffuseColor.rgb = mix(tone, diffuseColor.rgb * (0.95 + 0.1 * v), vPaintWho.x);
-      }`).replace(...DRAWN);
+      }${/cloth|hair|leather|board/.test(kind) ? STUCK : ''}`).replace(...DRAWN);
   };
   material.userData.loose = kind === 'cloth'; material.customProgramCacheKey = () => `painted-${kind}-${material.name}`;
   return material;

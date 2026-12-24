@@ -1,3 +1,4 @@
+import { FLASH_GLSL } from './Landing.js';
 import { SPEED_GLSL } from './speed.js';
 import * as THREE from 'three';
 import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
@@ -55,7 +56,7 @@ export class Post {
     this.a = new THREE.WebGLRenderTarget(1, 1, half);
     this.b = new THREE.WebGLRenderTarget(1, 1, half);
     const sun = { value: new THREE.Vector2() }, aspect = { value: 1 }, px = { value: new THREE.Vector2() };
-    this.sun = sun; this.aspect = aspect; this.px = px; this.shine = { value: 0 }; this.rush = { value: 0 }; this.rushAt = { value: 0 }; this.aim = { value: new THREE.Vector2(0.5, 0.5) }; this.focus = { value: new THREE.Vector2(5, 0) }; this.wet = { value: new THREE.Vector2() }; // focus: how far off, and how soft the rest is; wet: how much snow has melted on the glass, and the time // rush: 0 to 1, how much the edges streak outward
+    this.sun = sun; this.aspect = aspect; this.px = px; this.shine = { value: 0 }; this.rush = { value: 0 }; this.flash = { value: new THREE.Vector4() }; this.rushAt = { value: 0 }; this.aim = { value: new THREE.Vector2(0.5, 0.5) }; this.focus = { value: new THREE.Vector2(5, 0) }; this.wet = { value: new THREE.Vector2() }; // focus: how far off, and how soft the rest is; wet: how much snow has melted on the glass, and the time // rush: 0 to 1, how much the edges streak outward
     this.pBright = pass(`uniform sampler2D uTex; uniform vec2 uPx;
       void main() {
         vec3 c = vec3(0.0);
@@ -123,6 +124,7 @@ export class Post {
     this.pFinal = pass(`${AIR_GLSL} uniform sampler2D uTex; uniform sampler2D uBloom; uniform sampler2D uRays; uniform float uShine; uniform sampler2D uDepth, uBeams; uniform float uAiry, uRush, uDark, uLamplit, uAspect; uniform vec2 uFocus, uWet; uniform sampler2D uShadow; ${EYE}
       ${LENS_GLSL}
       ${SPEED_GLSL}
+      ${FLASH_GLSL}
       ${LOOK_GLSL}
       ${RIM_GLSL}
       float shaded(float d, vec2 uv) { // from the half-size picture, only from what is as far away
@@ -162,10 +164,11 @@ export class Post {
         c = graded(c, own);
         vec2 v = vUv - 0.5; c *= 1.0 - 0.32 * dot(v, v); }
         c = mix(c * 12.92, 1.055 * pow(max(c, 0.0), vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
+        if (uFlash.w > 0.0) c = flashed(vUv, c);
         if (uRush > 0.02) c = speedLines(vUv, c, uRush);
         c += (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5) / 255.0; // no banding in the sky
         gl_FragColor = vec4(c, 1.0);
-      }`, { uTex: { value: this.scene.texture }, uBloom: { value: this.b.texture }, uRays: { value: this.rays.texture }, uShine: this.shine, uRush: this.rush, uRushAt: this.rushAt, uAim: this.aim, uFocus: this.focus, uWet: this.wet, uAspect: aspect, uDepth: depth, uBeams: { value: this.beams.texture }, uAiry: air, uShadow: { value: this.shade.texture }, uAir: AIR, uDark: { value: 0 }, uLamplit: { value: 0 }, uGradeShade: { value: this.grade.shade }, uGradeLight: { value: this.grade.light }, uRim: this.rim, uRimAt: this.rimAt, ...lens });
+      }`, { uTex: { value: this.scene.texture }, uBloom: { value: this.b.texture }, uRays: { value: this.rays.texture }, uShine: this.shine, uRush: this.rush, uFlash: this.flash, uRushAt: this.rushAt, uAim: this.aim, uFocus: this.focus, uWet: this.wet, uAspect: aspect, uDepth: depth, uBeams: { value: this.beams.texture }, uAiry: air, uShadow: { value: this.shade.texture }, uAir: AIR, uDark: { value: 0 }, uLamplit: { value: 0 }, uGradeShade: { value: this.grade.shade }, uGradeLight: { value: this.grade.light }, uRim: this.rim, uRimAt: this.rimAt, ...lens });
     this._v = new THREE.Vector3();
   }
 

@@ -5,6 +5,7 @@ import { SnowMap, blend } from '../sim/SnowMap.js';
 import { Terrain } from '../sim/Terrain.js';
 import { Bumps } from '../sim/Bumps.js';
 import { RIDE_Y, TERRACE } from './runs.js';
+import { snowOn, corners } from './roofs.js';
 import { YARD, land, bare, decked } from './land.js';
 
 const TOP = TERRACE.z + YARD.z0;              // world z where the terrace's snow begins, a little under the end of the hill's
@@ -28,7 +29,8 @@ class Level extends Terrain {
     try { return super.picture(sun, out); } finally { this.heights = ridden; }
   }
   centre() { return 0; }
-  ride(x, s) { return this.height(x, s); }
+  on = null;                                            // the roof she is on or over, if any (roofs.js): only then is it there to ride on
+  ride(x, s) { const h = this.on && snowOn(this.on, x, YARD.z0 + s); return h ? UNDER + h : this.height(x, s); }
 }
 /** Fast, but for the soft snow just past the finish. Boards and boost strips are marked as ice, which keeps the snow off them, but her edges hold on them. */
 class Trodden extends SnowMap {
@@ -46,7 +48,7 @@ class Trodden extends SnowMap {
 
 /** The ground of the village, to ride on: the same set of things the hill has. `walls` are the village's, in world metres. */
 export class Yard {
-  constructor(physics, walls) {
+  constructor(physics, walls, roofs = []) {
     const cfg = { width: YARD.half * 2, length: YARD.z1 - YARD.z0, angleDeg: 0, origin: [0, RIDE_Y - UNDER, TOP] };
     this.slope = new Slope(physics, cfg);
     this.terrain = new Level(this.slope.cfg);
@@ -59,6 +61,7 @@ export class Yard {
     for (const b of walls.boxes) { if (b.wet) continue; const h = (b.h ?? 3) / 2; const c = solid(RAPIER.ColliderDesc.cuboid(b.hw, h + 0.25, b.hd), b.x, y + b.y + h - 0.25, b.z, b.rot); if (b.prop) b.prop.collider = c; }
     this.trees = []; // what stands there that she can go through (Smash.js). `walls`: where the walker and the dodging have it
     for (const w of walls.circles) { if (w.wet) continue; const h = (w.h ?? 2.9) / 2, c = solid(RAPIER.ColliderDesc.cylinder(h + 0.25, w.r), w.x, y + w.y + h - 0.25, w.z); if (w.prop) w.prop.collider = c; if (w.tree) { if (!w.tree.walls.includes(w)) w.tree.walls.push(w); this.trees.push({ kind: 'tree', x: w.x, y: y + w.y, z: w.z, r: w.r, tall: 2 * h, size: w.tree.size, walls: w.tree.walls, solid: c }); } }
+    for (const r of roofs) { const c = RAPIER.ColliderDesc.convexHull(corners(r)); if (c) physics.world.createCollider(c.setFriction(0.05).setFrictionCombineRule(RAPIER.CoefficientCombineRule.Min), body); }
     for (const s of [-1, 1]) solid(RAPIER.ColliderDesc.cuboid(36, 12, 1), s * 92, y, walls.limits.z[0] - 1.4); // either side of the hill. Everywhere else she can ride on out (wild/)
   }
 }

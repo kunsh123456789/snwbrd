@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { roofOf, off, Tramps, TRAMP } from './roofs.js';
 import { flames } from '../render/flames.js';
 import { Fumes } from '../render/Fumes.js';
 import { Kit, aside, picture, rnd } from './Kit.js';
@@ -39,6 +40,7 @@ export class Village {
     this.walls = { boxes: [], circles: [], limits: { x: LIMITS.x, z: LIMITS.z } };
     this.time = 0;
     this.outside = [];                                  // firs just past the fence: { x, z, size }, in the world
+    this.roofs = [];                                    // see roofs.js
     this.doors = [];                                    // { id, x, z, rot }: what is behind them is in rooms/
     this.props = new Breakables(this.group);
     this.chimneys = [];
@@ -48,11 +50,11 @@ export class Village {
     this.near(-11, 64, 1, () => this.cafe());
     this.near(0, 120, 2, () => this.street());
     this.near(-32, 132, 2, () => this.pool());
-    this.homes(); this.signs(); this.edge(); this.lamps(); this.park(); this.scatter(); cosy(this, board); this.cosy.seat(); this.ground(); this.trees(); this.smoke();
+    this.homes(); this.signs(); this.edge(); this.lamps(); this.park(); this.scatter(); cosy(this, board); this.cosy.seat(); this.springs(); this.ground(); this.trees(); this.smoke();
     calm(this.group);
     this.props.build();
     for (const p of this.props.all) { const { r, box, h, rope } = PROPS[p.kind], w = { x: p.x, z: p.z, y: p.y, h, prop: p }; if (rope) continue; if (box) this.walls.boxes.push({ ...w, hw: box[0], hd: box[1], rot: p.rot }); else this.walls.circles.push({ ...w, r }); }
-    this.strips = new Strips(this.group);
+    this.strips = new Strips(this.group); this.tramps = new Tramps(this.group, this.jumps);
   }
 
   /** Build a part of the village round a point of its own, on one of the broad steps of the valley. */
@@ -163,7 +165,8 @@ export class Village {
   }
 
   place(opts, x, z, rot) {
-    const g = this.put(this.chalet(opts), x, z, rot, [opts.w / 2 + 0.25, opts.d / 2 + 0.25, 9]);
+    const [X, Z] = this.out(x, z), roof = roofOf(opts, X, this.oy ?? land(X, Z), Z, rot, opts.sign?.text ?? 'House'), g = this.put(this.chalet(opts), x, z, rot, [opts.w / 2 + 0.25, opts.d / 2 + 0.25, roof.wall]);
+    if (!opts.beyond) { this.roofs.push(roof); const [u, v] = off(roof, g.userData.chimney[0], g.userData.chimney[2]); this.walls.boxes.push({ x: u, z: v, hw: 0.6, hd: 0.6, rot, h: g.userData.chimney[1] - roof.wall - 0.2, y: roof.y + roof.wall }); }
     this.block(x, z, rot, 1.5, 0.85, 0.6, opts.door ?? 0, opts.d / 2 + 0.35); // reaching back into the house, so that nobody is pushed that way
     this.chimneys.push(g.localToWorld(new THREE.Vector3(...g.userData.chimney)).sub(this.group.position));
     if (!opts.beyond) this.door(opts.sign?.text ?? null, ...Village.from(x, z, rot, opts.door ?? 0, opts.d / 2 + 1.75), rot);
@@ -182,7 +185,8 @@ export class Village {
     { const [x, z] = Village.from(L.x, L.z, L.rot, 0, 19.2); this.door('lodge', x, z, L.rot); }
     { // a second, smaller hall on the side toward the gondola
       const k = new Kit(); hall(k, 10.5, -5, 5, { eave: 2.5, over: 1.6 }); siding(k, 10, 0.3, 0.9, 5, SIDING, { z: -4.9 }); stones(k, 1.6, 1.5, 6.4, { x: -3.6, z: -1 }); k.box([2, 0.3, 1.9], SNOW, { at: [-3.6, 6.5, -1] });
-      const [x, z] = Village.from(L.x, L.z, L.rot, 20.6, 3); this.put(k, x, z, L.rot); this.block(x, z, L.rot, 12.6, 5.4, 7, -6.2); for (const u of [-6, 6]) this.round(...Village.from(x, z, L.rot, u, 6.65), 0.6);
+      const [x, z] = Village.from(L.x, L.z, L.rot, 20.6, 3); this.put(k, x, z, L.rot); this.block(x, z, L.rot, 5.75, 5.4, 7, -13.05); this.block(x, z, L.rot, 7.0, 5.4, 2.3, -0.6); this.block(x, z, L.rot, 1, 0.95, 6.6, -3.6, -1);
+      { const [X, Z] = this.out(x, z); this.roofs.push({ x: X, z: Z, y: this.oy, rot: L.rot, name: 'THE LODGE', hw: 5.25 + 1.6, hd: 6.2, k: 0.56, top: 2.5 + 5.25 * 0.56, wall: 2.5 }); } for (const u of [-6, 6]) this.round(...Village.from(x, z, L.rot, u, 6.65), 0.6);
     }
     { const s = board('THE LODGE', 4.2, 0.85, '#4a2f22', '#f4ecd9'), [x, z] = Village.from(L.x, L.z, L.rot, 13.4, 19), k = new Kit(); k.box([0.4, 5, 0.4], BEAM, { at: [-2.4, 2.5, 0] }).box([5, 0.28, 0.28], BEAM, { at: [-0.1, 4.6, 0] }).box([5.1, 0.16, 0.4], SNOW, { at: [-0.1, 4.82, 0] }); for (const u of [-1.6, 1.6]) k.pipe([[u, 4.5, 0], [u, 4.1, 0]], 0.025, IRON); const p = this.put(k, x, z, L.rot); s.position.set(0, 3.7, 0.02); p.add(s); this.round(...Village.from(x, z, L.rot, -2.4, 0), 0.3); }
     if (true) { // basement entrance: a low stone hut over the stairs down
@@ -455,6 +459,24 @@ export class Village {
     for (const [x, z] of [[-3, 212.5], [3, 212.5]]) this.prop('cone', x, z);
   }
 
+  /** For every roof a trampoline that throws her onto it, on whichever side there is room to come at it: { x, y, z, roof, aim, way }. */
+  springs() {
+    this.jumps = []; const free = (x, z, r) => Math.abs(x) < 118 && z > -60 && z < 252 && !this.walls.boxes.some((b) => { const c = Math.cos(b.rot), s = Math.sin(b.rot), dx = x - b.x, dz = z - b.z; return Math.abs(dx * c - dz * s) < b.hw + r && Math.abs(dx * s + dz * c) < b.hd + r; }) && !this.walls.circles.some((c) => Math.hypot(c.x - x, c.z - z) < c.r + r) && !this.props.all.some((p) => Math.hypot(p.x - x, p.z - z) < 0.6 + r)
+      && !RAMPS.some((q) => { const [u, v] = along(q, x, z); return u > -6 && u < q.run + 6 && Math.abs(v) < q.w / 2 + r; }) && !BOOSTS.some((b) => Math.hypot(b.x - x, b.z - z) < 3.4 + r) && !this.doors.some((d) => Math.hypot(d.x - x, d.z - z) < 2.4 + r) && !this.jumps.some((t) => Math.hypot(t.x - x, t.z - z) < 9);
+    for (const roof of this.roofs) {
+      let best = null;
+      for (const side of [-1, 1]) for (let far = 5; far <= 12; far += 1) for (const v of [0, -1.6, 1.6, -3, 3]) {
+        const [x, z] = off(roof, side * (roof.hw + far), v), way = [(roof.x - x), (roof.z - z)], l = Math.hypot(...way); way[0] /= l; way[1] /= l; if (!free(x, z, TRAMP.r + 0.8)) continue;
+        let run = 0; while (run < 16 && free(x - way[0] * (run + 2), z - way[1] * (run + 2), 0.9)) run += 1; if (run < 5) continue;
+        const steep = Math.abs(land(x + 1.5, z) - land(x - 1.5, z)) + Math.abs(land(x, z + 1.5) - land(x, z - 1.5)); if (steep > 0.5) continue;
+        const inWay = WAYS.some(([w, ...p]) => p.some(([a, b], i) => { if (!i) return false; const [c, d] = p[i - 1], dx = a - c, dz = b - d, t = Math.min(1, Math.max(0, ((x - c) * dx + (z - d) * dz) / (dx * dx + dz * dz))); return Math.hypot(c + dx * t - x, d + dz * t - z) < w / 2 + 1; })), good = run - Math.abs(far - 7) - Math.abs(v) * 0.5 - (inWay ? 30 : 0);
+        if (good > -12 && (!best || good > best.good)) best = { x, z, y: land(x, z), roof, aim: { x: roof.x, z: roof.z }, way, good };
+      }
+      if (best) this.jumps.push(best);
+    }
+    for (const t of this.jumps) (this.walls.keep ??= []).push({ x: t.x, z: t.z, y: t.y, hw: 1.7, hd: 1.7, rot: 0, h: 1 });
+  }
+
   /** Is this somewhere she might be riding, or people walking? */
   busy(x, z) {
     if (this.cosy.busy(x, z)) return true;
@@ -472,7 +494,7 @@ export class Village {
     for (let i = 0; i < 6000 && spots.length < 430; i++) {
       const x = (rand() - 0.5) * 286, z = -74 + rand() * 352, wild = beyond(x, z);
       if (wild ? (Math.abs(x) < 9 && z > 250) : grove(x, z) < 0.42 - 0.5 * rand() || this.busy(x, z)) continue;
-      if (this.walls.boxes.some((b) => Math.hypot(b.x - x, b.z - z) < Math.max(b.hw, b.hd) + 2.5) || this.walls.circles.some((c) => Math.hypot(c.x - x, c.z - z) < c.r + 1.8) || this.props.all.some((c) => Math.hypot(c.x - x, c.z - z) < 2.2) || spots.some((s) => Math.hypot(s[0] - x, s[1] - z) < 3)) continue;
+      if (this.walls.boxes.some((b) => Math.hypot(b.x - x, b.z - z) < Math.max(b.hw, b.hd) + 2.5) || this.walls.circles.some((c) => Math.hypot(c.x - x, c.z - z) < c.r + 1.8) || this.props.all.some((c) => Math.hypot(c.x - x, c.z - z) < 2.2) || this.jumps.some((t) => { const [u, v] = [x - t.x, z - t.z], a = -(u * t.way[0] + v * t.way[1]); return Math.hypot(u, v) < 4.5 || (a > 0 && a < 14 && Math.abs(u * t.way[1] - v * t.way[0]) < 2.6); }) || spots.some((s) => Math.hypot(s[0] - x, s[1] - z) < 3)) continue;
       spots.push([x, z, 0.8 + 0.75 * rand()]);
     }
     const o = new THREE.Object3D(); this.forest = new Forest(this.group, spots.length + 4);
@@ -484,7 +506,7 @@ export class Village {
 
   /** `her`: where she is, { x, z }, for what gets put up again behind her back. */
   update(dt, near, her = null) {
-    this.time += dt; uRoom.value.w = this.time; this.props.update(dt, her); this.strips.update(dt);
+    this.time += dt; uRoom.value.w = this.time; this.props.update(dt, her); this.strips.update(dt); this.tramps.update(dt);
     const t = this.time;
     this.fire.intensity = near ? 34 + 9 * Math.sin(t * 11) + 6 * Math.sin(t * 23.7) : 0;
     if (!near) return;

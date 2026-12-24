@@ -402,12 +402,13 @@ export class SnowFX {
       this.airTime += dt;
       this.fall = Math.max(0, -s.velocity.dot(s.groundNormal));
     }
-    this.field.print(group, s, impact);
+    if (this.aloft) this.field.prev = null; else this.field.print(group, s, impact); // `aloft`: on a roof, whose snow is not this
     this.field.update(group);
     const at = this.field.local(group.position, _d);
     const top = this.field.depthAt(at.x, at.z) - at.y;
     this.spray.up.copy(s.groundNormal);
     this.spray.depth = s.groundNormal.dot(group.position) + top * s.groundNormal.dot(this.field.slope.normal);
+    if (this.aloft) this.spray.depth = s.groundNormal.dot(group.position) - 0.06;
     this.spray.emit(dt, group, s);
     this.spray.trail(dt, group, s);
     this.spray.erupt(dt, group, s);

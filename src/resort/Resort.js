@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { roofAt } from './roofs.js';
 import { Village, SIZE, MID } from './Village.js';
 import { land } from './land.js';
 import { LEAP } from '../config.js';
@@ -48,7 +49,7 @@ export class Resort {
     this.lift = new Lift(scene); this.gondola = new Gondola(scene); this.ropes = new LiftBodies(physics, [this.lift, this.gondola], (...a) => this.onRope?.(...a)); this.summit = new Summit(scene, physics); this.aim = null; // `aim`: the run she means to take up there
     const { uTerrain, uBounds, uGroomed } = field.uniforms;
     this.far = new FarHill(scene, slope, terrain, { uTerrain, uBounds, uGroomed });
-    this.yard = new Yard(physics, this.walls());
+    this.yard = new Yard(physics, this.walls(), this.village.roofs);
     this.trod = { map: this.village.paths, size: SIZE, offset: [0, TERRACE.z + MID - this.yard.slope.origin.z] };
     this.open = this.walls(); this.open.boxes.push(...this.ropes.boxes); // the chairs and cabins that come by
     this.beside = 0;                                    // 0..1, how far the camera has moved over for whoever is talking to her
@@ -108,6 +109,7 @@ export class Resort {
   groundAt(x, z, out = this._ground ??= { y: 0, normal: new THREE.Vector3() }) {
     if (this.room) { out.y = TERRACE.y; out.normal.set(0, 1, 0); return out; }
     const on = this.isUp(x, z) ? this.wild : z > SEAM ? this.yard : this.hill, { slope, bumps, map } = on, up = slope.normal;
+    if (on === this.yard && this.active) { const p = this.walker.position; on.terrain.on = roofAt(this.village.roofs, p.x, p.y - TERRACE.y + 0.3, p.z - TERRACE.z, on.terrain.on); }
     let s = 0, h = 0;
     for (let i = 0; i < 4; i++) { // straight down onto a tilted grid: a few goes settle it
       s = (z - slope.origin.z - h * up.z) / slope.downhill.z;
@@ -195,7 +197,7 @@ export class Resort {
     this.active = true; this.mode = 'foot'; w.walls = this.isUp(position.x, position.z) ? this.summit.walls : this.open;
     w.sit(false); w.group.visible = true;
     this.show(true);
-    w.place(position.x, this.groundAt(position.x, position.z).y, position.z, heading - Math.PI / 2);
+    w.position.copy(position); w.place(position.x, this.groundAt(position.x, position.z).y, position.z, heading - Math.PI / 2);
     w.stow(this.boardAt(position, heading, 0), heading);
     this.yaw = yaw; this.pitch = 0.2; this.dragged = 0;
     this.eye.set(position.x, w.position.y + 1.35, position.z);

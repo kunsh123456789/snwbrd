@@ -197,7 +197,7 @@ export class Walker {
     this.asked -= dt; this.landed += dt;
     const p = this.position;
     if (!this.air && this.asked > 0 && !this.shot && !this.seated) { this.air = { name: Math.hypot(this.velocity.x, this.velocity.z) > 3 ? 'Bound' : 'Jump', up: JUMP }; this.asked = 0; this.fresh = true; }
-    if (!this.air && !this.shot && p.y - ground > 0.45 && p.y - ground < 6 && Math.hypot(this.velocity.x, this.velocity.z) > 2.5) { this.air = { name: 'Bound', up: clamp(this.climb ?? 0, 0, 5) }; this.fresh = true; } // off the end of something
+    if (!this.air && !this.shot && p.y - ground > 0.45 && p.y - ground < 14 && Math.hypot(this.velocity.x, this.velocity.z) > 2.5) { this.air = { name: 'Bound', up: clamp(this.climb ?? 0, 0, 5) }; this.fresh = true; } // off the end of something
     if (!this.air) { const y = p.y; p.y += (ground - p.y) * (1 - Math.exp(-(Math.abs(ground - p.y) > 1 ? 60 : 16) * dt)); if (dt > 0) this.climb = lerp(this.climb ?? 0, (p.y - y) / dt, 1 - Math.exp(-12 * dt)); return 0; }
     const a = this.air; p.y += a.up * dt - 0.5 * WEIGHT * dt * dt; a.up -= WEIGHT * dt;
     if (p.y > ground || a.up > 0) return 0;
