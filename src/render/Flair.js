@@ -36,9 +36,11 @@ export class Flair {
   /** She rides. `off`: not on the snow of the hill. `falls`: how much it snows, 0 to 1. */
   ride(dt, view, tricks, state, { off = false, falls = 0, lit = null } = {}) {
     const s = view.rider.state; this.air = s.grounded ? 0 : (this.air ?? 0) + dt; inLight(state, LIT, this.lit); if (lit) this.lit.lerp(lit, 0.35); inShade(state, SHADE, this.shade);
-    const kind = tricks.rail ? null : Flair.kind(tricks, s, this.air); if (kind) this.kind = kind; this.ribbons.update(dt, kind, this.tips(view), Math.min(1, (tricks.combo?.items.length ?? 0) / FULL)); this.wave.update(dt, view.group, s, this.lit, this.shade, off || !!tricks.rail); this.landing.update(dt, this.lit, this.shade);
+    const kind = tricks.rail ? null : Flair.kind(tricks, s, this.air); this.live = kind; if (kind) this.kind = kind; this.ribbons.update(dt, kind, this.tips(view), Math.min(1, (tricks.combo?.items.length ?? 0) / FULL)); this.wave.update(dt, view.group, s, this.lit, this.shade, off || !!tricks.rail); this.landing.update(dt, this.lit, this.shade);
     this.gather(dt, (s.grounded ? this.wave.much / TAKES : 0) + falls * 0.006 * (1 + Math.min(2, s.speed / 14)), MELTS);
   }
+  /** From the tape of a ride (run/Replay.js): the ribbons and what the landing throws up. */
+  show(dt, view, kind, best, state) { inLight(state, LIT, this.lit); inShade(state, SHADE, this.shade); if (kind) this.kind = kind; this.ribbons.update(dt, kind, this.tips(view), Math.min(1, best.names.length / FULL + 0.25)); this.landing.update(dt, this.lit, this.shade); }
   /** She does not, or is indoors. */
   rest(dt, state, inside, falls = 0) { inLight(state, LIT, this.lit); inShade(state, SHADE, this.shade); this.ribbons.update(dt, null, this.ends); this.landing.update(dt, this.lit, this.shade); this.wave.object.visible = false; this.gather(dt, inside ? 0 : falls * 0.006, inside ? INDOORS : MELTS); }
   gather(dt, more, melts) { this.snow = Math.max(0, Math.min(1, this.snow + more * dt - (more > 0.004 ? 0 : dt / melts))); const v = SNOWED; v.value += (this.snow - v.value) * (1 - Math.exp(-9 * dt)); if (v.value < 0.003) v.value = 0; }

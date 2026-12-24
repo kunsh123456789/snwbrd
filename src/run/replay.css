@@ -1,0 +1,19 @@
+.replaying > *:not(#game, #replay, script) { opacity: 0 !important; pointer-events: none !important; transition: none !important; }
+#replay { position: fixed; inset: 0; z-index: 9; pointer-events: none; color: #fff; }
+#replay[hidden] { display: none; }
+#replay .bar { position: absolute; left: 0; right: 0; height: 9vh; background: #0d0a0f; animation: replay-bar .5s cubic-bezier(.2, .8, .3, 1) both; }
+#replay .bar.top { top: 0; transform-origin: top; }
+#replay .bar.low { bottom: 0; transform-origin: bottom; }
+@keyframes replay-bar { from { transform: scaleY(0); } }
+#replay .say { position: absolute; left: max(24px, env(safe-area-inset-left)); bottom: calc(9vh + 22px); max-width: min(560px, 60vw); }
+#replay .say small { display: inline-block; padding: .35em .8em .4em .7em; background: var(--ink, #24161c); font: 600 13px/1.1 Unbounded, "Arial Black", sans-serif; clip-path: polygon(3px 0, 100% 12%, 98% 94%, 0 100%); }
+#replay .say h2 { margin: 8px 0 4px; font: 800 clamp(22px, 3.4vw, 40px)/1.05 Unbounded, "Arial Black", sans-serif; letter-spacing: -.035em; text-shadow: 0 2px 14px #0009, 0 1px 2px #000a; }
+#replay .say p { margin: 0; font: 600 16px/1.2 Unbounded, "Arial Black", sans-serif; text-shadow: 0 1px 8px #000b, 0 1px 2px #000a; }
+#replay .acts { position: absolute; right: max(24px, env(safe-area-inset-right)); bottom: calc(9vh + 22px); display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; max-width: 46vw; pointer-events: auto; }
+#replay .acts button { min-height: 44px; padding: 0 16px; border: 0; background: var(--ink, #24161c); color: #fff; font: 600 13px/1 Unbounded, "Arial Black", sans-serif; cursor: pointer; clip-path: polygon(3px 0, 100% 5%, calc(100% - 3px) 100%, 0 96%); }
+#replay .acts button.main { background: #c8410c; }
+#replay .acts button:hover { background: #fff; color: #24161c; }
+#replay .acts button:focus-visible { outline: 3px solid #fff; outline-offset: -5px; }
+#replay .note { position: absolute; right: max(24px, env(safe-area-inset-right)); bottom: 2.4vh; margin: 0; font-size: 15px; }
+@media (max-aspect-ratio: 1/1) { #replay .say { bottom: calc(9vh + 130px); max-width: 88vw; } #replay .acts { left: 16px; right: 16px; max-width: none; justify-content: flex-start; } }
+@media (prefers-reduced-motion: reduce) { #replay .bar { animation: none; } }
