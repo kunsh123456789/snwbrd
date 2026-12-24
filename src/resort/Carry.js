@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Hands, GRIPS, facing } from '../story/Hands.js';
+import { oldHelmet } from '../story/old.js';
 import { SPEECH } from '../story/errands.js';
 
 const { smoothstep, lerp } = THREE.MathUtils, V = (x, y, z) => new THREE.Vector3(x, y, z), DEEP = 0.46;
@@ -10,7 +11,7 @@ const HUG = { curl: [0.55, 0.35, 0.25], spread: 0.05, thumb: [0.1, 0.4, 0.2] }, 
 export class Carry {
   constructor(scene) {
     this.hands = new Hands(); this.group = new THREE.Group(); this.group.visible = false; this.hands.group.visible = true; this.group.add(this.hands.group); scene.add(this.group);
-    this.box = this.parcel(); this.items = { cuff: this.cuff(), crop: this.crop(), shorts: this.shorts() }; this.paper = this.sheet(); this.snack = this.cone(); this.bags = [this.bag('#c98a3c', '#7a3a4a', 0), this.bag('#7a3a4a', '#e9dfc8', 1), this.bag('#2f6b6d', '#e9c04a', 2)]; this.hold = new THREE.Group(); this.hold.add(this.box, this.paper, this.snack.g, ...this.bags, ...Object.values(this.items)); this.group.add(this.hold);
+    this.box = this.parcel(); this.items = { cuff: this.cuff(), crop: this.crop(), shorts: this.shorts(), helmet: this.old() }; this.paper = this.sheet(); this.snack = this.cone(); this.bags = [this.bag('#c98a3c', '#7a3a4a', 0), this.bag('#7a3a4a', '#e9dfc8', 1), this.bag('#2f6b6d', '#e9c04a', 2)]; this.hold = new THREE.Group(); this.hold.add(this.box, this.paper, this.snack.g, ...this.bags, ...Object.values(this.items)); this.group.add(this.hold);
     this.group.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.frustumCulled = false; } }); this.what = null; this.up = 0; this.clear();
   }
   mat(color, more = {}) { return new THREE.MeshStandardMaterial({ color, roughness: 0.8, ...more }); }
@@ -40,6 +41,8 @@ export class Carry {
     const wool = this.mat(['#a63d2f', '#e9c04a', '#c0563a'][i], { roughness: 1 }), soft = this.mat('#e9dfc8', { roughness: 1 }); for (let j = 0; j < 5; j++) add(new THREE.SphereGeometry(0.036, 14, 10), j % 2 ? wool : soft, -0.055 + j * 0.028, y + h / 2 - 0.006, (j % 2 - 0.5) * 0.03).scale.y = 0.75; return g;
   }
   crop() { const g = new THREE.Group(), m = this.mat(LEATHER, { roughness: 0.45 }), rod = new THREE.Mesh(new THREE.CylinderGeometry(0.0035, 0.007, 0.34, 8), m), tip = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.055, 0.004), m), band = new THREE.Mesh(new THREE.CylinderGeometry(0.0082, 0.0082, 0.012, 8), this.mat('#b3312c')); rod.position.y = 0.12; tip.position.y = 0.31; band.position.y = 0.045; g.add(rod, tip, band); return g; }
+  /** From under the bench in the garage: held by its rim. */
+  old() { const g = new THREE.Group(), h = oldHelmet(); h.position.set(-0.105, 0.03, -0.02); h.rotation.set(0.35, -0.5, 0.12); g.add(h); return g; }
   shorts() {
     const s = new THREE.Shape(); s.moveTo(-0.05, 0.1); s.lineTo(0.05, 0.1); s.lineTo(0.064, 0.02); s.lineTo(0.012, 0.014); s.lineTo(0, 0.042); s.lineTo(-0.012, 0.014); s.lineTo(-0.064, 0.02); s.closePath();
     const g = new THREE.Group(), m = this.mat(LEATHER, { roughness: 0.35 }), body = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: 0.016, bevelSize: 0.003, bevelThickness: 0.003, bevelSegments: 2 }), m), belt = new THREE.Mesh(new THREE.BoxGeometry(0.106, 0.013, 0.026), this.mat('#4a3438')), clasp = new THREE.Mesh(new THREE.BoxGeometry(0.017, 0.016, 0.03), this.mat(STEEL, { metalness: 0.7, roughness: 0.3 })); belt.position.set(0, 0.098, 0.008); clasp.position.set(0, 0.098, 0.008); g.add(body, belt, clasp); return g;
@@ -66,7 +69,7 @@ export class Carry {
     this.t += dt; const want = on && this.what && this.out ? 1 : 0; this.up += (want - this.up) * (1 - Math.exp(-(this.act === 'drop' ? 12 : 7) * dt)); if (this.up < 0.01 && !this.out) this.what = null;
     const g = this.group; g.visible = !!this.what && this.up > 0.01 && on; if (!g.visible) return; camera.updateMatrixWorld(); g.position.setFromMatrixPosition(camera.matrixWorld); g.quaternion.setFromRotationMatrix(camera.matrixWorld); this.time = (this.time ?? 0) + dt;
     const tall = Math.tan(camera.fov * Math.PI / 360) * DEEP, wide = tall * camera.aspect, small = Math.min(1, wide / 0.26) * (this.what === 'parcel' ? 0.74 : this.what === 'things' ? 0.85 : 0.95); g.scale.setScalar(1);
-    const near = (this.k ??= 0) + (((this.act === 'open' && this.t < 2.6) || this.act === 'read' || (this.what === 'things' && ['cuff', 'crop', 'shorts', 'all'].includes(this.act)) ? 1 : 0) - this.k) * (1 - Math.exp(-6 * dt)); this.k = near;
+    const near = (this.k ??= 0) + (((this.act === 'open' && this.t < 2.6) || this.act === 'read' || (this.what === 'things' && ['cuff', 'crop', 'shorts', 'helmet', 'all'].includes(this.act)) ? 1 : 0) - this.k) * (1 - Math.exp(-6 * dt)); this.k = near;
     const shake = still ? 0 : this.buzz * this.buzz * 0.0065 + this.buzz * 0.0009, jx = shake * Math.sin(this.time * 173), jy = shake * Math.cos(this.time * 151), low = 0.3 * (1 - smoothstep(this.up, 0, 1)) + (this.act === 'drop' ? 1.4 * Math.min(0.5, this.t) ** 2 : 0), thrust = this.act === 'give' ? 0.12 * smoothstep(this.t, 0, 0.5) : 0;
     const { box, paper, items } = this, { left, right } = this.hands; box.visible = this.what === 'parcel'; paper.visible = this.what === 'paper'; this.snack.g.visible = this.what === 'cone'; for (const b of this.bags) b.visible = false; for (const n in items) items[n].visible = false; const h = this.hold; h.scale.setScalar(small); h.rotation.set(0, 0, 0); left.group.visible = left.arm.visible = right.group.visible = right.arm.visible = true;
     if (this.what !== 'cone') right.palm.visible = right.arm.visible = true;
@@ -78,7 +81,7 @@ export class Carry {
       const all = this.act === 'all', x = Math.min(0.15, wide * 0.5); h.position.set(0, -tall + lerp(0.015, 0.1, near) * small - low, -DEEP - 0.05 * near - thrust);
       const put = (o, n, u, turn) => { const it = items[n]; it.visible = true; it.position.set(u / small, 0, 0); it.rotation.set(0.1, 0, turn + 0.05 * Math.sin(this.time * 2.2 + u * 9)); this.grip(o, V(u / small + o.side * 0.012, -0.045, 0.045), facing(-o.side * 0.25, 0.95, 0), V(u / small + o.side * 0.1, -0.22, 0.3), FIST, small); };
       put(right, this.show, x, -0.12); if (all) put(left, this.show === 'cuff' ? 'crop' : 'cuff', -x, 0.14); else { left.group.visible = false; left.palm.visible = left.arm.visible = false; }
-      if (all) { const n = Object.keys(items).find((k) => !items[k].visible), it = items[n]; it.visible = true; it.position.set(x * 0.72 / small, 0.012, -0.03); it.rotation.set(0.1, 0, 0.3); }
+      if (all) { const n = ['cuff', 'crop', 'shorts'].find((k) => !items[k].visible), it = items[n]; it.visible = true; it.position.set(x * 0.72 / small, 0.012, -0.03); it.rotation.set(0.1, 0, 0.3); }
       left.palm.visible = all;
     } else if (this.what === 'cone') {
       right.group.visible = right.palm.visible = right.arm.visible = false; const e = this.eaten, x = -Math.min(0.13, wide * 0.42), sip = e.id === 'punch'; h.position.set(x, -tall + 0.085 * small - low + 0.004 * Math.sin(this.time * 1.7), -DEEP); h.rotation.set(0.24, 0, 0.1); h.updateMatrix(); h.updateWorldMatrix(true, false); e.t += dt;

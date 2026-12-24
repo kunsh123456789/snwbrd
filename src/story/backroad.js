@@ -36,7 +36,7 @@ export const GARAGE = {
   road: [
     { do: 'keys', rest: 1.2 }, { reply: 'What\'s down that road?' }, { do: 'stern', rest: 1.0 }, { say: ['Nothing. You don\'t go down there.', 'content'] },
     { ask: [{ text: 'Why not?', then: [{ say: ['Because I *said*.', 'angry'] }] }, { text: 'Is it dangerous?', then: [{ do: 'close', say: ['Piggy. Look at me. *Not that road.*', 'content'] }] }] },
-    { say: ['I\'ll start the snowmobile. Wait here. That\'s not a joke one.', 'content'] }, { do: 'corner', rest: 3.6 }, { do: 'cough' }, { rest: 4.5 }, { do: 'watched' }, { reply: 'Pick up the board', act: true }, { do: 'pick', rest: 0.4 },
+    { say: ['I\'ll start the snowmobile. Wait here. That\'s not a joke one.', 'content'] }, { do: 'corner', rest: 3.6 }, { do: 'cough' }, { rest: 4.5 }, { do: 'watched' }, { reply: 'Pick up the board', act: true }, { do: 'pick', rest: 3.3 },
   ],
 };
 /** Down the road: what he hears from behind him, and what he remembers her saying. */

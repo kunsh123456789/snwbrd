@@ -2,14 +2,15 @@ import { SCENES } from './scenes.js';
 import { LIFTS } from './lifts.js';
 import { MISSIONS, jobs } from './missions.js';
 import { ERRANDS } from './errands.js';
+import { STAGES } from './backroad.js';
 
 /** The story in order. `ready`: there is something to play in it. The rest is still only in docs/STORY.md. */
 export const CHAPTERS = [
   { id: 'gone', name: 'The machine is gone', ready: true },
   { id: 'snowdrop', name: 'Snowdrop: the crank handle', part: 'crank', ready: true }, { id: 'shadow', name: 'Long Shadow: the pressure gauge', part: 'gauge', ready: true }, { id: 'icebox', name: 'The Icebox: the fan blade', part: 'blade', ready: true },
   { id: 'harold', name: 'Harold\'s Leap: the big spring', part: 'spring', ready: true }, { id: 'washboard', name: 'The Washboard: the snow nozzle', part: 'nozzle', ready: true }, { id: 'rope', name: 'Past the Rope: the pump', part: 'pump', ready: true },
-  { id: 'throat', name: 'The Throat: the long pipe', part: 'pipe', ready: true }, { id: 'quiet', name: 'The Quiet Side: the engine core', part: 'core', ready: true }, { id: 'garage', name: 'The garage' },
-  { id: 'backroad', name: 'The Backroad' }, { id: 'basement', name: 'The basement' },
+  { id: 'throat', name: 'The Throat: the long pipe', part: 'pipe', ready: true }, { id: 'quiet', name: 'The Quiet Side: the engine core', part: 'core', ready: true }, { id: 'garage', name: 'The garage', ready: true },
+  { id: 'backroad', name: 'The Backroad', part: 'ninth', ready: true }, { id: 'basement', name: 'The basement' },
 ];
 /** The chapter that a run is for. */
 export const CLIMB = { green: 1, blue: 2, black: 3, harold: 4, washboard: 5, rope: 6, throat: 7, quiet: 8 };
@@ -39,7 +40,7 @@ export class Story {
   get tools() { const { kept, told } = this.state; return { wax: told.crank !== undefined, edges: !!kept || told.gauge !== undefined, flex: !!kept || told.blade !== undefined, stance: told.spring !== undefined, weight: told.nozzle !== undefined, shape: told.pump !== undefined, lamp: told.pipe !== undefined }; }
   reach(n) { if (n > this.state.at) this.put({ at: n }); }
   /** To a chapter, back or on. What belongs to it and to later ones has not happened yet. */
-  jump(n) { const { told, got, turn } = this.state, parts = CHAPTERS.slice(0, n).map((c) => c.part), before = new Set([...SCENES, ...LIFTS, ...MISSIONS, ...ERRANDS].filter((s) => s.from < n).map((s) => s.id)); this.put({ at: n, turn: turn + 1, prints: 0, bag: n ? this.state.bag : {}, told: Object.fromEntries(Object.entries(told).filter(([id]) => before.has(id))), got: Object.fromEntries(Object.entries(got).filter(([id]) => parts.includes(id))) }); }
+  jump(n) { const { told, got, turn } = this.state, parts = CHAPTERS.slice(0, n).map((c) => c.part), before = new Set([...SCENES, ...LIFTS, ...MISSIONS, ...ERRANDS, ...STAGES].filter((s) => s.from < n).map((s) => s.id)); this.put({ at: n, turn: turn + 1, prints: 0, bag: n ? this.state.bag : {}, told: Object.fromEntries(Object.entries(told).filter(([id]) => before.has(id))), got: Object.fromEntries(Object.entries(got).filter(([id]) => parts.includes(id))) }); }
   visit() { this.fresh.clear(); }
   /** The side missions, once there are any. */
   get jobs() { return this.sussy === false ? [] : jobs((id) => this.told(id)); }

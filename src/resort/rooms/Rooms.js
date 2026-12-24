@@ -4,6 +4,7 @@ import { Room } from './Room.js';
 import { uRoom } from '../skins.js';
 import { PLANS } from './plans.js';
 import { UPSTAIRS } from './upstairs.js';
+import { GARAGE_ROOM } from './garage.js';
 import { AIR } from '../../render/air.js';
 
 const FOV = 80, WIDE = 2.2, FAR = 15, LAMPS = 5;         // the view out: degrees up and down, width to height, metres away from the glass
@@ -25,7 +26,7 @@ export class Rooms {
     this.eye = new THREE.PerspectiveCamera(FOV, WIDE, 0.3, 14000);
   }
 
-  room(id) { return this.made[id] ??= new Room((PLANS[id] ?? UPSTAIRS[id])); }
+  room(id) { return this.made[id] ??= new Room((id === 'GARAGE' ? GARAGE_ROOM : PLANS[id] ?? UPSTAIRS[id])); }
 
   /** Go in by `door`: { id, x, z, rot }, in the village's axes. */
   enter(door) {

@@ -29,7 +29,8 @@
 /* on the glass in front of his eyes: water out of a bottle, or frost from a buckle */
 #glass { position: fixed; inset: 0; z-index: 3; pointer-events: none; opacity: 0; transition: opacity 1.6s ease-in; }
 #glass.wet, #glass.ice { opacity: 1; transition: none; }
-#glass:is(.dark, .pink) canvas { display: none; } #glass:is(.dark, .pink) { opacity: 1; transition: opacity .25s; }
+#glass:is(.dark, .pink, .late, .black) canvas { display: none; } #glass:is(.dark, .pink, .late, .black) { opacity: 1; transition: opacity .25s; }
+#glass.late { background: radial-gradient(ellipse 55% 70% at 50% 55%, rgba(8, 14, 36, .5), rgba(5, 7, 20, .8) 60%, rgba(3, 4, 12, .95) 100%); } #glass.black { background: #000; }
 #glass.dark { background: radial-gradient(ellipse 46% 62% at 50% 54%, rgba(255, 158, 70, .1), rgba(24, 12, 20, .42) 45%, rgba(8, 6, 16, .94) 100%); animation: candle 2.3s ease-in-out infinite; }
 #glass.pink { background: radial-gradient(ellipse 90% 95% at 50% 108%, rgba(255, 70, 170, .82), rgba(255, 60, 160, .38) 45%, rgba(120, 10, 80, .12) 100%); animation: candle .5s ease-in-out infinite; }
 @keyframes candle { 50% { opacity: .93; } } @media (prefers-reduced-motion: reduce) { #glass { animation: none !important; } }

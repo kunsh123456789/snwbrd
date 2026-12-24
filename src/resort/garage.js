@@ -1,4 +1,4 @@
-import { Kit } from '../lab/Kit.js';
+import { Kit } from './Kit.js';
 
 /** Lily's garage: far back, beside the gate that is shut, where no lamp reaches. The old road starts behind that gate. In the village's axes. */
 export const GARAGE = { x: -101, z: 49, w: 7.6, d: 6 };

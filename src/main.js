@@ -911,7 +911,7 @@ function downTheRoad() {
 }
 function offTheRoad() { if (!road.on) return; road.stop(); resort.lift.group.visible = resort.gondola.group.visible = riderView.group.visible = true; snow.clear(); newHill(RUNS[0].seed, RUNS[0]); score.cancel(); }
 /** The light has found him: black, and he is in the lab before her. */
-function homeFromRoad() { resort.ui.fade(() => { offTheRoad(); toVillage('lab'); resort.ui.fading = null; story.find('ninth'); openLab(); /*NINTH*/ }); }
+function homeFromRoad() { resort.ui.fade(() => { offTheRoad(); toVillage('lab'); resort.ui.fading = null; story.find('ninth'); openLab(); lab.wanted = SCENES.find((s) => s.id === 'ninth'); }); }
 function onTheRoad(dt) {
   const turn = look.take(), go = !resort.ui.fading, h = gfx.renderer.domElement.height; road.update(dt, { steer: go ? input.side() : 0, knees: input.has('Space'), brake: input.has('KeyS', 'ArrowDown') }, turn); if (!road.on) return; const p = riderView.group.position;
   film(dt, { speed: road.ride.v }, 0, p); scenery(dt, p); snow.update(dt, gfx.camera, h); gfx.followSun(p); gfx.render(dt); input.pressed.clear();
@@ -1073,7 +1073,7 @@ function colours(dt, film) {
 }
 const _lit = new THREE.Color(), _sun = new THREE.Vector3(), sunWay = () => _sun.copy(gfx.post.sunDir);
 function blow(dt) {
-  const w = gfx.weather, film = finale.on || intro.on && w.choice === 'auto' && !w.held, dark = inDark(); w.allow(!dark && !film); if (w.ruled) { /* he has it in hand */ } else if (dark) { const sky = road.on ? road.sky : 'mist'; if (w.kind !== sky) w.to(sky); } else if (w.kind === 'mist' && !film && w.choice === 'auto') w.to('night', true); else if (film && (w.kind !== 'sunset' || w.over)) w.to('sunset'); else if (!film && w.choice !== 'auto' && w.kind !== w.choice) w.to(w.choice);
+  const w = gfx.weather, film = finale.on || intro.on && w.choice === 'auto' && !w.held, out = resort.active && !lab?.active ? errands.sky : null, dark = inDark() || !!out; w.allow(!dark && !film); if (w.ruled) { /* he has it in hand */ } else if (dark) { const sky = road.on ? road.sky : out ?? 'mist'; if (w.kind !== sky) w.to(sky); } else if (w.kind === 'mist' && !film && w.choice === 'auto') w.to('night', true); else if (film && (w.kind !== 'sunset' || w.over)) w.to('sunset'); else if (!film && w.choice !== 'auto' && w.kind !== w.choice) w.to(w.choice);
   if (place === hill && !resort.active && !resort.title && !film) w.ride(THREE.MathUtils.smoothstep(slope.distanceAlong(rider.state.position) / terrain.length, 0.10, 0.92)); // gold at the top, dusk by the time she is down
   resort.skyward = rockets.on && !rockets.calm; rockets.update(dt, gfx.camera, gfx.renderer.domElement.height); nightly(dt); w.glow = gfx.night.glow.map((v, i) => v + rockets.flash[i]);
   gfx.scenery.turn.value = run && place === hill && !resort.active && !finale.on ? outlook(run.id, slope.distanceAlong(rider.state.position) / terrain.length) : 0;
@@ -1102,8 +1102,12 @@ const chatter = new Chatter((text) => naming.say(text)), chatterBox = new Chatte
 resort.talk = new LiftTalk({ camera: gfx.camera, scene: gfx.scene, walker: resort.walker, chatter, fx, still: () => calmly.matches });
 resort.say = (text, face) => chatter.say(text, face);
 /** The side missions out here. */
-const carry = new Carry(gfx.scene), errands = resort.task = new Errands({ resort, carry, chatter, fx, look, onDone: (id) => story.tell(id, ''), shout: (text, glad) => { trickHud.shout(text, glad ? 'praise' : 'fail', 2, 2.2); if (glad) fx.all(chime.learnt()); },
+const carry = new Carry(gfx.scene), errands = resort.task = new Errands({ resort, carry, chatter, fx, look, onDone: (id) => { story.tell(id, ''); if (id === 'garage') { story.reach(10); resort.ui.fade(downTheRoad); } }, shout: (text, glad) => { trickHud.shout(text, glad ? 'praise' : 'fail', 2, 2.2); if (glad) fx.all(chime.learnt()); },
   ride: (x, z) => { const g = resort.groundAt(x, z), p = new THREE.Vector3(x, g.y, z), n = g.normal.clone(); if (resort.active) resort.leave(); else tricks.bank(); resort.onBoard(p, 0, n, 0, 0, 0); } });
+errands.marked = () => stamp.prints > 0; errands.calm = () => calmly.matches;
+/** The garage: she has something for him in there, and after that there is only the board. */
+resort.garage = () => (story.told('core') === undefined || errands.on ? null : story.told('garage') === undefined ? 'Go into the garage' : story.has('ninth') ? null : 'Pick up the old board');
+resort.onGarage = () => { if (story.told('garage') !== undefined) resort.ui.fade(downTheRoad); else { story.reach(9); errands.begin('garage'); } };
 function startErrand(id) { resort.ui.fade(() => { closet.close(); if (lab?.active) lab.leave(); toVillage('lab'); errands.begin(id); }); }
 /** After the camera: his hands, and whether it can go on. */
 function errand(dt) {
@@ -1111,7 +1115,7 @@ function errand(dt) {
   const foot = resort.active, clear = !resort.room && !resort.title && !results.on && !toyRace.on && !resort.his.mix && !stamp.on && !lying.now;
   errands.place = riderView.group.position; errands.update(dt, foot ? resort.walker.position : errands.place, foot ? null : rider.state.velocity, foot && (!resort.room || errands.inside) && !resort.ui.fading);
   if (carry.own && (lab?.active || resort.title || intro.on || finale.on || (!foot && score.on) || (foot && resort.mode === 'lift'))) carry.clear();
-  carry.see(dt, gfx.camera, (errands.on || carry.own) && clear && (foot || errands.on), calmly.matches);
+  carry.see(dt, gfx.camera, (errands.on || carry.own) && (clear || errands.shows) && (foot || errands.on), calmly.matches);
 }
 /** The shops: the counter opens beside the stall, and what is bought goes where it belongs. */
 const seller = (id) => (resort.clerk ? resort.clerk.p : resort.people.stroll.people.find((q) => q.who.spot === id)), bag = {}; // `bag`: which of her lines is next
@@ -1175,7 +1179,7 @@ function herAndHim(dt) {
   w.glance = (shy -= dt) > 0 ? { yaw: 1.1, pitch: 0.12 } : null;
   if (!story.sussy) owed = null;
   if (owed && spared < 0 && !busy && !chatter.line && !lying.now && !w.busy && !w.air && (owed === 'stare' || w.still > 0.8)) { stamp.start(owed === 'stare'); owed = null; spared = 45; }
-  resort.kneeling = stamp.low > 0; if (stamp.update(dt) === 'hit') story.put({ prints: stamp.prints }); const leg = stamp.leg; resort.his.drop = 0.42 * Math.max(0, leg.up); resort.his.knock = stamp.knock; w.mood = stamp.on ? 'smug' : w.mood === 'smug' ? null : w.mood;
+  resort.kneeling = stamp.low > 0; if (stamp.update(dt) === 'hit') story.put({ prints: stamp.prints }); const leg = stamp.leg; resort.his.drop = 0.42 * Math.max(0, leg.up); if (!errands.staged) resort.his.knock = stamp.knock; w.mood = stamp.on ? 'smug' : w.mood === 'smug' ? null : w.mood;
 }
 for (const n of ['keydown', 'pointerdown', 'mousemove', 'wheel']) window.addEventListener(n, () => chatter.poke());
 let flap = 0, swung = 0;      // swung: pixels the player has turned the camera since she stopped
@@ -1226,7 +1230,7 @@ deeds.look(worn()); bolted();
 window.addEventListener('pagehide', () => save.send());
 toVillage('title');
 
-const PLACES = { lift: 'Lift', lab: 'Lab' };
+const PLACES = { lift: 'Lift', lab: 'Lab', garage: 'Garage' };
 const minimap = new MiniMap({ terrain, park, village: resort.village, walls: resort.village.walls, spots: resort.spots.filter((s) => s.id in PLACES).map((s) => ({ id: s.id, name: PLACES[s.id], at: s.at })), onOpen: () => openMap(), onTime: () => openTime(), summit: resort.summit }), _ahead = new THREE.Vector3(), pocket = new Pocket(purse); minimap.root.append(questList.root);
 const waypoint = new Waypoint(gfx.scene), fullMap = new FullMap({
   terrain, park, village: resort.village, walls: resort.village.walls, onClose: () => { look.take(); input.down.clear(); input.pressed.clear(); if (hadLook) look.lock(); },
