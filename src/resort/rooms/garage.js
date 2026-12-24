@@ -1,0 +1,33 @@
+import * as THREE from 'three';
+import { Kit } from '../Kit.js';
+import * as F from './furniture.js';
+import { oldBoard, dustSheet } from '../../story/old.js';
+
+const { WOOD, DARK, PLANK, IRON, STEEL } = F, M = { mat: 'metal' };
+/** Where things are in there. The front, with the door, is at +z. */
+export const AT = { chair: { x: -1.9, z: -1.75, heading: 0.62 }, drawer: { x: 3.42, z: 0.1 }, tyres: { x: -3.25, z: 1.35 }, bench: { x: 3.55, z: -1.3 }, back: { x: 3.05, z: -3.6 }, board: { x: -3.35, z: -2.75 } };
+const own = (r, make) => { const k = new Kit(), g = new THREE.Group(); make(k); g.add(k.build()); r.group.add(g); return g; };
+/** Lily's garage from the inside. In here nobody comes by a door of the village: resort/errands-garage.js. */
+export const GARAGE_ROOM = { name: 'The garage', w: 8.4, d: 7.6, h: 3.1, wall: '#6a5745', low: '#4c3b2e', floor: '#4d463f', make(r) {
+  const { k } = r, b = -r.d / 2, R = r.w / 2; k.box([0.8, 1.16, 0.03], DARK, { at: [r.door, 1.66, r.d / 2] });
+  // the bench, with a drawer that is half open, and what hangs over it
+  k.box([0.8, 0.07, 3], PLANK, { at: [R - 0.45, 0.92, -0.5] }).box([0.72, 0.16, 2.9], DARK, { at: [R - 0.43, 0.8, -0.5] }); for (const z of [-1.9, 0.9]) for (const x of [R - 0.76, R - 0.14]) k.box([0.09, 0.9, 0.09], DARK, { at: [x, 0.45, z] }); r.walls.boxes.push({ x: R - 0.45, z: -0.5, hw: 0.45, hd: 1.55, h: 1, rot: 0 });
+  k.box([0.04, 1.0, 2.6], '#8a7358', { at: [R - 0.05, 1.75, -0.5] }); [['cyl', 0.02, 0.5, -1.4, 2.0], ['cyl', 0.016, 0.42, -1.1, 1.95], ['cyl', 0.022, 0.34, -0.8, 1.9]].forEach(([, q, l, z, y]) => k.cyl(q, q, l, STEEL, { at: [R - 0.1, y - 0.1, z], ...M }).ball(q * 1.9, STEEL, { at: [R - 0.1, y + l / 2 - 0.1, z], ...M })); k.torus(0.17, 0.025, '#b0552f', { at: [R - 0.11, 1.85, -0.25], rot: [0, Math.PI / 2, 0] }).torus(0.13, 0.012, IRON, { at: [R - 0.1, 1.8, 0.35], rot: [0, Math.PI / 2, 0] });
+  k.cyl(0.07, 0.07, 0.17, '#a63d2f', { at: [R - 0.4, 1.04, -1.5], ...M }).cyl(0.05, 0.06, 0.12, '#c9a24a', { at: [R - 0.6, 1.02, -1.2], ...M }).box([0.34, 0.16, 0.2], '#3d5a6b', { at: [R - 0.35, 1.04, -0.75], rot: [0, 0.2, 0], ...M }).box([0.24, 0.1, 0.24], IRON, { at: [R - 0.5, 1.01, 0.7], ...M }).box([0.1, 0.18, 0.12], IRON, { at: [R - 0.5, 1.13, 0.7], ...M });
+  r.drawer = own(r, (q) => { q.box([0.5, 0.13, 0.62], WOOD, { at: [0, 0, 0] }).box([0.44, 0.02, 0.56], '#17110e', { at: [-0.005, 0.066, 0], vary: 0 }).box([0.03, 0.17, 0.68], DARK, { at: [-0.26, 0.0, 0] }).cyl(0.02, 0.02, 0.05, STEEL, { at: [-0.3, 0, 0], rot: [0, 0, Math.PI / 2], ...M }); }); r.drawer.position.set(AT.drawer.x + 0.2, 0.77, AT.drawer.z);
+  for (let i = 0; i < 4; i++) k.torus(0.31, 0.115, '#26282d', { at: [AT.tyres.x + 0.03 * Math.sin(i * 2), 0.12 + i * 0.21, AT.tyres.z + 0.03 * Math.cos(i * 3)], rot: [Math.PI / 2, 0, i], tube: 9, sides: 24 }); r.walls.circles.push({ x: AT.tyres.x, z: AT.tyres.z, r: 0.45 }); k.torus(0.31, 0.115, '#2b2d33', { at: [-3.85, 0.42, 0.55], rot: [0, Math.PI / 2 - 0.35, 0], tube: 9, sides: 24 });
+  // the way to the back: a hole in the boards, and nothing to be seen behind it
+  k.box([1.1, 2.15, 0.03], '#070607', { at: [AT.back.x, 1.07, b + 0.02], vary: 0 }); for (const s of [-1, 1]) k.box([0.12, 2.2, 0.1], DARK, { at: [AT.back.x + s * 0.6, 1.1, b + 0.05] }); k.box([1.36, 0.14, 0.1], DARK, { at: [AT.back.x, 2.24, b + 0.05] });
+  // shelves, jars, a ladder, skis that have seen a war
+  for (const y of [0.9, 1.55, 2.15]) k.box([1.7, 0.05, 0.34], PLANK, { at: [-1.2, y, b + 0.2] }); for (const x of [-2.03, -0.37]) k.box([0.06, 2.4, 0.34], DARK, { at: [x, 1.2, b + 0.2] }); [[-1.8, 0.93, '#7c8a5b'], [-1.55, 0.93, '#a8763a'], [-1.2, 0.93, '#5f7f8f'], [-0.7, 0.93, '#8b4636'], [-1.7, 1.58, '#8b4636'], [-1.0, 1.58, '#7c8a5b'], [-0.65, 1.58, '#a8763a'], [-1.4, 2.18, '#5f7f8f']].forEach(([x, y, c], i) => k.cyl(0.075, 0.075, 0.16 + 0.05 * (i % 3), c, { at: [x, y + 0.09, b + 0.2], mat: i % 2 ? 'metal' : 'matte' }));
+  for (const s of [0, 1]) k.box([0.08, 2.1, 0.02], s ? '#8a3a30' : '#3f5d50', { at: [-R + 0.12, 1.1, 2.4 + s * 0.16], rot: [0, 0, 0.07] }); k.box([0.05, 2.5, 0.05], PLANK, { at: [-R + 0.3, 1.25, -0.55], rot: [0, 0, 0.1] }).box([0.05, 2.5, 0.05], PLANK, { at: [-R + 0.3, 1.25, -0.1], rot: [0, 0, 0.1] }); for (let i = 0; i < 6; i++) k.box([0.04, 0.04, 0.5], PLANK, { at: [-R + 0.42 - i * 0.04, 0.35 + i * 0.36, -0.325] });
+  // sheets over things nobody remembers
+  const sheet = (w, h, d, x, z, rot, seed, c) => { const m = dustSheet(w, h, d, seed, c); m.position.set(x, 0, z); m.rotation.y = rot; r.group.add(m); return m; };
+  sheet(2.0, 1.15, 1.15, 0.95, -2.75, 0.12, 3); sheet(0.85, 0.8, 0.8, 2.0, 2.75, 0.5, 5, '#a9a595'); sheet(1.0, 1.6, 0.6, -3.1, 3.1, 0.2, 7, '#b2a894'); r.walls.boxes.push({ x: 0.95, z: -2.75, hw: 1.0, hd: 0.6, h: 1.1, rot: 0 });
+  r.sheet = sheet(1.15, 1.32, 1.2, AT.chair.x, AT.chair.z, AT.chair.heading, 11, '#c2bcad'); r.cover = sheet(0.55, 1.66, 0.5, AT.board.x, AT.board.z, 0.6, 13, '#b5ae9e'); r.heaps = [sheet(1.1, 0.2, 0.8, -2.95, -0.75, 0.5, 17, '#c2bcad'), sheet(0.8, 0.16, 0.6, -2.75, -2.45, 1.1, 19, '#b5ae9e')];
+  // hers: it rocks
+  r.chair = own(r, (q) => { for (const s of [-1, 1]) { q.add(new THREE.TorusGeometry(1.15, 0.028, 6, 24, 0.86).rotateZ(-Math.PI / 2 - 0.43).rotateY(Math.PI / 2), DARK, { at: [s * 0.27, 1.17, 0] }); for (const [z, h] of [[-0.24, 0.42], [0.24, 0.42]]) q.cyl(0.022, 0.022, h, WOOD, { at: [s * 0.27, 0.06 + h / 2, z] }); q.box([0.05, 0.035, 0.5], WOOD, { at: [s * 0.3, 0.69, 0.02] }).cyl(0.018, 0.018, 0.26, WOOD, { at: [s * 0.3, 0.55, 0.22] }); q.cyl(0.024, 0.02, 0.95, WOOD, { at: [s * 0.25, 0.9, -0.33], rot: [-0.2, 0, 0] }); } q.box([0.6, 0.045, 0.56], PLANK, { at: [0, 0.43, 0] }).box([0.56, 0.12, 0.04], WOOD, { at: [0, 1.32, -0.42], rot: [-0.2, 0, 0] }); for (const x of [-0.15, -0.05, 0.05, 0.15]) q.cyl(0.011, 0.011, 0.86, PLANK, { at: [x, 0.88, -0.32], rot: [-0.2, 0, 0] }); }); r.chair.position.set(AT.chair.x, 0, AT.chair.z); r.chair.rotation.order = 'YXZ'; r.chair.rotation.y = AT.chair.heading;
+  r.board = oldBoard(); r.board.rotation.order = 'YXZ'; r.board.position.set(AT.board.x, 0.77, AT.board.z); r.board.rotation.set(Math.PI / 2 - 0.12, 0.75, 0); r.group.add(r.board);
+  r.lamp(0.1, 2.35, 0.3, '#5d5346', 9); r.lights.push([3.0, 1.75, -0.4, 3, '#ffb070'], [-2.6, 1.9, -0.6, 3.2, '#a9bfe0']);
+  r.again = () => { r.sheet.visible = r.cover.visible = true; for (const m of [r.sheet, r.cover]) { m.position.y = 0; m.scale.setScalar(1); m.rotation.x = 0; } for (const h of r.heaps) h.visible = false; r.board.visible = false; r.drawer.position.x = AT.drawer.x + 0.2; r.chair.rotation.x = 0; }; r.again();
+} };

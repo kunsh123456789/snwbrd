@@ -75,7 +75,7 @@ import { Shed } from './render/Shed.js';
 import firPicture from '../assets/textures/fir.webp?base64';
 import { Sparks, GOLD, STEEL, SNOWY, EMBER } from './render/Sparks.js';
 import { Resort } from './resort/Resort.js';
-import { RUNS, FIRST, TERRACE } from './resort/runs.js';
+import { RUNS, FIRST, TERRACE, BACKROAD } from './resort/runs.js';
 import { clock } from './run/RunScore.js';
 import { gateOf, nearest, outlook, through } from './resort/trails.js';
 import { SEAM } from './resort/Yard.js';
@@ -150,6 +150,7 @@ import { SHOPS, SNACKS } from './shop/goods.js';
 import { BUMPED, FLOWN, FLUSHED, GOOD, WILD_LANDED, SKETCHY, SHAVED, SHAVED_FIVE, SMASHED, ONCE, LAST_SECOND, GRINDING, ON_FIRE, PIGGED, BUMPY, BOWLED } from './tricks/lines.js';
 import { Finale } from './movie/Finale.js';
 import { Story, CHAPTERS } from './story/Story.js';
+import { Road } from './story/Road.js';
 import { SCENES } from './story/scenes.js';
 import { LIFTS } from './story/lifts.js';
 import { LiftTalk } from './resort/LiftTalk.js';
@@ -480,7 +481,7 @@ window.addEventListener('resize', () => { still = 3; });
 function pause() {
   halt = false;
   if (menu.paused || resort.title || closet.on || results.on || (resort.active && resort.ui.choosing)) return;
-  const riding = !resort.active && !lab?.active && !finale.on && !intro.on, shootable = canShoot();
+  const riding = !resort.active && !lab?.active && !finale.on && !intro.on && !road.on, shootable = canShoot();
   look.free(); input.down.clear(); finale.sound.ctx?.suspend(); still = 1;
   menu.pause({ worn: jukebox.worn && jukebox.playing, run: riding && place === hill, away: riding, intro: intro.on, photo: shootable, pod: canListen() });
 }
@@ -902,6 +903,19 @@ function showBest(dt) {
   flair.show(r.dt, riderView, r.up ? r.kind ?? 'air' : null, light.best, gfx.weather.state); if (r.landed) { flair.landed({ n: light.best.names.length, points: light.best.points, perfect: light.best.perfect, kind: flair.kind, calm: calmly.matches }, riderView, snow.spray); snow.spray.burst(riderView.group, s, 5); fx.all([{ name: 'thud', gain: 0.5, rate: 0.7 }]); }
   if (!calmly.matches) post.focus.value.set(replay.reach, 0.32); post.rush.value = 0; scenery(dt, r.p); hill.fx.update(r.dt, gfx.camera, gfx.renderer.domElement.height); hillLives(r.dt, r.p, r.v); sparks.update(r.dt, gfx.camera, gfx.renderer.domElement.height); gfx.followSun(r.p); gfx.render(dt);
 }
+/** The old road behind the gate, in his own eyes: story/Road.js. */
+const road = new Road({ scene: gfx.scene, camera: gfx.camera, hill: { slope, bumps, map: snowMap, terrain, fx: snow }, view: riderView, headlamp, fx, box: { get root() { return chatterBox.root; }, show: (l) => chatterBox.show(l) }, input, calm: () => calmly.matches, onDone: () => homeFromRoad() });
+function downTheRoad() {
+  errands.stop(); results.hide(); resort.leave(); riding(true); newHill(BACKROAD.seed, BACKROAD); finale.settle(false); score.cancel(); riderView.group.visible = false; chatter.hush(); remarks.length = 0; waypoint.update(null, gfx.camera, riderView.group.position, { x: 0, y: 0 });
+  gfx.weather.to('night'); resort.lift.group.visible = resort.gondola.group.visible = false; road.start(); look.take(); input.pressed.clear(); input.down.clear();
+}
+function offTheRoad() { if (!road.on) return; road.stop(); resort.lift.group.visible = resort.gondola.group.visible = riderView.group.visible = true; snow.clear(); newHill(RUNS[0].seed, RUNS[0]); score.cancel(); }
+/** The light has found him: black, and he is in the lab before her. */
+function homeFromRoad() { resort.ui.fade(() => { offTheRoad(); toVillage('lab'); resort.ui.fading = null; story.find('ninth'); openLab(); /*NINTH*/ }); }
+function onTheRoad(dt) {
+  const turn = look.take(), go = !resort.ui.fading, h = gfx.renderer.domElement.height; road.update(dt, { steer: go ? input.side() : 0, knees: input.has('Space'), brake: input.has('KeyS', 'ArrowDown') }, turn); if (!road.on) return; const p = riderView.group.position;
+  film(dt, { speed: road.ride.v }, 0, p); scenery(dt, p); snow.update(dt, gfx.camera, h); gfx.followSun(p); gfx.render(dt); input.pressed.clear();
+}
 function freeRide() { if (!resort.active) return; gfx.weather.turn(); resort.leave(); riding(true); newHill(); }
 function toVillage(where) {
   homeAgain();
@@ -988,10 +1002,12 @@ function film(dt, { still, indoors, ...how }, soft = 0, her = null) {
   if (!still) hold.update(dt, { ...how, snowing: indoors ? 0 : w.gale, gust: gfx.weather.gust }); else hold.wet = 0;
   q.focus.value.set(her ? Math.max(1, gfx.camera.position.distanceTo(her)) : 5, q.fine ? soft : 0); q.wet.value.set(resort.active ? hold.wet : hold.wet * (1 - cam.frontMix), hold.time); // never on her face
 }
+/** Where there is no music, whatever he is wearing. */
+const hushed = () => !lab?.active && (road.on || !!errands.hushed);
 function hearMoments(dt) {
   const ears = { lab: lab?.active ? (lab.inLiving ? 'living' : 'lab') : null, worn: jukebox.worn, paused: menu.paused, film: finale.on }, from = where(ears), record = from !== 'none' && (jukebox.playing || (jukebox.hush && from !== 'living' && from !== 'lab'));
-  jukebox.update(lab?.silent ? 'none' : from, dt, crackle(ears)); headphones.update(dt, !lab?.active && !finale.on, resort.active);
-  music.update(lab?.active && lab.silent ? 'cut' : record ? 'jukebox' : menu.paused ? 'paused' : lab?.active ? 'lab' : finale.on ? (finale.i < 4 ? 'village' : 'none') : inDark() ? 'none' : resort.active ? (resort.mode === 'lift' ? 'lift' : resort.room ? 'inside' : 'village') : 'ride');
+  jukebox.update(lab?.silent || hushed() ? 'none' : from, dt, crackle(ears)); headphones.update(dt, !lab?.active && !finale.on, resort.active);
+  music.update(lab?.active && lab.silent || hushed() ? 'cut' : record ? 'jukebox' : menu.paused ? 'paused' : lab?.active ? 'lab' : finale.on ? (finale.i < 4 ? 'village' : 'none') : inDark() ? 'none' : resort.active ? (resort.mode === 'lift' ? 'lift' : resort.room ? 'inside' : 'village') : 'ride');
   music.hear(dt); const tune = jukebox.heard || (jukebox.playing && from === 'living') ? jukebox : music.heard ? music : null;
   resort.village.beat = tune && !calmly.matches ? { count: tune.beat.count, much: feel(tune.beat, tune.loud) } : null; resort.village.night = gfx.weather.state.air.night;
   bop.update(dt, calmly.matches || menu.paused || photo.on || finale.on || lab?.silent ? null : tune, _right.setFromMatrixColumn(gfx.camera.matrixWorld, 0).setY(0).normalize());
@@ -1000,7 +1016,7 @@ function hearMoments(dt) {
   if (open !== heard.open) { heard.open = open; if (closet.on) fx.play({ name: 'cloth', gain: 0.5 }); else if (!results.on) fx.play({ name: 'paper', gain: 0.35, rate: open ? 1 : 1.2 }); }
   fx.all(heard.count.update(results));
   if (menu.paused || lab?.active) return;
-  const riding = !resort.active && !finale.on && !intro.waiting;
+  const riding = !resort.active && !finale.on && !intro.waiting && !road.on;
   const close = riding && place !== yard ? beside() : null;
   fx.all(heard.ride.update(dt, riding ? { state: rider.state, ollie: rider.control.ollieTimer } : null, tricks, close, sketchy)); sketchy = false; if (heard.ride.hits > (heard.hits ?? 0)) { heard.hits = heard.ride.hits; score.fell(); }
   fx.all(heard.foot.update(resort.active && !resort.title ? resort.walker : null));
@@ -1057,7 +1073,7 @@ function colours(dt, film) {
 }
 const _lit = new THREE.Color(), _sun = new THREE.Vector3(), sunWay = () => _sun.copy(gfx.post.sunDir);
 function blow(dt) {
-  const w = gfx.weather, film = finale.on || intro.on && w.choice === 'auto' && !w.held, dark = inDark(); w.allow(!dark && !film); if (w.ruled) { /* he has it in hand */ } else if (dark) { if (w.kind !== 'mist') w.to('mist'); } else if (w.kind === 'mist' && !film && w.choice === 'auto') w.to('night', true); else if (film && (w.kind !== 'sunset' || w.over)) w.to('sunset'); else if (!film && w.choice !== 'auto' && w.kind !== w.choice) w.to(w.choice);
+  const w = gfx.weather, film = finale.on || intro.on && w.choice === 'auto' && !w.held, dark = inDark(); w.allow(!dark && !film); if (w.ruled) { /* he has it in hand */ } else if (dark) { const sky = road.on ? road.sky : 'mist'; if (w.kind !== sky) w.to(sky); } else if (w.kind === 'mist' && !film && w.choice === 'auto') w.to('night', true); else if (film && (w.kind !== 'sunset' || w.over)) w.to('sunset'); else if (!film && w.choice !== 'auto' && w.kind !== w.choice) w.to(w.choice);
   if (place === hill && !resort.active && !resort.title && !film) w.ride(THREE.MathUtils.smoothstep(slope.distanceAlong(rider.state.position) / terrain.length, 0.10, 0.92)); // gold at the top, dusk by the time she is down
   resort.skyward = rockets.on && !rockets.calm; rockets.update(dt, gfx.camera, gfx.renderer.domElement.height); nightly(dt); w.glow = gfx.night.glow.map((v, i) => v + rockets.flash[i]);
   gfx.scenery.turn.value = run && place === hill && !resort.active && !finale.on ? outlook(run.id, slope.distanceAlong(rider.state.position) / terrain.length) : 0;
@@ -1254,7 +1270,7 @@ const game = () => !menu.paused && !resort.title && !lab?.active && !closet.on &
 const loop = new Loop({
   step() {
     if (resort.ui.fading?.fly) return;
-    if (menu.paused || fullMap.on || photo.on || replay.on || inHand() || lab?.active || resort.active || intro.waiting) return;
+    if (menu.paused || fullMap.on || photo.on || replay.on || inHand() || lab?.active || resort.active || intro.waiting || road.on) return;
     input.applyTo(rider.input);
     if (stepOff.on || crossed) { rider.input.brake = true; rider.input.tuck = false; }
     else if (!finale.on) tricks.update(physics.dt, sledging.on ? { ...input.tricks(), ...NO_TRICKS } : input.tricks());
@@ -1282,6 +1298,7 @@ const loop = new Loop({
     if (menu.paused || fullMap.on || inHand()) { if (still-- > 0) { if (lab?.active) lab.render(); else gfx.render(0); } return; }
     if (!(resort.active && (resort.ui.choosing || results.on)) && input.consume('Escape')) { hadMouse = false; halt = true; } // the run chooser closes with it instead
     if (halt && !resort.ui.fading) { pause(); if (menu.paused) return; }
+    if (road.on) { resort.ui.update(frameTime); if (road.on) onTheRoad(Math.min(frameTime, 0.05)); return; }
     toyRace.keysOf(); cookieBox.update(Math.min(frameTime, 0.1)); remarking(Math.min(frameTime, 0.1));
     if (resort.ui.fading?.fly && input.pressed.size) { flight.hurry(); input.pressed.clear(); }
     flight.step(frameTime); resort.ui.update(frameTime); results.update(frameTime);
@@ -1382,4 +1399,4 @@ Promise.all([within(seen(4), 25000), within(music.fetched, 8000)]).then(() => lo
 
 // Handy for poking at the sim from the browser console.
 gfx.night.on = () => { if (!resort.title && !intro.on && !finale.on && !lab?.active && !chatter.line && !errands.talking && boast <= 0) { lily(chatter.pick(WISHES)); boast = 20; } };
-window.snwbrd = { flight, replay, light, watchBest, moods, nightRide, flair, riding, standOn, roofRide, linger, touch, questList, pocket, lilyTime, openTime, bop, aloft, wreckList: () => obstacles.list, ipod, wreck, wrecks, snaps, toyRace, cookieBox, sledge, photo, openPhoto, purse, shopBox, deeds, dial, bolted, trail, toSummit, offBy, gateOf, aboard, hero, birds, lanterns, eggs, postcard, swim, animals, animalsView, feat, rockets, errands, carry, startErrand, goto: (id) => { const r = RUNS.find((o) => o.id === id); newHill(r.seed, r); riding(true); reset(); }, loading, tube, balls, icicles, slide, gaps, wildsView, headlamp, wildView, roam, wild, ghosts, ghostView, haunt, aloft, pipe, lips, groomer, ridesView, tow, bridge, banks, SCENES, LIFTS, quests, gaze, orders, dodge, stamp, lying, fullMap, openMap, whereTo, owe: (why) => { owed = why; spared = -1; }, pump, snowmen, partView, minimap, shaken, shed, story, park, things, terrain, parkView, sparks, loop, music, jukebox, fx, heard, score, results, snowSound, villageSound, save, closet, wardrobe, finale, intro, firstSlope, menu, toTitle, gfx, cam, hold, physics, slope, snowMap, bumps, terrain, newHill, resort, toVillage, RUNS, input, look, chatter, get place() { return place === wild ? 'wild' : place === yard ? 'yard' : 'hill'; }, yard, hill, hopOff, rider, riderView, reset, tricks, trickHud, MOVES, camera: gfx.camera, get lab() { return lab; } };
+window.snwbrd = { road, downTheRoad, flight, replay, light, watchBest, moods, nightRide, flair, riding, standOn, roofRide, linger, touch, questList, pocket, lilyTime, openTime, bop, aloft, wreckList: () => obstacles.list, ipod, wreck, wrecks, snaps, toyRace, cookieBox, sledge, photo, openPhoto, purse, shopBox, deeds, dial, bolted, trail, toSummit, offBy, gateOf, aboard, hero, birds, lanterns, eggs, postcard, swim, animals, animalsView, feat, rockets, errands, carry, startErrand, goto: (id) => { const r = RUNS.find((o) => o.id === id); newHill(r.seed, r); riding(true); reset(); }, loading, tube, balls, icicles, slide, gaps, wildsView, headlamp, wildView, roam, wild, ghosts, ghostView, haunt, aloft, pipe, lips, groomer, ridesView, tow, bridge, banks, SCENES, LIFTS, quests, gaze, orders, dodge, stamp, lying, fullMap, openMap, whereTo, owe: (why) => { owed = why; spared = -1; }, pump, snowmen, partView, minimap, shaken, shed, story, park, things, terrain, parkView, sparks, loop, music, jukebox, fx, heard, score, results, snowSound, villageSound, save, closet, wardrobe, finale, intro, firstSlope, menu, toTitle, gfx, cam, hold, physics, slope, snowMap, bumps, terrain, newHill, resort, toVillage, RUNS, input, look, chatter, get place() { return place === wild ? 'wild' : place === yard ? 'yard' : 'hill'; }, yard, hill, hopOff, rider, riderView, reset, tricks, trickHud, MOVES, camera: gfx.camera, get lab() { return lab; } };
