@@ -1150,7 +1150,7 @@ function remark(kind, id) {
   const p = seller(shopBox.id), said = SOLD_WITH[id], egg = kind === 'outfit' && EGGS[id.slice(8)], list = egg ? [[egg.found]] : BOUGHT[id] ?? BOUGHT[kind]; remarks.length = 0; if (said && p) { resort.people.talk.stop(); p.saying = { text: said, shown: 0, left: 3.2 + said.length * 0.03, loud: false }; }
   if (list) { const i = bag[kind + (BOUGHT[id] ? id : '')] ?? 0; bag[kind + (BOUGHT[id] ? id : '')] = i + 1; list[i % list.length].forEach((l, n) => remarks.push({ l, after: n > 0, wait: n ? 0.7 : said ? 2.8 : 0.9 })); }
 }
-function remarking(dt) { const r = remarks[0]; if (!r) return; if (r.wait > 0) { if (!r.after || !chatter.line) r.wait -= dt; return; } if (errands.talking) { remarks.length = 0; return; } remarks.shift(); chatter.say(r.l[0].replace(/\*/g, ''), r.l[1], r.l[2] ?? null); }
+function remarking(dt) { const r = remarks[0]; if (!r) return; if (r.wait > 0) { if (!r.after || !chatter.line) r.wait -= dt; return; } if (errands.talking || errands.staged) { remarks.length = 0; return; } remarks.shift(); chatter.say(r.l[0].replace(/\*/g, ''), r.l[1], r.l[2] ?? null); }
 const COINS = [{ name: 'metal', gain: 0.22, rate: 2.1 }, { name: 'metal', gain: 0.16, rate: 2.5, delay: 0.07 }, { name: 'bell', gain: 0.07, rate: 1.7, delay: 0.1 }, { name: 'paper', gain: 0.5, delay: 0.25 }];
 const shopBox = new ShopBox({
   purse, snaps,
@@ -1229,7 +1229,7 @@ function herAndHim(dt) {
   if (resort.active && !resort.room) toss(dt, foot); else if (snowfight.fighters.size) snowfight.update(dt, null);
   if (stamp.wear(dt) === 'gone') story.put({ prints: 0 });
   if (!foot) { stamp.stop(); resort.his.knock = 0; resort.kneeling = false; gaze.rest(); if (!resort.talk.on) w.glance = null; if (lying.now) { lying.now = resort.held = null; bagBox.show(null); } return; }
-  spared -= dt; const busy = stamp.on || resort.people.talk.busy || errands.talking, what = gaze.update(dt, busy ? null : resort.his.seen(resort.people.stroll.people.filter((p) => !CHILDREN.includes(p.who.id)).map((p) => ({ x: p.x, z: p.z + TERRACE.z })), resort.shutThings), !!chatter.line);
+  spared -= dt; const busy = stamp.on || resort.people.talk.busy || errands.talking || errands.staged, what = gaze.update(dt, busy ? null : resort.his.seen(resort.people.stroll.people.filter((p) => !CHILDREN.includes(p.who.id)).map((p) => ({ x: p.x, z: p.z + TERRACE.z })), resort.shutThings), !!chatter.line);
   if (what?.boot) { if (spared < 0) owed = 'stare'; } else if (what) {
     const line = GAZE[what.what][what.n]; if (Array.isArray(line)) lily(line); else if (line.act === 'change') lily([chatter.pick(ANYTIME), 'grimace']); else if (line.act === 'away') shy = 2.6;
     else { const h = resort.his, d = h.dir(); resort.cut = { t: 0, x: h.x + d.x * 1.9, z: h.z + d.z * 1.9 }; }
@@ -1261,11 +1261,11 @@ function chat(dt) {
       else if (resort.active && resort.his.mix) { chatter.poke(); chatter.next = Math.max(chatter.next, 14); } // what he looks at then is another matter: herAndHim
       else chatter.watch(dt, still && swung > 60 && faceToFace(resort.active ? resort.walker.head : riderView.group.getObjectByName('head')), still);
       if (intro.on) chatter.next = Math.max(chatter.next, 25); // she has enough to say about the lessons
-      if (!chatter.line && !intro.on && !resort.people.talk.busy) { const w = gfx.weather.told(); if (w && WEATHER[w]) chatter.say(...chatter.pick(WEATHER[w])); }
+      if (!chatter.line && !intro.on && !resort.people.talk.busy && !errands.staged) { const w = gfx.weather.told(); if (w && WEATHER[w]) chatter.say(...chatter.pick(WEATHER[w])); }
       chatter.update(dt);
     }
   }
-  if (toSay.length && !chatter.line) lily(toSay.shift());
+  if (toSay.length && !chatter.line && !errands.staged) lily(toSay.shift());
   chatterBox.show(chatter.line);
   flap += dt;
   const mouth = chatter.talking && Math.sin(flap * 21) + 0.6 * Math.sin(flap * 33.7) > 0.1 ? 'drawl' : null;
