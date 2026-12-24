@@ -49,6 +49,13 @@ export const SHOPS = {
     { id: 'costume.ramona', kind: 'outfit', name: 'Ramona Flowers', price: 60000, about: 'New hair, goggles, the star bag and a board.' },
     { id: 'costume.felicia', kind: 'outfit', name: 'Black Cat', price: 80000, about: 'White fur, a mask, a tail and a board.' },
   ] },
+  wings: { name: 'The sport shop', offer: 'Look at the wings', about: 'They go with any outfit. They open when she rides, and beat when she jumps.', fitting: true, goods: [
+    { id: 'wings.cardboard', kind: 'wear', name: 'Cardboard wings', price: 6000, about: 'A parcel, a marker and a lot of tape.' },
+    { id: 'wings.butterfly', kind: 'wear', name: 'Butterfly wings', price: 20000, about: 'Blue, with a black edge.' },
+    { id: 'wings.devil', kind: 'wear', name: 'Devil wings', price: 26000, about: 'With claws. Suits her.' },
+    { id: 'wings.fairy', kind: 'wear', name: 'Fairy wings', price: 32000, about: 'They glow a little.' },
+    { id: 'wings.angel', kind: 'wear', name: 'Angel wings', price: 45000, about: 'Fifty feathers. Nobody will believe it.' },
+  ] },
   boards: { name: 'The board shop', offer: 'Look at the boards', about: 'Hers to keep. Pick one to see it, again to buy it.', fitting: true, goods: [
     { id: 'board.pizza', kind: 'wear', name: 'Pizza', price: 10000, about: 'No pineapple.' },
     { id: 'board.koi', kind: 'wear', name: 'Koi pond', price: 12000, about: 'Two of them, going round.' },
@@ -68,6 +75,8 @@ export const COUNTERS = {
 };
 /** Where something is sold, for the closet. */
 export const soldAt = (id) => { const s = Object.values(SHOPS).find((o) => o.goods.some((g) => g.id === id)); return s ? `Sold at ${s.name.replace(/^The/, 'the')}` : ''; };
+/** Counters with more than one list: what stands on the tabs over it. */
+export const LISTS = [[['sport', 'Clothes'], ['wings', 'Wings']]];
 export const GOODS = Object.values(SHOPS).flatMap((s) => s.goods);
 export const good = (id) => GOODS.find((g) => g.id === id);
 /** For one run: what it is called on the way, and what it does. */

@@ -10,7 +10,7 @@ export class Waypoint {
   /** `point`: { name, at, lit: it has a light of its own } or null. `from`: where she is. `corner`: { x, y }, how far the map and the list under it reach. */
   update(point, camera, from, corner = null) {
     this.root.classList.toggle('on', !!point); this.beam.visible = !!point && !point.lit; if (!point) return;
-    const d = Math.hypot(point.at.x - from.x, point.at.z - from.z), w = window.innerWidth, h = window.innerHeight; this.beam.position.copy(point.at); this.beam.material.opacity = 0.2 * Math.min(1, Math.max(0, (d - 5) / 15));
+    const d = Math.hypot(point.at.x - from.x, point.at.z - from.z), { w, h } = page; this.beam.position.copy(point.at); this.beam.material.opacity = 0.2 * Math.min(1, Math.max(0, (d - 5) / 15));
     if (d < 5) return void this.root.classList.remove('on');
     if (this.name.textContent !== point.name) this.name.textContent = point.name; const far = `${Math.round(d)} m`; if (this.far.textContent !== far) this.far.textContent = far;
     const spot = place(_v.copy(point.at).setY(point.at.y + UP + (point.lit ? 2 : 1.6)).applyMatrix4(camera.matrixWorldInverse), camera, w, h), long = 34 + this.name.textContent.length * 5;
@@ -19,6 +19,7 @@ export class Waypoint {
   }
 }
 /** From where it is as the camera sees it (`v`, -z ahead) to a place on the page. */
+const page = { w: 0, h: 0 }, sized = () => { page.w = window.innerWidth; page.h = window.innerHeight; }; if (typeof window !== 'undefined') { sized(); window.addEventListener('resize', sized); } // asking for it every picture makes the browser lay the whole page out again
 export function place(v, camera, w, h) {
   const tan = Math.tan((camera.fov * Math.PI) / 360), side = 92, top = 165, foot = 110, ahead = v.z < -0.1, k = Math.max(0.1, Math.abs(v.z)) * tan;
   const x = (v.x / k / camera.aspect) * w / 2, y = (-v.y / k) * h / 2, sx = w / 2 + x, sy = h / 2 + y;

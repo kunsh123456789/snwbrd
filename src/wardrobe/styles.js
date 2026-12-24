@@ -23,6 +23,8 @@ export const TABS = [
     { key: 'extradye', name: 'Scarf colour', dyes: DYES, when: (l) => !['none', 'shades', 'hearts'].includes(l.extra) },
     { key: 'gloves', name: 'Gloves', options: [['none', 'Her own'], ['fingers', 'Two-tone gloves'], ['fluffy', 'Fluffy gloves']] },
     { key: 'glovedye', name: 'Glove colour', dyes: DYES, when: (l) => l.gloves !== 'none' }] },
+  { name: 'Wings', view: 'wings', rows: [
+    { key: 'wings', name: 'On her back', options: [['none', 'No wings'], ['cardboard', 'Cardboard wings'], ['butterfly', 'Butterfly wings'], ['devil', 'Devil wings'], ['fairy', 'Fairy wings'], ['angel', 'Angel wings']] }] },
   { name: 'Hair', view: 'head', rows: [
     { key: 'hair', name: 'Colour', dyes: [['brown', 'Brown', null], ['black', 'Black', '#17141a'], ['blonde', 'Blonde', '#b88a48'], ['copper', 'Copper', '#7f3514'], ['silver', 'Silver', '#8c909c'], ['pink', 'Pink', '#c4557f'], ['blue', 'Blue', '#3a68c4'], ['mint', 'Mint', '#62b79c'], ['violet', 'Violet', '#7647b0']] }] },
   { name: 'Board', view: 'board', rows: [
@@ -34,9 +36,9 @@ export const TABS = [
   { name: 'Poses', view: 'all', rows: [], poses: true }, // filled from poses.js; not part of the look, and not saved
 ];
 /** What has to be found first, and what a costume leaves alone: picking anything else takes it off. */
-export const SECRET = 'gwenpool', LOCKED = new Set([SECRET, ...Object.keys(EGGS), ...Object.keys(WITH)]), UNDER = new Set(['costume', 'board', 'mask', 'ride']);
+export const SECRET = 'gwenpool', LOCKED = new Set([SECRET, ...Object.keys(EGGS), ...Object.keys(WITH)]), UNDER = new Set(['costume', 'board', 'mask', 'ride', 'wings']);
 /** What the shops in the village sell for her (shop/goods.js): `key.id` of it. */
-export const WOOLLENS = new Set(['hat.flaps', 'hat.longcap', 'hat.pig', 'extra.stripes', 'extra.cowl', 'gloves.fingers', 'gloves.fluffy', 'ride.sledge', 'pattern.stars', 'pattern.leopard', 'hat.bunny', 'extra.hearts', 'board.pizza', 'board.koi', 'board.mixtape', 'board.sushi', 'board.circuit', 'board.shark', 'board.wave', 'board.galaxy', 'board.tarot']);
+export const WOOLLENS = new Set(['hat.flaps', 'hat.longcap', 'hat.pig', 'extra.stripes', 'extra.cowl', 'gloves.fingers', 'gloves.fluffy', 'ride.sledge', 'pattern.stars', 'pattern.leopard', 'hat.bunny', 'extra.hearts', 'board.pizza', 'board.koi', 'board.mixtape', 'board.sushi', 'board.circuit', 'board.shark', 'board.wave', 'board.galaxy', 'board.tarot', 'wings.cardboard', 'wings.butterfly', 'wings.devil', 'wings.fairy', 'wings.angel']);
 const ROWS = TABS.flatMap((t) => t.rows), listOf = (r) => r.options ?? r.dyes;
 export const USUAL = Object.fromEntries(ROWS.map((r) => [r.key, listOf(r)[0][0]]));
 Object.assign(USUAL, { hatdye: 'cherry', extradye: 'cherry', glovedye: 'cherry' });
@@ -51,6 +53,7 @@ export const SAYS = {
   Trousers: [['Do they come with a runway?', 'smug'], ['Comfy AND cute? Rude to everyone else, really.', 'happy'], ['Can I ride in these? I can ride in anything.', 'wink']],
   Hat: [['If this ruins my hair, we\'re having words.', 'eyeroll'], ['Cute. I hate how cute.', 'happy'], ['My ears say thank you. I don\'t.', 'smug']],
   Extras: [['A little something extra. Like me.', 'wink'], ['Subtle. I don\'t do subtle, but fine.', 'eyeroll']],
+  Wings: [['Fell from heaven? No. I *rode*.', 'smug'], ['They don\'t lift anything. Apart from your mood.', 'wink'], ['Stroke them the right way. *With* the grain.', 'smug']],
   Hair: [['Careful with the hair. That\'s a national treasure.', 'smug'], ['...Okay, wow. Good job[, @]!', 'joy'], ['New hair, same perfect.', 'smug']],
   Board: [['Now THAT is a board.', 'joy'], ['It matches my personality. Fast.', 'smug']],
   Costumes: [['This isn\'t dress-up. It\'s *field research*.', 'smug'], ['Don\'t get ideas. ...What ideas did you get?', 'wink']],

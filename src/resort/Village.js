@@ -99,7 +99,7 @@ export class Village {
     for (let i = 0; i < pos.count; i++) pos.setY(i, sheet(pos.getX(i), pos.getZ(i) + MID));
     geo.computeVertexNormals();
     this.hole = { value: 0 };
-    const mesh = new THREE.Mesh(geo, snowMaterial({ trod: { map, size: new THREE.Vector2(...SIZE) }, hole: this.hole, reach: [YARD.half - 1, YARD.z0 + 1 - MID, YARD.z1 - 1 - MID] }));
+    const mesh = new THREE.Mesh(geo, snowMaterial({ trod: { map, size: new THREE.Vector2(...SIZE) }, hole: this.hole, reach: [YARD.half - 1, YARD.z0 + 1 - MID, YARD.z1 - 1 - MID] })); mesh.userData.sheet = {}; // see render/Lite.js
     mesh.position.z = MID; mesh.receiveShadow = true;
     this.group.add(mesh);
   }

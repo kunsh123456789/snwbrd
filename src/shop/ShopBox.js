@@ -1,4 +1,4 @@
-import { SHOPS, PRINT } from './goods.js';
+import { SHOPS, PRINT, LISTS } from './goods.js';
 import './shop.css';
 
 const el = (tag, cls, parent, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; parent?.append(e); return e; };
@@ -10,17 +10,20 @@ export class ShopBox {
     Object.assign(this, { purse, snaps, onBuy, onPlay, onTry, onClose, on: false, trying: null });
     const root = this.root = el('section', null, document.body); root.id = 'shop'; root.setAttribute('role', 'dialog');
     const top = el('header', null, root); this.name = el('h2', null, top); const m = el('p', 'purse', top); this.money = el('b', null, m); el('span', null, m, 'points to spend');
-    this.about = el('p', 'about', root); this.list = el('div', 'goods', root); this.word = el('p', 'word', root); this.word.setAttribute('role', 'status');
+    this.about = el('p', 'about', root); this.tabs = el('nav', 'lists', root); this.list = el('div', 'goods', root); this.word = el('p', 'word', root); this.word.setAttribute('role', 'status');
     const back = this.back = el('button', 'back', root); back.type = 'button'; el('kbd', null, back, 'E'); el('span', null, back, 'Leave'); back.addEventListener('click', () => this.close());
     window.addEventListener('keydown', (e) => {
       if (!this.on || e.ctrlKey || e.metaKey || e.altKey || document.body.classList.contains('paused')) return; const n = +(/^(?:Digit|Numpad)([1-9])$/.exec(e.code)?.[1] ?? 0);
-      if (n) { if (!e.repeat) this.pick(this.rows[n - 1]); } else if (e.code === 'KeyE' || e.code === 'Escape') { if (!e.repeat) this.close(); e.preventDefault(); } else if (['Tab', 'Enter', 'Space'].includes(e.code)) return e.stopPropagation(); // these work the buttons
+      if (n) { if (!e.repeat) this.pick(this.rows[n - 1]); } else if (e.code === 'KeyE' || e.code === 'Escape') { if (!e.repeat) this.close(); e.preventDefault(); } else if (['ArrowLeft', 'ArrowRight'].includes(e.code)) { const b = [...this.tabs.children].find((q) => q.dataset.list !== this.id); if (b && !e.repeat) b.click(); e.preventDefault(); } else if (['Tab', 'Enter', 'Space'].includes(e.code)) return e.stopPropagation(); // these work the buttons
       e.stopImmediatePropagation();
     }, true);
   }
   get rows() { if (this.id !== 'photo') return this.shop.goods; const { roll, prints } = this.snaps, all = [...prints.filter((p) => p?.img), ...roll]; return all.filter((p, i) => all.findIndex((q) => q.img === p.img) === i).slice(0, 9).map((p) => ({ kind: 'print', id: p.img, name: p.name, about: `${num(p.points)} points`, price: PRINT, pic: p })); }
   why(g) { return g.kind !== 'print' ? this.purse.why(g.id) : this.snaps.has(g.pic) ? 'have' : g.pic.paid || this.purse.left >= g.price ? null : 'short'; }
-  open(id, word = '') { this.id = id; this.shop = SHOPS[id]; this.on = true; this.trying = null; this.word.textContent = word; this.name.textContent = this.shop.name; this.root.setAttribute('aria-label', this.shop.name); this.about.textContent = this.shop.about; this.fill(); this.root.classList.toggle('fitting', !!this.shop.fitting); this.root.classList.add('on'); document.body.classList.add('at-shop'); }
+  open(id, word = '') { this.id = id; this.shop = SHOPS[id]; this.on = true; this.trying = null; this.word.textContent = word; this.name.textContent = this.shop.name; this.root.setAttribute('aria-label', this.shop.name); this.about.textContent = this.shop.about; this.lists(); this.fill(); this.root.classList.toggle('fitting', !!this.shop.fitting); this.root.classList.add('on'); document.body.classList.add('at-shop'); }
+  /** The tabs over the list, where a counter has more than one. */
+  lists() { const all = LISTS.find((l) => l.some(([id]) => id === this.id)) ?? []; this.tabs.replaceChildren(...all.map(([id, name]) => { const b = el('button', null, null, name); b.type = 'button'; b.dataset.list = id; b.setAttribute('aria-pressed', id === this.id); b.addEventListener('click', () => { if (id !== this.id) this.turn(id); }); return b; })); this.tabs.hidden = !all.length; }
+  turn(id) { this.id = id; this.shop = SHOPS[id]; this.trying = null; this.word.textContent = ''; this.about.textContent = this.shop.about; this.lists(); this.fill(); this.list.scrollTop = 0; this.tabs.querySelector(`[data-list="${id}"]`)?.focus({ preventScroll: true }); }
   close() { if (!this.on) return; this.on = false; document.activeElement?.blur(); this.root.classList.remove('on'); document.body.classList.remove('at-shop'); this.onClose(); }
   pick(g) {
     if (!g) return; const why = this.why(g);

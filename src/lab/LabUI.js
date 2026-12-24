@@ -129,6 +129,7 @@ export class LabUI {
   /** `side`: she is out of sight to the left (-1) or right (1) and says it from there, or (2) is being dressed, and the corner is free. */
   moveBubble(head, size, side = 0) { this.putBubble(head, size, side); if (this.ask.hidden) return; const b = this.speech, up = b.classList.contains('on'), x = up ? b.offsetLeft : head.x - 120, y = up ? b.offsetTop + b.offsetHeight + 14 : head.y; this.ask.style.left = `${Math.max(12, Math.min(size.w - this.ask.offsetWidth - 34, x))}px`; this.ask.style.top = `${Math.max(12, y)}px`; }
   putBubble(head, { w, h: H }, side) {
+    if (!this.speech.classList.contains('on')) return; // measuring it costs as much as drawing the room
     this.speech.classList.toggle('from-left', side < 0); this.speech.classList.toggle('corner', side === 2);
     if (this.narrow) { this.speech.style.left = this.speech.style.top = ''; return; }
     const width = this.speech.offsetWidth, h = this.speech.offsetHeight, gap = Math.max(46, w * 0.042);

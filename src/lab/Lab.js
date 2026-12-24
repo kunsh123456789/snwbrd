@@ -46,7 +46,7 @@ const REACH = 1.7;            // how much further the lab moves than the hand th
 const AIR = new THREE.Color(0x15161c), DIM = new THREE.Color(0.16, 0.12, 0.10); // DIM: the side of the room we look in from, for what mirrors it
 const GRAB_PX = 34;           // how far off a part a press may land and still pick it up
 /** How to look at what she is changing: how high, how far off, and which way she turns. */
-const VIEWS = { all: [1.13, 3.5, 0.25], legs: [0.6, 2.1, 0.45], head: [1.6, 1.45, 0.3], board: [1.12, 2.5, Math.PI - 0.35] };
+const VIEWS = { all: [1.13, 3.5, 0.25], legs: [0.6, 2.1, 0.45], head: [1.6, 1.45, 0.3], board: [1.12, 2.5, Math.PI - 0.35], wings: [1.25, 3.3, Math.PI - 0.4] };
 const FACING = -Math.PI / 2 + 0.16; // the board's nose to the left, a little toward us
 const LEVEL = { along: 0.035, across: 0.012 }; // m the balance point may sit off centre and still count as level
 
@@ -293,7 +293,7 @@ export class Lab {
     if (this.tuned) return this.listen(dt);
     if (this.eye) return this.see(dt);
     const d = this.dressing, k = 1 - Math.exp(-(this.calm ? 30 : 5) * dt); this.zoom += ((d ? 1 : 0) - this.zoom) * k; if (!d && this.zoom < 0.002) { this.zoom = 0; this.close = null; }
-    if (this.closet.her.pack) this.closet.her.pack.visible = !(d?.far && d.far < 1.9 && d.view !== 'board'); // she puts her board down when he comes close
+    if (this.closet.her.pack) this.closet.her.pack.visible = !(d?.view === 'wings' || (d?.far && d.far < 1.9 && d.view !== 'board')); // she puts her board down when he comes close
     if (!d) return;
     this.quiet = 0;
     const [y0, far0, turn] = VIEWS[d.view], y = d.y ?? y0, far = d.far ?? far0, her = this.closet.her, tall = this.camera.aspect < 1, t = Math.tan(THREE.MathUtils.degToRad(20)), reach = far * (tall ? 1.6 : 1), x = this.closet.x + her.position.x, z = her.position.z;
@@ -364,7 +364,7 @@ export class Lab {
     return o.it;
   }
   touch(it) {
-    const line = it.press?.(), egg = this.eggs?.(it.id); this.sound.tick();
+    const line = it.press?.(), egg = this.eggs?.(it.id); this.sound.tick(); if (line === false && !egg?.line) return; // it has opened something
     if (egg?.n && !egg.line) [0, 0.09].forEach((d, i) => this.sound.tone?.(520 + 90 * egg.n, 520 + 90 * egg.n + 130 * i, 0.09, 0.035, 'triangle', 0.05 + d)); // warmer
     if (egg?.line) { [523, 659, 784, 1047, 1319].forEach((f, i) => this.sound.tone?.(f, f, 0.16, 0.05, 'square', i * 0.08)); this.say([...(line ? [Object.assign([...line], { poke: true })] : []), Object.assign([...egg.line], { poke: true }), ...this.waiting]); return; }
     this.aside(line ?? this.turn(`thing ${it.id}`, SAY.THINGS[it.id])); }

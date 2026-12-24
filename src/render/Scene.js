@@ -8,7 +8,7 @@ import { Around } from './Around.js';
 import { outdoors, roomful } from '../resort/skins.js';
 import { TERRACE } from '../resort/runs.js';
 import { Weather } from './Weather.js';
-import { LITE, Thin } from './Lite.js';
+import { LITE, Thin, whereabouts } from './Lite.js';
 import { NightSky } from './NightSky.js';
 
 export const VILLAGE_SUN = new THREE.Vector3(0.58, 0.28, 0.75).setLength(95); // about as low as the disc you see
@@ -133,7 +133,7 @@ export class SceneRenderer {
     this.last = now;
     if (dt > 1.5) return; // a pause, such as another tab or the lab, not a slow frame
     this.slow = dt > 1 / 42 ? this.slow + dt : Math.max(0, this.slow - 2 * dt);
-    if ((this.picture !== 'auto' && !this.lite) || this.slow < 2.5 || this.scale <= 0.6) return;
+    if ((this.picture !== 'auto' && !this.lite) || this.slow < (this.lite ? 1.2 : 2.5) || this.scale <= 0.6) return;
     this.slow = 0;
     if (this.lite && this.scale < 0.85 && dt < 1 / 27) return; // a phone that saves its battery stops at 30: no use giving up more for that
     if (this.post.fine && this.scale <= 1) { this.post.fine = false; return; } // first the shade where things touch
@@ -150,8 +150,8 @@ export class SceneRenderer {
     this.scenery.update(dt); for (const f of this.forests) f.update(this.camera, this.lite);
     if (this.air > 0.99 && !this.around.on && this.around.step(this.renderer, this.scene, SPOT, { shadows: false })) outdoors(this.around, SPOT);
     if (!this.lite) { this.post.render(this.scene, this.camera, this.sun, this.air); return; }
-    this.thin.update(this.scene, this.camera); const fast = this.eye.distanceToSquared(this.camera.position) > 0.02, cast = this.renderer.shadowMap; this.eye.copy(this.camera.position); // on foot, shadows every other picture
-    cast.autoUpdate = false; cast.needsUpdate = fast || (this.odd = !this.odd) || !this.sun.shadow.map; this.post.render(this.scene, this.camera, this.sun, 0); cast.autoUpdate = true;
+    whereabouts(this.scene); this.scene.matrixWorldAutoUpdate = false; this.thin.update(this.scene, this.camera); const fast = this.eye.distanceToSquared(this.camera.position) > 0.02, cast = this.renderer.shadowMap; this.eye.copy(this.camera.position); // on foot, shadows every other picture
+    cast.autoUpdate = false; cast.needsUpdate = fast || (this.odd = !this.odd) || !this.sun.shadow.map; this.post.render(this.scene, this.camera, this.sun, 0); cast.autoUpdate = true; this.scene.matrixWorldAutoUpdate = true;
   }
 
   /** What the shiny things in a room mirror, taken as she goes in. */

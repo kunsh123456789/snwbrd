@@ -108,7 +108,7 @@ A setting, on to begin with (`sus`). Off: no boot in his face and no print of it
 `src/touch/`: `Swipes.js` says what two thumbs mean while she rides and `Tilt.js` how the phone is held; neither knows the page. `Touch.js` gives them the fingers and puts what comes out over the keys in `core/Input.js`; `fingers()` in main.js says which buttons there are. Test: `npm run test:touch`.
 Tilt needs the `motion` capability on claude.ai and a browser: in the Claude app the events never come, and the left thumb steers.
 
-"Optimize for phone" (Settings, on a phone only; on unless turned off): `Scene.setLite`, and `render/Lite.js` for what is left out: things too small to see from here, those of many alike that are out of the picture, half the grid lines far off, finer snow shading, bigger shadow maps. `LITE.value` is there for shaders. It never touches anybody's `visible`, `count` or matrices. Test: `npm run test:lite`.
+"Optimize for phone" (Settings, on a phone only; on unless turned off): `Scene.setLite`, and `render/Lite.js` for what is left out: things too small to see from here, those of many alike that are out of the picture, half the grid lines far off, finer snow shading, bigger shadow maps. What is big, or stands there many times, is drawn as coarse as cannot be seen from where she is (`Some`, `Cut`: the same points, fewer triangles, made a few milliseconds a picture); of a sheet of snow (`mesh.userData.sheet`) only the slices ahead. What is hidden is not worked out at all (`whereabouts`): a hidden thing's `matrixWorld` is out of date until it is shown. People far off or behind you move less often, and the lab coat every other picture. `LITE.value` is there for shaders. It never touches anybody's `visible`, `count` or matrices. Test: `npm run test:lite`.
 
 ## What a ride looks like
 
@@ -118,3 +118,11 @@ Tilt needs the `motion` capability on claude.ai and a browser: in the Claude app
 - **Christmas** (`src/resort/Christmas.js`): one mesh of bulbs along all roofs and round the big tree. It keeps time with the music by `beat`, also where the bopping is switched off; not with reduced motion.
 - **The replay** (`src/run/Replay.js`): `Highlight` notes when the best landing was, `Replay` shows it from the ghost's tape. While it is on, `resort.active` is false and the rider's model is moved by the tape alone.
 - **Flights** (`src/render/Flight.js`, `ResortUI.travel`): use `travel` in the place of `fade` where both ends are out of doors. It goes dark as before where one is not, and with reduced motion. The simulation waits meanwhile; any key hurries it.
+
+## Something big in the trees, snowballs, games
+- **Yeti.** `src/sim/Sighting.js` picks the ride, the tree and the moment (the first ride shows him, then about one in four, never more than five without); `src/render/Yeti.js` draws him, his wave and his footprints; Lily's lines are in `src/story/yeti.js`. He is harmless and never on her way.
+- **Snowballs.** F in the village, or the Snowball button on a phone. `src/resort/SnowFight.js`: who it hits, what they say and whether they throw back.
+- **Arcade.** The four cabinets in the basement (`src/arcade`). Lily holds the high scores.
+- **House games.** One in each of six rooms (`src/parlour`): darts, mug slide, hot buns, cheese tower, find the pig, ring for service. Medals pay points.
+- **Wacky parts.** The sixth drawer at the workbench. How each is earned stands in `src/lab/deeds.js`; what it does in `src/sim/Gear.js`.
+- Tests: `test:yeti`, `test:snowfight`, `test:arcade`, `test:parlour`, `test:wacky`. The yeti test also checks that every face named in a line is one Lily has.

@@ -8,12 +8,13 @@ const PARTY = [[4, 0.5, 1.4], [0.6, 2.2, 4], [4, 2.8, 0.4], [0.8, 3.4, 1]], ROUN
 
 const RISE = { wing: 0.42, outrigger: 0.3, claw: 0.45, bell: 0.3 };    // the edge of the board lies in a groove: what sticks out of its side has to clear the snow beside it
 
+const MOVES = ['slosh', 'spin', 'wheel', 'legs', 'flap', 'fist'];
 /** A part as it looks out of doors. Made once; her board on the snow and the one on her back share its shapes. */
 const made = new Map();
 function outdoors(id, i) {
   const key = `${id}${i}`; if (!made.has(key)) {
     const p = buildPart(id); p.model.traverse((o) => { if (o.material?.userData?.home) o.material = skin(new THREE.MeshStandardMaterial()); });
-    for (const n of ['slosh', 'spin', 'wheel']) if (p[n]) p[n].name = `gear_${n}`; p.body.name = 'gear_body'; made.set(key, p.model);
+    for (const n of MOVES) if (p[n]) p[n].name = `gear_${n}`; p.body.name = 'gear_body'; made.set(key, p.model);
   }
   return made.get(key).clone(true);
 }
@@ -38,7 +39,7 @@ export class GearView {
     if (!this.turned) for (const { o, long, at } of this.deck ?? []) { o.scale.z = long * scale; o.position.z = this.middle + (at - this.middle) * scale; }
     for (const p of l.parts) {
       const o = outdoors(p.id, 0); p.matrix.decompose(o.position, o.quaternion, _v); if (p.type === 'side') { o.quaternion.premultiply(_q.setFromAxisAngle(BACK, Math.sign(p.matrix.elements[12]) * RISE[p.id])); o.position.y += 0.012; } hand({ body: o.getObjectByName('gear_body') }, p.def, p.socket); this.group.add(o);
-      for (const n of ['slosh', 'spin', 'wheel']) { const x = o.getObjectByName(`gear_${n}`); if (x) this.moving[p.id] = x; } this.moving[`${p.id} at`] = o;
+      for (const n of MOVES) { const x = o.getObjectByName(`gear_${n}`); if (x) this.moving[p.id] = x; } this.moving[`${p.id} at`] = o;
     }
     this.key = l.parts.map((p) => `${p.i}${p.socket}${p.depth}`).join() + scale;
     this.high = Math.max(0, ...l.parts.filter((p) => p.type === 'top').map((p) => p.depth * 0.055 + p.def.size[1])); this.low = Math.max(0, ...l.parts.filter((p) => p.type === 'under').map((p) => p.def.size[1])); // how far they stand out of the board
@@ -50,6 +51,9 @@ export class GearView {
     if (m.fan) m.fan.rotation.z += dt * (3 + 1.6 * Math.min(25, speed)) * (gear ? 1 : 0);
     if (m.gyro) m.gyro.rotation.y += dt * (gear ? 26 : 2);
     if (m.flywheel) m.flywheel.rotation.x += dt * (gear ? 1 + 40 * gear.wound + (gear.giving > 0 ? 30 : 0) : 0);
+    if (m.spider) { const up = this.up = (this.up ?? 0) + ((gear?.walking ? 1 : 0) - (this.up ?? 0)) * (1 - Math.exp(-14 * dt)); m.spider.children.forEach((l, i) => { const w = (gear?.gait ?? 0) * 2.2 + (i % 2 ? Math.PI : 0) + (i > 3 ? Math.PI : 0); l.scale.setScalar(1 + 2.3 * up); l.rotation.y = l.userData.yaw + up * 0.34 * Math.sin(w); l.rotation.z = up * 0.3 * Math.max(0, Math.cos(w)); }); }
+    if (m.dragon) { const open = this.wide = (this.wide ?? 0) + ((gear && gear.airborne > 0.12 ? 1 : 0) - (this.wide ?? 0)) * (1 - Math.exp(-9 * dt)), b = gear?.beat ?? 9, beat = b < 0.5 ? Math.sin(b / 0.5 * Math.PI * 2) * -0.9 : 0.08 * Math.sin(this.time * 5); for (const l of m.dragon.children) { l.rotation.z = l.userData.side * (1.42 - 1.2 * open + open * beat); l.scale.setScalar(0.42 + 0.95 * open); } }
+    if (m.glove) { const t = gear?.hit ?? 9; m.glove.position.y = 0.045 + (t < 0.35 ? 0.55 * Math.sin(Math.min(1, t / 0.35) * Math.PI) : 0); m.glove.scale.setScalar(t < 0.35 ? 1 + 1.1 * Math.sin(t / 0.35 * Math.PI) : 1); }
     if (m.tank) m.tank.rotation.z = gear ? 1.6 * gear.slosh.x + 0.06 * Math.sin(this.time * 7) * Math.min(1, speed / 6) : 0;
   }
 }

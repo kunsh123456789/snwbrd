@@ -1,3 +1,4 @@
+import { LITE } from '../../render/Lite.js';
 import * as THREE from 'three';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { TERRACE } from '../runs.js';
@@ -11,6 +12,7 @@ import { Life } from './Life.js';
 import { gear, hang } from './gear.js';
 
 const PARTS = ['JACKET', 'HOOD', 'SLEEVES', 'PANTS_hips', 'PANTS_legs', 'BOOTS', 'GLOVES', 'SKIN', 'EARS'];
+const _e = new THREE.Vector3(), behind = (camera, p) => { camera.getWorldDirection(_e); return (p.x - camera.position.x) * _e.x + (p.z + TERRACE.z - camera.position.z) * _e.z < 0; };
 const STEP = 1.62, SEEN = 170, NEAR = 45;              // m: one loop of their walk; from how far off they are drawn; and moved on every frame
 const CALMER = { hips: 0.45, spine: 0.4, chest: 0.4, neck: 0.5, head: 0.5, 'hips.position': 0.55 }; // Lily walks as if on a catwalk. Nobody else does
 const { smoothstep, lerp } = THREE.MathUtils, clamp01 = (x) => Math.min(1, Math.max(0, x));
@@ -78,8 +80,8 @@ export class People {
     this.stroll.update(Math.min(dt, 0.1), l); this.life.update(Math.min(dt, 0.1), l); this.frame++;
     this.views.forEach((v, i) => {
       const far = Math.hypot(camera.position.x - v.p.x, camera.position.z - TERRACE.z - v.p.z); if (v.p.spot) return; v.g.visible = far < SEEN; v.late += dt;
-      for (const m of v.meshes) { m.castShadow = far < 42; m.ink.visible = far < 30 && painted.on.value > 0.5; }
-      if (!v.g.visible || (far > NEAR && (this.frame + i) % 3)) return;
+      for (const m of v.meshes) { m.castShadow = far < (LITE.value ? 16 : 42); m.ink.visible = far < (LITE.value ? 14 : 30) && painted.on.value > 0.5; }
+      const every = LITE.value ? (far > 40 ? 5 : far > 9 && behind(camera, v.p) ? 6 : far > 14 ? 2 : 1) : far > NEAR ? 3 : 1; if (!v.g.visible || (this.frame + i) % every) return;
       this.pose(v, Math.min(v.late, 0.2)); v.late = 0;
     });
   }

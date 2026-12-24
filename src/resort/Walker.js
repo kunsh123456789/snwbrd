@@ -287,6 +287,7 @@ export class Walker {
     const g = this.give, [spine, chest, head, armL, armR] = this.loose; this.clean = this.loose.map((b) => b.quaternion.clone());
     g.update(dt, _v.set(this.velocity.x, this.air?.up ?? 0, this.velocity.z), UP, { air: this.air ? 1 : 0, weight: 0.8 * this.freed }); if (!g.out) return;
     const turn = (bone, q) => { if (!bone) return; bone.parent.getWorldQuaternion(_r); bone.quaternion.premultiply(_q.copy(_r).invert().multiply(q).multiply(_r)); bone.updateWorldMatrix(false, true); }, w = new THREE.Quaternion();
+    if (this.toss !== undefined && (this.toss += dt) < 0.55) { const t = this.toss, k = (a, b) => { const u = clamp((t - a) / (b - a), 0, 1); return u * u * (3 - 2 * u); }; turn(chest, w.setFromAxisAngle(UP, -0.45 * k(0, 0.12) + 0.85 * k(0.12, 0.26) - 0.4 * k(0.3, 0.55))); turn(armR, w.setFromAxisAngle(_p.set(Math.cos(this.heading), 0, -Math.sin(this.heading)), -3.5 * k(0, 0.12) + 2.6 * k(0.12, 0.27) + 0.9 * k(0.3, 0.55))); } // a snowball: up, back and over
     turn(spine, g.turn(0.45, w)); turn(chest, g.turn(0.6, w)); turn(head, g.turn(-0.7, w)); turn(head, w.setFromAxisAngle(UP, clamp(-1.1 * this.lean, -0.38, 0.38) * this.freed));
     const along = _p.set(Math.sin(this.heading), 0, Math.cos(this.heading)).clone(); turn(armL, w.setFromAxisAngle(along, 0.8 * g.out.arms)); turn(armR, w.setFromAxisAngle(along, -0.8 * g.out.arms));
   }

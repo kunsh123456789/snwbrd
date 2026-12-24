@@ -18,6 +18,11 @@ export const HELLO = [
 export const FIRST_SNAP = [['Yes! Good job[, @]! See, I knew I picked a good one. Pull it off again if you change your mind.', 'joy', 'Flip']];
 
 export const ON_SNAP = {
+  spider: ['Eight legs, all spread out on my board. I was going through a phase.', 'wink', 'Flip'],
+  dragon: ['Big, red and it flaps when I\'m excited. We\'re basically twins.', 'smug', 'Flip'],
+  dozer: ['Look at that face. It\'s heavy, it\'s blunt and it just rams right in. Not subtle. Very effective.', 'joy', 'Point'],
+  glove: ['It punches the mountain. In the bottom. I didn\'t say it was a *mature* invention.', 'smug', 'Talk'],
+  paw: ['It was outside the door this morning, with a bow on. It\'s a slipper, piggy. A big, warm... it\'s a *slipper*.', 'whoa', 'Worry'],
   whoopee: ['You bought my board a fart cushion. I\'ve never been so annoyed. Do it again.', 'joy', 'Flip'],
   rusty: ['It\'s rusty, it squeaks and it lets me down. I\'ll call it Piggy.', 'smug', 'Talk'],
   weight: {
