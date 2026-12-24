@@ -40,7 +40,7 @@ export class Parlour {
   heard(what, v) {
     if (what === 'over') return this.ended(); this.fx.all(HEARD[what]?.(v) ?? []); if (what === 'bad' || what === 'smash') this.jolt = 1; const g = this.game, u = this.house.id;
     if (typeof v === 'number' && ['good', 'best', 'bad'].includes(what)) { const say = u === 'darts' ? v ? v === 50 ? 'Bullseye! 50' : `${v}` : 'In the wall.' : u === 'mugs' ? v ? `${v}${v === 100 ? ', dead centre' : ''}` : 'Nowhere near.' : u === 'buns' ? v < 0 ? 'Burnt! −20' : v > 10 ? 'Golden! +30' : '' : u === 'tower' ? v === 2 ? 'Dead centre: counts double' : '' : ''; if (say) this.tell(say); }
-    if (what === 'smash') this.tell('Mind the floor.'); if (what === 'bad' && g?.lives) this.tell('One more chance.'); this.onMood?.(what === 'best' ? 'joy' : what === 'good' ? 'happy' : what === 'bad' || what === 'smash' ? 'surprised' : null);
+    if (what === 'smash') this.tell('Mind the floor.'); if (what === 'bad' && g?.lives) this.tell('One more chance.'); this.onMood?.(what === 'best' ? 'joy' : what === 'good' ? 'happy' : what === 'bad' || what === 'smash' ? 'whoa' : null);
   }
   tell(text) { this.word.textContent = text; }
   ended() { const h = this.house, n = this.game.score, was = this.best(h.id), m = medal(h, n), fresh = m > (was.medal ?? 0); this.rest = 0.9; this.word.textContent = m ? `${MEDALS[m]}! ${fresh ? '' : n > (was.best ?? 0) ? 'And your best yet.' : ''}`.trim() : `${h.marks[0] - n} more for bronze.`; this.go.textContent = 'Once more'; this.go.focus({ preventScroll: true }); this.fx.all(m ? tune([0, 4, 7, 12].slice(0, m + 1), 0.16) : [{ name: 'wood', gain: 0.4, rate: 0.7 }]); this.onOver(h, n, m, fresh); this.show(); }

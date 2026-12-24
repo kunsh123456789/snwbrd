@@ -255,12 +255,12 @@ export const PARTS = {
     name: 'Dragon wings', drawer: 'wacky', use: 'Flap', mass: 2.6, size: [0.3, 0.4, 0.3], fits: ['top'], only: ['tail', 'middle'], count: 1,
     about: 'E flaps in the air, three times a jump. In between, you glide.',
     make(k) {
-      k.box([0.11, 0.018, 0.12], IRON, { soft: 0.004, at: [0, 0.009, 0], mat: 'metal' }).cyl(0.024, 0.03, 0.06, '#7a2f3c', { at: [0, 0.045, 0], sides: 16 }); for (let i = 0; i < 3; i++) k.cyl(0.001, 0.012, 0.03, CREAM, { at: [0, 0.075, 0.03 - i * 0.03], sides: 10 });
+      k.box([0.11, 0.018, 0.12], IRON, { soft: 0.004, at: [0, 0.009, 0], mat: 'metal' }).cyl(0.024, 0.03, 0.06, '#7a2f3c', { at: [0, 0.045, 0], sides: 16 }); for (let i = 0; i < 3; i++) k.cyl(0.012, 0.001, 0.03, CREAM, { at: [0, 0.075, 0.03 - i * 0.03], sides: 10 });
     },
     extra(group) { // folded up on the bench
       const flap = new THREE.Group(); for (const s of [-1, 1]) {
         const k = new Kit(), RED = '#b8392f', shape = new THREE.Shape(); shape.moveTo(0, 0.09); shape.lineTo(0.3, 0.13); shape.lineTo(0.78, 0.02); shape.quadraticCurveTo(0.62, 0.0, 0.58, -0.16); shape.quadraticCurveTo(0.44, -0.08, 0.36, -0.22); shape.quadraticCurveTo(0.24, -0.1, 0.14, -0.2); shape.quadraticCurveTo(0.08, -0.08, 0, -0.08); shape.closePath();
-        const g = new THREE.ExtrudeGeometry(shape, { depth: 0.006, bevelEnabled: false }); g.rotateX(Math.PI / 2); k.add(g, RED, { vary: 0.03 }); for (const [x, z] of [[0.78, 0.02], [0.58, -0.16], [0.36, -0.22], [0.14, -0.2]]) k.pipe([[0.02, 0.004, 0.07], [0.3 * x + 0.05, 0.02, 0.09 + 0.2 * z], [x, 0.002, z]], 0.0065, '#5c2230'); k.cyl(0.001, 0.012, 0.045, CREAM, { at: [0.3, 0.02, 0.145], rot: [1.2, 0, 0], sides: 10 });
+        const g = new THREE.ExtrudeGeometry(shape, { depth: 0.006, bevelEnabled: false }); g.rotateX(Math.PI / 2); k.add(g, RED, { vary: 0.03 }); for (const [x, z] of [[0.78, 0.02], [0.58, -0.16], [0.36, -0.22], [0.14, -0.2]]) k.pipe([[0.02, 0.004, 0.07], [0.3 * x + 0.05, 0.02, 0.09 + 0.2 * z], [x, 0.002, z]], 0.0065, '#5c2230'); k.cyl(0.012, 0.001, 0.045, CREAM, { at: [0.3, 0.02, 0.145], rot: [1.2, 0, 0], sides: 10 });
         const l = new THREE.Group(), b = k.build(); b.scale.x = s; b.traverse((o) => { if (o.isMesh) o.material.side = THREE.DoubleSide; }); l.add(b); l.position.set(s * 0.02, 0.07, 0); l.rotation.z = s * 1.42; l.scale.setScalar(0.42); l.userData.side = s; flap.add(l);
       } group.add(flap); return { flap };
     },
@@ -271,7 +271,7 @@ export const PARTS = {
     make(k) {
       k.box([0.14, 0.02, 0.12], IRON, { soft: 0.004, at: [0, 0.01, 0], mat: 'metal' }); for (const s of [-1, 1]) k.pipe([[s * 0.05, 0.02, 0], [s * 0.08, 0.07, 0.07], [s * 0.1, 0.07, 0.14]], 0.012, STEEL, { mat: 'metal' });
       const g = new THREE.CylinderGeometry(0.17, 0.17, 0.46, 30, 1, true, 0.45, 1.75); g.rotateZ(Math.PI / 2); k.add(g, '#e0a02c', { at: [0, 0.09, 0.31], vary: 0.03 }); const h = new THREE.CylinderGeometry(0.176, 0.176, 0.46, 30, 1, true, 0.45, 1.75); h.rotateZ(Math.PI / 2); h.scale(1, 1, 0.98); k.add(h, '#8d6420', { at: [0, 0.09, 0.305] });
-      for (let i = 0; i < 6; i++) k.cyl(0.001, 0.024, 0.075, CREAM, { at: [-0.19 + i * 0.076, -0.035, 0.225], rot: [1.25, 0, 0], sides: 12 }); // teeth
+      for (let i = 0; i < 6; i++) k.cyl(0.024, 0.001, 0.075, CREAM, { at: [-0.19 + i * 0.076, -0.035, 0.225], rot: [1.25, 0, 0], sides: 12 }); // teeth
       for (const s of [-1, 1]) k.ball(0.04, '#ffffff', { at: [s * 0.075, 0.215, 0.175], detail: 4, vary: 0 }).ball(0.019, '#1b1a22', { at: [s * 0.068, 0.215, 0.209], detail: 3 }).box([0.085, 0.016, 0.03], '#1b1a22', { at: [s * 0.078, 0.255, 0.19], rot: [0, 0, s * 0.42], soft: 0.004 }).cyl(0.018, 0.018, 0.09, IRON, { at: [s * 0.2, 0.16, 0.05], mat: 'metal' });
     },
   },
@@ -290,8 +290,8 @@ export const PARTS = {
     about: 'E in the air: down you come, hard. Everything near you regrets it.',
     make(k) {
       k.box([0.12, 0.016, 0.12], IRON, { soft: 0.004, at: [0, 0.008, 0], mat: 'metal' }); const FUR = '#dfe8ee';
-      k.ball(0.09, FUR, { at: [0, 0.075, 0], scale: [1.05, 0.72, 1.5], detail: 5, skin: 'cloth' }); for (let i = 0; i < 26; i++) { const a = i * 2.4, r = Math.sqrt((i + 0.5) / 26), x = 0.088 * r * Math.cos(a), z = 0.125 * r * Math.sin(a); k.cyl(0.001, 0.014, 0.045, i % 3 ? FUR : '#c6d5e0', { at: [x, 0.085 + 0.055 * Math.sqrt(1 - r * r), z], rot: [z * 5 - 0.5, 0, -x * 8], sides: 7, skin: 'cloth' }); }
-      for (let i = 0; i < 4; i++) { const x = -0.072 + i * 0.048, z = 0.135 - 0.012 * Math.abs(i - 1.2); k.ball(0.028, '#8fa3b5', { at: [x, 0.052, z], detail: 4 }).cyl(0.001, 0.009, 0.032, '#4a5560', { at: [x, 0.05, z + 0.034], rot: [1.5, 0, 0], sides: 10 }); } k.box([0.075, 0.03, 0.003], CREAM, { at: [0.06, 0.12, -0.13], rot: [0.2, 0.3, 0.2], soft: 0.001 });
+      k.ball(0.09, FUR, { at: [0, 0.075, 0], scale: [1.05, 0.72, 1.5], detail: 5, skin: 'cloth' }); for (let i = 0; i < 26; i++) { const a = i * 2.4, r = Math.sqrt((i + 0.5) / 26), x = 0.088 * r * Math.cos(a), z = 0.125 * r * Math.sin(a); k.cyl(0.014, 0.001, 0.045, i % 3 ? FUR : '#c6d5e0', { at: [x, 0.085 + 0.055 * Math.sqrt(1 - r * r), z], rot: [z * 5 - 0.5, 0, -x * 8], sides: 7, skin: 'cloth' }); }
+      for (let i = 0; i < 4; i++) { const x = -0.072 + i * 0.048, z = 0.135 - 0.012 * Math.abs(i - 1.2); k.ball(0.028, '#8fa3b5', { at: [x, 0.052, z], detail: 4 }).cyl(0.009, 0.001, 0.032, '#4a5560', { at: [x, 0.05, z + 0.034], rot: [1.5, 0, 0], sides: 10 }); } k.box([0.075, 0.03, 0.003], CREAM, { at: [0.06, 0.12, -0.13], rot: [0.2, 0.3, 0.2], soft: 0.001 });
     },
   },
 };
