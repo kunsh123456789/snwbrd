@@ -11,7 +11,7 @@ const luma = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2], near = (a, b,
 
 // the colours of the runs
 check('every run has a look of its own', RUNS.every((r) => LOOKS[r.id]) && new Set(RUNS.map((r) => LOOKS[r.id].name)).size === RUNS.length);
-check('a tint makes nothing brighter or darker', [...Object.values(LOOKS), ...Object.values(FILMS)].every((l) => near(luma(l.shade), 1) && near(luma(l.light), 1) && near(luma(l.haze), 1)));
+check('a tint makes nothing brighter, or darker than its run is meant to be', [...Object.values(LOOKS), ...Object.values(FILMS)].every((l) => l.dim.every((d) => d > 0.4 && d <= 1) && near(luma(l.shade), l.dim[0]) && near(luma(l.light), l.dim[1]) && near(luma(l.haze), 1)));
 { const ids = RUNS.map((r) => r.id), far = (a, b) => Math.hypot(...['shade', 'light'].flatMap((n) => a[n].map((v, i) => v - b[n][i])), a.rich - b.rich); let least = 9, who = ''; for (const a of ids) for (const b of ids) if (a < b) { const d = far(LOOKS[a], LOOKS[b]); if (d < least) { least = d; who = `${a}, ${b}`; } } check('and no two could be taken for each other', least > 0.2, `${least.toFixed(2)} ${who}`); }
 check('a hill of no name looks as it always did', lookOf(undefined) === LOOKS.plain && lookOf('first') === LOOKS.plain);
 check('all of it at the top, none of it in the village', fading(0) === 1 && fading(0.7) === 1 && fading(1) === 0);

@@ -26,6 +26,7 @@
     "test:weather": "node tests/weather.test.js",
     "test:camera": "node tests/camera.test.js",
     "test:lite": "node tests/lite.test.js",
+    "test:visuals": "node tests/visuals.test.js",
     "test:touch": "node tests/touch.test.js",
     "test:hud": "node tests/hud.test.js",
     "test:give": "node tests/give.test.js",

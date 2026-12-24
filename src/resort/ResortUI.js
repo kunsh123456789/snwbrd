@@ -50,9 +50,26 @@ export class ResortUI {
   }
   /** Go dark, change something, and come back. `snow`: a faceful of it instead, and quicker. */
   fade(change, snow = false) { if (!this.fading) { this.fading = { t: 0, change, by: snow ? 0.15 : 0.3 }; this.shade.classList.toggle('snow', snow); } }
+  /**
+   * The same, but where both places are out of doors the camera flies from one to the other (render/Flight.js). `into`: a pose to fly to first, for going in somewhere; `from`: one to start from, for coming out.
+   * `air`: { can(), same(), flight }, from main.js; without it, or where there is no flying, it goes dark as ever.
+   */
+  travel(change, { into = null, from = null } = {}) {
+    if (this.fading) return; const { air } = this; if (!air || !air.can(!!from)) return this.fade(change);
+    this.fading = { t: 0, by: 0.3, fly: true, change, from, into: !!into }; this.shade.classList.remove('snow'); document.body.classList.add('flying'); if (into) air.flight.to(into); air.start?.();
+  }
+  landed() { document.body.classList.remove('flying'); }
+  soar(f, dt) {
+    const { flight } = this.air; if (f.into) { this.shade.style.opacity = Math.max(0, Math.min(1, (flight.t - 0.74) / 0.2)); if (flight.t < 0.97) return; if (!f.dark) { f.dark = true; this.shade.style.opacity = 1; return; } }
+    else if (f.gone) { if (!flight.on) { this.fading = null; this.landed(); } return; }
+    f.gone = true; const pose = f.from ?? flight.now(); f.change(); if (this.fading !== f) { flight.clear(); this.landed(); return; } // it had a change of its own in mind
+    if (!f.into && this.air.same()) { flight.from(pose); return; }
+    flight.clear(); this.landed(); Object.assign(f, { fly: false, dark: true, done: true, t: f.by }); this.shade.style.opacity = 1;
+  }
   update(dt) {
     const f = this.fading;
     if (!f) return;
+    if (f.fly) return this.soar(f, dt);
     f.t += Math.min(dt, 0.05); // a slow frame while things load must not skip the fade
     if (!f.done && f.t >= f.by) { this.shade.style.opacity = 1; if (f.dark) { f.done = true; f.t = f.by; f.change(); } f.dark = true; return; } // one fully dark frame first
     this.shade.style.opacity = f.done ? Math.max(0, 1 - (f.t - f.by - 0.1) / 0.4) : f.t / f.by;

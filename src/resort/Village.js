@@ -200,7 +200,7 @@ export class Village {
       k.cyl(0.11, 0.15, 0.24, IRON, { at: [0, 2.0, 1.45], sides: 8 }).ball(0.09, GLOW, { at: [0, 1.86, 1.45], mat: 'glow' });
       const [x, z] = Village.from(L.x, L.z, L.rot, u, v), g = this.put(k, x, z, L.rot, [1.6, 1.35, 2.6]);
       const s = board('BASEMENT  ·  STAFF ONLY', 2.2, 0.34, '#d9b24a', '#23262c'); s.position.set(0, 2.05, 1.38); g.add(s);
-      this.labDoor = this.out(...Village.from(L.x, L.z, L.rot, u, v + 2.4));
+      this.labRot = L.rot; this.labDoor = this.out(...Village.from(L.x, L.z, L.rot, u, v + 2.4));
     }
   }
 

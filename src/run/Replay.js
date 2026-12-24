@@ -11,13 +11,16 @@ const _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _a = new THREE.Vect
 /** Which of the tricks of a ride was the best, while she rides: the landing after which her combo was worth most. Times are s into the run, as on its tape. */
 export class Highlight {
   constructor() { this.clear(); }
-  clear() { this.best = null; this.from = null; this.marks = []; this.kind = null; }
+  clear() { this.best = null; this.from = null; this.marks = []; this.kind = null; this.boards = []; }
   /** Every picture. `t`: s into the run; `up`: in the air; `kind`: which ribbon her board leaves (render/Flair.js). */
-  watch(t, up, kind) {
+  watch(t, up, kind, board = null) {
+    if (board && t >= this.boards.length / 20 && this.boards.length < 4800) while (this.boards.length / 20 <= t) this.boards.push([...board.position.toArray(), ...board.quaternion.toArray()]);
     if (up && !this.up) this.from = t; this.up = up; if (kind !== this.kind) { this.kind = kind; this.marks.push([t, kind]); }
   }
   /** She is down, with a combo worth `points`: { points, names, perfect }. */
   landed(t, c) { if (c.points < WORTH || (this.best && c.points <= this.best.points)) return; const start = Math.max(0, (this.from ?? t - 1) - BEFORE, t - MOST); this.best = { ...c, start, down: t, end: t + AFTER, up: Math.max(start, this.from ?? t - 1) }; }
+  /** The board turns under her on its own; the ghost does without that. */
+  boardAt(t, o) { const i = Math.min(Math.floor(t * 20), this.boards.length - 1), a = this.boards[i], b = this.boards[Math.min(i + 1, this.boards.length - 1)]; if (!a) return; const k = Math.min(1, t * 20 - i); o.position.fromArray(a).lerp(_a.fromArray(b), k); o.quaternion.fromArray(a, 3).slerp(_q.fromArray(b, 3), k); }
   kindAt(t) { let k = null; for (const [at, kind] of this.marks) { if (at > t) break; k = kind; } return k; }
 }
 
@@ -35,12 +38,12 @@ export class Replay {
   /** `ground(x, z)`: how high the snow is. */
   open(tape, light, ground) {
     this.her = this.bones(); if (!tape || !light?.best || this.her.some((b) => !b)) return false; Object.assign(this, { tape, light, ground }); const { best } = light, f = this.view.frame;
-    this.was = { at: f.position.clone(), turn: f.quaternion.clone(), hips: this.her[0].position.clone(), bones: this.her.map((b) => b.quaternion.clone()), fov: this.camera.fov, eye: this.camera.position.clone(), look: this.camera.quaternion.clone() };
+    const board = this.board = this.view.trickPose?.board ?? null; this.was = { board: board && [board.position.clone(), board.quaternion.clone()], at: f.position.clone(), turn: f.quaternion.clone(), hips: this.her[0].position.clone(), bones: this.her.map((b) => b.quaternion.clone()), fov: this.camera.fov, eye: this.camera.position.clone(), look: this.camera.quaternion.clone() };
     best.end = Math.min(best.end, tape.time || tape.n * 0.05); this.name.textContent = best.names.slice(-3).join(' + ') || 'That one'; this.points.textContent = `${Math.round(best.points).toLocaleString('en')} points${best.perfect ? ', and a perfect landing' : ''}`;
     this.on = true; this.shot = -1; this.root.hidden = false; this.note.textContent = ''; document.body.classList.add('replaying'); addEventListener('keydown', this.keys, true); this.halt(false); this.cut(); this.saveButton.focus({ preventScroll: true }); return true;
   }
   close() {
-    if (!this.on) return; const f = this.view.frame, w = this.was, c = this.camera; this.on = false; f.position.copy(w.at); f.quaternion.copy(w.turn); this.her[0].position.copy(w.hips); this.her.forEach((b, i) => b.quaternion.copy(w.bones[i])); c.fov = w.fov; c.position.copy(w.eye); c.quaternion.copy(w.look); c.updateProjectionMatrix();
+    if (!this.on) return; const f = this.view.frame, w = this.was, c = this.camera; this.on = false; f.position.copy(w.at); f.quaternion.copy(w.turn); if (this.board) { this.board.position.copy(w.board[0]); this.board.quaternion.copy(w.board[1]); } this.her[0].position.copy(w.hips); this.her.forEach((b, i) => b.quaternion.copy(w.bones[i])); c.fov = w.fov; c.position.copy(w.eye); c.quaternion.copy(w.look); c.updateProjectionMatrix();
     removeEventListener('keydown', this.keys, true); document.body.classList.remove('replaying'); this.root.hidden = true; document.activeElement?.blur(); this.hooks.close();
   }
   halt(yes) { this.halted = yes; this.stop.textContent = yes ? 'Let it run' : 'Stop the time'; }
@@ -53,7 +56,7 @@ export class Replay {
   /** Gives what the rest of the picture needs: { t, dt (of her time), p, v, up, kind, landed, cut }. */
   update(dt) {
     const { best } = this.light, step = dt * this.rate, was = this.t, cut = this.fresh; this.fresh = false; this.t = Math.min(best.end, was + step); if (this.t >= best.end && !this.halted && (this.held += dt) > HOLD) { this.cut(); return this.update(0); }
-    const { group, frame } = this.view, b = this.body; this.tape.at(this.t, group.position, group.quaternion); this.tape.pose(this.t, b); frame.position.copy(b.at); frame.quaternion.copy(b.turn); this.her[0].position.copy(b.hips); this.her.forEach((x, i) => x.quaternion.copy(b.bones[i])); group.updateMatrixWorld(true);
+    const { group, frame } = this.view, b = this.body; this.tape.at(this.t, group.position, group.quaternion); this.tape.pose(this.t, b); frame.position.copy(b.at); frame.quaternion.copy(b.turn); this.her[0].position.copy(b.hips); this.her.forEach((x, i) => x.quaternion.copy(b.bones[i])); if (this.board) this.light.boardAt(this.t, this.board); group.updateMatrixWorld(true);
     this.tape.at(this.t + 0.05, _a, _q); const v = _a.sub(group.position).multiplyScalar(this.t + 0.05 > best.end ? 0 : 20).clone(), up = this.t > best.up && this.t < best.down; this.film(dt, v);
     return { t: this.t, dt: step, p: group.position, v, up, kind: up ? this.light.kindAt(this.t) : null, landed: was < best.down && this.t >= best.down, cut };
   }

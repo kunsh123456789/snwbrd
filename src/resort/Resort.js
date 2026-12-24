@@ -1,3 +1,4 @@
+import { poseOf } from '../render/Flight.js';
 import * as THREE from 'three';
 import { roofAt } from './roofs.js';
 import { Village, SIZE, MID } from './Village.js';
@@ -266,12 +267,14 @@ export class Resort {
     if (s.id === 'person') return this.people.talk.start(s.person);
     if (s.id === 'door') this.ui.fade(() => this.goIn(s.door));
     else if (s.id === 'out') this.ui.fade(() => (s.go ? s.go() : this.stepOut()));
-    else if (s.id === 'lab') this.ui.fade(() => { this.seenLab = true; this.onLab(); });
+    else if (s.id === 'lab') this.ui.travel(() => { this.seenLab = true; this.onLab(); }, { into: this.atLab() });
     else if (s.id === 'lift') this.ride();
     else if (s.id === 'trail') this.onGate(s.gate);
-    else if (s.id === 'down') this.ui.fade(() => { this.enter('lift'); });
+    else if (s.id === 'down') this.ui.travel(() => { this.enter('lift'); });
     else { this.look.free(); this.ui.choose(true, this.aim); }
   }
+  /** Where the camera goes into the lab, and comes out of it: close before its door. */
+  atLab() { const [x, z] = this.village.labDoor, L = this.village.labRot, y = this.groundAt(x, z + TERRACE.z).y + 1.25, at = new THREE.Vector3(x + Math.sin(L) * 0.9, y, z + TERRACE.z + Math.cos(L) * 0.9); return poseOf(at, new THREE.Vector3(x - Math.sin(L) * 4, y - 0.1, z + TERRACE.z - Math.cos(L) * 4)); }
   /** Up on the summit, with the hill under it that belongs there. */
   isUp(x, z) { return !!this.wild && this.summit.home.visible && !this.room && onTop(x, z); }
   get atTop() { const p = this.walker.position; return this.active && this.mode === 'foot' && !this.title && this.isUp(p.x, p.z); }
@@ -290,7 +293,7 @@ export class Resort {
   ride(tale = null) {
     this.ui.choose(false);
     if (this.ui.fading) return;
-    this.ui.fade(() => {
+    this.ui.travel(() => {
       this.onUp();
       this.mode = 'lift'; this.stage = -1;
       this.walker.sit(true);
@@ -310,7 +313,7 @@ export class Resort {
   }
   next() {
     if (this.ui.fading) return;
-    this.ui.fade(() => { this.talk?.stop(); if (this.stage + 1 < STAGES.length) this.nextStage(); else this.arrive(); });
+    this.ui.travel(() => { this.talk?.stop(); if (this.stage + 1 < STAGES.length) this.nextStage(); else this.arrive(); });
   }
   /** Off the chair at the top: past the station, with the summit before her. */
   arrive() {
@@ -419,7 +422,8 @@ export class Resort {
       this.beside += ((other ? 1 : 0) - this.beside) * (1 - Math.exp(-4 * dt)); this.other = other ?? this.other;
       this.rooms.update(dt); this.gates(w.position); const top = this.atTop;
       this.near = this.room ? (this.out.at.distanceTo(w.position) < 1.7 ? this.out : this.clerk?.spot.at.distanceTo(w.position) < 1.5 ? this.clerk.spot : undefined) : this.spots.filter((p) => p.at.distanceTo(w.position) < REACH).sort((p, q) => p.at.distanceTo(w.position) - q.at.distanceTo(w.position))[0];
-      const { talk } = this.people, gate = top && !this.near && nearest(w.position.x, w.position.z), person = !this.room && !top && !this.near?.text && !opening && talk.near(w.position.x, w.position.z - TERRACE.z);
+      const onRoof = !this.room && !top && !!this.yard.terrain.on; if (onRoof) this.near = undefined; // nobody opens a door from its roof
+      const { talk } = this.people, gate = top && !this.near && nearest(w.position.x, w.position.z), person = !this.room && !top && !onRoof && !this.near?.text && !opening && talk.near(w.position.x, w.position.z - TERRACE.z);
       const task = !opening && !w.air && !(this.room && this.near) && this.task?.offer(w.position.x, w.position.z - TERRACE.z, this.room);
       if (task) this.near = { ...(this.room ? null : this.near), ...task }; else if (person) this.near = { ...this.near, id: 'person', text: person.who.id in TALK || person === talk.suitor ? 'Talk' : 'Say hello', person };
       if (gate && !task) this.near = { id: 'trail', gate, at: this.up(gate.x, gate.z), text: `Ride ${gate.run.name}` };

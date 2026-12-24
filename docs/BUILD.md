@@ -99,3 +99,12 @@ A setting, on to begin with (`sus`). Off: no boot in his face and no print of it
 Tilt needs the `motion` capability on claude.ai and a browser: in the Claude app the events never come, and the left thumb steers.
 
 "Optimize for phone" (Settings, on a phone only; on unless turned off): `Scene.setLite`, and `render/Lite.js` for what is left out: things too small to see from here, those of many alike that are out of the picture, half the grid lines far off, finer snow shading, bigger shadow maps. `LITE.value` is there for shaders. It never touches anybody's `visible`, `count` or matrices. Test: `npm run test:lite`.
+
+## What a ride looks like
+
+- **Roofs** (`src/resort/roofs.js`, `RoofRide.js`): every house in the village has a roof to ride and walk on, and a trampoline that throws her onto it. `Yard`'s terrain has `on`, the roof she is on: with it set, the height of the snow is the roof's. She gets onto one only from above it. `test:visuals` has the sums.
+- **In the air and on landing** (`src/render/Flair.js`): `Ribbon.js` is the light off both ends of the board (a colour for each kind of trick, wider with the combo), `Landing.js` the ring of snow and the flash at the edge of the picture, `PowderWave.js` the snow that curls up beside her in deep powder. `SNOWED` in `src/wardrobe/painted.js` is how much snow sticks to her.
+- **Moods** (`src/render/Moods.js`, colours in `looks.js`): for each run, what the firs are dyed, what drifts in the air, shafts of light, glowing ice. `NightRide.js`: torches, floodlights on the jumps and the glow of the village; the eight nearest light the snow and her through `FIRES` in `air.js`.
+- **Christmas** (`src/resort/Christmas.js`): one mesh of bulbs along all roofs and round the big tree. It keeps time with the music by `beat`, also where the bopping is switched off; not with reduced motion.
+- **The replay** (`src/run/Replay.js`): `Highlight` notes when the best landing was, `Replay` shows it from the ghost's tape. While it is on, `resort.active` is false and the rider's model is moved by the tape alone.
+- **Flights** (`src/render/Flight.js`, `ResortUI.travel`): use `travel` in the place of `fade` where both ends are out of doors. It goes dark as before where one is not, and with reduced motion. The simulation waits meanwhile; any key hurries it.
