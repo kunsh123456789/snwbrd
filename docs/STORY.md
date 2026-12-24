@@ -861,3 +861,129 @@ He takes it for something filthy, and is ready at once. It never is.
 - **L:** *(on the phone, not tied up)* "...I'll call you back. He's *sweating*."
 - **A** "I came to help." → "You brought a *camera*."
 - **B** "I ran." → "I heard. You fell twice."
+
+## Yeti, snowballs, games and wacky parts
+
+**After a yeti**
+- "What? What are you staring at? ...That's a *tree*, piggy."
+- "Big, hairy and it waved at you. That's every man in this village after nine."
+- "There's no such thing. And if there was, he'd have come to *me* first."
+- "You saw it *again*? You're getting your eyes checked. And your drinks."
+- "Two metres seventy and shy. Stop it, you're just describing my type."
+- "Fine. If he's real, tell him he left a slipper at my door."
+
+**Arcade, won**
+- "You beat me. On my own machine. In my own basement. ...Do it again, slower."
+- "You shot all those little piggies and felt *nothing*? Cold. I like it."
+- "You kept it up longer than me. I didn't think *anybody* could keep it up that long."
+- "Fine, you kiss better than me. On a *screen*. We'll need a second opinion."
+
+**Arcade, lost**
+- "Aw. Finished already? It happens."
+- "It's all in the wrist, piggy."
+- "L-I-L, still on top. Where I like it."
+
+**House game, darts, gold**
+- "Six pricks in a row, and every one where I wanted it."
+
+**House game, darts, good**
+- "Good wrist. I'll remember that."
+
+**House game, darts, none**
+- "That's the *wall*, piggy. The wall didn't do anything."
+
+**House game, mugs, gold**
+- "You know *exactly* when to stop. That's rare."
+
+**House game, mugs, good**
+- "Nice and slow, and right on the mat. See?"
+
+**House game, mugs, none**
+- "Too hard, too soon, all over the floor. We've all been there."
+
+**House game, buns, gold**
+- "Look at you. Both hands on my hot buns, and not one dropped."
+
+**House game, buns, good**
+- "Warm, soft and round. The *buns*. Look at the buns."
+
+**House game, buns, none**
+- "You dropped my buns. In front of everybody."
+
+**House game, tower, gold**
+- "It's so *tall*. And it's still standing. I'm impressed, and a bit hungry."
+
+**House game, tower, good**
+- "Nice stack."
+
+**House game, tower, none**
+- "Don't worry. It happens to everybody's tower sometimes."
+
+**House game, helmets, gold**
+- "You never took your eyes off it. Imagine if that pig was *me*."
+
+**House game, helmets, good**
+- "He found the pig! It takes one to know one."
+
+**House game, helmets, none**
+- "You lost a *pig*. You had one job, and it was pink."
+
+**House game, bells, gold**
+- "You remember everything I touch, in order. That's hot. Or creepy. Hot."
+
+**House game, bells, good**
+- "Ring it again. I like when somebody comes running."
+
+**House game, bells, none**
+- "That was the wrong button. Story of my life."
+
+**Snowball fight, first**
+- "Ha! Right in the scarf. Do another one."
+
+**Snowball fight, hit**
+- "Cold! That went *down my front*. Not a word, piggy."
+- "Oh, you want it wet? Fine."
+- "In the face. Usually people ask first."
+- "It's melting. It's going *places*."
+
+**Snowball fight, won**
+- "They're all wet and I haven't even warmed up."
+- "And stay down! ...I love this village."
+
+**Snowball fight, lost**
+- "Truce! I've got snow where snow shouldn't be."
+- "We were outnumbered. And you throw like a croissant."
+
+**Hit by a snowball (villagers)**
+- "Oh, it's *on*."
+- "In the *neck*?!"
+- "You'll regret that!"
+- "Right in the coffee."
+- "Was that ice? That was ice."
+- "I have a meeting!"
+- "My good scarf!"
+- "Come here, you."
+
+**Hit by a snowball (children)**
+- "Got snow in my mouth!"
+- "Again! Again!"
+- "Now you're *it*!"
+- "Mum! She started it!"
+
+**Spider legs, first crawl**
+- "Yes! Crawl, my pretty! ...I mean the *legs*. You can crawl later."
+
+**Bolting on: spider**
+- "Eight legs, all spread out on my board. I was going through a phase."
+
+**Bolting on: dragon**
+- "Big, red and it flaps when I'm excited. We're basically twins."
+
+**Bolting on: dozer**
+- "Look at that face. It's heavy, it's blunt and it just rams right in. Not subtle. Very effective."
+
+**Bolting on: glove**
+- "It punches the mountain. In the bottom. I didn't say it was a *mature* invention."
+
+**Bolting on: paw**
+- "It was outside the door this morning, with a bow on. It's a slipper, piggy. A big, warm... it's a *slipper*."

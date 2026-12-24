@@ -231,6 +231,7 @@ export class Resort {
     w.walls = { boxes: r.walls.boxes.map((b) => ({ ...b, z: b.z + TERRACE.z })), circles: r.walls.circles.map((c) => ({ ...c, z: c.z + TERRACE.z })), ceiling: r.walls.ceiling }; w.top = INDOORS;
     this.out = { id: 'out', at: at(...r.exit), text: o.out ?? 'Go outside', go: o.go };
     const c = COUNTERS[door.id]; if (c) { this.clerk = { ...c, spot: { id: 'shop', shop: c.shop, at: at(...c.at), text: SHOPS[c.shop].offer }, p: null }; const p = this.people.stroll.people.find((q) => q.who.id === c.who); if (p && !p.posted && !this.task?.on) { this.clerk.p = p; p.saying = null; this.people.bring(p, this.rooms.root, { ...c.clerk }); } }
+    const game = this.parlour?.offer(door.id); this.play = game ? { ...game, at: at(...game.spot) } : null;
     const p = at(...(o.start ?? r.start)), h = o.heading ?? Math.PI; w.place(p.x, p.y, p.z, h);
     this.yaw = h; this.pitch = 0.24; this.distance = 3.3; this.dragged = 0; this.near = null;
     this.input.pressed.clear(); this.follow(1, true);
@@ -263,6 +264,7 @@ export class Resort {
     if (s.id === 'log') { this.fireside.sit(s.place); return this.onSit?.(); }
     if (s.id === 'up') return this.fireside.rise();
     if (s.id === 'find') return this.onFind(s);
+    if (s.id === 'play') return this.onPlay(s.door, this.room);
     if (s.id === 'task') return s.go();
     if (s.id === 'person') return this.people.talk.start(s.person);
     if (s.id === 'door') this.ui.fade(() => this.goIn(s.door));
@@ -421,7 +423,7 @@ export class Resort {
       }
       this.beside += ((other ? 1 : 0) - this.beside) * (1 - Math.exp(-4 * dt)); this.other = other ?? this.other;
       this.rooms.update(dt); this.gates(w.position); const top = this.atTop;
-      this.near = this.room ? (this.out.at.distanceTo(w.position) < 1.7 ? this.out : this.clerk?.spot.at.distanceTo(w.position) < 1.5 ? this.clerk.spot : undefined) : this.spots.filter((p) => p.at.distanceTo(w.position) < REACH).sort((p, q) => p.at.distanceTo(w.position) - q.at.distanceTo(w.position))[0];
+      this.near = this.room ? (this.out.at.distanceTo(w.position) < 1.7 ? this.out : this.clerk?.spot.at.distanceTo(w.position) < 1.5 ? this.clerk.spot : this.play?.at.distanceTo(w.position) < 1.45 ? this.play : undefined) : this.spots.filter((p) => p.at.distanceTo(w.position) < REACH).sort((p, q) => p.at.distanceTo(w.position) - q.at.distanceTo(w.position))[0];
       const onRoof = !this.room && !top && !!this.yard.terrain.on; if (onRoof) this.near = undefined; // nobody opens a door from its roof
       const { talk } = this.people, gate = top && !this.near && nearest(w.position.x, w.position.z), person = !this.room && !top && !onRoof && !this.near?.text && !opening && talk.near(w.position.x, w.position.z - TERRACE.z);
       const task = !opening && !w.air && !(this.room && this.near) && this.task?.offer(w.position.x, w.position.z - TERRACE.z, this.room);
@@ -430,7 +432,7 @@ export class Resort {
       const seat = (!this.near?.text || (person && !task)) && !opening && !this.room && !top && !w.air && fire.offer(w.position); if (seat && !(this.near?.text && Math.hypot(person.x - w.position.x, person.z + TERRACE.z - w.position.z) < Math.hypot(seat.x - w.position.x, seat.z - w.position.z))) this.near = { id: 'log', place: seat, text: 'Sit by the fire' };
       if (fire.on) this.near = { id: 'up', text: fire.up ? null : 'Get up' };
       ui.offer(can && !w.busy && this.near?.text);
-      ui.say(this.held ? this.held : this.room ? this.room.name : this.near?.note ?? (top ? 'The summit: leave by any gate' : w.position.z < SEAM - 30 ? input.touch ? 'Put the board on and ride down' : 'Q: put the board on and ride down' : this.peeked || this.seenLab === false ? '' : input.touch ? 'Rest a finger on the right: look with his own eyes' : 'Hold Z or the right mouse button: look with his own eyes'));
+      ui.say(this.held ? this.held : this.room ? this.room.name : this.near?.note ?? (this.fun?.() || null) ?? (top ? 'The summit: leave by any gate' : w.position.z < SEAM - 30 ? input.touch ? 'Put the board on and ride down' : 'Q: put the board on and ride down' : this.peeked || this.seenLab === false ? '' : input.touch ? 'Rest a finger on the right: look with his own eyes' : 'Hold Z or the right mouse button: look with his own eyes'));
       const mark = top && this.wish?.(), g = top ? mark ? this.up(gateOf(mark).x, gateOf(mark).z) : this.up(0, -50) : this.spots.find((p) => p.id === this.goal).at;
       this.marker.visible = !this.room && !opening && !(top && !mark) && !(this.task?.on && !top);
       this.marker.position.set(g.x, g.y + (top ? 7 : 3.1) + 0.12 * Math.sin(this.village.time * 2.5), g.z); this.marker.rotation.y = this.village.time * 1.5;

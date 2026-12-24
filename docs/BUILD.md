@@ -108,3 +108,11 @@ Tilt needs the `motion` capability on claude.ai and a browser: in the Claude app
 - **Christmas** (`src/resort/Christmas.js`): one mesh of bulbs along all roofs and round the big tree. It keeps time with the music by `beat`, also where the bopping is switched off; not with reduced motion.
 - **The replay** (`src/run/Replay.js`): `Highlight` notes when the best landing was, `Replay` shows it from the ghost's tape. While it is on, `resort.active` is false and the rider's model is moved by the tape alone.
 - **Flights** (`src/render/Flight.js`, `ResortUI.travel`): use `travel` in the place of `fade` where both ends are out of doors. It goes dark as before where one is not, and with reduced motion. The simulation waits meanwhile; any key hurries it.
+
+## Something big in the trees, snowballs, games
+- **Yeti.** `src/sim/Sighting.js` picks the ride, the tree and the moment (the first ride shows him, then about one in four, never more than five without); `src/render/Yeti.js` draws him, his wave and his footprints; Lily's lines are in `src/story/yeti.js`. He is harmless and never on her way.
+- **Snowballs.** F in the village, or the Snowball button on a phone. `src/resort/SnowFight.js`: who it hits, what they say and whether they throw back.
+- **Arcade.** The four cabinets in the basement (`src/arcade`). Lily holds the high scores.
+- **House games.** One in each of six rooms (`src/parlour`): darts, mug slide, hot buns, cheese tower, find the pig, ring for service. Medals pay points.
+- **Wacky parts.** The sixth drawer at the workbench. How each is earned stands in `src/lab/deeds.js`; what it does in `src/sim/Gear.js`.
+- Tests: `test:yeti`, `test:snowfight`, `test:arcade`, `test:parlour`, `test:wacky`. The yeti test also checks that every face named in a line is one Lily has.

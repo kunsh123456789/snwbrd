@@ -30,7 +30,7 @@ export const PLANS = {
     for (const s of [-1, 1]) { k.box([0.1, 1.9, 0.03], s > 0 ? RED : TEAL, { at: [s * 0.35, 3.2, back + 0.62], rot: [0, 0, s * 0.62] }); } // old skis over the mantel
     for (const z of [-3, 2.2]) { F.chandelier(k, 0, 4.1, z, 7, 1); r.lights.push([0, 3.9, z, 22]); } r.lights.push([5.2, 2.6, 0.2, 13]);
     for (const [x, z] of [[-7.7, -1.2], [7.7, -5.2], [7.7, -1.7], [7.7, 2.1]]) k.box([0.12, 0.3, 0.16], LIT, { at: [x, 2.2, z], mat: 'glow' }).box([0.16, 0.06, 0.22], IRON, { at: [x, 2.02, z] });
-    r.art(1, -3.45, 2.0, 1.6, 1.05, 1); r.art(1, 0.2, 2.0, 1.6, 1.05, 2); r.art(0, -4.2, 2.1, 1.9, 1.2, 4);
+    r.art(1, -5.5, 2.0, 1.6, 1.05, 1); r.art(1, 0.2, 2.0, 1.6, 1.05, 2); r.art(0, -4.2, 2.1, 1.9, 1.2, 4);
   } },
 
   HOTEL: { name: 'The hotel', enter: 'Go into the hotel', w: 12, d: 9, h: 3.3, windows: [[-3.6, 2.4], [3.6, 2.4]], low: DARK, wall: '#a9604a', make(r) {
@@ -45,7 +45,7 @@ export const PLANS = {
     r.put(F.suitcase(LEATHER, 0.75, 0.5), x - 0.1, z - 0.15, 0, null, 0.33); r.put(F.suitcase(TEAL, 0.6, 0.4), x + 0.1, z + 0.12, 0.1, null, 0.33); r.put(F.suitcase('#c9a24f', 0.5, 0.32), x - 0.05, z - 0.1, -0.1, null, 0.86);
     r.put(F.plant(1.7), -5.4, 3.7, 0, 0.35); r.put(F.plant(1.7), -5.4, -3.8, 0, 0.35); r.put(F.plant(1.5), 1.6, 3.9, 0, 0.3);
     F.chandelier(k, 0, 2.55, 0.8, 3.3, 0.7); r.lights.push([0, 2.35, 0.8, 15], [-3.9, 2.2, 0.4, 7]); r.lamp(-1.2, 2.3, b + 1.75, GOLD, 5); r.lamp(1.2, 2.3, b + 1.75, GOLD); r.lights.push([4, 2.3, 1.8, 7]);
-    r.art(-1, 0.6, 2.0, 1.7, 1.0, 5); r.art(-1, -2.4, 2.0, 1.0, 0.8, 6); r.art(1, 2, 2.0, 1.5, 1.0, 7); r.art(0, -4.0, 2.0, 1.6, 1.1, 8);
+    r.art(-1, 0.6, 2.0, 1.7, 1.0, 5); r.art(-1, -3.7, 2.0, 1.0, 0.8, 6); r.art(1, 2, 2.0, 1.5, 1.0, 7); r.art(0, -4.0, 2.0, 1.6, 1.1, 8);
   } },
 
   BAKERY: { name: 'The bakery', enter: 'Go into the bakery', w: 9, d: 8, windows: [[-2.7, 2.2], [2.7, 2.2]], floor: ['#d9cdb8', '#b5653c'], wall: '#ead9b8', low: PALE, make(r) {
@@ -59,7 +59,7 @@ export const PLANS = {
     for (const [x, z] of [[-3.9, -0.6], [-3.4, -0.95], [-3.95, -1.3]]) k.ball(0.32, '#e6dcc6', { at: [x, 0.3, z], scale: [0.9, 1.1, 0.8], detail: 2, vary: 0.02 }).cyl(0.1, 0.16, 0.14, '#e6dcc6', { at: [x, 0.68, z] }); r.walls.boxes.push({ x: -3.75, z: -0.95, hw: 0.6, hd: 0.7, h: 0.8, rot: 0 });
     set(r, -3.0, 1.7, 2, 0.4, PALE, TEAL); set(r, 3.1, 1.6, 2, 0.9, PALE, TEAL); F.cup(k, -3.1, 0.74, 1.6); F.bun(k, -2.85, 0.75, 1.8, 0); F.cup(k, 3.0, 0.74, 1.7);
     for (const [x, c] of [[-1, 10], [1.4, 10]]) r.lamp(x, 2.15, b + 2.4, '#c4933f', c); r.lamp(-3, 2.1, 1.6, '#c4933f', 5);
-    r.hang(slate('BREAD', 1.3, 1.0, 1), 1, 0.2, 1.9); r.art(-1, 1.6, 1.9, 1.0, 0.7, 9);
+    r.hang(slate('BREAD', 1.3, 1.0, 1), 1, 1.75, 1.9); r.art(-1, 1.6, 1.9, 1.0, 0.7, 9);
     r.put((q) => { q.cyl(0.24, 0.2, 0.55, '#b98a55', { at: [0, 0.28, 0], vary: 0.12 }); for (let i = 0; i < 7; i++) q.cyl(0.035, 0.035, 0.75, '#c98d49', { at: [Math.cos(i) * 0.1, 0.65, Math.sin(i) * 0.1], rot: [Math.sin(i) * 0.18, 0, -Math.cos(i) * 0.18] }); }, 3.7, b + 2.1, 0, 0.3);
   } },
 
@@ -98,7 +98,7 @@ export const PLANS = {
     set(r, 2.9, 1.5, 2, 0.5, DARK); k.cyl(0.15, 0.11, 0.13, RED, { at: [2.9, 0.92, 1.5] }).cyl(0.135, 0.135, 0.01, '#f0cf6a', { at: [2.9, 0.985, 1.5] }).cyl(0.09, 0.12, 0.1, IRON, { at: [2.9, 0.79, 1.5] }); for (const a of [0.5, 2.4]) k.pipe([[2.9, 0.97, 1.5], [2.9 + Math.cos(a) * 0.3, 1.12, 1.5 + Math.sin(a) * 0.3]], 0.008, STEEL, M);
     for (const [x, z, y] of [[-3.7, 1.0, 0], [-3.1, 1.3, 0], [-3.4, 1.15, 0.24]]) F.wheel(k, x, y, z, 0.36, y ? '#d9923c' : '#e3b04b'); r.walls.circles.push({ x: -3.4, z: 1.15, r: 0.72 }); // the big ones, by the door
     for (let i = 0; i < 7; i++) k.cyl(0.035, 0.035, 0.36, '#8a3f30', { at: [-3.6 + i * 0.2, 2.45, b + 1.3], rot: [0, 0, 0.05 * (i % 3 - 1)] }); k.pipe([[-3.8, 2.66, b + 1.3], [-2.2, 2.66, b + 1.3]], 0.02, IRON);
-    for (const [x, z, l] of [[-1.8, b + 2.2, 10], [0.6, b + 2.2, 10], [2.9, 1.5, 6]]) r.lamp(x, 2.1, z, '#4a2b1d', l); r.art(1, 0.3, 1.9, 1.2, 0.8, 13); r.hang(slate('FONDUE', 1.2, 0.95, 3), -1, 0.2, 1.95);
+    for (const [x, z, l] of [[-1.8, b + 2.2, 10], [0.6, b + 2.2, 10], [2.9, 1.5, 6]]) r.lamp(x, 2.1, z, '#4a2b1d', l); r.art(1, 1.7, 1.9, 1.2, 0.8, 13); r.hang(slate('FONDUE', 1.2, 0.95, 3), -1, 0.2, 1.95);
   } },
 
   'SKI & BOARD SHOP': { name: 'The board shop', enter: 'Go into the board shop', w: 11.5, d: 8.5, h: 3.2, windows: [[-3.5, 2.4], [3.5, 2.4]], wall: '#cdbf9f', low: WOOD, floor: '#8a7a68', make(r) {
