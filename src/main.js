@@ -150,6 +150,7 @@ import { sideOf } from './parlour/tables.js';
 import { PARLOUR } from './parlour/lines.js';
 import { SnowFight, FIGHT } from './resort/SnowFight.js';
 import { Sighting } from './sim/Sighting.js';
+import { FrontShot } from './render/FrontShot.js';
 import { Yeti } from './render/Yeti.js';
 import { heightAt as wildAt } from './wild/Wild.js';
 import { YETI } from './story/yeti.js';
@@ -389,7 +390,7 @@ function trickNews(what, v, m) {
 const hill = { slope, terrain, map: snowMap, bumps, fx: null };
 let place = hill, yard = null, wild = null;           // `wild`: the land outside the village, without end
 const hold = new Operator(gfx.camera);
-const hero = new HeroAir();
+const hero = new HeroAir(), frontShot = new FrontShot();
 const cam = new CameraRig(gfx.camera, riderView, (p) => place.bumps.above(p, rider.state.snow));
 /** Her fastest ride down every run, to race against. `race`: the one that goes down with her now, `rec`: this ride being written down, `t`: s into the race. */
 const signedIn = account(), ghosts = new Ghosts({ open: signedIn.then((a) => a?.ghosts ?? null) }), ghostView = new GhostView(gfx.scene, riderView), ghostTag = new GhostTag(() => switchGhost());
@@ -451,6 +452,7 @@ const setting = {
   mouse: (v) => { look.speed = v; }, picture: (v) => gfx.setPicture(v), phone: (v) => { gfx.setLite(isTouch && v); menu.refresh(); }, sound: (v) => { lab?.setSound(v); finale.sound.on = v; snowSound.set(v); },
   hands: () => {}, volume: (v) => { music.set(v); jukebox.set(v); snowSound.blast(v); }, name: (v) => naming.set(v), painted: (v) => painted.set(v),
   todo: (v) => questList.fold(v), steer: (v) => { touch.wanted = v === 'tilt'; if (v === 'tilt' && !loading.on) askTilt(); else tiltNote(); }, tilt: (v) => { touch.tilt.strength = v; }, folded: (v) => lab?.ui.fold(v), records: (v) => jukebox.shelf.recall(v), bop: (v) => { bop.on = v; }, muffle: (v) => { aloft.on = v; },
+  front: (v) => { frontShot.enabled = v; },
   bumps: (v) => { wild.bumps.on = yard.bumps.on = bumps.on = v; }, weather: (v) => { gfx.weather.choose(v); blow(0); }, sky: (v) => { if (v) gfx.weather.hold(v); else gfx.weather.let(); }, sus: (v) => { story.sussy = v; if (!v) { owed = null; stamp.stop(); stamp.show(0); if (errands.on) errands.stop(); } lab?.ui.setJobs(story.jobs); }, ghost: (v) => { haunt.on = v; resort.ui.haunt(v); }, print: (v) => stamp.set(v), camera: (v) => { hold.steady = v === 'steady' || calmly.matches; },
 };
 const aloft = new Aloft(), bop = new Bop(), _right = new THREE.Vector3(); // the firs and the screen, to the beat
@@ -565,7 +567,7 @@ function standOn(on) {
 
 function reset() {
   stepOff.clear(); crossed = false; said = {}; roofs = 0;
-  mendAll(); hero.clear(); cam.hero = 0; birds.reset(); tricks.reset(); park.reset(); orders.reset(); pump.reset(); bridge.reset(); bridgeView.reset(); banks.reset(); pipe.reset(); lips.reset(); groomer.reset(); gaps.reset(); balls.reset(); icicles.reset(); slide.reset(); wildsView.reset(); tow.let(); tow.mix = 0; tow.see(0, gfx.camera, rider.state.position, true, () => 9); flying = 0; hopped.s = 0; snowmen.reset(); lie(); sparks.clear(); flair.clear(); shave.reset();
+  mendAll(); hero.clear(); frontShot.clear(); cam.hero = 0; birds.reset(); tricks.reset(); park.reset(); orders.reset(); pump.reset(); bridge.reset(); bridgeView.reset(); banks.reset(); pipe.reset(); lips.reset(); groomer.reset(); gaps.reset(); balls.reset(); icicles.reset(); slide.reset(); wildsView.reset(); tow.let(); tow.mix = 0; tow.see(0, gfx.camera, rider.state.position, true, () => 9); flying = 0; hopped.s = 0; snowmen.reset(); lie(); sparks.clear(); flair.clear(); shave.reset();
   homeAgain(); standOn(hill);
   rider.resetOnSlope(slope, START.position.x, START.position.z, START.heightAboveSurface); if (run?.level) rider.body.setLinvel({ x: 0, y: slope.downhill.y * SEND, z: slope.downhill.z * SEND }, true); // through the gate
   rider.updateState();
@@ -1433,7 +1435,7 @@ const loop = new Loop({
     if (input.consume('KeyB')) { setting.bumps(!bumps.on); save.set('bumps', bumps.on); }
 
     riderView.update(alpha); flourish(Math.min(frameTime, 0.05));
-    cam.front = input.has('KeyC') && !tow.held;
+    cam.front = input.has('KeyC') && !tow.held; cam.filming = frontShot.update(Math.min(frameTime, 0.05) * loop.rate, { combo: tricks.combo, up: !rider.state.grounded && !tricks.rail, left: () => tricks.timeLeft(), ok: !cam.front && !calmly.matches && !intro.on && !finale.on && !tube.at && !tow.held && cam.idle > 1 });
     const turn = look.take();
     if (!intro.filming) cam.look(turn);
     cam.show = tricks.act?.kind === 'wild' && tricks.act.u < 0.8 && cam.idle > 1 ? 0.85 * tricks.act.flip : 0;
@@ -1476,4 +1478,4 @@ Promise.all([within(seen(4), 25000), within(music.fetched, 8000)]).then(() => lo
 
 // Handy for poking at the sim from the browser console.
 gfx.night.on = () => { if (!resort.title && !intro.on && !finale.on && !lab?.active && !chatter.line && !errands.talking && boast <= 0) { lily(chatter.pick(WISHES)); boast = 20; } };
-window.snwbrd = { own, whoIs, road, downTheRoad, partIds: ALL, yeti, sighting, snowfight, parlour, arcade, flight, replay, light, watchBest, moods, nightRide, flair, riding, standOn, roofRide, linger, touch, questList, pocket, lilyTime, openTime, bop, aloft, wreckList: () => obstacles.list, ipod, wreck, wrecks, snaps, toyRace, cookieBox, sledge, photo, openPhoto, purse, shopBox, deeds, dial, bolted, trail, toSummit, offBy, gateOf, aboard, hero, birds, lanterns, eggs, postcard, swim, animals, animalsView, feat, rockets, errands, carry, startErrand, goto: (id) => { const r = RUNS.find((o) => o.id === id); newHill(r.seed, r); riding(true); reset(); }, loading, tube, balls, icicles, slide, gaps, wildsView, headlamp, wildView, roam, wild, ghosts, ghostView, haunt, aloft, pipe, lips, groomer, ridesView, tow, bridge, banks, SCENES, LIFTS, quests, gaze, orders, dodge, stamp, lying, fullMap, openMap, whereTo, owe: (why) => { owed = why; spared = -1; }, pump, snowmen, partView, minimap, shaken, shed, story, park, things, terrain, parkView, sparks, loop, music, jukebox, fx, heard, score, results, snowSound, villageSound, save, closet, wardrobe, finale, intro, firstSlope, menu, toTitle, gfx, cam, hold, physics, slope, snowMap, bumps, terrain, newHill, resort, toVillage, RUNS, input, look, chatter, get place() { return place === wild ? 'wild' : place === yard ? 'yard' : 'hill'; }, yard, hill, hopOff, rider, riderView, reset, tricks, trickHud, MOVES, camera: gfx.camera, get lab() { return lab; } };
+window.snwbrd = { own, whoIs, frontShot, road, downTheRoad, partIds: ALL, yeti, sighting, snowfight, parlour, arcade, flight, replay, light, watchBest, moods, nightRide, flair, riding, standOn, roofRide, linger, touch, questList, pocket, lilyTime, openTime, bop, aloft, wreckList: () => obstacles.list, ipod, wreck, wrecks, snaps, toyRace, cookieBox, sledge, photo, openPhoto, purse, shopBox, deeds, dial, bolted, trail, toSummit, offBy, gateOf, aboard, hero, birds, lanterns, eggs, postcard, swim, animals, animalsView, feat, rockets, errands, carry, startErrand, goto: (id) => { const r = RUNS.find((o) => o.id === id); newHill(r.seed, r); riding(true); reset(); }, loading, tube, balls, icicles, slide, gaps, wildsView, headlamp, wildView, roam, wild, ghosts, ghostView, haunt, aloft, pipe, lips, groomer, ridesView, tow, bridge, banks, SCENES, LIFTS, quests, gaze, orders, dodge, stamp, lying, fullMap, openMap, whereTo, owe: (why) => { owed = why; spared = -1; }, pump, snowmen, partView, minimap, shaken, shed, story, park, things, terrain, parkView, sparks, loop, music, jukebox, fx, heard, score, results, snowSound, villageSound, save, closet, wardrobe, finale, intro, firstSlope, menu, toTitle, gfx, cam, hold, physics, slope, snowMap, bumps, terrain, newHill, resort, toVillage, RUNS, input, look, chatter, get place() { return place === wild ? 'wild' : place === yard ? 'yard' : 'hill'; }, yard, hill, hopOff, rider, riderView, reset, tricks, trickHud, MOVES, camera: gfx.camera, get lab() { return lab; } };

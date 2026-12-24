@@ -60,6 +60,7 @@ export class TitleMenu {
     choice('Weather', 'weather', [['auto', 'Auto'], ['sunset', 'Sunset'], ['dusk', 'Dusk'], ['snow', 'Snow'], ['night', 'Night'], ['day', 'Day']]);
     choice('Camera', 'camera', [['held', 'Handheld'], ['steady', 'Steady']]);
     choice('Your hands', 'hands', [[true, 'Show'], [false, 'Hide']]);
+    choice('Front view on long combos', 'front', [[true, 'On'], [false, 'Off']]);
     choice('Sussy', 'sus', [[true, 'On'], [false, 'Off']]); // the boot in the face, and the side missions
     choice('Her boot print', 'print', [['full', 'Full'], ['faint', 'Faint']]);
     choice('Picture', 'picture', [['auto', 'Auto'], ['sharp', 'Sharp'], ['fast', 'Fast']]); if (isTouch) { const r = s.lastElementChild; this.marks.push(() => { r.hidden = !!save.settings.phone; }); r.hidden = !!save.settings.phone; } // it sees to that itself
