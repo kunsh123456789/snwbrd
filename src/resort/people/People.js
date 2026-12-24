@@ -66,7 +66,7 @@ export class People {
       const stick = tailor.stick; tailor.stick = null;
       if (stick) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.011, 0.9, 6).translate(0, -0.42, 0), new THREE.MeshStandardMaterial({ color: stick, roughness: 0.8 })); c.castShadow = true; g.add(c); at.cane = c; }
       const meshes = looks, mixer = new THREE.AnimationMixer(model), walk = mixer.clipAction(clips.Walk), rest = mixer.clipAction(clips.Rest); walk.play(); rest.play(); walk.setEffectiveTimeScale(0); rest.time = Math.random() * 3;
-      this.group.add(g);
+      this.group.add(g); if (who.hidden) g.visible = false;
       const moved = ['spine', 'neck', 'head', 'upper_armL', 'forearmL', 'upper_armR', 'forearmR', 'thighL', 'shinL', 'thighR', 'shinR'].map((n) => { at[n].userData.clean = at[n].quaternion.clone(); return at[n]; });
       return { p, g, at, moved, meshes, mixer, walk, rest, map: skin.map, phase: Math.random(), go: 0, blink: Math.random() * 4, talk: 0, fury: 0, late: 0, seed: Math.random() * 9 };
     });

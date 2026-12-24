@@ -18,7 +18,7 @@ export class Bubbles {
       b.e.classList.toggle('out', !!out);
       const show = !!s && near && _v.z < 1 && Math.abs(_v.x) < 1.15; b.e.classList.toggle('on', show); if (!s) continue; // the words stay while it fades
       const n = Math.floor(s.shown); if (b.n !== n || b.text !== s.text) { b.n = n; b.text = s.text; b.said.textContent = s.text.slice(0, n); b.unsaid.textContent = s.text.slice(n); b.w = b.e.offsetWidth / 2; b.h = b.e.offsetHeight; }
-      const W = innerWidth, x = THREE.MathUtils.clamp((_v.x + 1) / 2 * W, b.w + 12, W - b.w - 12), y = Math.max((1 - _v.y) / 2 * innerHeight, b.h + 120);
+      const W = innerWidth, by = s.beside ? 0.19 * innerHeight + b.w : 0, x = THREE.MathUtils.clamp((_v.x + 1) / 2 * W + by, b.w + 12, W - b.w - 12), y = Math.max((1 - _v.y) / 2 * innerHeight, b.h + 120); // `beside`: too near for over their head
       b.e.style.translate = `${(x - b.w).toFixed(1)}px ${(y - b.h).toFixed(1)}px`;
     }
   }

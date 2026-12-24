@@ -176,7 +176,7 @@ const R = 0.34, v = new Village(new THREE.Scene()), W = v.walls;
   check('fifty or so of them, of every kind', CAST.length >= 48 && Math.min(kinds.staff, kinds.guest, kinds.other) >= 15 && new Set(CAST.map((p) => p.id)).size === CAST.length, JSON.stringify(kinds));
   check('every haunt is somewhere', CAST.every((p) => p.haunts.every((h) => places[h])), CAST.flatMap((p) => p.haunts.filter((h) => !places[h])).join());
   check('no more than three of them in trousers like hers, and ten kinds or more between them', CAST.filter((p) => (p.wear.legs ?? 'cargo') === 'cargo').length <= 3 && new Set(CAST.map((p) => p.wear.legs)).size >= 10, new Set(CAST.map((p) => p.wear.legs)).size);
-  let seed = 5; const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647, s = new Stroll(CAST, v.walls, places, [0, 245], random), rover = (p) => !p.who.spot && !p.who.rink && !p.who.towed, seat = v.cosy.seats; Object.assign(s, { spots: v.cosy.spots, seats: seat, rink: v.cosy.rink }); s.settleAll(); let sat = 0;
+  let seed = 5; const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647, s = new Stroll(CAST, v.walls, places, [0, 245], random), rover = (p) => !p.who.hidden && !p.who.spot && !p.who.rink && !p.who.towed, seat = v.cosy.seats; Object.assign(s, { spots: v.cosy.spots, seats: seat, rink: v.cosy.rink }); s.settleAll(); let sat = 0;
   check('everybody who has a spot has one that is there, clear of the walls or behind a counter', CAST.every((p) => !p.spot || s.spots[p.spot]) && ['band1', 'band2', 'band3', 'band4', 'pip', 'imp'].every((n) => { const q = { ...s.spots[n] }; pushOut(q, v.walls, 0.3); return Math.hypot(q.x - s.spots[n].x, q.z - s.spots[n].z) < 0.05; }));
   const seen = s.people.map(() => ({ far: 0, been: new Set(), still: 0, worst: 0, chats: 0 })), start = s.people.map((p) => [p.x, p.z]); let deep = 0, close = 9, fast = 0;
   const lily = { x: 0, z: 50, vx: 0, vz: 0 }, secs = 360; let busy = 0;
@@ -191,6 +191,7 @@ const R = 0.34, v = new Village(new THREE.Scene()), W = v.walls;
     if (i % 15 === 0) s.people.forEach((p, n) => s.people.slice(n + 1).forEach((q) => { if (rover(p) && rover(q) && !(p.sit && q.sit)) close = Math.min(close, Math.hypot(p.x - q.x, p.z - q.z)); }));
   }
   check('six minutes on, nobody has walked into a wall', deep < 0.05, `${deep.toFixed(3)} m`);
+  check('and nobody has seen the old woman', s.people.filter((p) => p.who.hidden).map((p) => p.who.id).join() === 'oldwoman' && s.people.every((p) => !p.who.hidden || p.z < -9000));
   check('or through anybody else', close > 0.45, `${close.toFixed(2)} m between the nearest two`);
   // every seat goes by the one name, so far enough counts as somewhere else too
   check('everyone has been somewhere else', seen.every((o, n) => !rover(s.people[n]) || (o.far > 12 && (o.been.size >= 2 || o.far > 30))), `${s.people.filter((p, n) => rover(p) && !(seen[n].far > 12 && (seen[n].been.size >= 2 || seen[n].far > 30))).map((p) => `${p.who.id} ${seen[s.people.indexOf(p)].far.toFixed(0)} m ${[...seen[s.people.indexOf(p)].been]}`).join('; ')} least far ${Math.min(...seen.filter((_, n) => rover(s.people[n])).map((o) => o.far)).toFixed(0)} m`);

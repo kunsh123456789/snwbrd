@@ -65,6 +65,7 @@ export class Stroll {
       const spot = this.stand(who.haunts[i % who.haunts.length]);
       return { who, x: spot.x, z: spot.z, look: spot.look, heading: random() * 6.28, vx: 0, vz: 0, speed: 0, pace: (who.pace ?? 1) * (1.12 + 0.3 * random()), wait: 1 + random() * 12, way: [], next: 0, stuck: 0, aside: 0, chat: null, mood: 'calm', glance: 0, turnBy: 0, cross: 0 };
     });
+    for (const p of this.people) if (p.who.hidden) Object.assign(p, { x: 0, z: -9999, spot: { x: 0, z: 0 } }); // not until the story asks for them
     for (let i = 0; i < 30; i++) this.part(0);
   }
   /** A free place to stand near one of the `places`: { x, z, r, out }, round something to look at, or before a door. */

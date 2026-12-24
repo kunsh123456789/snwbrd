@@ -4,6 +4,7 @@ import { Room } from './Room.js';
 import { uRoom } from '../skins.js';
 import { PLANS } from './plans.js';
 import { UPSTAIRS } from './upstairs.js';
+import { GARAGE_ROOM } from './garage.js';
 import { AIR } from '../../render/air.js';
 import { HOUSES } from '../../parlour/games.js';
 import { furnish } from '../../parlour/tables.js';
@@ -27,7 +28,7 @@ export class Rooms {
     this.eye = new THREE.PerspectiveCamera(FOV, WIDE, 0.3, 14000);
   }
 
-  room(id) { return this.made[id] ??= new Room(id in HOUSES ? { ...PLANS[id], make: (r) => { PLANS[id].make(r); furnish(r, id); } } : PLANS[id] ?? UPSTAIRS[id]); }
+  room(id) { return this.made[id] ??= new Room(id === 'GARAGE' ? GARAGE_ROOM : id in HOUSES ? { ...PLANS[id], make: (r) => { PLANS[id].make(r); furnish(r, id); } } : PLANS[id] ?? UPSTAIRS[id]); }
 
   /** Go in by `door`: { id, x, z, rot }, in the village's axes. */
   enter(door) {

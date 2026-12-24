@@ -9,9 +9,11 @@ import { YesMommy } from './errands-yes.js';
 import { Room12 } from './errands-room.js';
 import { LosersBet } from './errands-bet.js';
 import { Auction } from './errands-auction.js';
+import { Garage } from './errands-garage.js';
+import { STAGES } from '../story/backroad.js';
 import { CHILDREN } from './people/lines.js';
 
-const PLANS = { yes: YesMommy, room12: Room12, bet: LosersBet, auction: Auction };          // those that are more than going to people
+const PLANS = { yes: YesMommy, room12: Room12, bet: LosersBet, auction: Auction, garage: Garage };          // those that are more than going to people
 const REACH = 2.5, OVER = 3.6;                          // m from somebody to have to do with them; s the finished list stays up
 /** One side mission out in the village at a time: whom to go to, what he carries there, and what is said. The words are in story/errands.js. */
 export class Errands {
@@ -29,11 +31,16 @@ export class Errands {
   get held() { return !!this.plan?.held; }
   /** He stands somewhere himself: the camera is his eyes meanwhile. */
   get staged() { return !!this.plan?.staged; }
+  /** No music, and which sky there is while it lasts. */
+  get hushed() { return !!this.plan?.hushed; }
+  get sky() { return this.plan?.sky ?? null; }
+  /** His hands are to be seen in a room too. */
+  get shows() { return !!this.plan?.shows; }
   get people() { return this.resort.people.stroll; }
   one(id) { return this.people.people.find((p) => p.who.id === id); }
 
   begin(id) {
-    this.stop(); const m = this.now = ERRANDS.find((e) => e.id === id); this.step = 0; this.met = new Set(); this.again = this.peeked = false; this.over = 0;
+    this.stop(); const m = this.now = [...ERRANDS, ...STAGES].find((e) => e.id === id); this.step = 0; this.met = new Set(); this.again = this.peeked = false; this.over = 0;
     for (const [who, where] of Object.entries(m.posts)) this.post(this.one(who), where);
     for (const c of CHILDREN) { const p = this.one(c); if (p.who.towed) this.post(this.one(p.who.towed), 'pool'); else { p.away = true; this.post(p, 'pool'); } } // well out of it
     if (m.start === 'post') { const p = this.one('post'), w = this.resort.walker, x = p.x, z = p.z + 5; w.place(x, TERRACE.y + land(x, z), z + TERRACE.z, Math.PI); this.resort.follow(1, true); }
@@ -98,6 +105,7 @@ export class Errands {
     this.her = at; this.yell.update(dt); if (this.cross > 0 && (this.cross -= dt) <= 0) this.resort.walker.mood = null;
     if (!this.now) return; if (this.tale && (!on || (this.with && this.resort.people.talk.now?.p !== this.with))) this.quit();
     const { talk } = this.resort.people; talk.gap = Math.max(talk.gap, 3); talk.pause = Math.max(talk.pause, 10); // nobody else starts anything
+    if (this.resort.room) { this.people.time += dt; talk.update(dt, null); } // in a room nothing else of the village goes on
     if (this.over) { if ((this.over -= dt) <= 0) this.stop(); } this.tale?.update(dt); if (this.tale) this.play.update(dt); this.plan?.update(dt, on);
     const q = this.parcel; if (q && !this.tale) q.update(dt, v); this.carry.buzz = q?.buzz ?? 0;
     const h = this.humming, far = h ? Math.hypot(h.x - at.x, h.z + TERRACE.z - at.z) : 0; if (h && far > 25) this.humming = null; const loud = q ? q.buzz : h ? 0.35 * Math.max(0, 1 - far / 20) : 0;
@@ -108,6 +116,6 @@ export class Errands {
   get list() {
     const m = this.now; if (!m) return null; const w = this.resort.active ? this.resort.walker.position : this.place ?? this.resort.walker.position, own = this.plan, to = !own ? null : this.over ? null : own.point(w.x, w.z - TERRACE.z), p = own ? to?.[1] : this.waiting(w.x, w.z - TERRACE.z)[0];
     const steps = own ? own.steps : m.steps.slice(0, this.step + 1).map((s, i) => ({ text: (i === 0 && this.again && s.again) || s.text + (s.who.length > 1 ? `\u00a0(${s.who.filter((n) => this.met.has(n)).length}\u00a0of\u00a0${s.who.length})` : ''), done: i < this.step }));
-    return { id: m.id, name: m.name, steps, next: this.over ? null : { to: 'someone', text: steps.at(-1).text }, point: p && { name: to?.[0] ?? NAMES[p.who.id], at: { x: p.x, y: TERRACE.y + land(p.x, p.z), z: p.z + TERRACE.z } }, over: !!this.over, note: this.over ? '' : 'Go back to the lab to stop', bar: this.parcel ? { text: 'Parcel', u: this.parcel.whole } : null, jobs: [] };
+    return { id: m.id, name: m.name, steps, next: this.over ? null : { to: 'someone', text: steps.at(-1).text }, point: p && { name: to?.[0] ?? NAMES[p.who.id], at: { x: p.x, y: TERRACE.y + land(p.x, p.z), z: p.z + TERRACE.z } }, over: !!this.over, note: this.over || this.staged ? '' : 'Go back to the lab to stop', bar: this.parcel ? { text: 'Parcel', u: this.parcel.whole } : null, jobs: [] };
   }
 }

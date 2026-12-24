@@ -3,6 +3,7 @@ import { roofOf, off, Tramps, TRAMP } from './roofs.js';
 import { Christmas } from './Christmas.js';
 import { flames } from '../render/flames.js';
 import { Fumes } from '../render/Fumes.js';
+import { garage, GARAGE, DOOR } from './garage.js';
 import { Kit, aside, picture, rnd } from './Kit.js';
 import { Forest } from '../render/Trees.js';
 import { snowMaterial } from './snow.js';
@@ -394,6 +395,7 @@ export class Village {
     aside(() => { this.prop('barrier', x0 - 0.6, g, Math.PI / 2);
     for (const z of [g - 4, g + 4]) k.box([0.3, 2.6, 0.3], DARK, { at: [x0 - 0.6, y + 1.3, z] });
     this.group.add(k.build()); });
+    aside(() => this.put(garage(), GARAGE.x, GARAGE.z, 0, [GARAGE.w / 2, GARAGE.d / 2, 3.2])); this.garageAt = [DOOR.x, DOOR.z + 0.6];
     const s = board('CLOSED  ·  RESORT BOUNDARY', 4.6, 0.62, '#e9c04a', '#23262c'); s.rotation.y = Math.PI / 2; s.position.set(x0 - 0.5, y + 2.15, g); this.group.add(s);
     this.gate = [x0 + 1, g];
     const lift = [STATION.x, STATION.z - TERRACE.z];

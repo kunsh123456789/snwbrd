@@ -17,7 +17,7 @@ The story itself is in STORY.md. Each step ends with something to play, and the 
 | 6. Slopes 4 and 5 (done) | half-pipe, quarter-pipe, rooftops, lift cable, rail lines, groomer; lifts 4 and 5; stance and weight; the tow rope | |
 | 7. Slopes 6 to 8 (done) | off-road: rock gaps, split boulder, snowballs, giant pipe, icicles, avalanche; night and fog; lifts 6 to 8; board shape and headlamp | all eight parts can be found |
 | 8. Side missions | in batches of five or six, with the lab scenes and While she's distracted; can be done in between steps 5 to 7. *Batch 1 done:* Arm Wrestling, The Safe Word, The Contract, Lily Says, Bad Piggy Jar, Boot Polish, and the scenes The Whipping and The Noise. *Batch 2 done:* Furniture, Stuck Boot, Shoulder Rub, Performance Review, The Bell, The Apology. *Batch 3 done:* Power Cut, Toilet Duty, The Wrong Drawer, Voice Control, Permission, Human Coat Rack. *Batch 4 done:* The Wrong Text, Test Dummy, Employee of the Month, The Promotion. *In the village, all done:* Special Delivery, Lost Property, Introduce Yourself, Yes, Mommy, Room 12, Loser's Bet, The Auction. *Left:* While she's distracted. The list is in the lab, from The M Word on | |
-| 9. The garage and the Backroad | the garage, the old woman, riding in first person, the camp, the ninth part | |
+| 9. The garage and the Backroad | *Done.* The garage, the old woman, riding in first person, the camp, the ninth part | |
 | 10. The end of Act 1 | the confrontation, the basement, the backstory, lights out | Act 1 plays from start to finish |
 | 11. Acts 2 and 3 | plan them first: only the outline is there. The swap uses the riding from step 9 | |
 
@@ -82,6 +82,16 @@ Y, or the button beside the time under the map: `src/hud/LilyTime.js`, a ring to
 
 - Loser's Bet: against the racer from the finish line down through the village to a red gate. She keeps close (`Racer.update`: a little quicker behind, slower in front). `stroll.day` remembers until the page is closed who lost, and the loser says it whenever Lily and the racer talk.
 - The Auction: seen with his own eyes (`HisEyes`, `staged`). Three things to try, and the bids go 10, 6, 3, 1. The receipt sticks out of the little drawer of her desk in the study from then on.
+
+## The garage and the Backroad (done)
+
+The words are in `src/story/backroad.js`, the building in `src/resort/garage.js`, the room in `src/resort/rooms/garage.js`. All of it is seen with his own eyes.
+
+- In the garage: `Garage` in `src/resort/errands-garage.js` runs like the village missions, but from the story (chapter `garage`). What each `do` means is in `act()`. A hand that takes hold of an arm: `clasp()` and `people/reach.js`.
+- The old woman is a villager with `hidden: true`: she stands far outside the village until the garage brings her.
+- Down the road: `src/story/Ride.js` is how he rides (no page), `src/story/Road.js` what is seen of it. `runs.js` has the hill as `BACKROAD`.
+- Broken off in the garage: it starts again. Broken off on the road: the old board is at the garage.
+- The end is the lab scene `ninth`: Lily comes in by the door (`Lab.walkIn`).
 
 ## Sussy
 

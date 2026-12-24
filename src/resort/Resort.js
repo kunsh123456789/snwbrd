@@ -70,11 +70,12 @@ export class Resort {
     this.snow = { powder: 0, ice: 0 };
     this.eye = new THREE.Vector3(); this.skyward = false; this.gaze = 0;
     const v = this.village, at = (x, z) => new THREE.Vector3(x, TERRACE.y + land(x, z), z + TERRACE.z);
-    this.spots = [
+    const own = this; this.spots = [
       { id: 'lab', at: at(...v.labDoor), text: 'Go down to the lab' },
       { id: 'lift', at: at(...v.liftSpot), text: 'Take the chairlift' },
       { id: 'map', at: at(...v.mapAt), text: 'Look at the piste map' },
       { id: 'gate', at: at(...v.gate), text: null, note: 'The boundary gate is locked.' },
+      { id: 'garage', at: at(...v.garageAt), get text() { return own.garage?.() ?? null; }, note: 'Lily\'s garage.' },
       { id: 'gondola', at: at(...v.gondolaSpot), text: null, note: 'The gondola isn\'t open yet. Take the chairlift, on the other side of the slope.' },
       { id: 'map', at: this.up(...this.summit.mapAt), text: 'Read the trail map' },
       { id: 'down', at: this.up(50.5, -2.6), text: 'Take the chairlift down' },
@@ -253,7 +254,7 @@ export class Resort {
   }
 
   /** `errand`, from main.js: where in the village the story goes on, or null. */
-  get goal() { return this.errand?.() === 'lab' ? 'lab' : 'lift'; }
+  get goal() { const to = this.errand?.(); return to === 'lab' || to === 'garage' ? to : 'lift'; }
 
   use() {
     if (this.ui.fading) return;
@@ -263,6 +264,7 @@ export class Resort {
     if (s.id === 'shop') return this.onShop(s.shop);
     if (s.id === 'log') { this.fireside.sit(s.place); return this.onSit?.(); }
     if (s.id === 'up') return this.fireside.rise();
+    if (s.id === 'garage') return this.onGarage();
     if (s.id === 'find') return this.onFind(s);
     if (s.id === 'play') return this.onPlay(s.door, this.room);
     if (s.id === 'task') return s.go();
@@ -402,7 +404,7 @@ export class Resort {
       if ((input.consume('Space') || (pad0 && !this.padJump)) && can && !w.busy) w.jump();
       this.padJump = pad0;
       const cut = this.cut; if (cut && !w.busy) { // between him and whoever he is looking at
-        const dx = cut.x - w.position.x, dz = cut.z - w.position.z, d = Math.hypot(dx, dz); cut.t += dt; if (cut.t > 3.5 || !his.on) this.cut = null; if (d > 0.25 && cut.t < 2) w.move(dt, { x: dx / d, z: dz / d }, false); else { w.move(dt, { x: 0, z: 0 }, false); w.heading += turnTo(w.heading, Math.atan2(his.x - w.position.x, his.z - w.position.z)) * (1 - Math.exp(-7 * dt)); }
+        const dx = cut.x - w.position.x, dz = cut.z - w.position.z, d = Math.hypot(dx, dz); cut.t += dt; if (cut.t > (cut.for ?? 2) + 1.5 || !his.on || (cut.for && d <= 0.25)) this.cut = null; if (d > 0.25 && cut.t < (cut.for ?? 2)) w.move(dt, { x: dx / d, z: dz / d }, false); else { w.move(dt, { x: 0, z: 0 }, false); w.heading += turnTo(w.heading, Math.atan2(his.x - w.position.x, his.z - w.position.z)) * (1 - Math.exp(-7 * dt)); }
       } else if (!w.busy && !fire.on) w.move(dt, { x: (s * z - c * x) / n, z: (c * z + s * x) / n }, opening ? opening.t > 1.25 : input.has('ShiftLeft', 'ShiftRight') || (!!input.touch?.walk && Math.hypot(x, z) > 0.97)); // the thumb all the way out: she runs
       if (!this.room && !fire.on && w.position.z > SEAM) { const p = _q.set(w.position.x, 0, w.position.z - TERRACE.z); const hit = this.people.stroll.bump(p); if (hit && !w.air && !hit.posted) this.task?.knock(0.03 * Math.hypot(w.velocity.x, w.velocity.z) - 0.05); if (hit && !w.air) this.people.talk.bumped(hit, Math.hypot(w.velocity.x, w.velocity.z)); w.position.x = p.x; w.position.z = p.z + TERRACE.z; }
       if (!fire.on && !(w.busy && (w.shot.name === 'Leap' || (w.shot.name === 'Mount' && w.shot.t > 0.45)))) this.touch(w.stand(dt, this.groundAt(w.position.x, w.position.z).y));
@@ -432,7 +434,7 @@ export class Resort {
       const seat = (!this.near?.text || (person && !task)) && !opening && !this.room && !top && !w.air && fire.offer(w.position); if (seat && !(this.near?.text && Math.hypot(person.x - w.position.x, person.z + TERRACE.z - w.position.z) < Math.hypot(seat.x - w.position.x, seat.z - w.position.z))) this.near = { id: 'log', place: seat, text: 'Sit by the fire' };
       if (fire.on) this.near = { id: 'up', text: fire.up ? null : 'Get up' };
       ui.offer(can && !w.busy && this.near?.text);
-      ui.say(this.held ? this.held : this.room ? this.room.name : this.near?.note ?? (this.fun?.() || null) ?? (top ? 'The summit: leave by any gate' : w.position.z < SEAM - 30 ? input.touch ? 'Put the board on and ride down' : 'Q: put the board on and ride down' : this.peeked || this.seenLab === false ? '' : input.touch ? 'Rest a finger on the right: look with his own eyes' : 'Hold Z or the right mouse button: look with his own eyes'));
+      ui.say(this.task?.staged ? '' : this.held ? this.held : this.room ? this.room.name : this.near?.note ?? (this.fun?.() || null) ?? (top ? 'The summit: leave by any gate' : w.position.z < SEAM - 30 ? input.touch ? 'Put the board on and ride down' : 'Q: put the board on and ride down' : this.peeked || this.seenLab === false ? '' : input.touch ? 'Rest a finger on the right: look with his own eyes' : 'Hold Z or the right mouse button: look with his own eyes'));
       const mark = top && this.wish?.(), g = top ? mark ? this.up(gateOf(mark).x, gateOf(mark).z) : this.up(0, -50) : this.spots.find((p) => p.id === this.goal).at;
       this.marker.visible = !this.room && !opening && !(top && !mark) && !(this.task?.on && !top);
       this.marker.position.set(g.x, g.y + (top ? 7 : 3.1) + 0.12 * Math.sin(this.village.time * 2.5), g.z); this.marker.rotation.y = this.village.time * 1.5;

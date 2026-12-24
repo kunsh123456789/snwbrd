@@ -35,6 +35,7 @@ import { MISSIONS } from '../story/missions.js';
 import { YellBox } from '../story/YellBox.js';
 import { ChoiceBox } from '../story/ChoiceBox.js';
 import { Show } from './Show.js';
+import { STANCES } from './stances.js';
 import { Wax } from './Wax.js';
 import * as SAY from './lines.js';
 
@@ -391,7 +392,7 @@ export class Lab {
 
   /** Lily goes where you go: she is in whichever part of the lab is nearest. */
   follow() {
-    const near = this.depth > 0.5 ? { id: 'basement' } : AREAS.reduce((b, a) => (Math.abs(a.x - this.pan.x) < Math.abs(b.x - this.pan.x) ? a : b)), g = this.guide; g.group.visible = !this.dressing && (this.zoom < 0.05 || near.id !== 'closet');
+    const near = this.depth > 0.5 ? { id: 'basement' } : AREAS.reduce((b, a) => (Math.abs(a.x - this.pan.x) < Math.abs(b.x - this.pan.x) ? a : b)), g = this.guide; g.group.visible = !this.absent && !this.dressing && (this.zoom < 0.05 || near.id !== 'closet');
     if (this.show.on && near.id !== 'bench') this.stopWaxing(); if (!g.mixer || this.slap.on || this.show.on || this.held || near.id === (this.with ?? 'bench')) return;
     this.with = near.id; const bay = this.bays.find((b) => b.id === near.id); g.settle(bay?.group, bay?.spot);
     for (const b of this.bays) b.company(b === bay);
@@ -514,12 +515,12 @@ export class Lab {
     if (BRINGS.includes(scene.id)) this.body.bringing = scene.id; this.body.enter(this.bays.find((b) => b.id === scene.where)?.scene ?? this.scene, AREAS[i].x); if (scene.id === 'punished') this.oil.whole(true); this.desk.enter(this.stage?.scene ?? this.scene, AREAS[i].x); this.desk.sign = this.call('[@]');
     const words = (l) => (scene.fill && this.story ? [scene.fill(l[0], this.story.save.progress), ...l.slice(1)] : l);
     this.tale = new Telling(scene, {
-      get line() { return lab.line; }, say: (line) => this.say([words(line)]), act: (name) => { if (MISSIONS.includes(scene)) { this.desk.act(name); this.stage?.lid?.(name === 'loo' || name === 'scrub'); } else this.body.act(name); }, game: (spec, done) => { if (spec) this.playing.start(spec, (how) => { this.hush(); done(how); }); else this.playing.stop(); }, wet: () => this.squirt(), ice: () => this.glass.ice(), whistle: () => { this.sound.tone(1500, 2500, 0.28, 0.12, 'sine'); this.sound.tone(2500, 1700, 0.34, 0.12, 'sine', 0.36); }, dark: () => { this.glass.stay('dark'); this.sound.tone(420, 40, 0.7, 0.14, 'sawtooth'); this.sound.rec('thud', 0.6, 0.6); }, pink: () => { this.glass.stay('pink'); this.buzz(6); }, light: () => { const was = this.glass.root.className; this.glass.clear(); if (was === 'dark') { this.sound.rec('clip', 0.6, 0.8); this.sound.tone(60, 380, 0.4, 0.08, 'sawtooth'); } this.buzzing = 0; }, move: (m) => { Object.assign(this.guide.staying, m); this.guide.landed = 9; }, tap: () => { this.patted = 1.08; this.sound.rec('clip', 0.7, 1.5); this.sound.rec('metal', 0.25, 2.1); }, tongue: () => { this.story?.put({ tongue: true }); this.sound.rec('pop', 0.8, 0.8); }, laugh: () => { this.guide.mood = 'joy'; [420, 455, 400, 365].forEach((hz, n) => this.sound.tone(hz, hz * 0.9, 0.1, 0.07, 'triangle', 0.09 + 0.13 * n)); }, pose: (s) => { this.guide.staying.stance = s; }, music: (on) => { this.silent = !on; if (!on) this.sound.rec('needle', 0.8, 1.6); }, below: (text) => { this.scream.show(text, 0); this.sound.mmf(); }, hum: () => this.sound.hum(), pat: () => { this.patted = 0; for (const d of [0.15, 0.55, 0.95]) this.sound.rec('cloth', 0.45, 1.3, d); },
+      get line() { return lab.line; }, say: (line) => this.say([words(line)]), act: (name) => { if (MISSIONS.includes(scene)) { this.desk.act(name); this.stage?.lid?.(name === 'loo' || name === 'scrub'); } else if (['late', 'door', 'home', 'black'].includes(name)) this.late(name); else this.body.act(name); }, game: (spec, done) => { if (spec) this.playing.start(spec, (how) => { this.hush(); done(how); }); else this.playing.stop(); }, wet: () => this.squirt(), ice: () => this.glass.ice(), whistle: () => { this.sound.tone(1500, 2500, 0.28, 0.12, 'sine'); this.sound.tone(2500, 1700, 0.34, 0.12, 'sine', 0.36); }, dark: () => { this.glass.stay('dark'); this.sound.tone(420, 40, 0.7, 0.14, 'sawtooth'); this.sound.rec('thud', 0.6, 0.6); }, pink: () => { this.glass.stay('pink'); this.buzz(6); }, light: () => { const was = this.glass.root.className; this.glass.clear(); if (was === 'dark') { this.sound.rec('clip', 0.6, 0.8); this.sound.tone(60, 380, 0.4, 0.08, 'sawtooth'); } this.buzzing = 0; }, move: (m) => { Object.assign(this.guide.staying, m); this.guide.landed = 9; }, tap: () => { this.patted = 1.08; this.sound.rec('clip', 0.7, 1.5); this.sound.rec('metal', 0.25, 2.1); }, tongue: () => { this.story?.put({ tongue: true }); this.sound.rec('pop', 0.8, 0.8); }, laugh: () => { this.guide.mood = 'joy'; [420, 455, 400, 365].forEach((hz, n) => this.sound.tone(hz, hz * 0.9, 0.1, 0.07, 'triangle', 0.09 + 0.13 * n)); }, pose: (s) => { this.guide.staying.stance = s; }, music: (on) => { this.silent = !on; if (!on) this.sound.rec('needle', 0.8, 1.6); }, below: (text) => { this.scream.show(text, 0); this.sound.mmf(); }, hum: () => this.sound.hum(), pat: () => { this.patted = 0; for (const d of [0.15, 0.55, 0.95]) this.sound.rec('cloth', 0.45, 1.3, d); },
       yell: (text, loud) => { if (loud) this.hush(); this.scream.show(text, loud); this.sound.yell(loud); if (loud) this.body.pain = 0.55 + 0.25 * loud; }, ask: (o) => { if (o) this.scream.hide(); else this.hush(); this.choices.show(o?.length === 1 && this.story?.state.tongue ? [{ ...o[0], text: 'Thowwy, Lily.' }] : o); },
       eye: (name, fall, fast) => { const s = name && scene.shots[name]; this.eye = s ? { ...s, dash: s.dash && scene.shots[s.dash], x: AREAS[i].x, fall, fast, t: 0 } : null; if (fall) { this.sound.rec('cloth', 0.3, 1.2); this.sound.rec('thud', 0.8, 0.8); } },
     }, (picked) => { this.story?.tell(scene.id, picked); this.curtain(); this.earned(); if (scene.id === 'crank') { this.onChange(this.saved); this.rubIn(); } else if (BRINGS.includes(scene.id)) this.onChange(this.saved); else if (after.length) this.say(after); });
   }
-  curtain() { this.silent = false; this.playing.stop(); this.desk.act(null); this.turned.tx = this.turned.ty = 0; this.roll = 0; this.buzzing = 0; if (/dark|pink/.test(this.glass.root.className)) this.glass.clear(); this.body.act(null); this.scream.hide(); this.stage?.pause?.(false); this.stage = null; this.patted = undefined; for (const p of this.parts) if (p.nudge) { p.nudge = null; if (!p.socket) this.glide(p); } if (this.story?.told('punished') === undefined) this.oil.whole(true); this.tale = null; this.eye = null; this.guide.stay(false); this.ui.root.classList.remove('telling'); }
+  curtain() { this.silent = false; this.playing.stop(); this.desk.act(null); this.turned.tx = this.turned.ty = 0; this.roll = 0; this.buzzing = 0; this.absent = false; if (this.guide.loose && this.coming !== undefined) { this.coming = undefined; this.guide.stance = null; this.guide.sitDown(); } if (/dark|pink|late|black/.test(this.glass.root.className)) this.glass.clear(); this.body.act(null); this.scream.hide(); this.stage?.pause?.(false); this.stage = null; this.patted = undefined; for (const p of this.parts) if (p.nudge) { p.nudge = null; if (!p.socket) this.glide(p); } if (this.story?.told('punished') === undefined) this.oil.whole(true); this.tale = null; this.eye = null; this.guide.stay(false); this.ui.root.classList.remove('telling'); }
   /** His hands come down on the bench: what lies there jumps, and the lamp has had it. */
   slam() {
     this.sound.slap(); this.sound.rec('wood', 0.8, 0.7); this.sound.rec('thud', 0.8, 0.75); this.oil.smash(); this.bang = 0;
@@ -529,6 +530,17 @@ export class Lab {
   breakOff() { this.wanted = null; if (!this.tale) return; this.tale.stop(); this.curtain(); this.body.leave(); this.desk.leave(); this.glass.clear(); this.queue = []; this.hush(); this.zoom = 0; this.close = null; }
   /** Whatever is in the third drawer. Only the sound of it. */
   buzz(s) { this.buzzing = s; this.buzzed = 0; }
+  /** The night he is back first: nobody there, no light on, and then her. */
+  late(what) {
+    this.absent = what === 'late' || what === 'door'; if (what === 'late' || what === 'black') this.glass.stay(what); if (what === 'late') { this.guide.getUp(); this.coming = null; } if (what === 'home') { this.coming = { t: 0 }; this.guide.play('Stomp', true); this.glass.clear(); this.sound.rec('click', 0.6, 0.8); }
+    if (what === 'door') { this.sound.rec('wood', 0.7, 0.6); this.sound.rec('metal', 0.25, 0.7); [0.6, 1.0, 1.4].forEach((t, i) => this.sound.rec('wood', 0.3, 0.7 + 0.08 * (i % 2), t)); }
+  }
+  /** In by the door, as far as her stool, and there she stops. */
+  walkIn(dt) {
+    const c = this.coming, g = this.guide; if (!c || !g.loose) return; const { x, z } = g.home.position, a = [x + 2.1, z + 0.55], b = [x + 0.12, z + 0.5], l = Math.hypot(b[0] - a[0], b[1] - a[1]), u = Math.min(1, (c.t += dt) * 1.76 / l), p = g.group.position;
+    p.x = a[0] + (b[0] - a[0]) * u; p.z = a[1] + (b[1] - a[1]) * u; const along = Math.atan2(b[0] - a[0], b[1] - a[1]), him = Math.atan2(this.camera.position.x - p.x, this.camera.position.z - p.z), to = u < 1 ? along : him; g.group.rotation.y = c.t <= dt ? along : g.group.rotation.y + Math.atan2(Math.sin(to - g.group.rotation.y), Math.cos(to - g.group.rotation.y)) * (1 - Math.exp(-8 * dt));
+    if (Math.floor(c.t / 0.5) !== c.n && u < 1) { c.n = Math.floor(c.t / 0.5); this.sound.clunk(0.35); } if (u >= 1) g.stance = STANCES.home; g.watch = u < 1 ? null : this.camera.position;
+  }
   /** The water bottle. */
   squirt() { this.glass.wet(); this.sound.rec('snow', 0.6, 1.8); this.sound.tone(1900, 500, 0.16, 0.05, 'sawtooth'); this.sound.rec('slap', 0.25, 1.6, 0.05); }
   /** Through his eyes. */
@@ -872,7 +884,7 @@ export class Lab {
       const u = s.userData; u.t -= dt; u.v.y -= 3 * dt; s.position.addScaledVector(u.v, dt); s.scale.setScalar(Math.max(0.01, u.t * 3)); if (u.t < 0) s.visible = false;
     }
 
-    if (this.slap.on) this.slap.update(dt); else if (this.tale) { this.quiet = 0; this.tale.update(dt); } else if (!this.show.on) this.stare(dt); this.show.update(dt); if (this.asking > 0 && (this.asking -= dt) <= 0) this.ask(false);
+    if (this.slap.on) this.slap.update(dt); else if (this.tale) { this.quiet = 0; this.tale.update(dt); this.walkIn(dt); } else if (!this.show.on) this.stare(dt); this.show.update(dt); if (this.asking > 0 && (this.asking -= dt) <= 0) this.ask(false);
     this.scream.update(dt); this.body.update(dt, this.camera); this.desk.update(dt, this.camera); if (this.tale) { const m = this.playing.game; if (m && this.playing.kind === 'mash') this.desk.u = m.u; if (m && this.playing.kind === 'beat') this.desk.shine = m.shine; this.desk.note = m && (this.playing.kind === 'hold' || this.playing.kind === 'sneak') ? m : null; if (m && this.playing.kind === 'tap') this.desk.press(this.playing.part, m.u); this.dash = m && this.playing.kind === 'run' ? m.u : 0; if (m && this.playing.kind === 'still') { this.turned.x = this.turned.tx = 0.22 * m.x; this.roll = 0.16 * m.x; } else this.roll = 0; this.playing.update(dt); } if (this.buzzing > 0 && (this.buzzing -= dt) > 0 && (this.buzzed -= dt) <= 0) { this.buzzed = 0.42; this.sound.tone(92, 96, 0.34, 0.09, 'sawtooth'); this.sound.tone(184, 190, 0.34, 0.03, 'square'); } this.glass.update(dt); if (this.oil.update(dt, this.time)) this.sound.glass();
     this.guide.update(dt);
     this.speak(dt);

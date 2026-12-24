@@ -145,6 +145,7 @@ export class Terrain {
       else if (type === 'bridge') this.gorge = { from: s, to: s + more.long, lane, half: more.half, level: more.level, deep: more.deep };
       else if (type === 'slalom') for (let i = 0; i < more.count; i++) this.laid.trees.push([this.lane(lane, s + i * more.every) + (i % 2 ? 1 : -1) * more.wide, s + i * more.every, 0.72, true]);
       else if (type === 'island') for (let i = 0; i < 4; i++) this.laid.trees.push([this.lane(lane, s + i * 5) + [0.4, -1.1, 1.2, -0.3][i], s + i * 5, [0.8, 1.05, 0.9, 0.7][i]]);
+      else if (type === 'hem') for (let i = 0; i < more.count; i++) for (const side of [-1, 1]) { const u = ((i * 7 + (side > 0 ? 3 : 0)) % 11) / 10, q = s + i * more.every + side * 1.7; this.laid.trees.push([this.centre(q) + side * (this.half(q) + 1.5 + 5 * u * u), q, 0.8 + 0.5 * ((i * 3 + side + 1) % 4) / 4]); } // trees close along both sides
       else if (type === 'snowmen') { const men = []; for (let k = 0; k < more.rows; k++) for (let i = 0; i <= k; i++) men.push({ x: this.lane(lane, s) + (i - k / 2) * 1.7, s: s + 1.5 * k }); this.racks.push(men); }
     }
     this.features.sort((a, b) => a.s - b.s);

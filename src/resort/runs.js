@@ -124,6 +124,9 @@ export const RUNS = [
 /** Where the game begins (src/intro). Not on the piste map: straight, wide and smooth, with small jumps once the lessons are over. */
 export const FIRST = { id: 'first', name: 'First slope', color: '#e0702c', seed: 7,
   style: { bends: 0.35, pitch: 0.15, width: 20, banks: 0.25, noise: 0.15, features: ['kicker', 'rollers'], from: 520, high: 0.45, gap: [70, 100], groomed: 0.15, powder: 0, ice: 0, runRocks: false, rails: true } };
+/** The old road, behind the boundary gate (src/story/Road.js). Not on any map: narrow, winding, trees close on both sides, and nobody has been here for years. */
+export const BACKROAD = { id: 'backroad', name: 'The Backroad', color: '#5a5f6b', seed: 613, dark: true, off: true,
+  style: { lay: [['hem', 10, 0, { count: 118, every: 5.5 }]], path: [[7, 34, 1.1], [8, 57, 2.4]], pitch: 0.45, width: 5.4, swing: 0.16, banks: 0.55, noise: 0.35, groomed: 0.75, powder: 0, ice: 0, runRocks: false, rails: false, off: true } };
 /** The terrace at the foot of the hill where the village stands, in world metres. */
 export const TERRACE = { y: -235.2, z: 835, mid: 931, half: [138, 176] }; // `z` is where the village's axes begin, `mid` the middle of it all
 /** Where the board rides, on the terrace and where the hill runs out onto it: a little into the snow. */
