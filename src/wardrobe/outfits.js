@@ -18,9 +18,9 @@ const chevron = (t, y, color, w = 0.009, up = 0.75, half = 0.135) => { for (cons
 const hoodUp = (t, color, trim) => { t.shell(color, (a) => 1.60 - 0.03 * a, { thick: 0.045, rings: 7, jitter: 0.05, from: 0.98, to: 6.2832 - 0.98 }); t.shell(color, () => 1.832, { thick: 0.045, rings: 2, jitter: 0 });
   const on = (a, y) => { const w = Math.sqrt(Math.max(0, 1 - Math.max(0, (y - 1.725) / 0.178) ** 2)); return [Math.sin(a) * 0.129 * w, y, -0.004 + Math.cos(a) * 0.153 * w]; }, edge = [...[1.60, 1.65, 1.70, 1.75, 1.79].map((y) => on(-0.98, y)), ...[-0.85, -0.5, -0.17, 0.17, 0.5, 0.85].map((a) => on(a, 1.832)), ...[1.79, 1.75, 1.70, 1.65, 1.60].map((y) => on(0.98, y))]; t.tube(edge, 0.0145, trim, 'head', 7); };
 
-/** No trousers: `suit` cut high at the hip over tights, a cuff of quilting at the top of each boot. */
+/** No trousers: `suit` cut high at the hip over tights (or, without a colour for them, her own legs), a cuff of quilting at the top of each boot. */
 const highCut = (t, suit, tights, boot) => {
-  const line = (x, y, z) => (z > -0.01 ? 0.812 + 1.18 * Math.max(0, Math.abs(x) - 0.036) : 0.800 + 0.72 * Math.max(0, Math.abs(x) - 0.060)); flesh(t, (x, y, z) => Math.min(y - line(x, y, z), 1.12 - y, 0.25 - Math.abs(x)), suit, 0.0065); flesh(t, (x, y, z) => Math.min(line(x, y, z) + 0.012 - y, y - 0.05), tights, 0.002);
+  const line = (x, y, z) => (z > -0.01 ? 0.812 + 1.18 * Math.max(0, Math.abs(x) - 0.036) : 0.800 + 0.72 * Math.max(0, Math.abs(x) - 0.060)); flesh(t, (x, y, z) => Math.min(y - line(x, y, z), 1.12 - y, 0.25 - Math.abs(x)), suit, 0.0065); flesh(t, (x, y, z) => Math.min(line(x, y, z) + 0.012 - y, y - 0.05), tights, tights ? 0.002 : 0);
   rim(t, 'JACKET', 1.058, suit, 0.006); t.trouser([[0.335, 0.066, 0.068], [0.345, 0.086, 0.088], [0.30, 0.094, 0.096], [0.262, 0.086, 0.088], [0.225, 0.096, 0.098], [0.17, 0.090, 0.094]], () => q(boot), { sides: 12, fold: 0.03, vary: 0.05 });
 };
 /** Her jacket ends at `y`, and there is her waist. */
@@ -53,9 +53,9 @@ export const OUTFITS = {
     } },
 
   // ---- pink, white, too many pouches, and a shark for a hat. Takes after Gwenpool
-  playertwo: { hair: '#ecc95f', tip: '#ef6aa4', deck: 'arcade', under: true, off: ['PANTS_hips', 'PANTS_legs'], gloves: WHITE, boots: q('#ec5f9c'), hood: () => WHITE,
+  playertwo: { hair: '#ecc95f', tip: '#ef6aa4', deck: 'arcade', under: true, gloves: WHITE, boots: q('#ec5f9c'), hood: () => WHITE,
     jacket: (x, y) => (Math.abs(x) < 0.062 ? WHITE : q('#ec5f9c')), sleeves: (x) => (Math.abs(x) < 0.30 ? q('#ec5f9c') : Math.abs(x) > 0.5 && Math.abs(x) < 0.58 ? q('#f0752e') : WHITE), hips: () => WHITE, legs: (x, y) => (y < 0.44 && Math.floor(y / 0.06) % 2 ? q('#ec5f9c') : WHITE),
-    sew(t) { highCut(t, '#ec5f9c', '#f4eef2', '#ec5f9c'); t.trouser([[0.60, 0.081, 0.083], [0.585, 0.084, 0.086], [0.555, 0.081, 0.083], [0.54, 0.074, 0.076]], () => q('#f0752e'), { sides: 14, fold: 0.01, vary: 0.04 }); belt(t, 1.082, 0.017, '#f0752e'); for (const x of [-0.128, -0.068, 0.068, 0.128]) pouch(t, x, 1.075, '#f0752e', '#c9531a'); t.box([0.05, 0.05, 0.02], [0, 1.082, reach(t, 0, 1.082) + 0.016], '#f4d04a', 'spine'); },
+    sew(t) { belt(t, 1.082, 0.017, '#f0752e'); for (const x of [-0.128, -0.068, 0.068, 0.128]) pouch(t, x, 1.075, '#f0752e', '#c9531a'); t.box([0.05, 0.05, 0.02], [0, 1.082, reach(t, 0, 1.082) + 0.016], '#f4d04a', 'spine'); },
     crown(t) {
       const BLUE = q('#6fb3d6'), low = (a) => 1.80 - 0.075 * THREE.MathUtils.smoothstep(a, 0.7, 1.5); t.shell(BLUE, low, { thick: 0.034, rings: 5, jitter: 0.02 }); // its mouth is open round her face
       t.add(new THREE.SphereGeometry(0.082, 16, 10).scale(1.0, 0.50, 1.0).translate(0, 1.838, 0.092), BLUE, 'head', 0.05).add(new THREE.SphereGeometry(0.072, 14, 8).scale(1.0, 0.32, 1.0).translate(0, 1.812, 0.092), '#f3f5f7', 'head', 0.02);
@@ -90,7 +90,7 @@ export const OUTFITS = {
   raven: { hair: '#5b3f9e', deck: 'omen', under: 'tuck', off: ['PANTS_hips', 'PANTS_legs'], gloves: q('#23264f'), boots: q('#2b36a0'), hood: () => q('#2b36a0'),
     jacket: () => q('#1c1b26'), sleeves: (x) => (Math.abs(x) > 0.60 ? q('#2b36a0') : q('#1c1b26')), hips: () => BLACK, legs: () => BLACK,
     sew(t) {
-      highCut(t, '#1c1b26', '#b9b7c6', '#2b36a0');
+      highCut(t, '#1c1b26', null, '#2b36a0');
       // gold rings with a red stone in each, linked together, a little lower in front
       const n = 11, at = (a) => { const y = 1.072 - 0.022 * Math.cos(a), f = reach(t, 0, 1.075) + 0.012, b = -reach(t, 0, 1.075, -1) + 0.012; return [Math.sin(a) * 0.178, y, Math.cos(a) * (Math.cos(a) > 0 ? f : b)]; }, hold = with_(t); ring(n, (a) => { const p = at(a), h = hold(...p), put = (g) => g.rotateY(a).translate(...p); t.add(put(new THREE.TorusGeometry(0.0225, 0.0062, 7, 18)), '#e8c04c', h, 0.03).add(put(new THREE.SphereGeometry(0.0185, 12, 8).scale(1, 1, 0.5)), '#b3142c', h, 0); const m = a + Math.PI / n; t.add(new THREE.BoxGeometry(0.046, 0.011, 0.008).rotateY(m).translate(...at(m)), '#e8c04c', h, 0.03); });
       // the cloak, off her shoulders and down past her knees
