@@ -35,4 +35,18 @@ for (const x of [0.3, -0.3, 1.4]) { // a tree she has just gone past, and it has
   const c = new THREE.PerspectiveCamera(60, 1.6); c.updateMatrixWorld(); const a = new THREE.Vector2(), aim = (x, y, z) => aimOf(c, new V(x, y, z), a);
   check('the lines come from where she is going', Math.abs(aim(0, 0, -20).x - 0.5) < 1e-6 && aim(3, 0, -20).x > 0.55 && aim(-3, 0, -20).x < 0.45); check('never from off the screen', aim(30, 0, -20).x <= 0.64); check('seen from the front, from the middle', aim(3, 0, 20).x === 0.5);
 }
+// From in front, on a long combo
+{ const { FrontShot, LONG, REST } = await import('../src/render/FrontShot.js');
+  const items = (n, bonus = 0) => ({ items: [...Array(n).fill({ bonus: false }), ...Array(bonus).fill({ bonus: true })] });
+  /** One jump of `air` s with that combo: how long it is in front, and how much of it is left as she lands. */
+  const jump = (f, combo, air, { r = ride(18), spin = 0, dt = 1 / 60, ok = true } = {}) => { let secs = 0, turn = 0, was = null, near = 99; r.state.grounded = false; r.view.group.position.y = 3;
+    for (let t = 0; t < air; t += dt) { r.view.group.rotation.y += spin * dt; r.state.lead.set(Math.sin(r.view.group.rotation.y), 0, Math.cos(r.view.group.rotation.y)); r.cam.filming = f.update(dt, { combo, up: true, left: () => air - t, ok }); if (r.cam.filming) secs += dt; r.go(dt / 2, dt); near = Math.min(near, r.camera.position.distanceTo(r.view.group.position)); const a = Math.atan2(r.camera.position.x - r.view.group.position.x, r.camera.position.z - r.view.group.position.z); if (was !== null && r.cam.frontMix > 0.9) turn = Math.max(turn, Math.abs(Math.atan2(Math.sin(a - was), Math.cos(a - was)))); was = a; }
+    r.state.grounded = true; r.cam.filming = f.update(dt, { combo, up: false, left: () => 0 }); return { secs, turn, near, mix: r.cam.frontMix, r }; };
+  check('a short combo stays behind her', jump(new FrontShot(), items(LONG - 1, 5), 3).secs === 0); check('so does a small jump', jump(new FrontShot(), items(9), 1.2).secs === 0);
+  for (const air of [1.5, 1.8, 2.5, 3.6]) { const j = jump(new FrontShot(), items(6), air); check(`a long combo, ${air} s in the air`, j.secs > 0.4 && j.secs < 1.6, `${j.secs.toFixed(2)} s in front`); check('it is behind her again before she lands', j.mix < 0.03, `${(j.mix * 100).toFixed(1)} % left`); }
+  { const j = jump(new FrontShot(), items(6), 2.5, { dt: 1 / 25 }); check('also on a slow computer', j.mix < 0.04, `${(j.mix * 100).toFixed(1)} % left`); }
+  check('it goes round her, not over her', jump(new FrontShot(), items(6), 2.6).near > 3.2, `${jump(new FrontShot(), items(6), 2.6).near.toFixed(1)} m`); check('it does not whirl round with her', Math.abs(jump(new FrontShot(), items(6), 2.6, { spin: 9 }).turn - jump(new FrontShot(), items(6), 2.6).turn) < 1e-3);
+  { const f = new FrontShot(), c = items(6), r = ride(18); jump(f, c, 2.5, { r }); check('once a combo', jump(f, c, 2.5, { r }).secs === 0); check('and not again at once', jump(f, items(6), 2.5, { r }).secs === 0); for (let t = 0; t < REST; t += 0.1) f.update(0.1, { combo: null, up: false, left: () => 0 }); check('later on it is', jump(f, items(6), 2.5, { r }).secs > 0.5); }
+  { const f = new FrontShot(); f.enabled = false; check('not when it is switched off', jump(f, items(6), 3).secs === 0); check('nor when something else has the camera', jump(new FrontShot(), items(6), 3, { ok: false }).secs === 0); }
+}
 console.log(failed ? `${failed} FAILED` : 'all passed'); process.exit(failed ? 1 : 0);

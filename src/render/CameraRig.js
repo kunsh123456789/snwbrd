@@ -25,6 +25,8 @@ export class CameraRig {
     this.punch = 0;                // 0 to 1 just after a great landing: the view closes in on her for a moment, and lets go
     this.shake = 0;                // m, dies away quickly
     this.front = false;
+    this.film = false; this.swinging = 0;
+    this.filming = false;          // in front by itself, on a long combo (FrontShot.js): further off, and it doesn't turn with her
     this.frontMix = 0;             // 0 = behind her, 1 = in front
     this._chest = new THREE.Vector3();
     this.at = new THREE.Vector3(); // where it is before the mouse swings it round her
@@ -94,8 +96,13 @@ export class CameraRig {
     this.camera.position.copy(this.at.lerp(this._desired, k));
     this.target.copy(pos).addScaledVector(this.heading, this.lookAhead + 5 * far).addScaledVector(UP, 0.8 - 0.8 * far);
     // In front: off the leading end of the board, round on the side her chest faces, and close.
-    this.frontMix += ((this.front ? 1 : 0) - this.frontMix) * (snap ? 1 : 1 - Math.exp(-7 * dt));
-    if (this.frontMix > 0.001) {
+    if (this.filming) this.film = true; else if (this.front) this.film = false;
+    if (this.film && !snap) { for (let left = Math.min(dt, 0.1); left > 1e-6; left -= 1 / 120) { const h = Math.min(left, 1 / 120); this.swinging += (81 * ((this.filming ? 1 : 0) - this.frontMix) - 18 * this.swinging) * h; this.frontMix = clamp(this.frontMix + this.swinging * h, 0, 1); } } // softly off, and softly there
+    else { this.swinging = 0; this.frontMix += ((this.front ? 1 : 0) - this.frontMix) * (snap ? 1 : 1 - Math.exp(-7 * dt)); }
+    if (this.film && (this.filming || this.frontMix > 0.001)) { // round her in a wide arc, never over her head
+      const c = this._dir.subVectors(this.camera.position, pos), k = this.frontMix, r = Math.hypot(c.x, c.z), turn = (Math.PI - 0.4) * k * this.heroSide, sin = Math.sin(turn), cos = Math.cos(turn), wide = (r + (3.8 - r) * k) / Math.max(r, 0.01), x = c.x, z = c.z;
+      c.set((x * cos + z * sin) * wide, c.y + (0.9 - c.y) * k, (z * cos - x * sin) * wide); this.camera.position.copy(pos).add(c); this.target.lerp(this._desired.copy(pos).addScaledVector(UP, 0.72), k); this.frontPos = c.clone();
+    } else if (this.frontMix > 0.001) {
       this._chest.set(-1, 0, 0).applyQuaternion(this.view.group.quaternion);
       this._desired.copy(pos).addScaledVector(rider.state.lead, 1.9).addScaledVector(this._chest, 1.5).addScaledVector(UP, 1.15);
       this.frontPos = (this.frontPos ?? this._desired.clone().sub(pos)).lerp(this._desired.sub(pos), 1 - Math.exp(-5 * dt));
@@ -103,13 +110,13 @@ export class CameraRig {
       this._dir.setLength(Math.max(this._dir.length(), 2.2)); // swing round her, not through her
       this.camera.position.copy(pos).add(this._dir);
       this.target.lerp(this._desired.copy(pos).addScaledVector(UP, 0.72), this.frontMix);
-    } else this.frontPos = null;
+    } else { this.frontPos = null; this.film = false; }
     // The mouse swings it round her; once she is under way and it is left alone, it drifts back behind.
     this.idle += dt;
     this.yaw = Math.atan2(Math.sin(this.yaw), Math.cos(this.yaw));
     if (this.idle > 1.6 && rider.state.speed > 2) { const back = Math.exp(-1.6 * dt); this.yaw *= back; this.pitch *= back; }
     this.showMix += (this.show - this.showMix) * (snap ? 1 : 1 - Math.exp(-3.5 * dt));
-    const swing = this.yaw + this.showMix + 0.42 * far * this.heroSide * (1 - clamp(Math.abs(this.yaw) * 2, 0, 1));
+    const swing = this.yaw + this.showMix * (this.film ? 1 - this.frontMix : 1) + 0.42 * far * this.heroSide * (1 - clamp(Math.abs(this.yaw) * 2, 0, 1));
     if (Math.abs(swing) > 1e-4 || this.pitch) {
       for (const p of [this.camera.position, this.target]) {
         p.sub(pos).applyQuaternion(this._q.setFromAxisAngle(UP, swing));
