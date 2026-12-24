@@ -242,7 +242,7 @@ export class Resort {
     this.walker.walls = this.open; this.walker.top = SPRINT; this.distance = this.away; this.near = null;
   }
   /** Lily tries something on at the counter: `view` is what there is to see of it, all, head or back; null: she has done. */
-  fit(view) { if (!view) { if (this.fitting) { this.fitting = null; this.distance = 3.3; } return; } if (this.clerk) this.fitting = { face: this.clerk.face, view }; }
+  fit(view) { const w = this.walker; if (view === 'wings' && !w.bare) { w.hideBoard(true); this.laid = true; } else if (view !== 'wings' && this.laid) { w.hideBoard(false); this.laid = false; } if (!view) { if (this.fitting) { this.fitting = null; this.distance = 3.3; } return; } if (this.clerk) this.fitting = { face: this.clerk.face, view }; }
   /** And out of the door again. */
   stepOut() {
     const d = this.door; this.goOut();
@@ -417,7 +417,7 @@ export class Resort {
         if (this.dragged < 0.5) this.yaw += turnTo(this.yaw, to + (off < 0 ? -1 : 1) * 0.95) * k;
       }
       if (this.fitting) { // trying something on: she turns to be looked at, and the camera stays where it is
-        const { face, view } = this.fitting, to = face + (view === 'back' ? Math.PI - 0.35 : 0.2); w.heading += turnTo(w.heading, to) * (1 - Math.exp(-6 * dt)); this.yaw += turnTo(this.yaw, face + Math.PI) * (1 - Math.exp(-5 * dt)); this.pitch += (0.06 - this.pitch) * (1 - Math.exp(-5 * dt)); this.distance += ((view === 'head' ? 1.35 : view === 'back' ? 2.7 : 3.1) * (this.camera.aspect > 1 ? 1 : 1.25) - this.distance) * (1 - Math.exp(-5 * dt)); this.dragged = 1;
+        const { face, view } = this.fitting, to = face + (view === 'back' ? Math.PI - 0.35 : view === 'wings' ? Math.PI - 0.3 : 0.2); w.heading += turnTo(w.heading, to) * (1 - Math.exp(-6 * dt)); this.yaw += turnTo(this.yaw, face + Math.PI) * (1 - Math.exp(-5 * dt)); this.pitch += (0.06 - this.pitch) * (1 - Math.exp(-5 * dt)); this.distance += ((view === 'head' ? 1.35 : view === 'back' ? 2.7 : 3.1) * (this.camera.aspect > 1 ? 1 : 1.25) - this.distance) * (1 - Math.exp(-5 * dt)); this.dragged = 1;
       }
       this.beside += ((other ? 1 : 0) - this.beside) * (1 - Math.exp(-4 * dt)); this.other = other ?? this.other;
       this.rooms.update(dt); this.gates(w.position); const top = this.atTop;

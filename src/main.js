@@ -1110,7 +1110,7 @@ const COINS = [{ name: 'metal', gain: 0.22, rate: 2.1 }, { name: 'metal', gain: 
 const shopBox = new ShopBox({
   purse, snaps,
   onClose: () => { resort.held = null; input.pressed.clear(); look.lock(); if (resort.fitting) { resort.fit(null); asSaved(); } },
-  onTry: (g) => { if (resort.clerk?.p) resort.clerk.p.saying = null; const [key, id] = g.id.split('.'), l = tidyLook({ ...save.settings.look, [key]: id, ...(['pattern', 'hat', 'extra'].includes(key) ? { costume: 'none' } : {}), ...(key === 'costume' ? { board: 'peaks' } : {}) }); if (id === 'leopard' && l.jacket === 'black') Object.assign(l, { jacket: 'butter', second: 'ink' }); wardrobe.wear(l); resort.fit(key === 'board' ? 'back' : key === 'hat' || key === 'extra' ? 'head' : 'all'); fx.play(key === 'board' ? { name: 'catch', gain: 0.45, rate: 0.8 } : { name: 'cloth', gain: 0.5 }); },
+  onTry: (g) => { if (resort.clerk?.p) resort.clerk.p.saying = null; const [key, id] = g.id.split('.'), l = tidyLook({ ...save.settings.look, [key]: id, ...(['pattern', 'hat', 'extra'].includes(key) ? { costume: 'none' } : {}), ...(key === 'costume' ? { board: 'peaks' } : {}) }); if (id === 'leopard' && l.jacket === 'black') Object.assign(l, { jacket: 'butter', second: 'ink' }); wardrobe.wear(l); resort.fit(key === 'board' ? 'back' : key === 'wings' ? 'wings' : key === 'hat' || key === 'extra' ? 'head' : 'all'); fx.play(key === 'board' ? { name: 'catch', gain: 0.45, rate: 0.8 } : { name: 'cloth', gain: 0.5 }); },
   onPlay: (g) => { shopBox.close(); resort.held = 'The toy race'; resort.ui.fade(() => toyRace.start(g.id.slice(4))); },
   onBuy: (g, paid) => {
     if (!paid) { fx.play({ name: 'wood', gain: 0.4, rate: 0.8 }); return; }
@@ -1302,6 +1302,7 @@ const loop = new Loop({
     if (resort.talk.on || stamp.on || lying.now || errands.talking) input.consume('KeyP');
     if (input.consume('KeyP') && !results.on && !resort.opening && !resort.ui.fading && !finale.on) { if (resort.title) { menu.close(); resort.enter('lab'); } if (lab?.active) { if (resort.active) resort.ui.travel(closeLab, { from: resort.atLab() }); else closeLab(); } else if (resort.active && !resort.room) resort.ui.travel(openLab, { into: resort.atLab() }); else openLab(); }
     if (lab?.active && errands.on) errands.stop();
+    wardrobe.fly(Math.min(frameTime, 0.05) * (resort.active || lab?.active ? 1 : loop.rate), lab?.active || resort.fitting ? { show: true, calm: calmly.matches } : { calm: calmly.matches, air: resort.active ? !!resort.walker.air : !rider.state.grounded, speed: resort.active ? Math.hypot(resort.walker.velocity.x, resort.walker.velocity.z) * 0.6 : rider.state.speed });
     if (lab?.active) { film(0, { still: true }); bubbles.update(gfx.camera, false); lab.update(frameTime); lab.render(); return; }
     if (finale.on) { if (input.consume('Enter')) finale.skip(); look.take(); finale.update(frameTime); } else { resort.update(frameTime); byTheFire(frameTime); }
     if (intro.on && input.consume('Enter')) intro.skip();

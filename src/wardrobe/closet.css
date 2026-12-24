@@ -3,7 +3,6 @@
 #closet.on { display: flex; }
 #closet .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 #closet .tabs button { padding: 0 6px; }
-#closet .tabs button:last-child { grid-column: span 2; }
 #closet.posing .rows { min-height: min(330px, 46vh); }
 #closet .rows > .poses { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 #closet .poses button { min-height: 74px; font-size: 14px; }
