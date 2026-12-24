@@ -19,7 +19,7 @@ export class Intro {
     this.t = 0;
     this.lessons = new Lessons(say);
     const card = this.card = el('div', null, document.body); card.id = 'lesson'; card.setAttribute('role', 'status');
-    this.caps = el('span', 'caps', card); this.text = el('span', 'what', card); this.skipping = el('small', null, card, 'Enter skips the lessons');
+    this.caps = el('span', 'caps', card); this.text = el('span', 'what', card); this.skipping = el('small', null, card, 'Enter skips the lessons'); card.addEventListener('click', () => { if (this.lessons.touch) this.skip(); });
     const b = el('button', null, document.body, 'Skip tutorial slope'); b.id = 'skip-slope'; b.type = 'button'; el('kbd', null, b, 'X'); // the key is for when the mouse is caught
     b.addEventListener('click', () => { b.blur(); onLeave(); });
   }
@@ -91,6 +91,6 @@ export class Intro {
     if (this.shown !== name) { this.shown = name; this.text.textContent = c.text; this.caps.replaceChildren(...c.caps.map((t) => { const k = el('kbd', null, null, t); el('i', null, k); return k; })); }
     c.caps.forEach((_, i) => { const k = this.caps.children[i]; k.style.setProperty('--done', c.done[i].toFixed(2)); k.classList.toggle('done', c.done[i] >= 1); });
     this.card.classList.toggle('learnt', !!c.learnt);
-    this.skipping.hidden = !c.skip;
+    this.skipping.hidden = !c.skip; if (this.lessons.touch) this.skipping.textContent = 'Tap here to skip the lessons';
   }
 }

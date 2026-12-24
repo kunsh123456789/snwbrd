@@ -11,7 +11,7 @@ export class Look {
     this.given = false;                   // the game itself let the pointer go; otherwise the player did, with Esc, and `onLost` is told
     let from = null;
     dom.addEventListener('pointerdown', (e) => {
-      if (!wants() || this.locked) return;
+      if (!wants() || this.locked || (e.pointerType !== 'mouse' && document.body.classList.contains('touch'))) return; // fingers: touch/Touch.js
       from = [e.clientX, e.clientY];
       if (e.pointerType === 'mouse') this.lock();
       else dom.setPointerCapture(e.pointerId);

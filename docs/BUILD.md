@@ -76,6 +76,13 @@ Records: the live page may hold 256 MiB in all, so the long ones (nanaiendo, c41
 
 Y, or the button beside the time under the map: `src/hud/LilyTime.js`, a ring to pull the sun round, clear/snow/fog, and time stopped, running or racing. The ride waits; `Weather.hold()` has the sky follow (`skyAt(t, what)` in `render/Weather.js`), `let()` gives it back. Kept as the setting `sky`. The Quiet Side and the film keep weather of their own (`allow`). A weather picked in the settings lets go of it. `npm run test:weather`.
 
+## Village missions
+
+`src/story/errands.js` has the words and the steps, `src/resort/Errands.js` runs them; those that are more than going to people have a file of their own (`errands-yes.js`, `errands-room.js`, `errands-bet.js`, `errands-auction.js`). Children are kept well away.
+
+- Loser's Bet: against the racer from the finish line down through the village to a red gate. She keeps close (`Racer.update`: a little quicker behind, slower in front). `stroll.day` remembers until the page is closed who lost, and the loser says it whenever Lily and the racer talk.
+- The Auction: seen with his own eyes (`HisEyes`, `staged`). Three things to try, and the bids go 10, 6, 3, 1. The receipt sticks out of the little drawer of her desk in the study from then on.
+
 ## Sussy
 
 A setting, on to begin with (`sus`). Off: no boot in his face and no print of it (`story/Stamp.js`), and the lab's list of side missions is empty (`Story.jobs`: all of `missions.js` and `errands.js`). The main story does not need any of them.
@@ -85,3 +92,8 @@ A setting, on to begin with (`sus`). Off: no boot in his face and no print of it
 - The four logs round the village fire can be sat on (E, two places on each): `src/resort/Fireside.js`. She holds her hands out to it with her board stuck in the snow, until he moves, jumps, presses E or Q. Nobody else stands in front of a log.
 - Christmas hat: `hat: 'santa'` in `styles.js`, sewn in `Wardrobe.js`. It starts red and can be dyed.
 - Old Lily (`retro`): her first model, worn as a hidden outfit on the bones she has now (`src/wardrobe/old.js`). Found by pressing the photographs and both mirrors in the lab. O no longer swaps models.
+
+## On a phone
+
+`src/touch/`: `Swipes.js` says what two thumbs mean while she rides and `Tilt.js` how the phone is held; neither knows the page. `Touch.js` gives them the fingers and puts what comes out over the keys in `core/Input.js`; `fingers()` in main.js says which buttons there are. Test: `npm run test:touch`.
+Tilt needs the `motion` capability on claude.ai and a browser: in the Claude app the events never come, and the left thumb steers.

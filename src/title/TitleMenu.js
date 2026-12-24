@@ -1,3 +1,4 @@
+import { isTouch } from '../touch/device.js';
 import { halftone } from './halftone.js';
 import { tidy, LONGEST } from '../core/naming.js';
 import { trickTable } from '../tricks/TrickHUD.js';
@@ -50,7 +51,8 @@ export class TitleMenu {
       const i = el('input', null, row(name)); Object.assign(i, { type: 'range', min, max, step, value: save.settings[key] }); i.setAttribute('aria-label', name); this.marks.push(() => { i.value = save.settings[key]; });
       i.addEventListener('input', () => { save.set(key, +i.value); onSetting(key, +i.value); });
     };
-    slider('Mouse speed', 'mouse', 0.3, 2.2, 0.1);
+    if (isTouch) { choice('Steering', 'steer', [['tilt', 'Tilt'], ['thumb', 'Thumb']]); this.tiltNote = el('p', 'tilt-note', s); slider('Tilt strength', 'tilt', 0.5, 2, 0.1); }
+    slider(isTouch ? 'Looking speed' : 'Mouse speed', 'mouse', 0.3, 2.2, 0.1);
     const mine = this.nameBox(row('Your name'));
     mine.addEventListener('input', () => { save.set('name', tidy(mine.value)); onSetting('name', save.settings.name); });
     (this.marks ??= []).push(() => { if (document.activeElement !== mine) mine.value = save.settings.name ?? ''; }); mine.value = save.settings.name ?? '';
@@ -75,7 +77,7 @@ export class TitleMenu {
     button(el('div', 'acts', s), 'Done', () => this.close(), 'main');
 
     const list = this.tricks = this.sheet('Tricks'); list.classList.add('wide', 'tall');
-    el('p', null, list, 'In the air, push a direction and press a key. Hold Space to jump higher, and A or D to spin at the same time. Keep I held to go round again. On the snow, hold J to ride on one end of the board, or S and a direction to powerslide: both keep a combo going. Ride or drop onto a rail, a log or the side fence to grind it, and push a direction to turn on it. Every trick makes the combo multiply; when its bar runs out the points are yours. Landed tricks fill the bars that wild ones use up.');
+    el('p', null, list, isTouch ? 'With your right thumb in the air: flick to flip the board, swipe and stay to grab, let go to land. Flick your left thumb to flip yourself. Press Wild, or swipe from it, when it has filled up. Tilt or slide left to spin at the same time. On the snow, a tap jumps, and staying jumps higher; slow down and turn at once to powerslide. Ride or drop onto a rail, a log or the side fence to grind it.' : 'In the air, push a direction and press a key. Hold Space to jump higher, and A or D to spin at the same time. Keep I held to go round again. On the snow, hold J to ride on one end of the board, or S and a direction to powerslide: both keep a combo going. Ride or drop onto a rail, a log or the side fence to grind it, and push a direction to turn on it. Every trick makes the combo multiply; when its bar runs out the points are yours. Landed tricks fill the bars that wild ones use up.');
     trickTable(list);
     button(el('div', 'acts', list), 'Done', () => this.close(), 'main');
 

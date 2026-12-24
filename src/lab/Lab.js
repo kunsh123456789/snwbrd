@@ -423,7 +423,7 @@ export class Lab {
   earned() {
     const { story } = this, tools = story?.tools ?? { wax: false, edges: true, flex: true }, has = (id) => story?.told(id) !== undefined, c = this.board.choice; this.body.keep(BRINGS.filter(has), this.scene);
     if (has('gauge') && c.edges && !story.has('teeth')) story.find('teeth'); if (has('blade') && c.flex !== 1 && !story.has('bend')) story.find('bend'); // had them already
-    this.sign(!!story?.fresh.has('mword')); this.ui.setJobs(story?.jobs ?? []); this.ui.earn(tools, has('pipe') && !story.has('beam') ? 'lamp' : has('pump') && !story.has('bow') ? 'shape' : has('nozzle') && !story.has('brass') ? 'weight' : has('spring') && !story.has('feet') ? 'stance' : has('mword') && !story.has('bend') ? 'flex' : has('gauge') && !story.has('teeth') ? 'edges' : null);
+    this.sign(!!story?.fresh.has('mword')); this.bays.find((b) => b.id === 'study').receipt.visible = has('auction'); this.ui.setJobs(story?.jobs ?? []); this.ui.earn(tools, has('pipe') && !story.has('beam') ? 'lamp' : has('pump') && !story.has('bow') ? 'shape' : has('nozzle') && !story.has('brass') ? 'weight' : has('spring') && !story.has('feet') ? 'stance' : has('mword') && !story.has('bend') ? 'flex' : has('gauge') && !story.has('teeth') ? 'edges' : null);
   }
   /** What she writes down that day, she signs with one letter. */
   sign(yes) {

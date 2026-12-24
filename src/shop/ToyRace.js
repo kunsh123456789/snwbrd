@@ -70,6 +70,6 @@ export class ToyRace {
   show() {
     const { race } = this, me = race.me, wind = race.phase === 'wind', full = wind ? race.gauge : me.spring; this.root.dataset.phase = race.phase; this.bar.style.width = `${full * 100}%`; this.root.classList.toggle('low', !wind && full < 0.22); this.sweet.hidden = !wind;
     const head = race.phase === 'over' ? KINDS[this.kind].name : wind ? 'Wind it up' : `${NTH[race.place - 1]} of four`; if (this.head.textContent !== head) this.head.textContent = head;
-    const text = this.told > 0 ? null : wind ? (race.wound ? 'Let go in the bright part' : 'Hold Space') : me.spring <= 0.02 || me.wind ? 'Hold Space to wind it again' : 'A and D steer. Golden keys wind it up. E leaves'; if (text !== null && this.word.textContent !== text) this.word.textContent = text;
+    const wound = this.input.touch ? 'Wind' : 'Space', text = this.told > 0 ? null : wind ? (race.wound ? 'Let go in the bright part' : `Hold ${wound}`) : me.spring <= 0.02 || me.wind ? `Hold ${wound} to wind it again` : this.input.touch ? 'Slide your left thumb to steer. Golden keys wind it up' : 'A and D steer. Golden keys wind it up. E leaves'; if (text !== null && this.word.textContent !== text) this.word.textContent = text;
   }
 }

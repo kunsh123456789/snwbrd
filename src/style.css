@@ -1,5 +1,5 @@
 html, body { margin: 0; height: 100%; overflow: hidden; background: #cfd6dc; font-family: ui-monospace, Menlo, Consolas, monospace; }
-#game { display: block; width: 100vw; height: 100vh; }
+#game { display: block; width: 100vw; height: 100vh; height: 100dvh; }
 /* The numbers and the keys, for whoever asks with Tab */
 #info { position: fixed; left: 14px; top: 14px; z-index: 3; display: none; box-sizing: border-box; width: max-content; max-width: calc(100vw - 28px); max-height: calc(100vh - 28px); overflow: hidden; padding: 14px 20px 16px 16px; color: #fff; background: #23151a; clip-path: polygon(4px 0, 100% 8px, calc(100% - 5px) 100%, 0 calc(100% - 5px)); font-size: 13px; pointer-events: none; }
 .show-info:not(.in-lab, .at-title, .in-movie, .opening, .at-results) #info { display: block; }
