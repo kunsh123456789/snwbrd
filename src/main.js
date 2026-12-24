@@ -49,7 +49,7 @@ import { Things } from './render/Things.js';
 import { Operator } from './render/Operator.js';
 import { aimOf, rushOf } from './render/speed.js';
 import { Smash, BREAKS } from './sim/Smash.js';
-import { Bop } from './hud/Bop.js';
+import { Bop, feel } from './hud/Bop.js';
 import { Smashed } from './render/Smashed.js';
 import { CameraRig } from './render/CameraRig.js';
 import { ForceDebug } from './render/ForceDebug.js';
@@ -964,6 +964,7 @@ function hearMoments(dt) {
   jukebox.update(lab?.silent ? 'none' : from, dt, crackle(ears)); headphones.update(dt, !lab?.active && !finale.on, resort.active);
   music.update(lab?.active && lab.silent ? 'cut' : record ? 'jukebox' : menu.paused ? 'paused' : lab?.active ? 'lab' : finale.on ? (finale.i < 4 ? 'village' : 'none') : inDark() ? 'none' : resort.active ? (resort.mode === 'lift' ? 'lift' : resort.room ? 'inside' : 'village') : 'ride');
   music.hear(dt); const tune = jukebox.heard || (jukebox.playing && from === 'living') ? jukebox : music.heard ? music : null;
+  resort.village.beat = tune && !calmly.matches ? { count: tune.beat.count, much: feel(tune.beat, tune.loud) } : null; resort.village.night = gfx.weather.state.air.night;
   bop.update(dt, calmly.matches || menu.paused || photo.on || finale.on || lab?.silent ? null : tune, _right.setFromMatrixColumn(gfx.camera.matrixWorld, 0).setY(0).normalize());
   const flies = !menu.paused && !photo.on && !inHand() && !lab?.active && !resort.active && !finale.on && !intro.waiting && !rider.state.grounded && !tricks.rail, how = aloft.update(flies ? place.bumps.above(rider.state.position, rider.state.snow) : 0); if (how) { music.air(how); jukebox.air(how); } // the higher, the more muffled
   const open = !!(menu.sheetOpen || menu.paused || closet.on || resort.ui.choosing || results.on);

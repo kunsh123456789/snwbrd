@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { roofOf, off, Tramps, TRAMP } from './roofs.js';
+import { Christmas } from './Christmas.js';
 import { flames } from '../render/flames.js';
 import { Fumes } from '../render/Fumes.js';
 import { Kit, aside, picture, rnd } from './Kit.js';
@@ -54,7 +55,7 @@ export class Village {
     calm(this.group);
     this.props.build();
     for (const p of this.props.all) { const { r, box, h, rope } = PROPS[p.kind], w = { x: p.x, z: p.z, y: p.y, h, prop: p }; if (rope) continue; if (box) this.walls.boxes.push({ ...w, hw: box[0], hd: box[1], rot: p.rot }); else this.walls.circles.push({ ...w, r }); }
-    this.strips = new Strips(this.group); this.tramps = new Tramps(this.group, this.jumps);
+    this.strips = new Strips(this.group); this.tramps = new Tramps(this.group, this.jumps); { const [x, z, y, S] = this.tall; this.christmas = new Christmas(this.group, this.roofs, [x, z, y, S]); }
   }
 
   /** Build a part of the village round a point of its own, on one of the broad steps of the valley. */
@@ -324,11 +325,16 @@ export class Village {
     for (const [x, z, r] of [[-9.4, -8.4, 0.8], [12.6, 6.4, -1.6], [-4.4, 17.8, 3], [4.8, -10.4, 0.2]]) this.prop('bench', x, z, r);
     this.here.add(k.build());
     { // the big tree, with lights on
-      const [x, z] = [8.5, -11], t = new Kit(), S = 2.15, reach = (y) => S * (1.42 * (1 - y) ** 0.86 + 0.2); this.tall = [...this.out(x, z), this.oy, S]; // a real fir, planted with the others in trees()
-      t.cyl(1.25, 1.1, 0.6, STONE, { at: [0, 0.25, 0], sides: 18, vary: 0.12 }).cyl(1.1, 1.0, 0.16, SNOW, { at: [0, 0.6, 0], sides: 18 });
+      const [x, z] = [8.5, -11], t = new Kit(), S = 2.75, reach = (y) => S * (1.42 * (1 - y) ** 0.86 + 0.2); this.tall = [...this.out(x, z), this.oy, S]; // a real fir, planted with the others in trees()
+      t.cyl(1.55, 1.4, 0.6, STONE, { at: [0, 0.25, 0], sides: 18, vary: 0.12 }).cyl(1.4, 1.3, 0.16, SNOW, { at: [0, 0.6, 0], sides: 18 });
+      [['#c0392b', '#f4ecd9'], ['#2c6fc4', '#ffd27a'], ['#2f9a55', '#c0392b'], ['#e9c04a', '#c0392b'], ['#7a4fa3', '#f4ecd9'], ['#f4ecd9', '#2f9a55'], ['#e8622c', '#f4ecd9'], ['#1f6a6d', '#ffd27a']].forEach(([c, tie], i) => { // presents all round it
+        const a = i * 0.785 + 0.3, r = 2.15 + 0.25 * Math.sin(i * 2.7), w = 0.42 + 0.22 * ((i * 0.618) % 1), h = 0.32 + 0.3 * ((i * 0.37) % 1), at = (y) => [Math.cos(a) * r, y, Math.sin(a) * r], rot = [0, i * 1.1, 0];
+        t.box([w, h, w * 0.9], c, { at: at(h / 2), rot, vary: 0.03 }).box([w * 0.16, h + 0.02, w * 0.92], tie, { at: at(h / 2), rot }).box([w * 1.02, h + 0.02, w * 0.15], tie, { at: at(h / 2), rot }).ball(0.075, tie, { at: at(h + 0.05), scale: [1.6, 0.8, 0.8] });
+      });
+      for (let i = 0; i < 6; i++) { const a = i * 1.047 + 0.8, r = 3.0, [px, pz] = [Math.cos(a) * r, Math.sin(a) * r]; for (let j = 0; j < 7; j++) t.cyl(0.065, 0.065, 0.2, j % 2 ? '#c0392b' : '#f4ecd9', { at: [px, 0.1 + j * 0.2, pz], sides: 8 }); for (let j = 0; j < 5; j++) { const b = Math.PI * (j + 0.5) / 5; t.ball(0.075, j % 2 ? '#f4ecd9' : '#c0392b', { at: [px + Math.cos(a) * 0.19 * (Math.cos(b) - 1) * -1, 1.4 + 0.19 * Math.sin(b), pz + Math.sin(a) * 0.19 * (1 - Math.cos(b))] }); } } // sugar sticks
       for (let i = 0; i < 150; i++) { const u = i / 150, a = i * 0.41 - 0.6 * Math.sin(i * 1.7) * 0.1, r = reach(u) * 0.80, y = S * (0.36 + 4.08 * u ** 0.86); t.ball(0.085, hues[i % 5], { at: [Math.cos(a) * r, y, Math.sin(a) * r], mat: 'glow' }); } // lights wound round it
       t.add(new THREE.OctahedronGeometry(0.42), GLOW, { at: [0, S * 4.95, 0], scale: [1, 1.4, 0.5], mat: 'glow' });
-      this.put(t, x, z); this.round(x, z, 1.5);
+      this.put(t, x, z); this.round(x, z, 1.8);
     }
     // the fire itself
     this.flames = flames(1.25, 0.98, 1.5); this.flames.group.position.set(0, 0.12, z0); this.here.add(this.flames.group);
@@ -506,7 +512,7 @@ export class Village {
 
   /** `her`: where she is, { x, z }, for what gets put up again behind her back. */
   update(dt, near, her = null) {
-    this.time += dt; uRoom.value.w = this.time; this.props.update(dt, her); this.strips.update(dt); this.tramps.update(dt);
+    this.time += dt; uRoom.value.w = this.time; this.props.update(dt, her); this.strips.update(dt); this.tramps.update(dt); this.christmas.update(dt, this.beat, this.night ?? 0);
     const t = this.time;
     this.fire.intensity = near ? 34 + 9 * Math.sin(t * 11) + 6 * Math.sin(t * 23.7) : 0;
     if (!near) return;
