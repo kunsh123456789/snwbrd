@@ -302,7 +302,7 @@ In the lab you do them yourself. In the village you do them as Lily. People who 
 5. **Lost Property.** Find the owners of a fluffy cuff, a riding crop and some tiny leather shorts. Everyone denies it. Porter, about the cuff: "Not mine. Mine are *leather*." Racer, about the crop: "That's not mine. Mine's *longer*." Barista, about the shorts: "Wrong size. ...I mean, *no*." Lift tech, about any of them: "I fix lifts. I don't ask questions." Grandma: "Oh, lovely, there they are."
 6. **Special Delivery.** Carry Grandma's parcel across the village without crashing. It buzzes, louder over bumps. "It's for my *back*, dear." Peek: "...That is *not* for her back." Broken: "You broke Grandma's *toy*, piggy. *You* tell her."
 7. **Room 12.** The hotel has complaints about banging at night. Knock, listen or barge in: it is the porter, building a wardrobe. Then something scratches behind the wall, and that is not him. The first clue to the yeti.
-8. **Loser's Bet.** Race the racer; the loser says "yes, mommy" all day. If Lily loses: "I'd rather *die*. ...Yes, mommy."
+8. **Loser's Bet.** Race the racer; the loser says "yes, mommy" all day. Before it (added): "Winner gets to be me. Loser gets to be *you*, piggy." If Lily loses: "I'd rather *die*. ...Yes, mommy." If she wins (added): "Again. Slower. I want to *enjoy* it."
 
 ### The player and Lily (lab, unless it says otherwise)
 9. **Arm Wrestling.** Mash the buttons; you always lose. *Try hard:* "Aww. Was that all of it?" *Let her win:* "Did you just *let* me? Again. Properly." *Cheat:* she wins with her other hand. Sets up "we both know I'm stronger". *Cheat* (added): "Two hands? Cute. I've got two as well, and mine *work*."
@@ -325,7 +325,7 @@ In the lab you do them yourself. In the village you do them as Lily. People who 
 26. **Permission.** Ask before everything, all day. "May I sit?" "No." "May I breathe?" "Through your nose. Quietly." *Forget:* "Start again. From 'good morning, mommy'." *Ask to stop asking:* "That was very clever. No."
 27. **Human Coat Rack.** Hold the coats through her meeting. "Is that... a person?" "Barely." *Sneeze:* "It does that. I'm getting it fixed." *Hold it in* (added): "Good rack. *Very* good rack."
 28. **Introduce Yourself** (village). She wrote the speech. "Hello. I'm Lily's piggy. I'm not very good, but I'm *grateful*." Mumbled: "Louder. They should hear how *grateful* you are." Baker: "Does he do weddings?" Grandma: "Lovely posture, dear. Harold used to slouch." Lily: "Good boy. I might get you *business cards*."
-29. **The Auction** (village). She auctions you for a day; the bids go down, and the flirt offers himself. She buys you back for two coins. "Overpaid. Get in the lab." She keeps the receipt in her desk.
+29. **The Auction** (village). She auctions you for a day; the bids go down, and the flirt offers himself. She opens it (added): "One piggy. Lightly used. Mostly by *me*." If he smiles (added): "Stop that. You're costing me money." To the flirt (added): "I'm selling one, not *collecting* them." She buys you back for two coins. "Overpaid. Get in the lab." She keeps the receipt in her desk. If he presses it (added): "Two coins. No refunds. I *checked*."
 30. **The Promotion.** "You want a title?" "Yes." "Yes *what*?" "...Yes, mommy." The badge says HEAD PIGGY. *Wear it:* "Look at you. You're *glowing*. It's a bit sad." *Throw it away:* there are 49 more in the drawer. "I know you. I ordered *fifty*."
 
 ## Ski lift chats (decided)

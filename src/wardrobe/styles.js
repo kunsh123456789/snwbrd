@@ -26,7 +26,7 @@ export const TABS = [
   { name: 'Hair', view: 'head', rows: [
     { key: 'hair', name: 'Colour', dyes: [['brown', 'Brown', null], ['black', 'Black', '#17141a'], ['blonde', 'Blonde', '#b88a48'], ['copper', 'Copper', '#7f3514'], ['silver', 'Silver', '#8c909c'], ['pink', 'Pink', '#c4557f'], ['blue', 'Blue', '#3a68c4'], ['mint', 'Mint', '#62b79c'], ['violet', 'Violet', '#7647b0']] }] },
   { name: 'Board', view: 'board', rows: [
-    { key: 'board', name: 'Design', options: [['peaks', 'Peaks'], ['sunset', 'Sunset'], ['checker', 'Checkerboard'], ['flames', 'Flames'], ['berry', 'Strawberry'], ['aurora', 'Northern lights'], ['piggy', 'Piggy'], ['pizza', 'Pizza'], ['koi', 'Koi pond'], ['mixtape', 'Mixtape']] },
+    { key: 'board', name: 'Design', options: [['peaks', 'Peaks'], ['sunset', 'Sunset'], ['checker', 'Checkerboard'], ['flames', 'Flames'], ['berry', 'Strawberry'], ['aurora', 'Northern lights'], ['piggy', 'Piggy'], ['pizza', 'Pizza'], ['koi', 'Koi pond'], ['mixtape', 'Mixtape'], ['sushi', 'Sushi'], ['circuit', 'Circuit board'], ['shark', 'Shark'], ['wave', 'The big wave'], ['galaxy', 'Galaxy'], ['tarot', 'The Moon']] },
     { key: 'ride', name: 'In the village', options: [['board', 'Her board'], ['sledge', 'Wooden sledge']] }] },
   { name: 'Costumes', view: 'all', rows: [
     { key: 'costume', name: 'The whole thing', options: [['none', 'No costume'], ['labday', 'Lab coat'], ['magik', 'Magik (winter)'], ['gwenpool', 'Gwenpool (winter)'], ...Object.entries(EGGS).flatMap(([id, e]) => [[id, e.name], ...Object.entries(WITH).filter(([, w]) => w[0] === id).map(([k, w]) => [k, w[1]])])] },
@@ -36,7 +36,7 @@ export const TABS = [
 /** What has to be found first, and what a costume leaves alone: picking anything else takes it off. */
 export const SECRET = 'gwenpool', LOCKED = new Set([SECRET, ...Object.keys(EGGS), ...Object.keys(WITH)]), UNDER = new Set(['costume', 'board', 'mask', 'ride']);
 /** What the shops in the village sell for her (shop/goods.js): `key.id` of it. */
-export const WOOLLENS = new Set(['hat.flaps', 'hat.longcap', 'hat.pig', 'extra.stripes', 'extra.cowl', 'gloves.fingers', 'gloves.fluffy', 'ride.sledge', 'pattern.stars', 'pattern.leopard', 'hat.bunny', 'extra.hearts', 'board.pizza', 'board.koi', 'board.mixtape']);
+export const WOOLLENS = new Set(['hat.flaps', 'hat.longcap', 'hat.pig', 'extra.stripes', 'extra.cowl', 'gloves.fingers', 'gloves.fluffy', 'ride.sledge', 'pattern.stars', 'pattern.leopard', 'hat.bunny', 'extra.hearts', 'board.pizza', 'board.koi', 'board.mixtape', 'board.sushi', 'board.circuit', 'board.shark', 'board.wave', 'board.galaxy', 'board.tarot']);
 const ROWS = TABS.flatMap((t) => t.rows), listOf = (r) => r.options ?? r.dyes;
 export const USUAL = Object.fromEntries(ROWS.map((r) => [r.key, listOf(r)[0][0]]));
 Object.assign(USUAL, { hatdye: 'cherry', extradye: 'cherry', glovedye: 'cherry' });

@@ -59,13 +59,12 @@ export class Wardrobe {
   }
   remove(model) { this.lilies = this.lilies.filter((l) => l.model !== model); }
 
-  /** `hired`: the design of a board from the hire shop, whatever else is on hers. */
   wear(look) { this.look = tidyLook(look); for (const l of this.lilies) this.dress(l); }
 
   dress(l) {
     const k = this.look; let whole = COSTUMES[k.costume]; if ((whole?.old && this.wants('old')) || (whole?.lab && this.wants('lab'))) whole = null; // in her usual things until it is here
     this.hair(l, whole?.hair ?? colorOf('hair', k), !l.hairOnly && (whole ? (whole.under || whole.tuck) : COVERS.has(k.hat)), whole?.tip);
-    const art = deck(this.hired ?? (whole && k.board === 'peaks' ? whole.deck : k.board)); if (!l.hairOnly) for (const { m, map, color } of l.deckMat) { m.map = art ?? map; if (art) m.color.set('#ffffff'); else m.color.copy(color); m.needsUpdate = true; }
+    const art = deck(whole && k.board === 'peaks' ? whole.deck : k.board); if (!l.hairOnly) for (const { m, map, color } of l.deckMat) { m.map = art ?? map; if (art) m.color.set('#ffffff'); else m.color.copy(color); m.needsUpdate = true; }
     if (l.hairOnly) return;
     this.dye(l, 'GLOVES', whole ? (whole.gloves ? () => whole.gloves : null) : mitts(k)); this.dye(l, 'BOOTS', whole?.boots ? () => whole.boots : null);
     const made = !!whole?.old || !!whole?.lab || (!!whole?.made && has(whole.made(k))); this.show(l, 'HEAD', !whole?.old); for (const n of WINTER) this.show(l, n, !whole?.body && !whole?.off?.includes(n)); this.crop(l, whole?.crop ?? null); for (const n of ['GLOVES', 'BOOTS', 'SKIN']) this.show(l, n, !made); this.show(l, 'HAIR', !whole?.bald); this.show(l, 'EARS', !whole?.earless?.(k)); this.fit(l, made && !whole.old);

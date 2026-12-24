@@ -46,7 +46,7 @@ export class Village {
     this.props = new Breakables(this.group);
     this.chimneys = [];
     this.near(0, 0, 0, () => { this.finish(); this.base(); });
-    this.near(4, 46, 1, () => { this.plaza(); this.flagpoles(); this.hire(); });
+    this.near(4, 46, 1, () => { this.plaza(); this.flagpoles(); this.boards(); });
     this.near(-15, 46, 1, () => { this.lodge(); this.patio(); });
     this.near(-11, 64, 1, () => this.cafe());
     this.near(0, 120, 2, () => this.street());
@@ -347,7 +347,7 @@ export class Village {
     ['#a63d2f', '#e9dfc8', '#1f6a6d', '#e9c04a', '#2c6fc4'].forEach((color, i) => { const x = 12 + i * 3.1, z = -14.5 - i * 0.7; k.cyl(0.07, 0.045, 7.5, '#d5d9de', { at: [x, 3.75, z], sides: 7 }).ball(0.1, '#c4933f', { at: [x, 7.55, z] }); this.round(x, z, 0.14); const geo = new THREE.PlaneGeometry(1.25, 3.2, 5, 1).translate(0.5, 0, 0), m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color, side: THREE.DoubleSide, roughness: 0.9 })); m.position.set(x, 6.1, z); m.rotation.y = -0.6; m.castShadow = true; this.flags.push(m); this.here.add(m); });
     this.here.add(k.build());
   }
-  hire() { this.place({ w: 13, d: 9, floors: 2, roof: 0.42, wall: SIDING, ground: PLASTER, shop: DARK, sign: { text: 'SKI & BOARD HIRE', w: 4.6, y: 4.1, z: 0.2 } }, 34, 8, -1.52); for (const [z, r] of [[1.6, -1.5], [14.4, -1.5]]) this.prop('rack', 27.6, z, r); this.prop('menu', 27, 5.4, -1.4); }
+  boards() { this.place({ w: 13, d: 9, floors: 2, roof: 0.42, wall: SIDING, ground: PLASTER, shop: DARK, sign: { text: 'SKI & BOARD SHOP', w: 4.6, y: 4.1, z: 0.2 } }, 34, 8, -1.52); for (const [z, r] of [[1.6, -1.5], [14.4, -1.5]]) this.prop('rack', 27.6, z, r); this.prop('menu', 27, 5.4, -1.4); }
   cafe() {
     this.place({ w: 12.5, d: 9, floors: 2, roof: 0.42, wall: SIDING, ground: STONE, shop: DARK, sign: { text: 'CAFÉ', w: 2.3, y: 4.1, z: 0.2 } }, -21.5, 13, 1.32);
     for (const [x, z] of [[-13.4, 9.6], [-12.6, 14.6], [-13.8, 4.8], [-9.6, 11.8], [-9.2, 6.6]]) { this.prop('parasol', x, z); for (const a of [0.5, 2.6, 4.7]) this.prop('stool', x + Math.cos(a) * 1.1, z + Math.sin(a) * 1.1, -a - Math.PI / 2); } // tables in the sun

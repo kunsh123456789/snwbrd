@@ -23,7 +23,6 @@ export class RunSheet {
     const rows = [['Trick points', num(r.points)], ['Time bonus', num(r.bonus)], ['Time', clock(r.time) + (r.newTime ? ', fastest yet' : '')], ['Top speed', `${Math.round(r.top * 3.6)} km/h`], ['Tricks landed', num(r.tricks)], ['Longest multiplier', `× ${r.times}`], ['Golden pig', r.pig ? 'Caught' : 'Still up there'], ['Best combo', r.best ? num(r.best) : 'None', r.bestName]];
     if (r.part) rows.splice(7, 0, [r.part.name, r.part.got ? 'Found' : 'Still up there']);
     if (r.snack) rows.push(['Snack', r.snack]);
-    if (r.hired) rows.push(['On hire', r.hired]);
     if (r.purse !== undefined) rows.push(['Points to spend', num(r.purse), 'in the village shops']);
     if (r.ghost) rows.push(['Ghost', r.ghost]);
     if (r.before && !r.newBest) rows.push(['Your best', num(r.before.points)]);

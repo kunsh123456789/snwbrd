@@ -29,17 +29,17 @@ export const ROOM12 = {
 
 /** Loser's Bet: before it, and what the loser says. */
 export const BET = {
-  start: [{ do: 'nod', rest: 1.3 }, { laugh: true, rest: 0.9 }],
-  won: [{ do: 'glum', rest: 0.8 }, says('racer', 'Yes, mommy.'), { laugh: true, rest: 1.8 }],
+  start: [{ do: 'nod', rest: 1.1 }, { say: ['Winner gets to be me. Loser gets to be *you*, piggy.', 'smug'] }, { laugh: true, rest: 0.9 }],
+  won: [{ do: 'glum', rest: 0.8 }, says('racer', 'Yes, mommy.'), { say: ['Again. Slower. I want to *enjoy* it.', 'smug'] }, { laugh: true, rest: 1.8 }],
   lost: [{ say: ['I\'d rather *die*. ...Yes, mommy.', 'eyeroll'] }, { do: 'chuckle', rest: 1.8 }],
 };
 
 /** The Auction. Who is there, what they bid (`by`: which of them), and what he can do about it, which never helps. */
 export const BIDDERS = ['porter', 'pink', 'baker', 'orange', 'teal'], BIDS = [{ coins: 10, by: 1 }, { coins: 6, by: 3 }, { coins: 3, by: 0 }, { coins: 1, by: 2 }];
 export const MANNERS = { stand: 'Stand up straight', smile: 'Smile', turn: 'Turn around once' };
-export const bidding = (left = Object.keys(MANNERS), n = 0) => [{ do: `bid${n}`, rest: 1.9 }, ...(left.length
-  ? [{ ask: left.map((id) => ({ text: MANNERS[id], act: true, then: [{ do: id, rest: id === 'turn' ? 2.3 : 1.4 }, { do: 'lower', laugh: n === 1, rest: 1.5 }, ...bidding(left.filter((o) => o !== id), n + 1)] })) }]
-  : [{ do: 'lower', rest: 1.6 }, { do: 'nobody', rest: 2.4 }, { do: 'himself', rest: 3.2 }, { do: 'refuse', rest: 2.2 }, { do: 'coins', rest: 2.6 }, { do: 'hers', rest: 0.7 }, { say: ['Overpaid. Get in the lab.', 'smug'] }])];
+export const bidding = (left = Object.keys(MANNERS), n = 0) => [...(n ? [] : [{ do: 'hers', rest: 0.6 }, { say: ['One piggy. Lightly used. Mostly by *me*.', 'smug'] }]), { do: `bid${n}`, rest: 1.9 }, ...(left.length
+  ? [{ ask: left.map((id) => ({ text: MANNERS[id], act: true, then: [{ do: id, rest: id === 'turn' ? 2.3 : 1.4 }, ...(id === 'smile' ? [{ do: 'hers', rest: 0.5 }, { say: ['Stop that. You\'re costing me money.', 'eyeroll'] }] : []), { do: 'lower', laugh: n === 1, rest: 1.5 }, ...bidding(left.filter((o) => o !== id), n + 1)] })) }]
+  : [{ do: 'lower', rest: 1.6 }, { do: 'nobody', rest: 2.4 }, { do: 'himself', rest: 3.2 }, { do: 'refuse', rest: 0.4 }, { say: ['I\'m selling one, not *collecting* them.', 'eyeroll'] }, { rest: 0.8 }, { do: 'coins', rest: 2.6 }, { do: 'hers', rest: 0.7 }, { say: ['Overpaid. Get in the lab.', 'smug'] }])];
 
 export const ERRANDS = [
   {
@@ -52,7 +52,7 @@ export const ERRANDS = [
     peek: [{ do: 'open', rest: 1.9 }, { say: ['...That is *not* for her back.', 'whoa'] }, { do: 'shut', rest: 0.6 }],
   },
   {
-    id: 'lost', name: 'Lost Property', village: true, from: 3, needs: 'mword', start: 'lab', posts: { porter: 'HOTEL', barista: 'CAFÉ', tech: 'SKI & BOARD HIRE', racer: 'finish', grandma: 'fire' },
+    id: 'lost', name: 'Lost Property', village: true, from: 3, needs: 'mword', start: 'lab', posts: { porter: 'HOTEL', barista: 'CAFÉ', tech: 'SKI & BOARD SHOP', racer: 'finish', grandma: 'fire' },
     steps: [{ text: 'Find out who lost these', who: ['porter', 'barista', 'tech', 'racer'], offer: 'Ask whose it is' }, { text: 'Ask Grandma', who: ['grandma'], offer: 'Ask whose they are' }],
     meet: {
       ...Object.fromEntries(Object.keys(DENY).map((who) => [who, denies(who)])),

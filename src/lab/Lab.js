@@ -353,7 +353,7 @@ export class Lab {
   thing(x, y) {
     this.toRay(x, y);
     let best = null, near = Infinity;
-    for (const it of this.items) if (this.ray.ray.intersectBox(it.box, _w)) { const d = _w.distanceToSquared(this.camera.position); if (d < near) { near = d; best = it; } }
+    for (const it of this.items) if ((!it.there || it.there()) && this.ray.ray.intersectBox(it.box, _w)) { const d = _w.distanceToSquared(this.camera.position); if (d < near) { near = d; best = it; } }
     return best;
   }
   /** The thing under the resting pointer, looked up again only when it has moved. */

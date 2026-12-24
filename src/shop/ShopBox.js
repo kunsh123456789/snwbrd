@@ -25,10 +25,10 @@ export class ShopBox {
   pick(g) {
     if (!g) return; const why = this.why(g);
     if (g.kind === 'print') return this.print(g, why); if (g.kind === 'toy' && why === 'have') return this.onPlay(g);
-    if (this.shop.fitting && this.trying !== g.id) { this.trying = g.id; this.word.textContent = why === 'have' ? 'Hers already. Pick it again and she keeps it on.' : why === 'short' ? `She's trying it on. ${num(g.price - this.purse.left)} points short.` : why === 'out' ? 'She has a hired board out. Finish a run first.' : g.kind === 'hire' ? 'Pick it again to hire it for one run.' : 'She\'s trying it on. Pick it again to buy it.'; this.fill(); return this.onTry(g); }
+    if (this.shop.fitting && this.trying !== g.id) { this.trying = g.id; this.word.textContent = why === 'have' ? 'Hers already. Pick it again and she keeps it on.' : why === 'short' ? `She's trying it on. ${num(g.price - this.purse.left)} points short.` : 'She\'s trying it on. Pick it again to buy it.'; this.fill(); return this.onTry(g); }
     if (this.shop.fitting && why === 'have') { this.word.textContent = 'She keeps it on.'; return this.onBuy(g, 'wear'); }
-    if (why) { this.word.textContent = why === 'have' ? 'You have that already.' : why === 'eaten' ? 'Finish a run first. The last snack is still warm.' : why === 'out' ? 'One board at a time. Finish a run first.' : `${num(g.price - this.purse.left)} points short.`; this.onBuy(g, false); return; }
-    this.purse.buy(g.id); this.word.textContent = g.kind === 'snack' ? 'It works on your next run.' : g.kind === 'hire' ? 'Hers until the end of the next run.' : this.shop.fitting ? `${g.name}: hers now. She keeps it on.` : g.kind === 'toy' ? `${g.name}: yours. Race it.` : g.id === 'ride.sledge' ? 'She takes it from now on. Her closet has the board back.' : g.kind === 'wear' ? `${g.name}: in her closet now.` : `${g.name}: in the lab now.`; this.fill(); this.onBuy(g, true);
+    if (why) { this.word.textContent = why === 'have' ? 'You have that already.' : why === 'eaten' ? 'Finish a run first. The last snack is still warm.' : `${num(g.price - this.purse.left)} points short.`; this.onBuy(g, false); return; }
+    this.purse.buy(g.id); this.word.textContent = g.kind === 'snack' ? 'It works on your next run.' : this.shop.fitting ? `${g.name}: hers now. She keeps it on.` : g.kind === 'toy' ? `${g.name}: yours. Race it.` : g.id === 'ride.sledge' ? 'She takes it from now on. Her closet has the board back.' : g.kind === 'wear' ? `${g.name}: in her closet now.` : `${g.name}: in the lab now.`; this.fill(); this.onBuy(g, true);
   }
   print(g, why) {
     if (why === 'have') { this.snaps.take(g.pic); for (const p of this.snaps.roll) if (p.img === g.pic.img) p.paid = 1; this.word.textContent = 'Taken down.'; this.fill(); return this.onBuy(g, 'down'); }
@@ -39,7 +39,7 @@ export class ShopBox {
     const was = document.activeElement?.dataset?.id; this.money.textContent = num(this.purse.left); this.list.replaceChildren();
     this.rows.forEach((g, i) => {
       const why = this.why(g), play = g.kind === 'toy' && why === 'have', b = el('button', `${play ? 'play' : why ?? ''}${this.trying === g.id ? ' trying' : ''}`, this.list); b.type = 'button'; b.dataset.id = g.id; el('kbd', null, b, String(i + 1)); if (g.pic) { const m = el('img', null, b); m.src = g.pic.img; m.alt = ''; } const t = el('span', null, b); el('b', null, t, g.name); el('small', null, t, g.about);
-      el('em', null, b, play ? 'Race' : g.pic && why === 'have' ? 'Take down' : g.pic?.paid ? 'Hang up' : why === 'have' ? 'Yours' : why === 'eaten' && this.purse.snack === g.id ? 'Finished' : why === 'out' && this.purse.hired === g.id ? 'Hired' : num(g.price)); b.setAttribute('aria-disabled', !!why && !play && !g.pic && !this.shop.fitting); if (this.shop.fitting) b.setAttribute('aria-pressed', this.trying === g.id); b.addEventListener('click', () => this.pick(g));
+      el('em', null, b, play ? 'Race' : g.pic && why === 'have' ? 'Take down' : g.pic?.paid ? 'Hang up' : why === 'have' ? 'Yours' : why === 'eaten' && this.purse.snack === g.id ? 'Finished' : num(g.price)); b.setAttribute('aria-disabled', !!why && !play && !g.pic && !this.shop.fitting); if (this.shop.fitting) b.setAttribute('aria-pressed', this.trying === g.id); b.addEventListener('click', () => this.pick(g));
     });
     if (this.id === 'photo' && !this.list.children.length) el('p', 'none', this.list, 'No pictures yet. Land a good trick on a run first.');
     if (was) this.list.querySelector(`[data-id="${was}"]`)?.focus({ preventScroll: true });
