@@ -130,6 +130,8 @@ import { FINDS, WHAT } from './story/bag.js';
 import { ChoiceBox } from './story/ChoiceBox.js';
 import { CHILDREN } from './resort/people/lines.js';
 import { Dodge } from './resort/Dodge.js';
+import { Moods } from './render/Moods.js';
+import { NightRide } from './render/NightRide.js';
 import { Flair } from './render/Flair.js';
 import { RoofRide, keyOf } from './resort/RoofRide.js';
 import { Lying } from './resort/Lying.js';
@@ -176,8 +178,8 @@ const rider = new Rider(physics);
 
 const gfx = new SceneRenderer(document.getElementById('game'), slope);
 const things = new Things(gfx.scene, slope, terrain, bumps);
-const rails = new Rails(gfx.scene, slope, terrain, bumps), lanterns = new Lanterns(gfx.scene, terrain, bumps), birds = new Birds(gfx.scene, { slope, terrain, ground: bumps });
-const perch = () => { lanterns.rebuild(); birds.rebuild(terrain.seed, things.forest, !!run?.dark); }; // nobody sits about on The Quiet Side
+const rails = new Rails(gfx.scene, slope, terrain, bumps), lanterns = new Lanterns(gfx.scene, terrain, bumps), moods = new Moods(gfx.scene, terrain, bumps), nightRide = new NightRide(gfx.scene, terrain, bumps, new THREE.Vector3(TERRACE.x ?? 0, TERRACE.y + 6, TERRACE.z + 95)), birds = new Birds(gfx.scene, { slope, terrain, ground: bumps });
+const perch = () => { moods.rebuild(run?.id); nightRide.rebuild(!!run && !run.off, terrain.seed); lanterns.rebuild(); birds.rebuild(terrain.seed, things.forest, !!run?.dark); }; // nobody sits about on The Quiet Side
 const parkView = new ParkView(gfx.scene, park), sparks = new Sparks(gfx.scene), flair = new Flair(gfx.scene); gfx.post.flash.value = flair.landing.flash;
 // Snowdrop: bumps to press down on, snowmen like bowling pins, and the part of the machine that landed there
 let pumped = 0;               // how often she has got one right: until then she is told how
@@ -1020,7 +1022,10 @@ function colours(dt, film) {
   else if (!resort.active && place === hill && run?.id) { id = run.id; much = fading(slope.distanceAlong(rider.state.position) / terrain.length); }
   grade.set(id, much * (1 - 0.4 * gfx.weather.state.air.night)); grade.update(dt, resort.ui.fading);
   gfx.weather.haze = [...grade.haze];
+  const riding_ = !resort.active && !resort.title && !film, eye = gfx.camera.position, near = resort.active && resort.atTop && id === run?.id ? 0.7 * much : 0; moods.update(dt, riding_ && place === hill ? much : near, gfx.weather.state, eye, sunWay(), inLight(gfx.weather.state, [1.1, 1.0, 0.9], _lit));
+  nightRide.update(dt, resort.active ? resort.walker.position : rider.state.position, gfx.weather.state.air.lamps, !film && !resort.title);
 }
+const _lit = new THREE.Color(), _sun = new THREE.Vector3(), sunWay = () => _sun.copy(gfx.post.sunDir);
 function blow(dt) {
   const w = gfx.weather, film = finale.on || intro.on && w.choice === 'auto' && !w.held, dark = inDark(); w.allow(!dark && !film); if (w.ruled) { /* he has it in hand */ } else if (dark) { if (w.kind !== 'mist') w.to('mist'); } else if (w.kind === 'mist' && !film && w.choice === 'auto') w.to('night', true); else if (film && (w.kind !== 'sunset' || w.over)) w.to('sunset'); else if (!film && w.choice !== 'auto' && w.kind !== w.choice) w.to(w.choice);
   if (place === hill && !resort.active && !resort.title && !film) w.ride(THREE.MathUtils.smoothstep(slope.distanceAlong(rider.state.position) / terrain.length, 0.10, 0.92)); // gold at the top, dusk by the time she is down
@@ -1345,4 +1350,4 @@ Promise.all([within(seen(4), 25000), within(music.fetched, 8000)]).then(() => lo
 
 // Handy for poking at the sim from the browser console.
 gfx.night.on = () => { if (!resort.title && !intro.on && !finale.on && !lab?.active && !chatter.line && !errands.talking && boast <= 0) { lily(chatter.pick(WISHES)); boast = 20; } };
-window.snwbrd = { flair, riding, standOn, roofRide, linger, touch, questList, pocket, lilyTime, openTime, bop, aloft, wreckList: () => obstacles.list, ipod, wreck, wrecks, snaps, toyRace, cookieBox, sledge, photo, openPhoto, purse, shopBox, deeds, dial, bolted, trail, toSummit, offBy, gateOf, aboard, hero, birds, lanterns, eggs, postcard, swim, animals, animalsView, feat, rockets, errands, carry, startErrand, goto: (id) => { const r = RUNS.find((o) => o.id === id); newHill(r.seed, r); riding(true); reset(); }, loading, tube, balls, icicles, slide, gaps, wildsView, headlamp, wildView, roam, wild, ghosts, ghostView, haunt, aloft, pipe, lips, groomer, ridesView, tow, bridge, banks, SCENES, LIFTS, quests, gaze, orders, dodge, stamp, lying, fullMap, openMap, whereTo, owe: (why) => { owed = why; spared = -1; }, pump, snowmen, partView, minimap, shaken, shed, story, park, things, terrain, parkView, sparks, loop, music, jukebox, fx, heard, score, results, snowSound, villageSound, save, closet, wardrobe, finale, intro, firstSlope, menu, toTitle, gfx, cam, hold, physics, slope, snowMap, bumps, terrain, newHill, resort, toVillage, RUNS, input, look, chatter, get place() { return place === wild ? 'wild' : place === yard ? 'yard' : 'hill'; }, yard, hill, hopOff, rider, riderView, reset, tricks, trickHud, MOVES, camera: gfx.camera, get lab() { return lab; } };
+window.snwbrd = { moods, nightRide, flair, riding, standOn, roofRide, linger, touch, questList, pocket, lilyTime, openTime, bop, aloft, wreckList: () => obstacles.list, ipod, wreck, wrecks, snaps, toyRace, cookieBox, sledge, photo, openPhoto, purse, shopBox, deeds, dial, bolted, trail, toSummit, offBy, gateOf, aboard, hero, birds, lanterns, eggs, postcard, swim, animals, animalsView, feat, rockets, errands, carry, startErrand, goto: (id) => { const r = RUNS.find((o) => o.id === id); newHill(r.seed, r); riding(true); reset(); }, loading, tube, balls, icicles, slide, gaps, wildsView, headlamp, wildView, roam, wild, ghosts, ghostView, haunt, aloft, pipe, lips, groomer, ridesView, tow, bridge, banks, SCENES, LIFTS, quests, gaze, orders, dodge, stamp, lying, fullMap, openMap, whereTo, owe: (why) => { owed = why; spared = -1; }, pump, snowmen, partView, minimap, shaken, shed, story, park, things, terrain, parkView, sparks, loop, music, jukebox, fx, heard, score, results, snowSound, villageSound, save, closet, wardrobe, finale, intro, firstSlope, menu, toTitle, gfx, cam, hold, physics, slope, snowMap, bumps, terrain, newHill, resort, toVillage, RUNS, input, look, chatter, get place() { return place === wild ? 'wild' : place === yard ? 'yard' : 'hill'; }, yard, hill, hopOff, rider, riderView, reset, tricks, trickHud, MOVES, camera: gfx.camera, get lab() { return lab; } };

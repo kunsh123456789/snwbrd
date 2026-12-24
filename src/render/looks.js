@@ -5,16 +5,16 @@ import * as THREE from 'three';
  * colours are, how hard dark stands against light, and what the haze in the distance leans to. The weather and the time of day stay
  * what they are underneath. `plain` is the look of the village, and what every ride comes home to.
  */
-const look = (name, shade, light, rich, punch, haze) => ({ name, shade, light, rich, punch, haze });
+const look = (name, shade, light, rich, punch, haze, dim = [1, 1]) => ({ name, shade, light, rich, punch, haze, dim }); // `dim`: how bright the shade and the light are left
 export const LOOKS = {
   plain: look('Village', [1, 1, 1], [1, 1, 1], 1.25, 0.22, [1, 1, 1]),
-  green: look('Honey', [1.02, 0.98, 1.05], [1.07, 1.01, 0.88], 1.30, 0.22, [1.12, 1.02, 0.88]),        // Snowdrop: honey, and a blush in the shade
-  blue: look('Long blue', [0.76, 0.96, 1.30], [1.10, 0.99, 0.80], 1.32, 0.28, [0.84, 0.98, 1.26]),      // Long Shadow: amber light, deep blue shadows
-  black: look('Steel', [0.78, 1.00, 1.22], [0.92, 1.02, 1.10], 1.02, 0.40, [0.80, 1.02, 1.18]),         // The Icebox: cold steel, hard edges
-  harold: look('Crimson', [1.10, 0.84, 1.10], [1.15, 0.94, 0.86], 1.26, 0.34, [1.26, 0.86, 0.98]),      // Harold's Leap: crimson and wine
-  washboard: look('Tangerine', [0.66, 1.05, 1.16], [1.14, 0.98, 0.76], 1.34, 0.26, [1.10, 1.00, 0.86]), // The Washboard: tangerine and teal
-  rope: look('Violet', [0.96, 0.84, 1.36], [1.07, 0.97, 0.99], 1.28, 0.26, [1.04, 0.86, 1.30]),         // Past the Rope: violet
-  throat: look('Lagoon', [0.60, 1.10, 1.14], [0.91, 1.05, 1.02], 1.26, 0.30, [0.70, 1.12, 1.12]),       // The Throat: lagoon green
+  green: look('Honey', [1.04, 0.96, 1.04], [1.16, 1.02, 0.72], 1.34, 0.24, [1.24, 1.02, 0.72]),        // Snowdrop: honey, and a blush in the shade
+  blue: look('Long blue', [0.66, 0.92, 1.45], [1.14, 0.98, 0.72], 1.36, 0.32, [0.78, 0.96, 1.34]),      // Long Shadow: amber light, deep blue shadows
+  black: look('Steel', [0.55, 0.98, 1.50], [0.80, 1.04, 1.24], 1.10, 0.44, [0.62, 1.02, 1.42], [0.80, 0.94]),         // The Icebox: cold steel, hard edges
+  harold: look('Crimson', [1.20, 0.76, 1.06], [1.24, 0.90, 0.78], 1.32, 0.38, [1.42, 0.80, 0.86], [0.88, 0.97]),      // Harold's Leap: crimson and wine
+  washboard: look('Tangerine', [0.52, 1.08, 1.20], [1.22, 0.97, 0.62], 1.42, 0.28, [1.20, 0.99, 0.74]), // The Washboard: tangerine and teal
+  rope: look('Violet', [0.98, 0.76, 1.55], [1.12, 0.93, 1.06], 1.34, 0.28, [1.08, 0.80, 1.46], [0.92, 0.98]),         // Past the Rope: violet
+  throat: look('Lagoon', [0.36, 1.12, 1.18], [0.72, 1.10, 1.06], 1.34, 0.36, [0.44, 1.18, 1.14], [0.46, 0.66]),       // The Throat: lagoon green
   quiet: look('Moonlight', [0.80, 0.98, 1.20], [1.06, 1.02, 0.88], 0.92, 0.36, [0.84, 1.02, 1.12]),     // The Quiet Side: hardly any colour but in the lamplight
 };
 /** Only for photographs. */
@@ -23,6 +23,7 @@ export const lookOf = (id) => LOOKS[id] ?? FILMS[id] ?? LOOKS.plain;
 
 const LUMA = [0.2126, 0.7152, 0.0722], even = (c) => { const l = c[0] * LUMA[0] + c[1] * LUMA[1] + c[2] * LUMA[2]; return c.map((v) => v / l); }; // a tint changes the colour of a thing, not how bright it is
 for (const l of [...Object.values(LOOKS), ...Object.values(FILMS)]) for (const n of ['shade', 'light', 'haze']) l[n] = even(l[n]);
+for (const l of [...Object.values(LOOKS), ...Object.values(FILMS)]) { l.shade = l.shade.map((v) => v * l.dim[0]); l.light = l.light.map((v) => v * l.dim[1]); }
 
 /** How much of a run's own look there is `u` of the way down it, 0 to 1: gone by the time the village comes up. */
 export const fading = (u) => 1 - THREE.MathUtils.smoothstep(u, 0.80, 0.98);

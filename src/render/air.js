@@ -22,10 +22,14 @@ export const LAMPS = { value: dark }, LAMPS_AT = { value: new Float32Array([0, -
 /** The lamp on her head: where it is and how bright (w), and which way it shines. */
 export const HEAD = { value: new Float32Array([0, 0, 0, 0, 0, 0, 1, 0]) };
 
+/** The torches and floodlights nearest to her (NightRide.js), two vec4 each: where, and how far it reaches; its colour, and 1. The first without a colour ends the list. */
+export const FIRES_MOST = 8, FIRES = { value: new Float32Array(FIRES_MOST * 8) };
+
 export const AIR_GLSL = `
   #ifndef AIR_
   #define AIR_
-  uniform vec4 uAir[6]; uniform sampler2D uLamps; uniform vec4 uLampsAt[2]; uniform vec4 uHead[2];
+  uniform vec4 uAir[6]; uniform sampler2D uLamps; uniform vec4 uLampsAt[2]; uniform vec4 uHead[2]; uniform vec4 uFires[${FIRES_MOST * 2}];
+  vec3 firelight(vec3 p, vec3 n) { vec3 sum = vec3(0.0); for (int i = 0; i < ${FIRES_MOST}; i++) { vec4 c = uFires[i * 2 + 1]; if (c.w < 0.5) break; vec4 a = uFires[i * 2]; vec3 d = a.xyz - p; float r2 = dot(d, d) / (a.w * a.w); if (r2 > 1.0) continue; float f = 1.0 - r2; sum += c.rgb * f * f / (0.12 + 3.2 * r2) * 0.42 * (0.3 + 0.7 * max(dot(n, normalize(d)), 0.0)); } return sum; }
   vec3 headlight(vec3 p, vec3 n) { vec3 d = p - uHead[0].xyz; float far = length(d); d /= max(far, 0.01); float c = dot(d, uHead[1].xyz); return vec3(1.0, 0.92, 0.76) * uHead[0].w * (0.85 * smoothstep(0.86, 0.985, c) + 0.15 * smoothstep(0.45, 0.95, c)) * (0.25 + 0.75 * max(dot(n, -d), 0.0)) * 3.2 / (1.0 + 0.035 * far + 0.0035 * far * far); }
   vec3 lamplight(vec3 p, vec3 n) { // on a surface at p that faces n
     vec2 at = (p.xz - uLampsAt[0].xz) / uLampsAt[1].xy + 0.5;
@@ -37,10 +41,11 @@ export const AIR_GLSL = `
 `;
 
 // Every lit material of the game reads them, whoever made it.
-for (const [name, lib] of Object.entries(THREE.ShaderLib)) if (/^(standard|physical|lambert|phong|toon|basic)$/.test(name)) Object.assign(lib.uniforms, { uAir: AIR, uLamps: LAMPS, uLampsAt: LAMPS_AT, uHead: HEAD });
+for (const [name, lib] of Object.entries(THREE.ShaderLib)) if (/^(standard|physical|lambert|phong|toon|basic)$/.test(name)) Object.assign(lib.uniforms, { uAir: AIR, uLamps: LAMPS, uLampsAt: LAMPS_AT, uHead: HEAD, uFires: FIRES });
 THREE.ShaderChunk.lights_pars_begin = `${AIR_GLSL}\n${THREE.ShaderChunk.lights_pars_begin}`;
 THREE.ShaderChunk.lights_fragment_end += `
   if (uHead[0].w > 0.0) reflectedLight.indirectDiffuse += diffuseColor.rgb * headlight(cameraPosition - (vec4(vViewPosition, 0.0) * viewMatrix).xyz, normalize((vec4(normal, 0.0) * viewMatrix).xyz));
+  if (uFires[1].w > 0.5) reflectedLight.indirectDiffuse += diffuseColor.rgb * firelight(cameraPosition - (vec4(vViewPosition, 0.0) * viewMatrix).xyz, normalize((vec4(normal, 0.0) * viewMatrix).xyz));
   if (uAir[4].w > 0.0) reflectedLight.indirectDiffuse += diffuseColor.rgb * lamplight(cameraPosition - (vec4(vViewPosition, 0.0) * viewMatrix).xyz, normalize((vec4(normal, 0.0) * viewMatrix).xyz));`;
 
 /** Air between you and what you look at: golden toward the evening sun, blue-violet away from it; `hazeAt` how much of it, d metres away. */

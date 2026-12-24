@@ -60,19 +60,22 @@ const SWAY = `
     return p + o;
   }`;
 
+/** What the firs of the run she is on are dyed (Moods.js): the needles, not the snow on them. */
+export const TINT = { value: new THREE.Vector4(1, 1, 1, 0) };
 let made = null;
 export function firMaterial() {
   if (made) return made;
   const map = new THREE.Texture(); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4; map.generateMipmaps = true; map.minFilter = THREE.LinearMipmapLinearFilter;
   const mat = made = new THREE.MeshStandardMaterial({ map, vertexColors: true, roughness: 0.9, side: THREE.DoubleSide, alphaTest: 0.42, alphaToCoverage: true });
   mat.onBeforeCompile = (sh) => {
-    sh.uniforms.uWind = WIND; sh.uniforms.uBop = BOP; sh.uniforms.uShake = SHAKE; sh.uniforms.uBare = BARE;
+    sh.uniforms.uWind = WIND; sh.uniforms.uBop = BOP; sh.uniforms.uShake = SHAKE; sh.uniforms.uBare = BARE; sh.uniforms.uTint = TINT;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${SWAY}`).replace('#include <begin_vertex>', '#include <begin_vertex>\n#ifdef USE_INSTANCING\n transformed = swayed(transformed, instanceMatrix);\n#endif');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying float vBare;')
+      .replace('#include <common>', '#include <common>\nvarying float vBare; uniform vec4 uTint;')
       .replace('#include <map_fragment>', `
         vec4 leaf = texture2D(map, vMapUv);
         if (vBare > 0.0) { float snowy = smoothstep(0.05, 0.22, min(leaf.r, min(leaf.g, leaf.b))), keeps = step(0.80, fract(sin(dot(floor(vMapUv * 34.0), vec2(12.99, 78.23))) * 43758.5)); leaf.rgb = mix(leaf.rgb, vec3(0.022, 0.062, 0.036) + 0.035 * leaf.rgb, snowy * vBare * (1.0 - 0.8 * keeps)); }
+        if (uTint.w > 0.0) { float white = smoothstep(0.30, 0.85, min(leaf.r, min(leaf.g, leaf.b))), l = dot(leaf.rgb, vec3(0.3, 0.6, 0.1)); leaf.rgb = mix(leaf.rgb, uTint.rgb * (0.09 + 1.35 * l), uTint.w * (1.0 - white)); }
         diffuseColor *= leaf;`)
       .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n reflectedLight.directDiffuse *= vec3(0.72, 0.70, 0.74);'); // as calm.js has it
   };

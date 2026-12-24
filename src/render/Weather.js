@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { AIR, EVENING, WIND, FLAP } from './air.js';
+import { AIR, EVENING, WIND, FLAP, FIRES } from './air.js';
 
 /**
  * Weather and the time of day. The sun, or the moon, always stands in the same place, since the shade of the peaks and the hill is worked
@@ -154,7 +154,7 @@ export class Weather {
     const v = this.state.wind * this.gust; WIND.value.set(0.80 * v, 0, -0.60 * v, this.time % 3600);
   }
   /** In a room there is none of it. */
-  static indoors() { AIR.value.set(EVENING); WIND.value.set(0, 0, 0, 0); FLAP.value.set(0, 0, 0, 0); }
+  static indoors() { AIR.value.set(EVENING); FIRES.value.fill(0); WIND.value.set(0, 0, 0, 0); FLAP.value.set(0, 0, 0, 0); }
 }
 
 /** The colour of something white and loose in this light, `lit` or in the shade, for what is not lit by the lamps of the scene. */
