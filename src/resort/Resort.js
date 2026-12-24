@@ -446,7 +446,7 @@ export class Resort {
     if (this.talk?.on && this.mode === 'lift') { this.talk.update(dt, this.lift.at(this.lift.along(this.chair), this.lift.dummy).position, this.turn ?? { x: 0, y: 0 }); return; }
     const p = this.walker.position, cam = this.camera, riding = this.mode === 'lift';
     _v.set(p.x, p.y + 1.35 - 0.4 * this.fireside.k, p.z); if (this.beside > 0.01 && this.other && !riding) { _v.x += (this.other.x - p.x) * 0.45 * this.beside; _v.z += (this.other.z + TERRACE.z - p.z) * 0.45 * this.beside; }
-    if (this.fitting) { const s = this.camera.aspect > 1 ? 0.2 * this.distance : 0; _v.x -= Math.cos(this.yaw) * s; _v.z += Math.sin(this.yaw) * s; _v.y += this.fitting.view === 'head' ? 0.3 : -0.35; } // beside the counter's list, or above it
+    if (this.fitting) { const s = this.camera.aspect > 1 ? (window.innerHeight < 480 ? 0.4 : 0.2) * this.distance : 0; _v.x -= Math.cos(this.yaw) * s; _v.z += Math.sin(this.yaw) * s; _v.y += this.fitting.view === 'head' ? 0.3 : -0.35; } // beside the counter's list, or above it
     this.eye.lerp(_v, snap || riding ? 1 : 1 - Math.exp(-14 * dt));
     const cp = Math.cos(this.pitch), dir = _v.set(-Math.sin(this.yaw) * cp, Math.sin(this.pitch), -Math.cos(this.yaw) * cp);
     let d = this.distance;

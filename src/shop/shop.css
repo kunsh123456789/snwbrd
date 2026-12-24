@@ -53,3 +53,5 @@
 #shop .lists { display: flex; gap: 6px; margin: 0 0 9px; } #shop .lists[hidden] { display: none; }
 #shop .lists button { flex: 1; justify-content: center; min-height: 38px; color: #f8f1ea; background: #4d3f46; font-weight: 800; } #shop .lists button[aria-pressed="true"] { color: #23151a; background: #ffd76b; }
 @media (max-aspect-ratio: 1/1) { #shop.fitting .lists { margin: 6px 0 0; } #shop .lists button { min-height: 44px; } }
+/* a phone held sideways: narrow, so that she fits beside it */
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) { #shop.fitting { width: min(340px, 46vw); padding-inline: 14px; right: 12px; } #shop.fitting :is(.about, small, .goods kbd) { display: none; } #shop.fitting h2 { font-size: 15px; } #shop.fitting .purse b { font-size: 15px; } #shop.fitting .lists { margin: 8px 0 6px; } #shop.fitting .goods b { font-size: 12.5px; } body:has(#shop.fitting.on) :is(#quests, #clock) { visibility: hidden; } }
