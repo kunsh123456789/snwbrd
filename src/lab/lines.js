@@ -177,6 +177,7 @@ export const VISIT = {
 export const OWN_SONG = [['Your song? Then it\'s *our* song now. No take-backs.', 'wink', 'Flip'], ['Ooh, you brought your own. I like someone who comes prepared.', 'smug', 'Talk'], ['This is what you listen to alone? ...I get it. I get *you*.', 'happy', 'Talk']];
 /** Things in the lab you can press. They take turns. */
 export const THINGS = {
+  receipt: [['Two coins. No refunds. I *checked*.', 'smug', 'Talk']],
   // what she is a fan of, all over the place
   rocky: [['Amaze. Amaze. *Amaze*.', 'joy', 'Flip'], ['Five arms and he only wants to hold hands. Marry me, question?', 'wink', 'Talk'], ['He watches me sleep. It\'s the most romantic thing in the book. Don\'t argue.', 'content', 'Think'], ['Put your knuckles on the ball. Fist. My. Bump.', 'happy', 'Point']],
   eridian: [['Base six! Three fingers, two hands. I can do more with fewer fingers, but fine.', 'smug', 'Point'], ['They hadn\'t worked out relativity, so they packed far too much fuel. Bless them. It saved everybody.', 'content', 'Think']],
