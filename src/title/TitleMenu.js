@@ -51,6 +51,7 @@ export class TitleMenu {
       const i = el('input', null, row(name)); Object.assign(i, { type: 'range', min, max, step, value: save.settings[key] }); i.setAttribute('aria-label', name); this.marks.push(() => { i.value = save.settings[key]; });
       i.addEventListener('input', () => { save.set(key, +i.value); onSetting(key, +i.value); });
     };
+    if (isTouch) choice('Optimize for phone', 'phone', [[true, 'On'], [false, 'Off']]);
     if (isTouch) { choice('Steering', 'steer', [['tilt', 'Tilt'], ['thumb', 'Thumb']]); this.tiltNote = el('p', 'tilt-note', s); slider('Tilt strength', 'tilt', 0.5, 2, 0.1); }
     slider(isTouch ? 'Looking speed' : 'Mouse speed', 'mouse', 0.3, 2.2, 0.1);
     const mine = this.nameBox(row('Your name'));
@@ -60,7 +61,7 @@ export class TitleMenu {
     choice('Camera', 'camera', [['held', 'Handheld'], ['steady', 'Steady']]);
     choice('Sussy', 'sus', [[true, 'On'], [false, 'Off']]); // the boot in the face, and the side missions
     choice('Her boot print', 'print', [['full', 'Full'], ['faint', 'Faint']]);
-    choice('Picture', 'picture', [['auto', 'Auto'], ['sharp', 'Sharp'], ['fast', 'Fast']]);
+    choice('Picture', 'picture', [['auto', 'Auto'], ['sharp', 'Sharp'], ['fast', 'Fast']]); if (isTouch) { const r = s.lastElementChild; this.marks.push(() => { r.hidden = !!save.settings.phone; }); r.hidden = !!save.settings.phone; } // it sees to that itself
     choice('Painted characters', 'painted', [[true, 'On'], [false, 'Off']]);
     choice('Sound', 'sound', [[true, 'On'], [false, 'Off']]);
     slider('Music', 'volume', 0, 2, 0.05);

@@ -1,3 +1,4 @@
+import { LITE, gridIndex, thinned } from './Lite.js';
 import { cragGlsl } from '../wild/land.js';
 import * as THREE from 'three';
 import { BOARD, BUMPS } from '../config.js';
@@ -158,9 +159,12 @@ export class SnowField {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
-    geo.setIndex(index);
+    geo.setIndex(index); // for a phone every other line of the wide ones
+    const every = (l) => thinned(l, (v, i) => Math.abs(v) < 4 || Math.abs(v / (2 * STEP) - Math.round(v / (2 * STEP))) < 1e-3 || (l[Math.min(i + 1, l.length - 1)] - v > STEP * 1.01 && i % 2 === 0) || (v - l[Math.max(i - 1, 0)] > STEP * 1.01 && i % 2 === 0));
+    this.indexes = [geo.index, () => new THREE.BufferAttribute(new Uint32Array(gridIndex(every(ax), every(az), ax.length)), 1)];
 
     this.uniforms = {
+      uLite: LITE,
       uPrint: { value: this.target.texture },
       uKind: { value: this.kind },
       uTerrain: { value: this.land },
@@ -187,7 +191,7 @@ export class SnowField {
           vec3 transformed = vec3(vSnow.x, terrain(vSnow).r + snowHeight(vSnow, 0.05 + 0.1 * max(0.0, max(away.x, away.y) - 3.6)), vSnow.y);`);
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <common>', `#include <common>
-          varying vec2 vSnow; ${this.trod ? 'uniform sampler2D uTrod; uniform vec4 uTrodAt;' : ''} uniform vec3 uSun; uniform sampler2D uGroom; uniform vec4 uJumps[${JUMPS}]; uniform vec4 uRows[${ROWS}]; uniform mat3 uToWorld;\n${HAZE_GLSL}${DRIFT_GLSL}${this.rolls ? ROLLING_GLSL : HEIGHT_GLSL}
+          varying vec2 vSnow; ${this.trod ? 'uniform sampler2D uTrod; uniform vec4 uTrodAt;' : ''} uniform vec3 uSun; uniform float uLite; uniform sampler2D uGroom; uniform vec4 uJumps[${JUMPS}]; uniform vec4 uRows[${ROWS}]; uniform mat3 uToWorld;\n${HAZE_GLSL}${DRIFT_GLSL}${this.rolls ? ROLLING_GLSL : HEIGHT_GLSL}
           // Middle and half width of the marked run here.
           vec2 groomAt(float s) {
             float v = clamp((s - uBounds.y) / (uBounds.w - uBounds.y), 0.0, 1.0) * float(${GROOM_ROWS - 1}); int i = int(v);
@@ -278,7 +282,7 @@ export class SnowField {
           normal = normalize((viewMatrix * vec4(uToWorld * nLocal, 0.0)).xyz);
           // March toward the sun: trench walls and piles shade the snow next to them.
           float sunlit = 1.0, sky = 1.0;
-          float reach = 1.0 - smoothstep(16.0, 34.0, length(vViewPosition));
+          float reach = 1.0 - smoothstep(mix(16.0, 6.0, uLite), mix(34.0, 14.0, uLite), length(vViewPosition));
           if (reach > 0.0 && land.a > 0.01) {
             float s0 = snowShape(vSnow) + clamp(0.35 * (h0 - snowShape(vSnow)), -0.006, 0.02) + 0.005 + 0.0006 * length(vViewPosition); // never start inside the snow
             float rise = uSun.y - dot(land.gb, uSun.xz); // the sun stands lower over ground that tips away from it
@@ -287,12 +291,13 @@ export class SnowField {
               float over = snowShape(vSnow + uSun.xz * t) - (s0 + rise * t);
               sunlit = min(sunlit, 1.0 - smoothstep(0.0, 0.006 + 0.05 * t, over)); // softer the further the shadow falls
               if (sunlit < 0.01) break;
+              if (uLite > 0.5) { if (i > 5) break; t *= 1.6; t += 0.03; }
               t *= 1.36; t += 0.012;
             }
             sunlit = mix(1.0, sunlit, reach);
-            float around = 0.125 * (snowShape(vSnow + vec2(0.09, 0)) + snowShape(vSnow - vec2(0.09, 0)) + snowShape(vSnow + vec2(0, 0.09)) + snowShape(vSnow - vec2(0, 0.09))
+            if (uLite < 0.5) { float around = 0.125 * (snowShape(vSnow + vec2(0.09, 0)) + snowShape(vSnow - vec2(0.09, 0)) + snowShape(vSnow + vec2(0, 0.09)) + snowShape(vSnow - vec2(0, 0.09))
               + snowShape(vSnow + vec2(0.24, 0.24)) + snowShape(vSnow - vec2(0.24, 0.24)) + snowShape(vSnow + vec2(0.24, -0.24)) + snowShape(vSnow - vec2(0.24, -0.24)));
-            sky = 1.0 - reach * clamp((around - s0) * 6.0, 0.0, 0.5);
+            sky = 1.0 - reach * clamp((around - s0) * 6.0, 0.0, 0.5); }
           }
           sunlit *= clamp(land.a, 0.0, 1.0); // hills, banks and trees, traced once when the terrain was made`)
         .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
@@ -506,7 +511,8 @@ export class SnowField {
     }
     old.set(cx, cs);
     this.uniforms.uCenter.value.copy(old);
-    this.uniforms.uMesh.value.set(Math.round(p.x / STEP) * STEP, Math.round(p.z / STEP) * STEP);
+    const step = LITE.value ? 2 * STEP : STEP; this.uniforms.uMesh.value.set(Math.round(p.x / step) * step, Math.round(p.z / step) * step);
+    if (LITE.value !== (this.thin ?? 0)) { this.thin = LITE.value; if (typeof this.indexes[1] === 'function') this.indexes[1] = this.indexes[1](); this.mesh.geometry.setIndex(this.indexes[this.thin]); }
 
     if (this.queued) {
       this.stamps.geometry.instanceCount = this.queued;

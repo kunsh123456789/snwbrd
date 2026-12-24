@@ -1,3 +1,4 @@
+import { LITE, gridIndex, thinned } from './Lite.js';
 import * as THREE from 'three';
 import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -267,9 +268,11 @@ export class Scenery {
     }));
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    geo.setIndex(index);
+    geo.setIndex(index); // for a phone, coarser away from the hill
+    const lines = (l, mid, all) => thinned(l, (v, i) => Math.abs(v - mid) < all || i % 2 === 0), whole = geo.index; let few = null, was = 0;
+    this.coarse = () => { if (LITE.value === was) return; was = LITE.value; few ??= new THREE.BufferAttribute(new Uint32Array(gridIndex(lines(xs, 0, 160), lines(zs, CENTER[1], 560), xs.length)), 1); geo.setIndex(was ? few : whole); };
     const mesh = new THREE.Mesh(geo, new THREE.ShaderMaterial({
-      uniforms: { uHeight: { value: this.height }, uLight: { value: this.light }, uShare: { value: this.share }, uAir: AIR, uLumps: { value: lumpTexture() }, uTime: this.time, uShift: this.shift, uAway: this.away, uClear: this.clear, uTurn: this.turn },
+      uniforms: { uLite: LITE, uHeight: { value: this.height }, uLight: { value: this.light }, uShare: { value: this.share }, uAir: AIR, uLumps: { value: lumpTexture() }, uTime: this.time, uShift: this.shift, uAway: this.away, uClear: this.clear, uTurn: this.turn },
       vertexShader: `${COMMON}${HILL}${READ_HEIGHT}${TURN_GLSL} varying vec3 vP; varying vec2 vGo; uniform vec3 uShift; uniform vec4 uClear; uniform float uAway;
         void main() {
           float d = hillDist(position.xz);
@@ -281,7 +284,7 @@ export class Scenery {
           vP.y -= 260.0 * under * (1.0 - smoothstep(500.0, 1200.0, d));
           gl_Position = projectionMatrix * viewMatrix * vec4(vP + uShift + vec3(vGo.x, 0.0, vGo.y), 1.0);
         }`,
-      fragmentShader: `${COMMON}${HAZE_GLSL}${LUMP_GLSL} uniform sampler2D uLight, uShare; uniform float uTime; uniform vec3 uShift; varying vec3 vP; varying vec2 vGo;
+      fragmentShader: `${COMMON}${HAZE_GLSL}${LUMP_GLSL} uniform sampler2D uLight, uShare; uniform float uTime, uLite; uniform vec3 uShift; varying vec3 vP; varying vec2 vGo;
         void main() {
           vec4 base = texture2D(uLight, (vP.xz - CENTER) / SIZE + 0.5);
           float own = texture2D(uShare, (vP.xz - CENTER) / SIZE + 0.5).r; vec3 direct = vec3(1.357, 1.004, 0.638) * own, open = vec3(0.659, 0.878, 1.463) * (1.0 - own); base.rgb *= (direct * uAir[3].rgb + open * uAir[4].rgb) / (direct + open); // sun and sky, in today's colours
@@ -301,6 +304,7 @@ export class Scenery {
             vec2 w = vec2(dot(vP.xz, vec2(0.75, -0.66)), vP.y * 0.8 + 0.35 * dot(vP.xz, vec2(0.66, 0.75))), tip = vec2(0.0); float pw = max(length(dFdx(w)), length(dFdy(w))), g = 0.0, sum = 0.0, size = 30.0, k = 1.0;
             w += 9.0 * (vec2(noised(w / 60.0).x, noised(w / 60.0 + 17.0).x) - 0.5);
             for (int i = 0; i < 5; i++) {
+              if (uLite > 0.5 && i > 2) break;
               float vis = 1.0 - smoothstep(0.2, 0.6, pw / size); vec3 n = noised(w * (i % 2 == 0 ? vec2(0.95, 0.55) : vec2(0.5, 1.15)) / size + float(i) * 7.3); float v = n.x * 2.0 - 1.0;
               g += k * mix(0.5, 1.0 - abs(v), vis); tip += -sign(v) * n.yz * k * vis; sum += k; size *= 0.47; k *= 0.82;
             }
@@ -365,5 +369,5 @@ export class Scenery {
   night(n) {
     const u = this.look, s = n.star, [a, b, c] = u.uShoot.value; u.uNorth.value = n.power; c.x = s ? s.bright : 0; if (s) { a.set(...s.from, s.t); b.set(...s.way, s.long); }
   }
-  update(dt) { this.time.value += dt; }
+  update(dt) { this.coarse?.(); this.time.value += dt; }
 }

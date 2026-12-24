@@ -3,7 +3,7 @@ import { WIND } from './air.js';
 
 const NEAR = 48, KEEP = 6;      // m: nearer than this a tree has all its branches; it keeps them a little longer once it has them
 export const KINDS = 4;
-const _eye = new THREE.Vector3();
+const _eye = new THREE.Vector3(), _way = new THREE.Vector3(), TURN = Math.cos(0.09), ROUND = 24, FAR = 420; // for a phone: how far she looks round before it is worked out anew; m within which all of them stand, for their shadows; m past which none do
 export const FIR = { tall: 5, wide: 1.5 }; // m, at size 1: what the solid parts and the shadows on the hill go by
 
 /** A fir: a trunk with branches in rings, each a bent sheet with a picture of a branch on it (tools/fir_bough.py). `far`: fewer and broader ones. */
@@ -87,7 +87,7 @@ export const standing = (m) => ({ m, x: m.elements[12], y: m.elements[13], z: m.
 /** Many firs, drawn whole near the camera and simply further off. */
 export class Forest {
   constructor(parent, most) {
-    const mat = firMaterial(); this.parent = parent; this.at = []; this.eye = new THREE.Vector3(1e9, 0, 0);
+    const mat = firMaterial(); this.parent = parent; this.at = []; this.eye = new THREE.Vector3(1e9, 0, 0); this.way = new THREE.Vector3();
     this.kinds = Array.from({ length: KINDS }, (_, k) => [false, true].map((far) => { const m = new THREE.InstancedMesh(firGeometry(k + 1, far), mat, Math.ceil(most / KINDS) + 1); m.castShadow = !far; m.receiveShadow = true; m.frustumCulled = false; m.count = 0; parent.add(m); return m; }));
   }
   /** `list`: matrices. */
@@ -122,11 +122,14 @@ export class Forest {
   mend() { for (const t of this.at) t.gone = false; this.eye.set(1e9, 0, 0); }
   /** Give it a push: `x`, `z` m/s at the top. `bare`: how much of its snow comes off. */
   shake(t, x, z, bare) { const o = this.parent.position; shaken.push(t.x + o.x, t.z + o.z, x, z, bare); return { x: t.x + o.x, y: t.y + o.y, z: t.z + o.z, s: t.s }; }
-  update(camera) {
-    const eye = _eye.copy(camera).sub(this.parent.position); // the parent stands straight
-    if (this.eye.distanceToSquared(eye) < 4) return; this.eye.copy(eye);
+  /** `lite`: for a phone, only those in the picture, and fewer with all their branches. */
+  update(camera, lite = false) {
+    const eye = _eye.copy(camera.position).sub(this.parent.position); // the parent stands straight
+    const way = lite ? camera.getWorldDirection(_way) : null, turned = lite !== this.lite || (lite && way.dot(this.way) < TURN);
+    if (!turned && this.eye.distanceToSquared(eye) < 4) return; this.eye.copy(eye); this.lite = lite; const near = lite ? 15 : NEAR; let wide = -2;
+    if (lite) { this.way.copy(way); const v = Math.tan(camera.fov * Math.PI / 360); wide = Math.cos(Math.min(3, Math.atan(v * Math.hypot(1, camera.aspect)) + 0.2)); }
     for (const k of this.kinds) for (const m of k) m.count = 0;
-    this.at.forEach((t, j) => { if (t.gone) return; const i = t.i ?? j; const d = Math.hypot(t.x - eye.x, t.y - eye.y, t.z - eye.z); t.near = d < NEAR + (t.near ? KEEP : 0); const mesh = this.kinds[i % KINDS][t.near ? 0 : 1]; if (mesh.count < mesh.instanceMatrix.count) mesh.setMatrixAt(mesh.count++, t.m); });
+    this.at.forEach((t, j) => { if (t.gone) return; const i = t.i ?? j; const d = Math.hypot(t.x - eye.x, t.y - eye.y, t.z - eye.z); if (lite && d > ROUND && (d > FAR || (t.x - eye.x) * way.x + (t.y - eye.y) * way.y + (t.z - eye.z) * way.z < wide * d)) return; t.near = d < near + (t.near ? KEEP : 0); const mesh = this.kinds[i % KINDS][t.near ? 0 : 1]; if (mesh.count < mesh.instanceMatrix.count) mesh.setMatrixAt(mesh.count++, t.m); });
     for (const k of this.kinds) for (const m of k) { m.visible = m.count > 0; m.instanceMatrix.needsUpdate = true; }
   }
 }

@@ -69,3 +69,4 @@ body.dark-sky #title h1 { color: #f8f1ea; } /* at night */
   .paused #title .pause { display: grid; }
   #title .pause h2 { font-size: 32px; }
 }
+#title .row[hidden] { display: none; }

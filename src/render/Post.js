@@ -169,6 +169,8 @@ export class Post {
     this._v = new THREE.Vector3();
   }
 
+  /** For a phone: softer edges cost less, and the glow is smoothed once. */
+  setLite(on) { this.lite = on; this.scene.samples = on ? 2 : 4; this.scene.dispose(); }
   /** What shines and what does not: see Weather.js. */
   weather(s) { this.bright_ = s.shine; }
 
@@ -234,7 +236,7 @@ export class Post {
       uTex.value = this.beams.texture; uStep.value.set(this.step[0] * 0.5, 0); this.draw(this.pBlur, this.a);
       uTex.value = this.a.texture; uStep.value.set(0, this.step[1] * 0.5); this.draw(this.pBlur, this.beams);
     }
-    for (let i = 0; i < 2; i++) { // twice, the second time wider
+    for (let i = 0; i < (this.lite ? 1 : 2); i++) { // twice, the second time wider
       uTex.value = i ? this.b.texture : this.bright.texture; uStep.value.set(this.step[0] * (1 + 2 * i), 0); this.draw(this.pBlur, this.a);
       uTex.value = this.a.texture; uStep.value.set(0, this.step[1] * (1 + 2 * i)); this.draw(this.pBlur, this.b);
     }

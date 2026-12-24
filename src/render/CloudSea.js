@@ -1,3 +1,4 @@
+import { LITE } from './Lite.js';
 import * as THREE from 'three';
 import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
 import { SUN, SUN_COLOR, HAZE_GLSL } from './Scenery.js';
@@ -107,9 +108,9 @@ export class CloudSea {
   /** Before every picture. `much`: how much of it there is in this weather, 0 to 1. `fine`: whether there is time for it to be sharp. */
   update(dt, camera, much, fine) {
     this.time += dt; const show = much * above(camera.position.y), low = much * under(camera.position.y); this.mesh.visible = show + low > 0.003; if (!this.mesh.visible) return;
-    const [w, h] = this.size, d = fine ? 2 : 3, W = Math.max(1, Math.round(w / d)), H = Math.max(1, Math.round(h / d)); this.target.setSize(W, H);
+    const [w, h] = this.size, d = LITE.value ? 4 : fine ? 2 : 3, W = Math.max(1, Math.round(w / d)), H = Math.max(1, Math.round(h / d)); this.target.setSize(W, H);
     camera.updateMatrixWorld(); const u = this.uniforms, m = this.mesh.material.uniforms;
-    u.uToWorld.value.copy(camera.matrixWorld).multiply(camera.projectionMatrixInverse); u.uEye.value.setFromMatrixPosition(camera.matrixWorld); u.uDrift.value = this.time * 0.0009; u.uShow.value = show; u.uUnder.value = low; u.uSteps.value = fine ? 56 : 46;
+    u.uToWorld.value.copy(camera.matrixWorld).multiply(camera.projectionMatrixInverse); u.uEye.value.setFromMatrixPosition(camera.matrixWorld); u.uDrift.value = this.time * 0.0009; u.uShow.value = show; u.uUnder.value = low; u.uSteps.value = LITE.value ? 30 : fine ? 56 : 46;
     m.uToView.value.copy(camera.projectionMatrix); m.uBack.value.copy(camera.projectionMatrixInverse);
     const gl = this.renderer, was = gl.getRenderTarget(); gl.setRenderTarget(this.target); this.march.render(gl); gl.setRenderTarget(was);
   }

@@ -8,6 +8,7 @@ import { Around } from './Around.js';
 import { outdoors, roomful } from '../resort/skins.js';
 import { TERRACE } from '../resort/runs.js';
 import { Weather } from './Weather.js';
+import { LITE, Thin } from './Lite.js';
 import { NightSky } from './NightSky.js';
 
 export const VILLAGE_SUN = new THREE.Vector3(0.58, 0.28, 0.75).setLength(95); // about as low as the disc you see
@@ -61,7 +62,7 @@ export class SceneRenderer {
     this.slow = 0;
     this.sprays = [];                                   // see SnowFX.js
     this.forests = [];                                  // see Trees.js
-    this.picture = 'auto';
+    this.picture = 'auto'; this.lite = false; this.thin = new Thin(); this.odd = false; this.eye = new THREE.Vector3();
     this.air = 0; this.around = new Around(); this.close = 0;
     this.room = null;                                   // the scene to draw instead, when she is in a building
     this.resize();
@@ -113,9 +114,17 @@ export class SceneRenderer {
 
   /** 'auto' starts sharp and gives way if it has to; 'sharp' and 'fast' stay as they are. */
   setPicture(how) {
-    this.picture = how; this.slow = 0; this.post.fine = how !== 'fast' && !(isTouch && how === 'auto');
+    this.picture = how; this.slow = 0; this.post.fine = !this.lite && how !== 'fast' && !(isTouch && how === 'auto');
     this.scale = how === 'fast' ? (isTouch ? 0.8 : 0.6) : Math.min(window.devicePixelRatio, isTouch && how === 'auto' ? 1.4 : 2); // a phone starts lighter; it has many small pixels
+    if (this.lite) this.scale = Math.min(window.devicePixelRatio, 1.15);
     this.resize();
+  }
+
+  /** Optimized for a phone, or not. What it leaves out is what costs a phone the most and is missed the least; see Lite.js. */
+  setLite(on) {
+    if (on === this.lite) return; this.lite = on; LITE.value = +on; const { shadow } = this.sun;
+    shadow.mapSize.setScalar(on ? 1024 : 2048); shadow.map?.dispose(); shadow.map = null; this.post.setLite(on);
+    if (!on) this.thin.clear(); this.setPicture(this.picture);
   }
 
   /** On a slower graphics card, give up sharpness before smoothness. */
@@ -124,8 +133,9 @@ export class SceneRenderer {
     this.last = now;
     if (dt > 1.5) return; // a pause, such as another tab or the lab, not a slow frame
     this.slow = dt > 1 / 42 ? this.slow + dt : Math.max(0, this.slow - 2 * dt);
-    if (this.picture !== 'auto' || this.slow < 2.5 || this.scale <= 0.6) return;
+    if ((this.picture !== 'auto' && !this.lite) || this.slow < 2.5 || this.scale <= 0.6) return;
     this.slow = 0;
+    if (this.lite && this.scale < 0.85 && dt < 1 / 27) return; // a phone that saves its battery stops at 30: no use giving up more for that
     if (this.post.fine && this.scale <= 1) { this.post.fine = false; return; } // first the shade where things touch
     this.scale = Math.max(0.6, this.scale * 0.8);
     this.resize();
@@ -133,13 +143,15 @@ export class SceneRenderer {
 
   render(dt = 0) {
     this.watchSpeed();
-    if (this.room) { Weather.indoors(); this.post.render(this.room, this.camera, null, 0, { reach: 0.5, dark: 0.95 }); return; } // indoors: a world of its own, and no sun
+    if (this.room) { if (this.lite) this.thin.clear(); Weather.indoors(); this.post.render(this.room, this.camera, null, 0, { reach: 0.5, dark: 0.95 }); return; } // indoors: a world of its own, and no sun
     this.tone(); this.scenery.look.uFine.value = +this.post.fine; if (this.seen !== this.weather.version) { this.seen = this.weather.version; this.around.on = false; this.around.side = 0; } // look round again
     this.sea.update(dt, this.camera, this.weather.state.sea, this.post.fine);
     for (const s of this.sprays) s.fine = this.post.fine;
-    this.scenery.update(dt); for (const f of this.forests) f.update(this.camera.position);
+    this.scenery.update(dt); for (const f of this.forests) f.update(this.camera, this.lite);
     if (this.air > 0.99 && !this.around.on && this.around.step(this.renderer, this.scene, SPOT, { shadows: false })) outdoors(this.around, SPOT);
-    this.post.render(this.scene, this.camera, this.sun, this.air);
+    if (!this.lite) { this.post.render(this.scene, this.camera, this.sun, this.air); return; }
+    this.thin.update(this.scene, this.camera); const fast = this.eye.distanceToSquared(this.camera.position) > 0.02, cast = this.renderer.shadowMap; this.eye.copy(this.camera.position); // on foot, shadows every other picture
+    cast.autoUpdate = false; cast.needsUpdate = fast || (this.odd = !this.odd) || !this.sun.shadow.map; this.post.render(this.scene, this.camera, this.sun, 0); cast.autoUpdate = true;
   }
 
   /** What the shiny things in a room mirror, taken as she goes in. */

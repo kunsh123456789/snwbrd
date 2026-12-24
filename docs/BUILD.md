@@ -97,3 +97,5 @@ A setting, on to begin with (`sus`). Off: no boot in his face and no print of it
 
 `src/touch/`: `Swipes.js` says what two thumbs mean while she rides and `Tilt.js` how the phone is held; neither knows the page. `Touch.js` gives them the fingers and puts what comes out over the keys in `core/Input.js`; `fingers()` in main.js says which buttons there are. Test: `npm run test:touch`.
 Tilt needs the `motion` capability on claude.ai and a browser: in the Claude app the events never come, and the left thumb steers.
+
+"Optimize for phone" (Settings, on a phone only; on unless turned off): `Scene.setLite`, and `render/Lite.js` for what is left out: things too small to see from here, those of many alike that are out of the picture, half the grid lines far off, finer snow shading, bigger shadow maps. `LITE.value` is there for shaders. It never touches anybody's `visible`, `count` or matrices. Test: `npm run test:lite`.
