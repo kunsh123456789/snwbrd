@@ -59,6 +59,7 @@ export class Intro {
     if (this.filming) return this.show(null);
     if (home) { this.over(); this.stop(); return this.onHome(); }
     if (!riding) return this.show(null);
+    if (this.meet) return this.show(null); // first who is who, then the keys
     this.lessons.update(dt, this.rider, this.tricks);
     if (this.lessons.over) { this.over(); return this.show(null); }
     this.show({ ...this.lessons.lesson, done: this.lessons.done, learnt: this.lessons.learnt, skip: true });
@@ -68,7 +69,7 @@ export class Intro {
     const r = this.rider, s = r.state;
     r.body.setLinvel(_t.copy(s.forward).multiplyScalar(flying ? 7.5 : START_SPEED).addScaledVector(UP, flying ? 2.6 : 0), true);
     r.input.jump = !flying;
-    this.say('Top of the slope, piggy. Here we go!', 'joy');
+    this.say('That\'s me in front, piggy. You\'re right behind me. Keep up, here we go!', 'joy');
   }
 
   /** The chase camera has been set for this frame; until the shot is over, come round to it from in front of her. */

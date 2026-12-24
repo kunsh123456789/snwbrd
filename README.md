@@ -48,6 +48,7 @@ do not know about any of it. At night the lamps and lit windows light the villag
 ### The camera
 `render/CameraRig.js` stays behind her on the slope: it steps round trees (`dodge`), and when she is high in the air it rises and looks down to where she will land (`above`). In the village `Resort.follow` does it.
 `render/Operator.js` is the person holding it (her assistant, see `docs/STORY.md`): an unsteady hand, knees that give at a hard landing, steps when she walks or runs, and how much melted snow is on the glass. It only adds to where the camera already is, and never goes nearer to her by itself.
+So that nobody takes the camera for her eyes, his own hands are at the foot of the picture wherever they are free (`story/OwnHands.js`, called from `whoseEyes` in `main.js`): they swing as he runs, go out to the sides behind her board, and clap at a good landing. Each is one baked mesh and its line, so four draws in all. *Settings > Your hands* hides them. The first time, `hud/WhoIsWho.js` labels the two of them (`progress.whoIs`), and the lessons wait for it.  
 The glass is in `Post.js` (`LENS_GLSL`): what is behind her goes out of focus when you look at her from the front (C) or she talks to somebody, and drops sit at the edges in falling snow and after a landing in powder. Settings has *Camera: Handheld / Steady*; with reduced motion it is always steady. Checked by `npm run test:camera`.
 
 

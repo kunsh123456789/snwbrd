@@ -13,7 +13,7 @@ The plan for the story. **Nothing here is in the game yet** unless it says so.
 
 ## Who is who
 
-- **You** are Lily's assistant. In the lab you are at the table yourself. On the mountain and in the village you steer Lily, and the camera behind her **is** you, running after her with her things. It plays the same as before. On the ski lift you are in the seat next to her.
+- **You** are Lily's assistant. In the lab you are at the table yourself. On the mountain and in the village you steer Lily, and the camera behind her **is** you, running after her with her things. It plays the same as before. *In the game:* your own hands are at the foot of the picture there, and the first time two labels say who is who. On the ski lift you are in the seat next to her.
 - **Lily** built the snow machine. She says there were eight parts.
 - **The old woman** in the garage says Lily is lying. Only the player hears it.
 - **The missing assistant**: somebody Lily lost on the mountain. Why she built the signal.
