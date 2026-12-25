@@ -132,6 +132,9 @@ The `sheet` rider has her own animations:
 - **The lab** has its own version of that (`lab/bays/Kit.js`): the same materials by lamplight (`homely` in `skins.js`), each room dark in its own corners (`settle`), plus coals, fur, enamel, card, and `coat()` for clothes on hangers. The board's parts and her stool use it too, but in their own true colours (`onBench` in `parts.js`). Lily and the skier in the basement stay as they were.
 - **Light:** `render/Post.js` darkens where things touch (from the depth of the picture, at half size; off when the picture is *fast*, and the first thing to go when the game is slow). `render/Around.js` takes what is all round the village and each room once, for metal, glass and enamel to mirror and for walls to pass light on. Drawn people are marked (`drawn` in `wardrobe/painted.js`) and hardly touched by it.
 - **Fire, smoke and sparks:** every fire is `render/flames.js`; chimney smoke, steam and the film's explosion are `render/Fumes.js` (one drawing for all the clouds); sparks are streaks that cool from white to red (`render/Sparks.js`).
+- **Woods** beside the pistes (`render/Flanks.js`): a forest on both flanks, clear of the lifts, with its shade laid on the peaks. Not in the *fast* picture, nor out in the wild.
+- **Glitter** (`render/glitter.js`): crystals that flash as you move, thickest on the road of light toward the sun. Used by both snows, slope and village; not in the *fast* picture.
+- **Villagers' talk**: `lines.js` holds the first exchanges and `people/chatter.js` the rest (`MORE`), with what they say about the weather (`NOTICED`). `tests/flanks.test.js` checks these and the woods.
 - **Firs** (`render/Trees.js`): bent sheets with a picture of a branch, whole up to `NEAR` metres away and simpler beyond. The picture is drawn in Blender by `tools/fir_bough.py` (`pip install bpy pillow`).
 
 ## Tricks
