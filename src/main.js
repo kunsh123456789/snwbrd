@@ -646,6 +646,7 @@ function openLab() { gfx.thin.clear(); jobsDone(); earnedOutfits();
 }
 /** Straight to a scene, from the title or while paused. */
 function playScene(scene) {
+  offTheRoad();
   if (scene.where === 'lift') { if (lab?.active) closeLab(); if (!resort.title) menu.resume(false); resort.ui.fade(() => { results.hide(); intro.stop(); finale.stop(); finale.settle(); riding(false); resort.enter('gate'); resort.ui.fading = null; resort.ride(scene); }); return; }
   if (resort.title) resort.enter('lab'); else menu.resume(false);
   if (!lab?.active) openLab();
@@ -717,9 +718,9 @@ cam.trunks = (p) => { const out = [], z0 = p.z - 3, z1 = p.z + 12; if (place ===
 cam.blocked = (x, y, z) => place === yard && inside(x, y - TERRACE.y, z, resort.walker.walls);
 reset();
 
-resort.waiting = () => { for (const r of RUNS) story.climb(r.id); if (story.state.tongue) story.put({ tongue: false }); lie(); return RUNS.map((r) => story.lift(r.id)).find(Boolean) ?? null; };
+resort.waiting = () => { for (const r of RUNS) story.climb(r.id); if (story.state.tongue) story.put({ tongue: false }); lie(); const now = RUNS.find((r) => story.lies(r)); return (now && story.lift(now.id)) ?? RUNS.map((r) => story.lift(r.id)).find(Boolean) ?? null; }; // what belongs to this ride before what was skipped earlier
 /** Which gate the light stands over: the one picked on the map, or the run the story goes on with. */
-resort.wish = () => resort.aim ?? RUNS.find((r) => story.lies(r))?.id ?? null;
+resort.wish = () => resort.aim ?? RUNS.find((r) => story.lies(r))?.id ?? resort.told ?? null; // what he picked, where the part lies, or what they talked about
 resort.onTold = (scene, picked) => story.tell(scene.id, picked);
 /** The story's steps as they stand now, for the list under the map and for the arrow over the place to go. */
 const quests = () => errands.list ?? ({ ...todo({ at: story.state.at, seenLab: resort.seenLab || !!lab?.active, told: (id) => story.told(id), has: (p) => story.has(p), on: (resort.active ? !resort.title && resort.mode === 'foot' && resort.walker.position.z < SEAM && !resort.atTop : place === hill) ? run?.id : null }), jobs: story.jobs.filter((j) => j.open && !j.done) });
@@ -1014,7 +1015,7 @@ function onTheRoad(dt) {
 }
 function freeRide() { if (!resort.active) return; gfx.weather.turn(); resort.leave(); riding(true); newHill(); }
 function toVillage(where) {
-  homeAgain();
+  offTheRoad(); homeAgain();
   results.hide(); score.cancel();
   finale.stop();
   if (!run || (where === 'title' && run !== RUNS[0])) newHill(RUNS[0].seed, RUNS[0]); // the resort's own hill, not the random one
@@ -1205,7 +1206,7 @@ const carry = new Carry(gfx.scene), errands = resort.task = new Errands({ resort
 errands.marked = () => stamp.prints > 0; errands.calm = () => calmly.matches;
 /** The garage: she has something for him in there, and after that there is only the board. */
 resort.garage = () => (story.told('core') === undefined || errands.on ? null : story.told('garage') === undefined ? 'Go into the garage' : story.has('ninth') ? null : 'Pick up the old board');
-resort.onGarage = () => { if (story.told('garage') !== undefined) resort.ui.fade(downTheRoad); else { story.reach(9); errands.begin('garage'); } };
+resort.onGarage = () => { if (story.told('garage') !== undefined) resort.ui.fade(downTheRoad); else { story.reach(9); living?.quit(); errands.begin('garage'); } };
 function startErrand(id) { resort.ui.fade(() => { closet.close(); if (lab?.active) lab.leave(); toVillage('lab'); errands.begin(id); }); }
 /** After the camera: his hands, and whether it can go on. */
 function errand(dt) {
@@ -1260,7 +1261,7 @@ living = new Living({
   sky: { dark: () => gfx.weather.state.air.night > 0.75, held: () => (gfx.weather.held ? { ...gfx.weather.held } : null), hold: (o) => gfx.weather.hold(o, true), back: (o) => { if (o) gfx.weather.hold(o, true); else gfx.weather.let(); } },
   busy: () => !!(errands.on || toyRace.on || stamp.on || lying.now || resort.aboard || town.run || results.on), away: (n) => !!(lab?.active || resort.title || intro.on || finale.on || road.on || (!n.hill && !town.her())),
   rider: () => (resort.active || place !== hill ? null : rider.state.position), ride: (x, z) => errands.ride(x, z), foot: (x, z, h) => { const w = resort.walker; tricks.bank(); riding(false); resort.enter('finish'); w.place(x, resort.groundAt(x, z + TERRACE.z).y, z + TERRACE.z, h); resort.yaw = h; resort.follow(1, true); },
-  run: (id, then) => resort.ui.travel(() => { const r = RUNS.find((q) => q.id === id); if (run !== r) newHill(r.seed, r); resort.leave(); riding(true); reset(); look.take(); then(); }), redraw: () => town.redraw(),
+  run: (id, then) => resort.ui.travel(() => { const r = RUNS.find((q) => q.id === id); story.climb(id); if (run !== r) newHill(r.seed, r); resort.leave(); riding(true); reset(); look.take(); then(); }), redraw: () => town.redraw(),
 });
 /** Whose counter it is, where it is none of the shops'. */
 const mine = (g) => g.kind === 'deco', counters = { counter: (id) => living.counter(id) ?? town.counter(id), tabs: (id) => living.tabs(id) ?? town.tabs(id), bar: (g) => (mine(g) ? living.stands(g) : town.bar(g)), tag: (g) => (mine(g) ? living : town).tag(g), take: (g) => (mine(g) ? living : town).take(g) };

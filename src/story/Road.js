@@ -36,7 +36,8 @@ export class Road {
   }
 
   start() {
-    this.build(); this.on = true; this.scene.add(this.group); this.ride = new Ride(this.hill.terrain); Object.assign(this, { phase: 'straps', t: 0, tries: 0, look: { yaw: 0, pitch: 0, idle: 9 }, eyeYaw: null, pitch: -1.02, roll: 0, sky: 'night', cut: 0, lit: 1, steps: null, path: [], line: null, breath: 1, cough: 0.6, took: 0, ended: false, high: 0.86, shown: 0, burst: 0 }); this.feet[0].straps.open(1); this.feet[1].straps.open(0);
+    this.build(); this.on = true; this.scene.add(this.group); this.ride = new Ride(this.hill.terrain); Object.assign(this, { phase: 'straps', t: 0, tries: 0, look: { yaw: 0, pitch: 0, idle: 9 }, eyeYaw: null, pitch: -1.02, roll: 0, sky: 'night', cut: 0, lit: 1, steps: null, path: [], line: null, breath: 1, cough: 0.6, took: 0, ended: false, called: false, clicked: 0, slipped: false, started: false, dark: false, putt: 0, next: null, high: 0.86, shown: 0, burst: 0 }); // all of it, or a second time he waits for her voice for ever
+    this.feet[0].straps.open(1); this.feet[1].straps.open(0);
     const { terrain, slope, bumps } = this.hill, at = (x, s, o) => { bumps.point(x, s, o.position); bumps.normal(x, s, this.hill.map.sample(x, s, {}), _a); o.quaternion.setFromRotationMatrix(this.basis(0, _a)); return o; }, c = terrain.centre(CAMP);
     at(c, CAMP + 1.2, this.camp); at(c - 0.34, CAMP + 0.42, this.part); this.part.position.y += 0.1; this.part.quaternion.multiply(facing(0.5, 0.1, 0.12)); this.partAt = this.part.position.clone(); this.partTurn = this.part.quaternion.clone(); at(c - 0.02, CAMP + 0.62, this.glove); this.glove.position.y += 0.075; this.glove.quaternion.multiply(facing(-0.9, 0.05, 0.1)); this.part.visible = this.glove.visible = this.camp.visible = true;
     document.body.classList.add('on-road'); this.ask(ROAD.straps[0], 1.2);
