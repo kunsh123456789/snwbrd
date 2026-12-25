@@ -97,8 +97,6 @@ const jeans = (t, { hem = 0.792, color = '#6d96c6', dark = '#4d77aa', pale = '#d
   seam([[0, 0.982], [0, 0.930], [0, 0.885]]); seam([[0.018, 0.982], [0.019, 0.930], [0.010, 0.900], [0, 0.888]], '#d99a4a', 0.0012); for (const s of side) { seam([[s * 0.070, 0.982], [s * 0.082, 0.952], [s * 0.112, 0.932], [s * 0.140, 0.930]]); seam([[s * 0.040, 0.950, -1], [s * 0.040, 0.892, -1], [s * 0.075, 0.876, -1], [s * 0.110, 0.892, -1], [s * 0.110, 0.950, -1], [s * 0.040, 0.950, -1]], '#d99a4a', 0.0014); for (const [x, f] of [[0.095, 1], [0.060, -1]]) t.box([0.009, 0.034, 0.006], [s * x, 0.996, f > 0 ? front(t, s * x, 0.996) + 0.0125 : back(t, s * x, 0.996) - 0.0125], dark, 'hips'); }
   t.ball(0.0075, [0, 0.997, front(t, 0, 0.997) + 0.012], '#c9a052', 'hips', [1, 1, 0.5], 1);
 };
-/** A fine chain with something on it. */
-const chain = (t, color, low = 0.040, charm = 0.0065) => { const at = (a) => { const x = Math.sin(a) * 0.062, c = Math.cos(a), y = 1.500 - low * Math.max(0, c) - 0.006 * c; return [x, y, c > 0 ? front(t, x, y) + 0.003 : back(t, x, y) - 0.003]; }; { const p = Array.from({ length: 33 }, (_, i) => at((i / 32) * Math.PI * 2)); t.tube(p, p.map(() => 0.0014), color, 'neck', 4); } const [x, y, z] = at(0); t.ball(charm, [x, y - 0.010, z + 0.002], color, 'chest', [1, 1, 0.5], 1); };
 /** A dress from her waist down: close at the top, and out over her hips. `hem`: how low it comes. Returns how the edge of it hangs. */
 const gown = (t, color, { hem = 0.80, wide = 0.262, deep = 0.222, pleats = 22, wave = 0.04 } = {}) => {
   const body = with_(t, 'BODY'), hold = (x, y, z) => { if (y > 1.05) return body(x, y, z); const k = (1 - THREE.MathUtils.smoothstep(y, 0.80, 1.05)) * 0.66, s = THREE.MathUtils.smoothstep(x, -0.09, 0.09); return [['hips', 1 - k], ['thigh.L', k * s], ['thigh.R', k * (1 - s)]]; }, rows = (d) => [[1.145, 0.096, 0.076, 0.012], [1.095, 0.099, 0.075, 0.013], [1.045, 0.134, 0.100, -0.002], [0.985, 0.188, 0.152, -0.024], [0.90, 0.218, 0.180, -0.026], [(hem + 0.90) / 2, (wide + 0.212) / 2 + 0.004, (deep + 0.172) / 2 + 0.004, -0.014], [hem, wide, deep, -0.010]].map(([y, w, e, z]) => [y, w - d, e - d, z]);
@@ -214,8 +212,6 @@ export const SUMMERS = {
         const star = flat(...Array.from({ length: 10 }, (_, i) => { const r = i % 2 ? 0.015 : 0.034, a = (i / 10) * Math.PI * 2 + 0.2 * s; return [Math.sin(a) * r, Math.cos(a) * r]; })), y = up(1.372); t.add(new THREE.ExtrudeGeometry(star, { depth: 0.007, bevelEnabled: false }).rotateY(s * 0.55).translate(s * 0.104, y, front(t, s * 0.104, y) + 0.014), '#f6eef4', with_(t, 'BODY'), 0);
         t.add(new THREE.TorusGeometry(0.024, 0.0062, 8, 20).rotateY(s * 1.05).translate(s * 0.150, up(0.994), 0.052), GOLD, 'hips', 0.03);
       }
-      const beads = ring(26, (a) => { const x = Math.sin(a) * 0.062, c = Math.cos(a), y = 1.500 - 0.030 * Math.max(0, c) - 0.006 * c; return [x, y, c > 0 ? front(t, x, y) + 0.004 : back(t, x, y) - 0.004]; }); beads.forEach((p, i) => t.ball(0.0062, p, i % 4 ? '#e8dcc8' : '#b59a6a', 'neck', [1, 1, 1], 1));
-      for (const [x, l] of [[0, 0.020], [-0.026, 0.013], [0.026, 0.013]]) { const y = 1.462 - l + 0.24 * Math.abs(x), z = front(t, x, y) + 0.010; t.add(new THREE.OctahedronGeometry(1).scale(0.0062, l, 0.0050).translate(x, y, z), '#8f4fc0', 'chest', 0.12); }
       band(t, 0.655, GOLD, 0.040, 0.0042, -1); band(t, 0.640, '#8f8672', 0.040, 0.0030, -1); sandals(t, RED);
     },
     crown(t) {
@@ -227,11 +223,11 @@ export const SUMMERS = {
 
   // ---- three more for the pool: they come with the first (styles.js)
   polka: { ...SUMMER, hair: '#2a2024', deck: 'dotty', eyes: ['#6a4230', '#e8b48a'],
-    sew(t) { const WHITE = '#faf6f3', DOT = '#4a3038'; bare(t); halter(t, WHITE, '#d8c4c8'); brief(t, WHITE, '#d8c4c8'); dots(t, cup, DOT, [1.236, 1.44], 0.15); dots(t, (x, y, z) => BRIEF(x, along(UP, y, 1, 0), z), DOT, [0.835, 0.985], 0.165); navel(t); chain(t, '#e0b04a', 0.026, 0.0040); chain(t, '#e0b04a', 0.052); sandals(t, WHITE); } },
+    sew(t) { const WHITE = '#faf6f3', DOT = '#4a3038'; bare(t); halter(t, WHITE, '#d8c4c8'); brief(t, WHITE, '#d8c4c8'); dots(t, cup, DOT, [1.236, 1.44], 0.15); dots(t, (x, y, z) => BRIEF(x, along(UP, y, 1, 0), z), DOT, [0.835, 0.985], 0.165); navel(t); sandals(t, WHITE); } },
   nightswim: { ...SUMMER, hair: '#1b181d', deck: 'moonsea', eyes: ['#4a3428', '#d8a878'],
     sew(t) { const BLACK = '#1f1d22', CREAM = '#e6dac4'; bare(t); halter(t, BLACK, CREAM); brief(t, BLACK, CREAM); navel(t); { const y = up(1.040), z = front(t, 0, y); t.ball(0.0042, [0, y + 0.010, z + 0.003], '#e9c46a', 'spine', [1, 1, 1], 1); } for (const s of side) t.ball(0.0055, [s * 0.098, 1.672, 0.006], '#e9c46a', 'head', [1, 1, 1], 1); band(t, 0.655, CREAM, 0.040, 0.0036, 1); sandals(t, CREAM); } },
   denim: { ...SUMMER, deck: 'jeans',
-    sew(t) { const BLACK = '#232127'; bare(t); halter(t, BLACK); jeans(t); navel(t); chain(t, '#d9dde4', 0.030, 0.0050); band(t, 0.655, '#d99a4a', 0.040, 0.0040, -1); band(t, 0.640, '#5fb0b8', 0.040, 0.0032, -1); shoes(t, '#f4f1ee', { under: '#ffffff', laced: '#d9d5d2', stripe: '#6d96c6' }); } },
+    sew(t) { const BLACK = '#232127'; bare(t); halter(t, BLACK); jeans(t); navel(t); band(t, 0.655, '#d99a4a', 0.040, 0.0040, -1); band(t, 0.640, '#5fb0b8', 0.040, 0.0032, -1); shoes(t, '#f4f1ee', { under: '#ffffff', laced: '#d9d5d2', stripe: '#6d96c6' }); } },
   // ---- baked, iced, and far too warm for up here. A gingerbread Lily, for Christmas
   gingerbread: { ...SUMMER, hair: '#e6cf86', deck: 'cookie', eyes: ['#2f8f45', '#a8f0a0'],
     sew(t) {
@@ -269,9 +265,8 @@ export const SUMMERS = {
       for (const f of [1, -1]) rope(Array.from({ length: 13 }, (_, i) => { const x = (i - 6) * 0.0225, y = top - (f > 0 ? 0.010 * Math.exp(-((x / 0.022) ** 2)) : 0); return [x, y, f > 0 ? front(t, x, y) + 0.010 : back(t, x, y) - 0.008]; }), 0.0165, hold);
       for (const y of [1.325, 1.215]) t.ball(0.017, [0, up(y), front(t, 0, up(y)) + 0.016], FUR, hold(0, up(y), front(t, 0, up(y))), [1, 1, 1], 2);
       raw(t, (x, y) => Math.min(0.021 - Math.abs(y - 1.112), 0.25 - Math.abs(x)), BLACK, 0.0165, 0.0135); { const z = front(t, 0, 1.112) + 0.020, on = hold(0, 1.112, z); t.box([0.056, 0.050, 0.010], [0, 1.112, z], GOLD, on); t.box([0.034, 0.028, 0.012], [0, 1.112, z + 0.001], BLACK, on); t.box([0.020, 0.007, 0.012], [0.010, 1.112, z + 0.002], GOLD, on); }
-      // long gloves, holly at her throat, and boots that have been down a few chimneys
+      // long gloves, and boots that have been down a few chimneys
       gloves(t, RED, 0.375); for (const s of side) rope(ring(12, (a) => [s * out(0.372), armLine(out(0.372)) + 0.043 * Math.cos(a), 0.043 * Math.sin(a)]), 0.018, bone('upper_arm', s));
-      raw(t, (x, y) => Math.min(0.0085 - Math.abs(y - 1.512), 0.12 - Math.abs(x)), RED, 0.0065, 0.0050); { const y = 1.500, z = front(t, 0, 1.512) + 0.012, leaf = flat([0, 0], [0.012, 0.013], [0.020, 0.008], [0.030, 0.016], [0.037, 0.007], [0.050, 0], [0.037, -0.007], [0.030, -0.016], [0.020, -0.008], [0.012, -0.013]); for (const s of side) t.add(new THREE.ExtrudeGeometry(leaf, { depth: 0.004, bevelEnabled: false }).rotateY(-0.35).rotateZ(s > 0 ? -0.35 : Math.PI + 0.35).translate(0, y, z + (s > 0 ? 0 : 0.004)), '#2f8a48', 'neck', 0.10); for (const [x, h] of [[-0.007, 0.004], [0.007, 0.004], [0, -0.007]]) t.ball(0.0072, [x, y + h, z + 0.010], '#e0303f', 'neck', [1, 1, 1], 1); }
       boots(t, RED, (x, y, z) => 0.215 + 0.12 * Math.abs(z + 0.012)); sole(t, BLACK, 0.024, 0.0085); raw(t, (x, y) => 0.006 - Math.abs(y - 0.150), '#8f1524', 0.0110, 0.0098);
     },
     crown(t) {
