@@ -4,9 +4,10 @@ import { USUAL, colorOf, tidyLook } from './styles.js';
 import { deck } from './deck.js';
 import { COSTUMES } from './costumes.js';
 import { scatter } from './riding.js';
-import { paint, brush, drawn, outline, erase, painted } from './painted.js';
+import { paint, brush, drawn, outline, erase, painted, EYES } from './painted.js';
 import { FIT, KINDS, has, sewn } from './sewn.js';
 import { reach, with_ } from './body.js';
+import { Loose } from './loose.js';
 import { Wings } from './wings.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
@@ -58,7 +59,7 @@ export class Wardrobe {
     }
     this.lilies = this.lilies.filter((o) => !hairOnly || o.model !== model).concat(l); this.dress(l); this.wing(l);
   }
-  remove(model) { this.lilies = this.lilies.filter((l) => l.model !== model); }
+  remove(model) { for (const l of this.lilies) if (l.model === model) l.loose?.remove(); this.lilies = this.lilies.filter((l) => l.model !== model); }
 
   wear(look) { this.look = tidyLook(look); for (const l of this.lilies) { this.dress(l); this.wing(l); } }
   /** Her wings, over whatever else she has on. */
@@ -66,10 +67,13 @@ export class Wardrobe {
   /** Every frame: see Wings.update. */
   fly(dt, how) { for (const l of this.lilies) l.wings?.update(dt, how); }
 
+  /** After she has been posed, just before she is drawn: hair that is really loose. See Loose.update. */
+  trail(dt, how) { for (const l of this.lilies) l.loose?.update(dt, how); }
+
   dress(l) {
     const k = this.look; let whole = COSTUMES[k.costume]; if ((whole?.old && this.wants('old')) || (whole?.lab && this.wants('lab'))) whole = null; // in her usual things until it is here
     this.hair(l, whole?.hair ?? colorOf('hair', k), !l.hairOnly && (whole ? (whole.under || whole.tuck) : COVERS.has(k.hat)), whole?.tip);
-    const art = deck(whole && k.board === 'peaks' ? whole.deck : k.board); if (!l.hairOnly) for (const { m, map, color } of l.deckMat) { m.map = art ?? map; if (art) m.color.set('#ffffff'); else m.color.copy(color); m.needsUpdate = true; }
+    this.loosen(l, whole); EYES.wear(whole?.eyes); l.dressed = true; const art = deck(whole && k.board === 'peaks' ? whole.deck : k.board); if (!l.hairOnly) for (const { m, map, color } of l.deckMat) { m.map = art ?? map; if (art) m.color.set('#ffffff'); else m.color.copy(color); m.needsUpdate = true; }
     if (l.hairOnly) return;
     this.dye(l, 'GLOVES', whole ? (whole.gloves ? () => whole.gloves : null) : mitts(k)); this.dye(l, 'BOOTS', whole?.boots ? () => whole.boots : null);
     const made = !!whole?.old || !!whole?.lab || (!!whole?.made && has(whole.made(k))); this.show(l, 'HEAD', !whole?.old); for (const n of WINTER) this.show(l, n, !whole?.body && !whole?.off?.includes(n)); this.crop(l, whole?.crop ?? null); for (const n of ['GLOVES', 'BOOTS', 'SKIN']) this.show(l, n, !made); this.show(l, 'HAIR', !whole?.bald); this.show(l, 'EARS', !whole?.earless?.(k)); this.fit(l, made && !whole.old);
@@ -94,6 +98,7 @@ export class Wardrobe {
     this.dye(l, 'PANTS_hips', flat); this.dye(l, 'PANTS_legs', flat); this.showLegs(l, own);
     this.sew(l, own ? null : pc);
   }
+  loosen(l, whole) { const on = whole && !l.hairOnly && (whole.mane || whole.friend || whole.lights) ? whole : null; if ((l.loose?.whole ?? null) === on) return; l.loose?.remove(); l.loose = on && new Loose(on, l.parts.JACKET, l.kinds[KINDS.indexOf('hair')], !!l.dressed); }
   /** Her head, a little bigger and lower on her neck, for a body that isn't wrapped up to the chin. */
   fit(l, on) { for (const n of ['HEAD', 'EARS', 'HAIR']) { const m = l.parts[n]; if (!m || !!m.userData.fitted === on) continue; m.userData.fitted = on; for (const o of [m, m.ink]) { if (!o) continue; o.userData.bind ??= o.bindMatrix.clone(); o.bindMatrix.copy(o.userData.bind); if (on) o.bindMatrix.multiply(FIT); } } }
   /** Her jacket cut off at a height, or whole again. What was below is folded in under the edge. */

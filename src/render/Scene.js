@@ -142,7 +142,7 @@ export class SceneRenderer {
     this.resize();
   }
 
-  render(dt = 0) {
+  render(dt = 0) { this.before?.(dt);
     this.watchSpeed();
     if (this.room) { if (this.lite) this.thin.clear(); Weather.indoors(); this.post.render(this.room, this.camera, null, 0, { reach: 0.5, dark: 0.95 }); return; } // indoors: a world of its own, and no sun
     this.tone(); this.scenery.look.uFine.value = +this.post.fine; if (this.seen !== this.weather.version) { this.seen = this.weather.version; this.around.on = false; this.around.side = 0; } // look round again
