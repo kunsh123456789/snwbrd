@@ -24,6 +24,9 @@ export class Effects {
       s = c.createOscillator(); const f = hz ?? (name === 'buzz' ? 92 : NOTE) * rate, long = name === 'note' ? 0.42 : name === 'buzz' ? 0.34 : 0.06; s.type = name === 'buzz' ? 'sawtooth' : 'triangle';
       s.frequency.setValueAtTime(f, t); if (name === 'voice') s.frequency.exponentialRampToValueAtTime(f * 0.9, t + long);
       g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(gain, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + long); stop = t + long + 0.02;
+    } else if (name === 'siren') {                                                  // on its pole in the square: up, and down again
+      const long = 2.1, f = 330 * rate, low = c.createBiquadFilter(); s = c.createOscillator(); s.type = 'sawtooth'; low.type = 'lowpass'; low.frequency.value = 1300; s.frequency.setValueAtTime(f, t); s.frequency.exponentialRampToValueAtTime(f * 2, t + long * 0.5); s.frequency.exponentialRampToValueAtTime(f, t + long);
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(gain, t + 0.2); g.gain.setValueAtTime(gain, t + long - 0.3); g.gain.exponentialRampToValueAtTime(0.0001, t + long); stop = t + long + 0.02; s.connect(low); s = Object.assign(s, { from: low });
     } else if (name === 'bark') {                                                   // a grown man
       s = c.createOscillator(); s.type = 'sawtooth'; const f = 210 * rate, low = c.createBiquadFilter(); low.type = 'lowpass'; low.frequency.value = 1100; low.Q.value = 3; s.frequency.setValueAtTime(f * 0.8, t); s.frequency.exponentialRampToValueAtTime(f * 1.7, t + 0.05); s.frequency.exponentialRampToValueAtTime(f * 0.6, t + 0.17);
       g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(gain, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.2); stop = t + 0.22; s.connect(low); s = Object.assign(s, { from: low });

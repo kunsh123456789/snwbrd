@@ -12,6 +12,7 @@ const { Save } = await import('../src/core/Save.js');
 const { merge } = await import('../src/core/merge.js');
 const { Purse } = await import('../src/shop/Purse.js');
 const { SHOPS, GOODS, SNACKS, COUNTERS, LISTS, soldAt } = await import('../src/shop/goods.js');
+const { BAR_ROOM } = await import('../src/resort/live/homes.js');
 const { WOOLLENS, TABS, anyLook, tidyLook } = await import('../src/wardrobe/styles.js');
 const { TALK, SOLD_WITH, BOUGHT, COOKIE, WELCOME } = await import('../src/resort/people/lines.js');
 const { EGGS, Eggs } = await import('../src/wardrobe/eggs.js');
@@ -36,7 +37,7 @@ check('the closet knows the woollens by those names', [...WOOLLENS].every((w) =>
 check('names, prices and words agree with the lab', GOODS.filter((g) => g.kind === 'part').every((g) => g.name === PARTS[g.id].name) && GOODS.every((g) => g.price > 0 && g.about));
 check('the used parts lie after all the others, so old boards stay as they were', ALL.slice(-11, -7).every((id) => SOLD.has(id)) && ![...ALL.slice(0, -11), ...ALL.slice(-7)].some((id) => SOLD.has(id)));
 check('every shop has somebody in it', Object.keys(SHOPS).every((id) => id === 'photo' || CROWD.some((p) => p.spot === id) || Object.values(COUNTERS).some((c) => (c.shop === id || LISTS.some((l) => l[0][0] === c.shop && l.some(([q]) => q === id))) && CAST.some((p) => p.id === c.who) && WELCOME[c.shop].length)));
-check('the counters indoors are inside their rooms, and she can get to them', Object.entries(COUNTERS).every(([door, { at: [x, z], clerk: c }]) => { const r = PLANS[door]; return r && Math.abs(x) < r.w / 2 - 0.4 && Math.abs(z) < r.d / 2 - 0.4 && Math.abs(c.x) < r.w / 2 && Math.hypot(c.x - x, c.z - z) < 2.2; }));
+check('the counters indoors are inside their rooms, and she can get to them', Object.entries(COUNTERS).every(([door, { at: [x, z], clerk: c }]) => { const r = PLANS[door] ?? { BAR: BAR_ROOM }[door]; return r && Math.abs(x) < r.w / 2 - 0.4 && Math.abs(z) < r.d / 2 - 0.4 && Math.abs(c.x) < r.w / 2 && Math.hypot(c.x - x, c.z - z) < 2.2; }));
 check('every outfit in the shop is one of the costumes, by the same name, and the other way about', of('outfit') === Object.values(EGGS).filter((e) => e.sold).map((e) => e.sold).sort().join() && Object.entries(EGGS).every(([id, e]) => !e.sold || (e.sold === `costume.${id}` && GOODS.find((g) => g.id === e.sold).name === e.name)) && soldAt('costume.neon') === 'Sold at the sport shop' && soldAt('hat.pig') === 'Sold at Woollens');
 check('every board in the shop has a picture of its own, and there is nothing to hire', SHOPS.boards.goods.length === 9 && SHOPS.boards.goods.every((g) => g.id.startsWith('board.') && DECKS[g.id.slice(6)]) && !GOODS.some((g) => g.kind === 'hire'));
 { // outfits for what is done out there
