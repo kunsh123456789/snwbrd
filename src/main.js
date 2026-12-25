@@ -1238,7 +1238,7 @@ function herAndHim(dt) {
   }
   w.glance = (shy -= dt) > 0 ? { yaw: 1.1, pitch: 0.12 } : null;
   if (!story.sussy) owed = null;
-  if (owed && spared < 0 && !busy && !chatter.line && !lying.now && !w.busy && !w.air && (owed === 'stare' || w.still > 0.8)) { stamp.start(owed === 'stare'); owed = null; spared = 45; }
+  if (owed && spared < 0 && !busy && !chatter.line && !lying.now && !w.busy && !w.air && (owed === 'stare' || w.still > 0.8)) { if (story.told('listen') !== undefined && story.told('spared') === undefined) { stamp.spare(); story.tell('spared', ''); } else stamp.start(owed === 'stare'); owed = null; spared = 45; } // once, after the cellar, she thinks better of it
   resort.kneeling = stamp.low > 0; if (stamp.update(dt) === 'hit') story.put({ prints: stamp.prints }); const leg = stamp.leg; resort.his.drop = 0.42 * Math.max(0, leg.up); if (!errands.staged) resort.his.knock = stamp.knock; w.mood = stamp.on ? 'smug' : w.mood === 'smug' ? null : w.mood;
 }
 for (const n of ['keydown', 'pointerdown', 'mousemove', 'wheel']) window.addEventListener(n, () => chatter.poke());

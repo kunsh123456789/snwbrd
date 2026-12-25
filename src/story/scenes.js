@@ -1,3 +1,4 @@
+import { FIGHT, CUFFS, LISTEN } from './endact.js';
 /**
  * The scenes of the story, word for word from docs/STORY.md. The player is never seen: what he does is what the camera does.
  * `her`: how she stands meanwhile, which way she faces and a stance of lab/stances.js.
@@ -232,7 +233,7 @@ export const SCENES = [
     ],
   },
   { // he is there first, and it is dark
-    id: 'ninth', name: 'The ninth part', where: 'bench', from: 10, when: (saved) => !!saved.story?.got?.ninth, her: { turn: 0, stance: 'notes', at: [0.08, 0] },
+    id: 'ninth', name: 'The ninth part', where: 'bench', from: 10, next: 'fight', when: (saved) => !!saved.story?.got?.ninth, her: { turn: 0, stance: 'notes', at: [0.08, 0] },
     shots: { table: { at: [0.42, 1.52, 1.5], to: [0.66, 1.0, 0.3] }, her: { at: [0.5, 1.5, 1.75], to: [1.02, 1.32, 0] }, part: { at: [0.46, 1.42, 1.3], to: [0.56, 0.86, 0.5] } },
     play: [
       { eye: 'table', do: 'late', rest: 1.2 },
@@ -243,8 +244,8 @@ export const SCENES = [
       { eye: 'her', do: 'home', rest: 1.7 },
       { say: ['I looked for you for an *hour*.', 'whoa', 'Talk'] },
       { eye: 'part', rest: 2.4 },
-      { do: 'black', rest: 1.3 },
       { eye: null, do: null },
     ],
   },
+  FIGHT, CUFFS, LISTEN,
 ];

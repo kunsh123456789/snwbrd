@@ -11,7 +11,7 @@ export class Telling {
     if ('eye' in s) this.host.eye(s.eye, !!s.fall, !!s.fast); if ('do' in s) this.host.act?.(s.do);
     if (s.look) this.host.look?.(s.look); if (s.laugh) this.host.laugh?.(); if (s.shake) this.host.shake?.(); for (const k of ['halt', 'pray']) if (k in s) this.host[k]?.(s[k]); for (const k of ['faint', 'drip', 'speaker', 'bounce', 'breathe', 'hold', 'wet', 'ice', 'tongue', 'tap', 'whistle', 'dark', 'pink', 'light']) if (s[k]) this.host[k]?.();
     if ('music' in s) this.host.music?.(s.music); if (s.below) this.host.below?.(s.below); if (s.pose) this.host.pose?.(s.pose); if (s.move) this.host.move?.(s.move); if (s.hum) this.host.hum?.(); if (s.pat) this.host.pat?.(); if (s.yell) this.host.yell?.(s.yell, s.loud ?? 1); if (s.say) { this.host.say(s.say, s.who); this.spoke = true; }
-    this.rest = s.rest ?? 0;
+    this.rest = s.rest ?? 0; if (s.face) this.host.face?.(s.face); if (s.fork) { this.steps.unshift(...(s.then[this.host.fork?.(s.fork) ?? Object.keys(s.then)[0]] ?? [])); return; } // `fork`: goes by what he did before
     if (s.game) { this.game = true; this.host.game(s.game, (how) => { if (!this.game) return; this.game = false; this.steps.unshift(...(s.game.then?.[how] ?? [])); this.step(); }); return; }
     const ask = s.ask ?? (s.reply && [{ text: s.reply }]); if (ask) { this.options = ask; this.host.ask(ask); }
   }

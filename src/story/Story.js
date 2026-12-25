@@ -10,7 +10,7 @@ export const CHAPTERS = [
   { id: 'snowdrop', name: 'Snowdrop: the crank handle', part: 'crank', ready: true }, { id: 'shadow', name: 'Long Shadow: the pressure gauge', part: 'gauge', ready: true }, { id: 'icebox', name: 'The Icebox: the fan blade', part: 'blade', ready: true },
   { id: 'harold', name: 'Harold\'s Leap: the big spring', part: 'spring', ready: true }, { id: 'washboard', name: 'The Washboard: the snow nozzle', part: 'nozzle', ready: true }, { id: 'rope', name: 'Past the Rope: the pump', part: 'pump', ready: true },
   { id: 'throat', name: 'The Throat: the long pipe', part: 'pipe', ready: true }, { id: 'quiet', name: 'The Quiet Side: the engine core', part: 'core', ready: true }, { id: 'garage', name: 'The garage', ready: true },
-  { id: 'backroad', name: 'The Backroad', part: 'ninth', ready: true }, { id: 'basement', name: 'The basement' },
+  { id: 'backroad', name: 'The Backroad', part: 'ninth', ready: true }, { id: 'basement', name: 'The basement', ready: true },
 ];
 /** The chapter that a run is for. */
 export const CLIMB = { green: 1, blue: 2, black: 3, harold: 4, washboard: 5, rope: 6, throat: 7, quiet: 8 };
@@ -35,7 +35,9 @@ export class Story {
   /** Is the part of the machine that lies on this run there to be found? */
   lies(run) { return !!run?.part && this.state.at >= CLIMB[run.id] && !this.has(run.part.id); }
   /** Edges and flex are earned, but who had the workshop before that was so keeps them (`kept`). Asked at the lab's door. */
-  settle() { if (this.state.kept === undefined) this.put({ kept: !!this.save.progress.board }); }
+  settle() { if (this.state.kept === undefined) this.put({ kept: !!this.save.progress.board }); if (this.told('ninth') !== undefined) this.reach(11); }
+  /** What he did with what he found: 'hidden' if she was not shown all of it, 'shown' if she was, null if there was nothing. */
+  get bag() { const how = Object.values(this.state.bag ?? {}); return how.includes('hidden') ? 'hidden' : how.length ? 'shown' : null; }
   /** What can be done to the board so far. */
   get tools() { const { kept, told } = this.state; return { wax: told.crank !== undefined, edges: !!kept || told.gauge !== undefined, flex: !!kept || told.blade !== undefined, stance: told.spring !== undefined, weight: told.nozzle !== undefined, shape: told.pump !== undefined, lamp: told.pipe !== undefined }; }
   reach(n) { if (n > this.state.at) this.put({ at: n }); }

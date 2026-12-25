@@ -18,7 +18,7 @@ The story itself is in STORY.md. Each step ends with something to play, and the 
 | 7. Slopes 6 to 8 (done) | off-road: rock gaps, split boulder, snowballs, giant pipe, icicles, avalanche; night and fog; lifts 6 to 8; board shape and headlamp | all eight parts can be found |
 | 8. Side missions | in batches of five or six, with the lab scenes and While she's distracted; can be done in between steps 5 to 7. *Batch 1 done:* Arm Wrestling, The Safe Word, The Contract, Lily Says, Bad Piggy Jar, Boot Polish, and the scenes The Whipping and The Noise. *Batch 2 done:* Furniture, Stuck Boot, Shoulder Rub, Performance Review, The Bell, The Apology. *Batch 3 done:* Power Cut, Toilet Duty, The Wrong Drawer, Voice Control, Permission, Human Coat Rack. *Batch 4 done:* The Wrong Text, Test Dummy, Employee of the Month, The Promotion. *In the village, all done:* Special Delivery, Lost Property, Introduce Yourself, Yes, Mommy, Room 12, Loser's Bet, The Auction. *Left:* While she's distracted. The list is in the lab, from The M Word on | |
 | 9. The garage and the Backroad | *Done.* The garage, the old woman, riding in first person, the camp, the ninth part | |
-| 10. The end of Act 1 | the confrontation, the basement, the backstory, lights out | Act 1 plays from start to finish |
+| 10. The end of Act 1 | *Done.* The confrontation, the basement, the backstory, lights out | |
 | 11. Acts 2 and 3 | plan them first: only the outline is there. The swap uses the riding from step 9 | |
 
 **Hardest:** step 2 (there are no first-person hands yet), the half-pipe and the giant pipe (the snow is one height per spot, so it cannot fold over itself: a pipe to ride upside down in needs its own way of riding), and riding in first person without making people sick.
@@ -92,6 +92,16 @@ The words are in `src/story/backroad.js`, the building in `src/resort/garage.js`
 - Down the road: `src/story/Ride.js` is how he rides (no page), `src/story/Road.js` what is seen of it. `runs.js` has the hill as `BACKROAD`.
 - Broken off in the garage: it starts again. Broken off on the road: the old board is at the garage.
 - The end is the lab scene `ninth`: Lily comes in by the door (`Lab.walkIn`).
+
+## The end of Act 1 (done)
+
+Three scenes, one straight after the other: `fight` at the bench, then `cuffs` and `listen` in the basement (`src/story/endact.js`). Left halfway, the list at the top goes on from the scene he was in.
+
+- **What is done in them** is in `src/story/EndAct.js`: the grab for the part, her sleeve, the cuffs and the metal ones on his wrists, the taser, the cushion, the blinking part, the dust and the lights.
+- **Two little games:** holding on to the part (`Mash`, `tug` until he nearly has it, then `lose`), and creeping up on her (`Sneak`, the same one as for her phone). Neither can be won, and doing nothing also gets there.
+- **His bag:** a step with `fork` goes by what he did before. She says one thing if he showed her all he found, another if he hid something, and nothing if he found nothing.
+- **In the basement:** a desk with her computer, his cushion as a thing of its own, and a wall on the side that is cut away, which is only there during these scenes.
+- **Afterwards:** the next time she would stamp him, her boot comes up, stops, and goes down again (`Stamp.spare`). Once.
 
 ## Sussy
 
