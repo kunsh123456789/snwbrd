@@ -11,6 +11,7 @@ import { STANCES } from './stances.js';
 import { turnTo } from '../resort/Walker.js';
 import { bend } from '../render/limbs.js';
 import { Coat } from './Coat.js';
+import { figure } from './figure.js';
 import { BENCH_TOP } from './LabRoom.js';
 
 const SEATED = true; // false: on her feet, clipboard on her arm (also change SEATED in tools/lab_clips.py and rebuild her)
@@ -45,6 +46,7 @@ export class LabGuide {
       if (o.name === 'TOP') this.skin = o;
       if (o.material.name === 'SHEET_face') this.face = new RiderFace(o.material);
     });
+    figure(model); this.model = model;
     this.group.add(model);
     this.head = model.getObjectByName('head'); this.palm = model.getObjectByName('handR') ?? model.getObjectByName('hand.R');
     this.mixer = new THREE.AnimationMixer(model);

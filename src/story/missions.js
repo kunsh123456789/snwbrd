@@ -337,8 +337,59 @@ export const MISSIONS = [
       { eye: null, do: null },
     ],
   },
+  {
+    // with Sussy on she turns round as well: her neck and her back, and a tickle at her waist
+    id: 'sunscreen', name: 'Sunscreen', clean: true, where: 'study', from: 3, needs: 'mword', her: SITS,
+    shots: { face: { at: [0.1, 1.33, 0.98], to: [0.08, 1.2, 0.1], tall: { at: [0.09, 1.34, 1.05], to: [0.08, 1.17, 0.1] } }, table: SHOTS.table, back: { at: [0.1, 1.4, 1.0], to: [0.08, 0.89, -0.05], tall: { at: [0.09, 1.44, 1.1], to: [0.08, 1.0, -0.05] } } },
+    play: [
+      { eye: 'table', do: 'cream', rest: 1.5 },
+      { eye: 'face', say: ['Snow throws the sun straight back at you. I burn in *four* minutes.', 'eyeroll', 'Talk'] }, { say: ['So. *Rub*.', 'smug', 'Talk'] },
+      { ask: [
+        { text: 'Dab it on', act: true, then: [{ say: ['Gently. I\'m a national treasure.', 'content', 'Talk'] }] },
+        { text: 'Squirt it', act: true, then: [{ do: 'splat', rest: 0.9 }, { say: ['I said a *dab*. I look like a *trifle*.', 'whoa', 'Talk'] }] },
+        { text: 'Read the label', act: true, then: [{ say: ['\'Keep out of eyes.\' So keep *yours* to yourself.', 'smug', 'Talk'] }] },
+      ] },
+      { do: 'nose', rest: 0.6 }, { say: ['*Boop* it and you lose the finger.', 'smug', 'Talk'] }, { game: { kind: 'tap', head: 'Her nose', text: 'Rub', need: 8, slips: 0.8, part: 'nose' } },
+      { do: 'cheeks', rest: 0.5 }, { say: ['Both sides. *Evenly*. I\'m not a pancake.', 'eyeroll', 'Talk'] }, { game: { kind: 'tap', head: 'Her cheeks', text: 'Rub', need: 11, slips: 1.2, part: 'cheeks' } },
+      { do: 'brow', rest: 0.5 }, { say: ['Mind the fringe. The fringe is *load-bearing*.', 'whoa', 'Talk'] }, { game: { kind: 'tap', head: 'Her forehead', text: 'Rub', need: 9, slips: 1, part: 'brow' } },
+      { do: 'ears', rest: 0.5 }, { say: ['Ears too. Everyone forgets the ears.', 'content', 'Talk'] }, { game: { kind: 'beat', beats: 7, head: 'Behind her ears', text: 'Rub' } }, { hum: true, rest: 1 }, { say: ['...You didn\'t hear that. That was the *radiator*.', 'whoa', 'Talk'] },
+      { fork: 'sussy', then: {
+        off: [{ say: ['The rest I can do myself. I\'ve got *arms*.', 'happy', 'Talk'] }],
+        on: [
+          { say: ['Now my back. I can\'t reach it. I\'ve *tried*. Don\'t picture it.', 'smug', 'Talk'] },
+          { say: ['It\'s all right, I\'ve got my swimming things on under this. I\'m *organised*.', 'happy', 'Talk'] },
+          { move: { turn: Math.PI }, eye: 'back', do: 'neck', rest: 1.3 },
+          { say: ['Neck first. *Cold!* Cold hands! What do you keep them *in*?', 'whoa', 'Talk'] }, { game: { kind: 'tap', head: 'The back of her neck', text: 'Rub', need: 10, slips: 1, part: 'neck' } },
+          { do: 'spine', rest: 0.6 },
+          { ask: [
+            { text: 'Where do I start?', then: [{ say: ['At the top, piggy. It\'s a *back*, not a crossword.', 'smug', 'Talk'] }] },
+            { text: 'Yes, mommy', then: [{ say: ['Good piggy. *Both* hands. I\'m not made of glass.', 'smug', 'Talk'] }] },
+          ] },
+          { game: { kind: 'tap', head: 'Her back', text: 'Rub', need: 20, slips: 1.3, part: 'back' } },
+          { say: ['Left a bit. Up a bit. ...*There*. You\'re wasted on science.', 'content', 'Talk'] },
+          { do: 'waist', rest: 0.8 }, { say: ['And my waist. If you tickle me, I bite.', 'smug', 'Talk'] },
+          { game: { kind: 'tap', head: 'Her waist. Do not tickle', text: 'Quickly', need: 4, part: 'waist' } },
+          { do: 'flinch', laugh: true, rest: 0.9 }, { say: ['*Stop!* Ha! I\'m ticklish! That\'s *classified*!', 'joy', 'Talk'] }, { wet: true, rest: 1.2 },
+          { say: ['...You did that on *purpose*.', 'angry', 'Talk'] },
+          { ask: [
+            { text: 'My hand slipped', then: [{ say: ['It slipped *four times*, piggy. I counted.', 'smug', 'Talk'] }] },
+            { text: 'It was for science', then: [{ say: ['Then write it up. Title: \'How I Lost My Hands\'.', 'smug', 'Talk'] }] },
+            { text: 'Sorry, mommy', then: [{ say: ['No you\'re not. ...*Good*.', 'whoa', 'Talk'] }] },
+          ] },
+          { move: { turn: 0 }, eye: 'face', do: 'dressed', rest: 1.2 },
+        ],
+      } },
+      { say: ['So? How do I look?', 'smug', 'Talk'] },
+      { ask: [
+        { text: 'Shiny', then: [{ say: ['Shiny? I\'m *glazed*. Like a doughnut. Don\'t bite.', 'smug', 'Talk'] }] },
+        { text: 'You\'ve got some on your nose', then: [{ say: ['It\'s a *look*. It says I burn, and I bite.', 'smug', 'Talk'] }] },
+        { text: 'Perfect', then: [{ rest: 0.8 }, { say: ['...Shut up. You missed a bit.', 'whoa', 'Talk'] }] },
+      ] },
+      { eye: null, do: null },
+    ],
+  },
 ];
-/** The list on the wall, with what is open. */
-export const jobs = (told) => [...MISSIONS, ...ERRANDS].map((m) => ({ id: m.id, name: m.name, out: !!m.village, open: told(m.needs) !== undefined, done: told(m.id) !== undefined, after: MISSIONS.find((o) => o.id === m.needs)?.name ?? null }));
+/** The list on the wall, with what is open. `clean`: also with Sussy off. */
+export const jobs = (told) => [...MISSIONS, ...ERRANDS].map((m) => ({ id: m.id, name: m.name, clean: !!m.clean, out: !!m.village, open: told(m.needs) !== undefined, done: told(m.id) !== undefined, after: MISSIONS.find((o) => o.id === m.needs)?.name ?? null }));
 /** What a safe word is like. */
 export const rate = (word) => (/harder/i.test(word) ? 'harder' : [...word].length > 10 || /\s/.test(word) ? 'long' : 'short');

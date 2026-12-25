@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Kit, picture } from './Kit.js';
 import { Bay, BACK, HAND } from './Bay.js';
-import { POSES, solve, strike } from '../../wardrobe/poses.js';
+import { Poser, POSES } from '../../wardrobe/poses.js';
 import { Walker } from '../../resort/Walker.js';
 import * as F from '../../resort/rooms/furniture.js';
 import { poster, toy, ledge } from './fandom.js';
@@ -66,12 +66,12 @@ export function closet(x) {
   b.scene.add(new THREE.HemisphereLight(0xcdbfe0, 0x74513c, 1.05));
   const lamp = b.lamp(0.1, 2.85, 1.7, 0.2, -1.2, 36, 0xffdcb4, 1.0); b.glowAt(rx, 2.4, BACK + 0.9, 0xffc890, 2.6, 3.4); b.glowAt(hx - 0.6, 1.9, -0.4, 0xffe2c4, 1.4, 2.6);
 
-  let open = 0; b.dressed = false; b.pose = null;
+  let open = 0; const calm = matchMedia('(prefers-reduced-motion: reduce)').matches; b.dressed = false; b.pose = null;
   b.ticks.push((t, dt) => {
     const was = open; open += ((b.dressed ? 1 : 0) - open) * (1 - Math.exp(-6 * dt)); if (Math.abs(open - (b.dressed ? 1 : 0)) < 0.002) open = b.dressed ? 1 : 0;
     for (const { s, m } of halves) { m.scale.x = 1 - 0.84 * open; m.rotation.z = s * 0.04 * Math.sin(Math.PI * open); }
     sign.position.x = hx - 0.02 - (SIDE - 0.1) * open; sign.scale.x = 1 - 0.6 * open;
-    her.group.visible = open > 0.01; if (her.group.visible) { her.update(dt); const p = her.mixer && POSES.find((o) => o.id === b.pose && o.aim); if (p) strike(p.solved ??= solve(her.group, p)); }
+    her.mood = POSES.find((o) => o.id === b.pose)?.mood ?? null; her.group.visible = open > 0.01; if (her.group.visible) { her.update(dt); if (her.mixer) { (b.poser ??= new Poser(her.group, calm)).update(dt, b.pose); } }
     if (b.dressed || open !== was) lamp.shadow.needsUpdate = true;
   });
   b.dress = (on) => { b.dressed = on; b.pose = null; if (on) { her.place(hx, 0, hz, 0.25); her.still = 0; } };

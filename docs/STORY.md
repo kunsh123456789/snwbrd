@@ -343,6 +343,7 @@ In the lab you do them yourself. In the village you do them as Lily. People who 
 28. **Introduce Yourself** (village). She wrote the speech. "Hello. I'm Lily's piggy. I'm not very good, but I'm *grateful*." Mumbled: "Louder. They should hear how *grateful* you are." Baker: "Does he do weddings?" Grandma: "Lovely posture, dear. Harold used to slouch." Lily: "Good boy. I might get you *business cards*."
 29. **The Auction** (village). She auctions you for a day; the bids go down, and the flirt offers himself. She opens it (added): "One piggy. Lightly used. Mostly by *me*." If he smiles (added): "Stop that. You're costing me money." To the flirt (added): "I'm selling one, not *collecting* them." She buys you back for two coins. "Overpaid. Get in the lab." She keeps the receipt in her desk. If he presses it (added): "Two coins. No refunds. I *checked*."
 30. **The Promotion.** "You want a title?" "Yes." "Yes *what*?" "...Yes, mommy." The badge says HEAD PIGGY. *Wear it:* "Look at you. You're *glowing*. It's a bit sad." *Throw it away:* there are 49 more in the drawer. "I know you. I ordered *fifty*."
+31. **Sunscreen** (added; the only one that is there with Sussy off as well). "Snow throws the sun straight back at you. I burn in *four* minutes. So. *Rub*." *Dab it on:* "Gently. I'm a national treasure." *Squirt it:* "I said a *dab*. I look like a *trifle*." *Read the label:* "'Keep out of eyes.' So keep *yours* to yourself." Her nose: "*Boop* it and you lose the finger." Her cheeks: "Both sides. *Evenly*. I'm not a pancake." Her forehead: "Mind the fringe. The fringe is *load-bearing*." Her ears: "Ears too. Everyone forgets the ears." She hums. "...You didn't hear that. That was the *radiator*." With Sussy off: "The rest I can do myself. I've got *arms*." With it on: "Now my back. I can't reach it. I've *tried*. Don't picture it." "It's all right, I've got my swimming things on under this. I'm *organised*." She turns round and takes her coat off. The back of her neck: "Neck first. *Cold!* Cold hands! What do you keep them *in*?" Then her shoulders and her back. *Where do I start?* "At the top, piggy. It's a *back*, not a crossword." *Yes, mommy:* "Good piggy. *Both* hands. I'm not made of glass." Then: "Left a bit. Up a bit. ...*There*. You're wasted on science." "And my waist. If you tickle me, I bite." He tickles her. "*Stop!* Ha! I'm ticklish! That's *classified*!" and the water bottle. "...You did that on *purpose*." *My hand slipped:* "It slipped *four times*, piggy. I counted." *It was for science:* "Then write it up. Title: 'How I Lost My Hands'." *Sorry, mommy:* "No you're not. ...*Good*." At the end: "So? How do I look?" *Shiny:* "Shiny? I'm *glazed*. Like a doughnut. Don't bite." *You've got some on your nose:* "It's a *look*. It says I burn, and I bite." *Perfect:* "...Shut up. You missed a bit." The white nose stays until he leaves the lab.
 
 ## Ski lift chats (decided)
 
@@ -1081,6 +1082,144 @@ The four new ones have a hint and a line for when they are found; the other thre
 - **Psylocke** (Make 40 perfect landings): A ninja who fights with her *mind*. She wants it precise. Forty perfect landings. / Forty perfect landings. *Precise*. *Psylocke* is in my closet, piggy, and she already knew you'd say wow. / I can read your mind, piggy. It's mostly soup. / See a pink butterfly? Then we nearly hit something.
 - **Rogue** (Smash 5 rocks): She doesn't go round things, sugar. Not trees. *Rocks*. Go through five of them. Fast. / Five rocks, and they came off worse. *Rogue* is in my closet, sugar. Mind the gloves. / No touching. ...The *gloves*, piggy. They stay on for a reason. / That's two trees, sugar. I only hugged them.
 - **Invisible Woman** (Finish a run in the fog): Nobody's seen her. Finish a run in the fog, where nobody sees *you* either. My weather clock does fog. / I couldn't see a thing, and you still got me down. *Invisible Woman* is in my closet. You'll have to look closely. / I could be invisible right now. But then who would you look at? / Force field, no trousers. I packed for *half* the emergencies.
+- **Gingerbread Lily** (Decorate a gingerbread Lily at the Gingerbread stall): She's sweet, she's spicy, and she isn't *baked* yet. The gingerbread stall lets you do the icing. Do me justice. / You iced me! And now it's *spreading*. *Gingerbread Lily* is in my closet, and there's a Santa one behind her. Two giant curls, candy cane boots. Merry Christmas, piggy. Don't bite. / Sugar, spice, and a *very* sharp board. That's the recipe. / Watch the curls. They come round corners after I do.
 - **Spider-Gwen (summer)**: Even spiders get a day off. This one has *ice cream*. / Trainers with a swimsuit. It's a look. It's *my* look.
 - **Black Cat (summer)**: Cats hate water. So I'm only here for the towels. All of them. / Fur trim, in July. I suffer for my art.
 - **Magik (summer)**: Limbo is hot all year round. I dressed for *work*. / Mind the horns. And the shoulders. And me, really.
+- **Beach day** (comes with the summer bikini): Sunglasses up, towel down. The snow is just *very* cold sand. / Nobody talks to me until I've found my parasol.
+- **Polka dot bikini** (comes with the summer bikini): Count the dots. Go on. I'll *wait*. / Two bows, double knots. I'm a professional.
+- **Black bikini** (comes with the summer bikini): It's black, so it's *formal*. / Midnight swim. Bring a towel. Bring *two*. One's for the board.
+- **Denim shorts** (come with the summer bikini): Four pockets and not one of them holds a phone. / I cut these myself. You can tell. It's called *fashion*.
+- **Santa Lily** (comes with Gingerbread Lily): I came down your chimney. You're *welcome*. / Everybody gets snow this year. I've wrapped the whole mountain.
+
+### The swimwear maker
+It comes with the summer bikini, on two tabs of her closet: *Swimwear* (tops, bottoms, patterns, colours, edges) and *Beach* (bracelets, anklets, hats, sunglasses, shirts, shoes). No necklaces.
+
+- **Swimwear**, now and then: Ooh, a *designer*. Dress me, piggy. / That top with *those* bottoms? ...Okay, it works. On me. / The snow's jealous. I can tell.
+- **Beach**, now and then: Details, piggy. Details are *everything*. / If it jingles when I land, that's music.
+- **Something she made**: I designed it. *You* helped. A bit. With the clicking. / One of a kind. The swimsuit, too.
+- **A piece not earned yet**: Not yet, piggy. Read the label. / You have to *earn* that one. I don't make the rules. I do, actually.
+
+Ten sets are put together already, each with a board of its own. A set is there as soon as everything in it has been earned.
+
+- **Sunset Fade**: I am wearing the best part of the day. / Orange, pink, purple. The sky copied *me*.
+- **Hibiscus**: Flowers. In the snow. Botany has *questions*. / If a bee lands on me, you're dealing with it.
+- **Cherry Gingham**: I'm a picnic. A very fast picnic. / Ruffles *and* checks. Yes, I'm being generous.
+- **Checkerboard**: Your move, piggy. / Black, white, and winning.
+- **Tie-Dye**: I made a mess on purpose. That's called *art*. / Don't stare at the middle. You'll fall over.
+- **Lemonade**: When life gives you lemons, *wear* them. / Sour? Me? ...Fine. A *little*.
+- **Surf Team**: Team of one. Undefeated. / The stripes make me faster. That's physics.
+- **Strawberry**: Don't bite. ...I'm serious, piggy. / Sweet. With seeds. Like me.
+- **Neon 80s**: You can see me from the *summit*. You're welcome. / I found it in a decade. It wanted me.
+- **Snow Bunny**: Fluffy edges. It's practically a coat. / Snow on the snow. On *me*. Very clever.
+
+What is earned, and how: Top: Twist front (Land 10 tricks); Top: One shoulder (Slide 5 rails); Top: Ruffle (Make 3 perfect landings); Top: Surf top (Ride 500 m out of the village); Bottoms: Sporty shorts (Finish a run); Bottoms: Ruffle skirt (Hold 3 full powerslides); Bottoms: Denim shorts (Break 5 things in the village); Bottoms: Wrap skirt (Land on 3 roofs in the village); Pattern: Tie-dye (Put 3 songs in the queue on my iPod); Pattern: Hibiscus (Visit a landmark out in the wild); Pattern: Checkerboard (Slide 10 rails); Pattern: Sunset fade (Reach 60 km/h on a run); Pattern: Snowflakes (Knock over 5 snowmen); Pattern: Waves (Ride 500 m through powder); Pattern: Zigzag (Land a 540); Pattern: Lemons (Make 5 perfect landings); Pattern: Strawberry (Catch a golden pig); Pattern: Racing stripes (Finish 2 different runs); Bracelet: Friendship (Hit 5 people with snowballs); Bracelet: Shells (Visit a landmark out in the wild); Bracelet: Cuff (Finish 3 different runs); Bracelet: Charms (Catch a golden pig); Bracelet: Surf watch (Stay in the air for 2 seconds).
+
+### What she says about each piece
+As soon as it is picked, all of them once before one comes again. The ones marked (clean) are also said with Sussy off.
+
+- **Sunset Fade** (more): You're staring at the horizon, right, piggy? The *horizon*? / Red sky at night, piggy's delight. / Stay till the sun goes down. Then go home. *Obviously*.
+- **Hibiscus** (more): It's a wrap. That's a fashion joke. *Laugh*. (clean) / No picking the flowers, piggy. No *sniffing* them either. / One knot. That's all that's holding this. Don't look at the knot.
+- **Cherry Gingham** (more): Yes, you may carry the basket. No, you may *not* have the last cherry. / Your cheeks match my checks, piggy. / Grandma has a tablecloth like this. We don't speak of it. (clean)
+- **Checkerboard** (more): I always win at this. You keep looking at the *board*. ...That one *isn't* the board. / King me. *Queen* me. Whatever, just kneel. / Finish line colours. Try to finish.
+- **Tie-Dye** (more): Hypnotised yet? Good. Say 'Lily is always right'. / Shorts for doing things. Not *those* things. Rails, piggy. *Rails*. / It took one night and every bucket you own. (clean)
+- **Lemonade** (more): You look thirsty, piggy. It's *written* on you. / Fifty coins a glass. Looking is a hundred. / Freshly squeezed. *Don't*.
+- **Surf Team** (more): Tryouts are today. Touch your toes. ...I just wanted to see if you would. / Long sleeves. For *safety*. Yours. You faint so easily. / I'm captain, coach and mascot. You're the towel boy.
+- **Strawberry** (more): You can't handle this jam. / Heart glasses. So I can see exactly what you're thinking. *Stop* it. / I'm the healthy option. Nobody's ever said that before. (clean)
+- **Neon 80s** (more): Feel the burn, piggy. Down. Up. Down. Who said *stop*? / Bright enough? You still found a way to stare. / I need leg warmers and a *fan*. You'll do for the second one.
+- **Snow Bunny** (more): Pet the edges. The *edges*, piggy. / Hop to it. I say hop, you say how high, *mommy*. / Soft, white, and a bad idea to follow off a cliff.
+- **Top, triangle**: Three sides. All of them my good side. (clean) / Geometry, piggy. *Now* you like maths. / Eyes. Up. *Here*. ...Good boy.
+- **Top, halter**: Halter. As in *halt*. As in stop *there*, piggy. / Keeps everything where I left it. Unlike you. (clean) / Shoulders: out. Everything else: none of your business.
+- **Top, bandeau**: No straps. It's held up by confidence. (clean) / Don't ask how it stays up. Don't *wonder*, either. / One big jump and this gets *interesting*. It won't. I tested it. Alone.
+- **Top, sporty**: This one means business. I'm management. (clean) / Zero bounce, full speed. That's *engineering*. Close your mouth. / Race you. Loser says please.
+- **Top, twist front**: There's a twist. I look great. ...That wasn't the twist. (clean) / Tied myself in a knot. Your turn next, piggy. I've got *rope*. / Stop trying to work out how it undoes.
+- **Top, one shoulder**: One shoulder. The other one's for you to cry on. (clean) / Half the straps, twice the trouble. (clean) / You've gone quiet, piggy. It's a *shoulder*. I've got another one just like it.
+- **Top, ruffle**: Ruffles. For when I want to look innocent. (clean) / It flutters when I walk. So do you. / Don't ruffle my ruffles. That's not a dare. ...It's a *bit* of a dare.
+- **Top, surf top**: All covered up, and you're *still* looking. That's devotion. / Rash guard. It guards against rash decisions. You should get one. (clean) / It takes two to peel this off when it's wet. I use a *spatula*. Go away.
+- **Bottoms, classic**: A classic. Like me. Like you staring. / Simple. Even you could describe it. *Don't*. / No pockets. So you carry my phone. And my drink. And me. (clean)
+- **Bottoms, side ties**: Pull that string and I pull your *arm* off. / Double knots, piggy. I *know* you. / They're decorative. Probably. Nobody's been brave enough to check.
+- **Bottoms, high waist**: High waist. High standards. Low patience. (clean) / My legs start *here* now. Take your time. / Very vintage. Very proper. Very much not for you.
+- **Bottoms, sporty shorts**: I can do the splits in these. I won't. But now you're thinking about it. / Squats, piggy. That's the secret. That, and being *me*. / Aerodynamic. I've got the numbers. You've got the dribble.
+- **Bottoms, ruffle skirt**: It twirls! Look! It *twirls*! (clean) / If the wind lifts it, you were looking at a *bird*. Say it. / Two layers. Because one of you can't behave.
+- **Bottoms, denim shorts**: Shortest thing I own. Except your attention. Oh, *there* it is. / Back pockets. For keeping your heart in. And lip balm. / No, I will not turn round so you can 'read the label'.
+- **Bottoms, wrap skirt**: Now you see leg. Now you don't. Now you do. *Breathe*, piggy. / It doubles as a towel. And a flag, if you surrender. (clean) / Gift wrap. Not your birthday.
+- **Pattern, plain**: Nothing to look at but me. *Perfect*. (clean) / Plain? On me? There's no such thing. (clean) / No pattern. So you'll have to make up another excuse for looking.
+- **Pattern, stripes**: Stripes. Like a tiger. Or a very hot barber's. (clean) / Follow the lines, piggy. No, *slower*. No, *stop*.
+- **Pattern, polka dots**: Connect the dots and I'll break your pen. / You lost count at the same place *twice*. Suspicious place to lose count.
+- **Pattern, gingham**: Farm fresh. Free range. Do *not* feed. (clean) / Checked. Twice. By *you*, apparently.
+- **Pattern, tie-dye**: No two are the same. Like my excuses. (clean) / Round and round. That's your brain when I walk in.
+- **Pattern, hibiscus**: Aloha means hello and goodbye. With you, mostly goodbye. (clean) / Water me, piggy. With a *drink*. With a little umbrella.
+- **Pattern, checkerboard**: Black, white, and you, going red. / Check. Mate. ...*Not* that kind of mate.
+- **Pattern, sunset fade**: It gets hotter the further down you look. Which is why you'll *stop*. / Smooth, isn't it? Unlike you. (clean)
+- **Pattern, snowflakes**: Every one's different. You'd have to look *really* closely. You wouldn't dare. / Dressed for the weather. *Technically*. (clean)
+- **Pattern, waves**: Seasick, or just lovesick? / Curves on curves. That's maths, piggy.
+- **Pattern, zigzag**: It's how you walk when I've said something nice. / Danger, high voltage. Touch it and *find out*.
+- **Pattern, lemons**: Main squeeze? *You*? Oh, piggy. / A bit bitter. A bit sweet. Goes with salt and bad decisions.
+- **Pattern, strawberry**: Pick your own. That's a *farm* thing. Hands down. / Two hundred seeds on a strawberry. You'll take my word for this one.
+- **Pattern, racing stripes**: The stripes add ten. To the speed *and* to me. (clean) / Start your engine, piggy. ...I can *hear* it. Turn it off.
+- **Pattern goes on, both**: Matching. Because I have my life together from the neck down. (clean) / Head to toe trouble. Well. *Hip* to toe.
+- **Pattern goes on, the top**: Party up here. So keep your eyes up here. ...Wait, no. / Loud on top, quiet below. The opposite of *you*, piggy.
+- **Pattern goes on, the bottoms**: Pattern on the bottoms. You'll say you're admiring the *print*. / Business up top. The bottoms are on *holiday*. (clean)
+- **Edges, thin edge**: Neat edges. I colour *inside* the lines. Sometimes. (clean) / One thin line. You've crossed it already, just by looking.
+- **Edges, no edge**: No edges. I'm edgy enough. (clean) / Nothing round the edge. You'll have to stop yourself.
+- **Edges, fluffy**: Fluffy. Yes, you can touch it. *With your eyes*. / It tickles. If I giggle on a rail, that's why. (clean) / Trimmed in fluff. Same as your head. (clean)
+- **Bracelet, none**: Bare wrists. Less to grab when you beg. / Nothing on my wrists. Quick, somebody hold my *hand*. Not you. ...Fine, you.
+- **Bracelet, bangles**: They jingle. So you'll hear me coming. You'll still scream. (clean) / Three bangles. One for each of your brain cells. (clean)
+- **Bracelet, beads**: Made them myself. You can count them when you're in trouble. / Pull it and it goes everywhere. Like you, when I pull your *lead*.
+- **Bracelet, surf cord**: Surf cord. Holds a surfboard. Would hold *you*. / Very good knot. I practise. Don't ask on what.
+- **Bracelet, friendship**: I made you one too. It says 'PROPERTY OF LILY'. / Friendship bracelet. We're friends. Friends who *polish my boots*.
+- **Bracelet, shells**: She sells seashells. *I* stole these. (clean) / Put one to your ear. That's the sea, telling you to stop staring.
+- **Bracelet, big pearls**: They're real. Really plastic. (clean) / Clutch them, piggy. You look like you need to clutch *something*.
+- **Bracelet, cuff**: One cuff. I've got the other one. It's on the *radiator*. / It's a fashion cuff. The other sort's in the third drawer.
+- **Bracelet, charms**: Charming. It's got a heart on it. It isn't yours. ...The *little* one might be. / One charm for everyone I've charmed. I need a longer arm. (clean)
+- **Bracelet, surf watch**: My eyes are up *here*. The time is down *there*. You had one job. / Good to fifty metres. You're good to about *two*. (clean)
+- **Which wrist, both**: Both wrists. Don't get ideas. *I* get the ideas. / One for each hand. I'm going to need both to deal with you.
+- **Anklet, gold**: It's real gold. You may admire it. From the floor. / Jewellery on my foot. For the ones who spend a lot of time down there.
+- **Anklet, beads**: Follow the anklet, piggy. *Up* is where you get into trouble. / My ankles are out. In some countries that means we're *married*.
+- **Anklet, shells**: Clicks when I walk. Warns the crabs. (clean) / A crab proposed to me once. Same shells. Better manners than you.
+- **On her head, sun hat**: Big hat. For secrets. And snacks. (clean) / Under here is a very small, very private beach. No piggies.
+- **On her head, flower**: Behind the left ear means taken. Behind the right means *run*. / It smells nicer than you. I *checked*. ...I mean, I guessed.
+- **Sunglasses, on**: Now you can't tell if I'm looking at you. I'm not. ...I am. ...I'm *not*. / UV blocking. Piggy blocking comes extra. (clean) / Black out. I could be asleep. You'd still be staring.
+- **Sunglasses, pushed up**: Pushed up. So I can catch you at it. / They hold my hair back. Nothing's holding *you* back, apparently.
+- **Sunglasses, hearts**: Everything looks lovely through these. Even you. Ugh. (clean) / Heart eyes. One of us has to hide them better.
+- **Over it, beach shirt**: It's yours. You're not getting it back. / Undone on purpose. Like all my *best* work. (clean)
+- **Over it, flowery shirt**: Dad on holiday. *Hot* dad on holiday. / Ask me about my timeshare. (clean)
+- **On her feet, sandals**: Strappy. You've gone all still again. / Buckles. You're good with buckles. Your *tongue* is, anyway.
+- **On her feet, flip-flops**: Flip. Flop. Flip. That's the sound of you being late. (clean) / They slap when I walk. Jealous?
+- **On her feet, trainers**: For running away. From *you*, mostly. (clean) / Tie my laces, piggy. While you're down there anyway.
+- **On her feet, bare feet**: Bare feet. I *see* you, piggy. Everyone sees you. / Freezing! Give me your socks. *Now*. (clean)
+- **Which wrist, left**: Left wrist. The one I slap with. / Left. It's closer to the heart. If I can *find* it. (clean)
+- **Which wrist, right**: Right wrist. As in, I'm always *right*. (clean) / The right one's for pointing. *Down*, usually.
+- **On her head, nothing**: Just the hair. The hair's enough. The hair has *fans*. (clean)
+- **Anklet, none**: Bare ankles. Try to stay on your feet, piggy.
+- **Sunglasses, none**: No glasses. Full eye contact. You're sweating already. / I want you to see me rolling my eyes. (clean)
+- **Over it, nothing**: Off it comes. Close your mouth, it was a *shirt*.
+- **A colour, now and then**: Good colour. Goes with my eyes. And your blushing. / Ooh. That one makes me look *expensive*. (clean) / Bold. I'll allow it. I'll take the credit, too. (clean) / You picked that very slowly, piggy. Enjoying yourself? / My colour. They're all my colour. (clean)
+- **Something she made** (more): You dressed me. Don't let it go to your head. Or anywhere *else*. / Took you long enough. I was standing here in a *towel*.
+- **Summer bikini** (more): It's two degrees out. I'm the hottest thing on this hill either way. / Goosebumps. From the *cold*. Don't flatter yourself. / Close your mouth, piggy. You'll catch a snowflake.
+- **Polka dot bikini** (more): Teeny weeny? *Excuse* me? It's a perfectly normal weeny. / Spots before your eyes? Sit down, piggy. Head between your knees. / Dotty. That's you, about me.
+- **Black bikini** (more): Black goes with everything. Black goes with *trouble*. / Turn the lights off. No, the *lift* lights. What did you think I meant? / Slimming. Not that I asked, and not that you'd dare.
+- **Denim shorts** (more): Daisy who? These are *Lily* shorts. (clean) / They shrank in the wash. *Best* accident of my life. Yours too. / Zip it, piggy. ...Your *mouth*.
+- **Beach day** (more): Somebody has to do my back. The parasol volunteered. / Fan me. Slower. That's it. You've found your calling. / No running, no diving, no *gawping*. Read the sign.
+
+### What she says in each pose
+In the closet's Poses tab. The ones marked (clean) are also said with Sussy off.
+
+- **Her own**: Hold still? *Me*? ...Fine. For you. (clean) / Just me. No refunds. (clean) / Finally. I was *stuck* like that. (clean)
+- **Boss**: Whose lab is it? Say it. *Louder*. / This is my "you're late" pose. You see it a lot. (clean) / Yes, boss. That's your line. Off you go.
+- **Wave**: Hi! Hello! Down here! ...I'll stop when you wave back. (clean) / You're waving at a screen, piggy. ...*Keep going*. / My arm's getting tired. My arm. *You'd* know.
+- **Hooray**: We *did* it! I don't know what! *Woo*! (clean) / That's the noise I make when you leave on time. / Ten out of ten. For *me*. You got a six. (clean)
+- **Flex**: Tickets to the gun show. You're in the cheap seats. (clean) / Feel that. ...The *air*. Of confidence. Hands down. / I open all my own jars, piggy. And *yours*. (clean)
+- **Thumbs up**: Good job. Whatever it was. I wasn't looking. (clean) / Thumbs up. Don't ask where it's been. / That's one thumb. You have to *earn* the other.
+- **Not amused**: I'm not angry. I'm *disappointed*. ...No, I'm angry. (clean) / Go on. Explain the scorch mark. I've got all day. (clean) / Beg. It won't work. I just like it.
+- **Not my fault**: It was like that when I got here. (clean) / Oops. Was that *yours*? (clean) / I can't help it if you like being told off.
+- **Hmm**: I'm thinking. It's when you *don't* press the button. (clean) / Penny for them? Cheap. They're *filthy*. / What if we put a rocket on it. ...That's it. That's the thought. (clean)
+- **Yes, chef**: Lily, reporting for duty. Whose? *Nobody's*. (clean) / At ease, piggy. You're all... *stiff*. / Permission to come aboard? It's *my* board.
+- **Dab**: Nobody can stop me. Several people have *tried*. (clean) / It's back. I brought it back. You're *welcome*. (clean) / I'm not sneezing. ...I'm a *bit* sneezing. (clean)
+- **Big heart**: It's for the *mountain*. ...Fine. You can have a corner. (clean) / Tell anyone about this and I'll wax your eyebrows. (clean) / Aww. Look at your face. You've gone all *pink*.
+- **Disco**: Saturday night. It's Tuesday. I don't *care*. (clean) / Up there! Down there! Eyes up *here*! / I learnt this off Santa. Don't ask what he learnt off me.
+- **Blow a kiss**: Catch. ...You *dropped* it. Unbelievable. (clean) / That was for the person *behind* you. / Mwah. That's your bonus. It's taxed.
+- **Shred**: Imagine the board. And the wind. And you, *behind* me. (clean) / Knees bent, bum down. That's *technique*, piggy. / *Pssshhhh*. That's the powder. I do my own noises. (clean)
+- **Hero landing**: My knee. My *knee*. Worth it. (clean) / The rug had a family. (clean) / On my knees? For a *landing*. Don't get ideas.
+- **Zen**: Ommm. ...I can hear you breathing. *Stop*. (clean) / My mind is empty. Finally we have something in common. (clean) / I'm one with the snow. The snow says you owe me lunch. (clean)
+- **Star jump**: One! Two! ...What comes after two? (clean) / This is my warm-up. I do *one*. Then cake. (clean) / Join in! Or stand there. You're *good* at standing there. (clean)

@@ -22,4 +22,18 @@ export function sewn(name, at) {
 }
 /** With these her head is a little bigger, and sits lower on her neck: her winter collar hid how long it is. The same as `fit` in tools/costume_kit.py. */
 const { grow, sink, chin } = data.head;
+/** Her arms in these: longer, from higher shoulders. Her winter jacket is cut for the ones she has under it, so her bones are only moved while she wears one of these. */
+export class Figure {
+  constructor({ bones, boneInverses }) {
+    const rest = boneInverses.map((m) => m.clone().invert()), place = new THREE.Vector3(), was = bones.map((b) => b.position.clone());
+    bones.forEach((b, i) => { const [, name, side] = /^(.*?)\.?([LR])$/.exec(b.name) ?? [], at = data.arms[name]; if (at) rest[i].setPosition(side === 'L' ? at[0] : -at[0], at[1], at[2]); });
+    this.skeleton = new THREE.Skeleton(bones, rest.map((m) => m.clone().invert())); this.moved = [];
+    bones.forEach((b, i) => { const over = bones.indexOf(b.parent); if (over < 0 || !data.arms[b.name.replace(/\.?[LR]$/, '')]) return; place.setFromMatrixPosition(rest[i]).applyMatrix4(this.skeleton.boneInverses[over]); this.moved.push({ b, was: was[i], now: place.clone() }); });
+    this.on = false;
+  }
+  /** `on`: whether she has something on that is cut for them. */
+  wear(on) { if (this.on === on) return; this.on = on; this.hold(true); }
+  /** After her clips have run: they put every bone where it was made. */
+  hold(all = false) { if (this.on || all) for (const m of this.moved) m.b.position.copy(this.on ? m.now : m.was); }
+}
 export const FIT = new THREE.Matrix4().makeScale(grow, grow, grow).setPosition(0, chin + sink - chin * grow, 0);

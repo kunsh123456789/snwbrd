@@ -182,7 +182,7 @@ export class RiderView {
     this._lastTime = now;
     this.trickPose?.restore();
     if (this.pose) this.pose.restore();
-    if (this.mixer) this.mixer.update(dt);
+    if (this.mixer) { this.mixer.update(dt); wardrobe.shape(); }
     if (this.anim) this.anim.update(dt, this.rider);
     if (this.tilt && this.pose) {
       // Lift the leading end, about the trailing one.

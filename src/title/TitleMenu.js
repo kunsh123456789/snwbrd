@@ -64,6 +64,7 @@ export class TitleMenu {
     choice('Her boot print', 'print', [['full', 'Full'], ['faint', 'Faint']]);
     choice('Picture', 'picture', [['auto', 'Auto'], ['sharp', 'Sharp'], ['fast', 'Fast']]); if (isTouch) { const r = s.lastElementChild; this.marks.push(() => { r.hidden = !!save.settings.phone; }); r.hidden = !!save.settings.phone; } // it sees to that itself
     choice('Painted characters', 'painted', [[true, 'On'], [false, 'Off']]);
+    choice('Bouncy hair', 'hair', [[true, 'On'], [false, 'Off']]); // off: the hair she had before
     choice('Sound', 'sound', [[true, 'On'], [false, 'Off']]);
     slider('Music', 'volume', 0, 2, 0.05);
     choice('Lumpy snow', 'bumps', [[true, 'On'], [false, 'Off']]);

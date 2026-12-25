@@ -107,7 +107,7 @@ export const OUTFITS = {
     sew(t) {
       short(t, 1.20, '#c9cede', '#c9cede'); t.ball(0.024, [0, 1.028, reach(t, 0, 1.028, 1, 'PANTS_hips') + 0.012], '#3df06a', 'hips', [1.25, 0.9, 0.5], 1);
       // hair down to her waist, over the hood: the lower, the more it goes with her back
-      for (let i = -4; i <= 4; i++) for (const back of [0, 1]) { if (back && Math.abs(i) === 4) continue; const x = i * 0.026, end = 1.10 + 0.02 * Math.abs(i) + 0.05 * ((i + 9 + back) % 3), d = back * 0.022; t.tube([[x * 0.7, 1.885, -0.030 - d], [x * 0.9, 1.84, -0.098 - d], [x * 1.0, 1.75, -0.135 - d], [x * 1.25, 1.62, -0.185 - d], [x * 1.5, 1.48, -0.232 - d], [x * 1.65, 1.34, -0.215 - d], [x * 1.75, (1.34 + end) / 2, -0.190 - d], [x * 1.6 + 0.012 * ((i & 1) ? 1 : -1), end, -0.185 - d]], [0.016, 0.026, 0.028, 0.030, 0.030, 0.027, 0.020, 0.003], back ? '#e8391f' : '#c42a18', (_, y) => { const u = THREE.MathUtils.smoothstep(y, 1.42, 1.66); return [['head', u], ['chest', 1 - u]]; }, 7); }
+      if (!t.springs) for (let i = -4; i <= 4; i++) for (const back of [0, 1]) { if (back && Math.abs(i) === 4) continue; const x = i * 0.026, end = 1.10 + 0.02 * Math.abs(i) + 0.05 * ((i + 9 + back) % 3), d = back * 0.022; t.tube([[x * 0.7, 1.885, -0.030 - d], [x * 0.9, 1.84, -0.098 - d], [x * 1.0, 1.75, -0.135 - d], [x * 1.25, 1.62, -0.185 - d], [x * 1.5, 1.48, -0.232 - d], [x * 1.65, 1.34, -0.215 - d], [x * 1.75, (1.34 + end) / 2, -0.190 - d], [x * 1.6 + 0.012 * ((i & 1) ? 1 : -1), end, -0.185 - d]], [0.016, 0.026, 0.028, 0.030, 0.030, 0.027, 0.020, 0.003], back ? '#e8391f' : '#c42a18', (_, y) => { const u = THREE.MathUtils.smoothstep(y, 1.42, 1.66); return [['head', u], ['chest', 1 - u]]; }, 7); }
       // starbolts
       for (const s of side) { const x = s * 0.775, y = armLine(0.775) - 0.012, h = bone('hand', s); t.ball(0.070, [x, y, 0.014], '#3df06a', h, [1.05, 1, 1], 2).ball(0.050, [x + s * 0.032, y, 0.014], '#d2ffd0', h, [1, 1, 1], 2); ring(9, (a, i) => t.add(new THREE.ConeGeometry(0.026, 0.12 + 0.05 * (i % 3), 5).rotateZ(s * 1.571).rotateX(0).translate(x - s * (0.055 + 0.02 * (i % 3)), y + Math.cos(a) * 0.052, 0.014 + Math.sin(a) * 0.052), i % 3 ? '#3df06a' : '#a8ffb0', h, 0)); }
     },
@@ -145,9 +145,6 @@ export const OUTFITS = {
       // books in a strap, at her hip
       const hip = [['hips', 0.7], ['thigh.R', 0.3]], go = (g) => g.rotateZ(0.08).translate(-0.232, 0.86, 0.01); [['#7a2430', -0.024], ['#2f6a54', 0.004], ['#c98a2e', 0.028]].forEach(([c, x], i) => { t.add(go(new THREE.BoxGeometry(0.022, 0.15 - i * 0.012, 0.115 - i * 0.008).translate(x, 0, 0)), c, hip, 0.03).add(go(new THREE.BoxGeometry(0.015, 0.152 - i * 0.012, 0.109 - i * 0.008).translate(x, 0, 0.005)), '#efe6d2', hip, 0.02); }); t.add(go(new THREE.BoxGeometry(0.082, 0.157, 0.016)), '#5a3524', hip, 0.03); strip(t, [[-0.19, 1.07, 0.008], [0.16, 1.44, 0.008]], '#5a3524', { side: -1, lift: 0.008 });
     } },
-
-  // ---- what she has on at work, coat and all, off the model of her in there (lab.js)
-  labday: { hair: null, deck: 'notes', body: true, lab: true },
 
   // ---- business
   suit: { hair: null, deck: 'profits', gloves: q('#23232a'), boots: q('#1f1c20'), hood: () => q('#f1eef2'),

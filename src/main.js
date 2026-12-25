@@ -36,6 +36,7 @@ import { LITE } from './render/Lite.js';
 import { Animals, KINDS } from './wild/Animals.js';
 import { AnimalsView } from './wild/AnimalsView.js';
 import { Eggs, EGGS } from './wardrobe/eggs.js';
+import { EARN, pieceName } from './wardrobe/swimsets.js';
 import { COSTUMES } from './wardrobe/costumes.js';
 import { jobs } from './story/missions.js';
 import { QuizCard } from './wardrobe/QuizCard.js';
@@ -462,7 +463,7 @@ function fingers(dt) {
 const questList = new Quests(null, { onFold: (open) => save.set('todo', open) }); // goes under the map as soon as there is one
 const setting = {
   mouse: (v) => { look.speed = v; }, picture: (v) => gfx.setPicture(v), phone: (v) => { gfx.setLite(isTouch && v); menu.refresh(); }, sound: (v) => { lab?.setSound(v); finale.sound.on = v; snowSound.set(v); },
-  volume: (v) => { music.set(v); jukebox.set(v); snowSound.blast(v); }, name: (v) => naming.set(v), painted: (v) => painted.set(v),
+  volume: (v) => { music.set(v); jukebox.set(v); snowSound.blast(v); }, name: (v) => naming.set(v), painted: (v) => painted.set(v), hair: (v) => wardrobe.setHair(v),
   todo: (v) => questList.fold(v), steer: (v) => { touch.wanted = v === 'tilt'; if (v === 'tilt' && !loading.on) askTilt(); else tiltNote(); }, tilt: (v) => { touch.tilt.strength = v; }, folded: (v) => lab?.ui.fold(v), records: (v) => jukebox.shelf.recall(v), bop: (v) => { bop.on = v; }, muffle: (v) => { aloft.on = v; },
   front: (v) => { frontShot.enabled = v; },
   bumps: (v) => { wild.bumps.on = yard.bumps.on = bumps.on = v; }, weather: (v) => { gfx.weather.choose(v); blow(0); }, sky: (v) => { if (v) gfx.weather.hold(v); else gfx.weather.let(); }, sus: (v) => { story.sussy = v; if (!v) { owed = null; stamp.stop(); stamp.show(0); if (errands.on) errands.stop(); } lab?.ui.setJobs(story.jobs); }, ghost: (v) => { haunt.on = v; resort.ui.haunt(v); }, print: (v) => stamp.set(v), camera: (v) => { hold.steady = v === 'steady' || calmly.matches; },
@@ -493,7 +494,10 @@ const toSay = [];
 const wearing = () => COSTUMES[wardrobe.look.costume] ?? {}, ride = { trees: 0, roofs: new Set(), rope: Infinity, hung: false, start() { this.trees = 0; this.roofs.clear(); this.rope = Infinity; } };
 function foundOutside(id, more = []) { trickHud.shout(`New outfit: ${EGGS[id].name}`, 'praise', 4, 3); fx.all(chime.learnt()); toSay.length = 0; toSay.push(EGGS[id].found, ...more); }
 /** And those that are earned by what is done out there (lab/deeds.js), one shout each. */
-function earnedOutfits() { const l = eggs.earned((what) => deeds.count(what)); if (!l.length) return; if (lab?.active && !ipod.on) { fx.all(chime.learnt()); lab.aside(EGGS[l[0]].found); toSay.push(...l.slice(1).map((id) => EGGS[id].found)); return; } toSay.length = 0; fx.all(chime.learnt()); for (const id of l) { trickHud.shout(`New outfit: ${EGGS[id].name}`, 'praise', 4, 3); toSay.push(EGGS[id].found); } }
+/** Pieces for the swimwear maker that are hers by now, and a word about a new one. */
+const pieces = () => new Set(Object.keys(EARN).filter((it) => deeds.count(EARN[it][0]) >= EARN[it][1])); let cutOut = null;
+function newPieces() { if (!cutOut) return; const now = pieces(), l = [...now].filter((it) => !cutOut.has(it)); cutOut = now; if (l.length && eggs.has('bikini') && !lab?.active) { fx.all(chime.learnt()); trickHud.shout(l.length > 1 ? `${l.length} new things for the swimwear maker` : `New swimwear. ${pieceName(l[0])}`, 'praise', 4, 3); } }
+function earnedOutfits() { newPieces(); const l = eggs.earned((what) => deeds.count(what)); if (!l.length) return; if (lab?.active && !ipod.on) { fx.all(chime.learnt()); lab.aside(EGGS[l[0]].found); toSay.push(...l.slice(1).map((id) => EGGS[id].found)); return; } toSay.length = 0; fx.all(chime.learnt()); for (const id of l) { trickHud.shout(`New outfit: ${EGGS[id].name}`, 'praise', 4, 3); toSay.push(EGGS[id].found); } }
 const spiderCard = new QuizCard({ say: (text, face) => lab?.aside([text, face, 'Talk']), tick: (how, n) => fx.play({ name: how === 'new' ? 'tick' : 'click', gain: 0.4, rate: how === 'new' ? 1 + 0.12 * n : 0.7 }), onDone: () => { if (eggs.find('nightsilk')) { fx.all(chime.learnt()); lab?.aside(EGGS.nightsilk.found); } } });
 /** Something in the lab was pressed: whether that counts for one of them, and her line if it was the last. */
 function pressed(item) {
@@ -501,7 +505,7 @@ function pressed(item) {
   const got = eggs.press(item); return got && { n: got.n, line: got.found ? EGGS[got.id].found : null };
 }
 const purse = new Purse(save), snaps = new Snaps({ open: signedIn.then((a) => a?.ghosts ?? null), onNews: () => atHome() }); snaps.join();
-const closet = new Closet({ look: tidyLook(save.settings.look), say: (text, face) => lab?.aside([text, face, 'Talk']), bought: (it) => purse.has(it), done: (what) => deeds.count(what), found: (id) => (id === 'gwenpool' ? !!save.progress.secret : eggs.has(id)), onLook: (l) => { dressed(l); wardrobe.wear(l); save.set('look', l); } });
+const closet = new Closet({ look: tidyLook(save.settings.look), say: (text, face) => lab?.aside([text, face, 'Talk']), sussy: () => story.sussy !== false, bought: (it) => purse.has(it), done: (what) => deeds.count(what), found: (id) => (id === 'gwenpool' ? !!save.progress.secret : eggs.has(id)), onLook: (l) => { dressed(l); wardrobe.wear(l); save.set('look', l); } });
 wardrobe.fetchOld = oldSelf; wardrobe.fetchLab = labClothes; wardrobe.wear(save.settings.look);
 /** What she wears for good, after trying things on, or with another board. */
 function asSaved() { wardrobe.wear(save.settings.look); }
@@ -652,7 +656,7 @@ function playScene(scene) {
 const waxed = () => { const c = save.progress.board?.choice ?? {}, t = story.tools; rider.wax = t.wax && c.wax === 1; rider.teeth = (t.edges || story.state.kept === undefined) && c.edges === 1; rider.flex = t.flex || story.state.kept === undefined ? c.flex ?? 1 : 1; rider.stance = t.stance ? c.stance ?? 1 : 1; rider.weight = t.weight ? c.weight ?? 1 : 1; rider.shape = t.shape ? c.shape ?? 0 : 0; headlamp.on = !!t.lamp && c.lamp === 1; };
 /** The parts from the lab, on the board she rides and carries: their weight, what they do, and how they look. */
 const jobsDone = () => deeds.did('missions', jobs((id) => story.told(id)).filter((j) => j.done).length);
-const deeds = new Deeds(save, (id) => { dial.earned(PARTS[id].name); lab?.locks(); }); deeds.goals = Object.values(EGGS).filter((e) => e.deed).map((e) => e.deed); deeds.after = earnedOutfits;
+const deeds = new Deeds(save, (id) => { dial.earned(PARTS[id].name); lab?.locks(); }); deeds.goals = [...Object.values(EGGS).map((e) => e.deed), ...Object.values(EARN)].filter(Boolean); deeds.after = earnedOutfits; cutOut = pieces();
 /** What is on the saved board, by name. */
 const worn = () => (save.progress.board?.parts ?? []).map(([i]) => ALL[i]).filter(Boolean);
 function bolted() { const b = save.progress.board, can = (id) => deeds.has(id); rider.gear.fit(b, can); wreck.any = rider.gear.dozer; wreck.early = rider.gear.horned; riderView.fit(b, can); resort.walker.fit(b, can); if (ghostView.made) dressGhost(); if (rider.gear.horned && !deeds.count('horned')) deeds.did('horned'); }
@@ -693,7 +697,7 @@ const resort = new Resort({
     input.pressed.clear(); if (resort.offSoon) stepOff.ask(); resort.offSoon = false;
   },
 });
-resort.onSit = (seat) => { fx.all([{ name: 'cloth', gain: 0.4 }, { name: 'snow', gain: 0.35, rate: 0.8, delay: 0.55 }]); toasty = 0; if (!town.sat(seat, save.settings.look?.costume === 'bikini') && !resort.people.talk.busy) lily(chatter.pick(FIRESIDE.sit)); };
+resort.onSit = (seat) => { fx.all([{ name: 'cloth', gain: 0.4 }, { name: 'snow', gain: 0.35, rate: 0.8, delay: 0.55 }]); toasty = 0; if (!town.sat(seat, ['bikini', 'polka', 'nightswim', 'beachday', 'swim'].includes(save.settings.look?.costume)) && !resort.people.talk.busy) lily(chatter.pick(FIRESIDE.sit)); };
 /** She has sat there a while. */
 let toasty = 0; const byTheFire = (dt) => { if (resort.active && (ride.trees || ride.roofs.size)) ride.start(); const f = resort.fireside; if (!resort.active || !f.on || f.up || f.at.kind) return; const was = toasty; toasty += dt; deeds.did('warm', dt, true); if (was < 24 && toasty >= 24 && !chatter.line && !resort.people.talk.busy) lily(chatter.pick(FIRESIDE.warm)); };
 gfx.forests.push(resort.village.forest); lamplight(resort.village.group);
@@ -1264,7 +1268,7 @@ const mine = (g) => g.kind === 'deco', counters = { counter: (id) => living.coun
 function openShop(id, word) { purse.refund(); look.free(); resort.held = (SHOPS[id] ?? BOARDS[id] ?? living.counter(id)).name; shopBox.open(id, word); }
 resort.onShop = (id) => { const p = seller(id); if (resort.clerk) { openShop(id); fx.play({ name: 'bell', gain: 0.12, rate: 1.5 }); const l = WELCOME[id]; if (p) p.saying = { text: l[bag[`in-${id}`] = ((bag[`in-${id}`] ?? -1) + 1) % l.length], shown: 0, left: 3.5, loud: false }; return; } openShop(id); fx.play({ name: 'wood', gain: 0.4, rate: 1.2 }); if (p && !(resort.village.time - p.greeted < 90)) { p.greeted = resort.village.time; resort.people.talk.start(p); } };
 /** The gingerbread stall: hung up it goes into the save, and onto the wall in the living room. */
-const cookieBox = new CookieBox({ fx, onRate: (score) => { remarks.length = 0; chatter.say(...COOKIE.find(([n]) => score >= n)[1]); }, onDone: (what, c) => { if (what === 'hang') { save.note({ cookie: c }); atHome(); } openShop('ginger', what === 'hang' ? 'She hangs in the living room now.' : 'All gone.'); if (what === 'eat') remark('ate'); } });
+const cookieBox = new CookieBox({ fx, onRate: (score) => { remarks.length = 0; chatter.say(...COOKIE.find(([n]) => score >= n)[1]); }, onDone: (what, c) => { deeds.did('iced'); if (what === 'hang') { save.note({ cookie: c }); atHome(); } openShop('ginger', what === 'hang' ? 'She hangs in the living room now.' : 'All gone.'); if (what === 'eat') remark('ate'); } });
 /** The games in the village's houses. She stands beside the table, and has something to say about it. */
 const parlour = resort.parlour = new Parlour({
   camera: gfx.camera, fx, calm: () => calmly.matches, best: (id) => save.progress.parlour?.[id] ?? {},
@@ -1372,7 +1376,7 @@ save.join(signedIn, () => {
   resort.seenLab = save.progress.seenLab; trickHud.best = Math.max(trickHud.best, save.progress.best);
   if (!closet.on) { closet.look = tidyLook(save.settings.look); asSaved(); }
   if (!intro.on && !finale.on) finale.settle();
-  town.look(); resort.rooms.forget('HOME'); living.look(); deeds.look(worn()); if (lab && !lab.active) lab.restore(save.progress.board); bolted();
+  town.look(); resort.rooms.forget('HOME'); living.look(); deeds.look(worn()); cutOut = pieces(); if (lab && !lab.active) lab.restore(save.progress.board); bolted();
   menu.refresh(); still = 3; askGhost();
 });
 deeds.look(worn()); bolted();

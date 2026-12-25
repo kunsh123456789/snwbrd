@@ -6,7 +6,6 @@
 #closet.posing .rows { min-height: min(330px, 46vh); }
 #closet .rows > .poses { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 #closet .poses button { min-height: 74px; font-size: 14px; }
-#closet .poses button:disabled { opacity: .45; cursor: default; }
 #closet .rows { flex: 1; min-height: 268px; overflow: auto; margin: 0 -8px; padding: 4px 8px 12px; }
 #closet .rows p { flex: 0 0 100%; margin: 14px 0 0; font-weight: 700; }
 #closet .rows p span { margin-left: 8px; font-weight: 400; }
@@ -36,6 +35,12 @@
   #closet h2 { display: none; }
   #closet .rows, #closet.posing .rows { min-height: 0; }
 }
+/* where there is little room the tabs are one row, to be pushed along */
+@media (max-aspect-ratio: 1/1), (max-height: 560px) {
+  #closet .tabs { display: flex; flex: none; overflow-x: auto; margin: 0 -8px; padding: 4px 8px 8px; scrollbar-width: none; }
+  #closet .tabs::-webkit-scrollbar { display: none; }
+  #closet .tabs button { flex: none; padding: 0 16px; }
+}
 /* still at Woollens, in the village */
 #closet .styles .unpaid { padding-block: 5px; opacity: .7; cursor: default; }
 #closet .styles .unpaid:hover { transform: none; }
@@ -45,3 +50,4 @@
 #closet-tip { position: fixed; z-index: 6; right: 24px; bottom: 20px; margin: 0; padding: 8px 14px; background: #23151a; color: #f8f1ea; font: 700 13px/1.3 "Trebuchet MS", sans-serif; pointer-events: none; display: none; }
 .at-closet:not(.closet-moved) #closet-tip { display: block; }
 @media (max-aspect-ratio: 1/1) { #closet-tip { bottom: calc(54vh + 8px); right: 50%; translate: 50% 0; width: max-content; max-width: calc(100vw - 32px); box-sizing: border-box; } }
+#closet .styles .deck.goal { flex-basis: 100%; }

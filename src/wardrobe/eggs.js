@@ -5,7 +5,7 @@
  * the closet until then, `found` what she says when it happens: [words, face, clip].
  */
 /** How many machines there are in the basement, roofs to land on, and side missions: tests/famous.test.js keeps count. */
-const MACHINES = 4, ROOFS = 23, MISSIONS = 29;
+const MACHINES = 4, ROOFS = 23, MISSIONS = 30;
 export const EGGS = {
   nightsilk: { name: 'Spider-Gwen', quiz: 'spider', hint: ['White hood, pink thread. Ask the spider on my wall. She\'ll have a question for you.', 'wink'], found: ['Five for five! You *nerd*. Come here. No, first the closet. I\'ve got a hood, goggles and a secret.', 'joy', 'Flip'] },
   ember: { name: 'Magik', each: ['fire', 'candles', 'firewood'], need: 3, hint: ['She rules a place that\'s mostly on fire. Wake up everything in here that burns. There are three.', 'smug'], found: ['Fire, candles, firewood. You just called *Magik*, piggy. She\'s in my closet. Four horns. Mind your eyes.', 'smug', 'Flip'] },
@@ -56,6 +56,7 @@ export const EGGS = {
   psylocke: { name: 'Psylocke', deed: ['perfect', 40, 'Make 40 perfect landings'], hint: ['A ninja who fights with her *mind*. She wants it precise. Forty perfect landings.', 'smug'], found: ['Forty perfect landings. *Precise*. *Psylocke* is in my closet, piggy, and she already knew you\'d say wow.', 'smug', 'Think'] },
   rogue: { name: 'Rogue', deed: ['rocks', 5, 'Smash 5 rocks'], hint: ['She doesn\'t go round things, sugar. Not trees. *Rocks*. Go through five of them. Fast.', 'wink'], found: ['Five rocks, and they came off worse. *Rogue* is in my closet, sugar. Mind the gloves.', 'joy', 'Flip'] },
   sue: { name: 'Invisible Woman', deed: ['misty', 1, 'Finish a run in the fog'], hint: ['Nobody\'s seen her. Finish a run in the fog, where nobody sees *you* either. My weather clock does fog.', 'smug'], found: ['I couldn\'t see a thing, and you still got me down. *Invisible Woman* is in my closet. You\'ll have to look closely.', 'wink', 'Think'] },
+  gingerbread: { name: 'Gingerbread Lily', deed: ['iced', 1, 'Decorate a gingerbread Lily at the Gingerbread stall'], hint: ['She\'s sweet, she\'s spicy, and she isn\'t *baked* yet. The gingerbread stall lets you do the icing. Do me justice.', 'happy'], found: ['You iced me! And now it\'s *spreading*. *Gingerbread Lily* is in my closet, and there\'s a Santa one behind her. Two giant curls, candy cane boots. Merry Christmas, piggy. Don\'t bite.', 'joy', 'Celebrate'] },
 };
 export const isEgg = (id) => id in EGGS;
 

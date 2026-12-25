@@ -94,9 +94,13 @@ def unfold(V, F, times=30):
         q = np.zeros_like(V); np.add.at(q, e[:, 0], V[e[:, 1]]); at = np.unique(F[odd]); V[at] = .5 * V[at] + .5 * (q / many)[at]
     return V
 
-def melt(m, voxel=.005, soft=6, tris=None):
-    """Everything given, grown together into one skin."""
+def melt(m, voxel=.005, soft=6, tris=None, blend=None):
+    """Everything given, grown together into one skin. `blend`: how much further each place is smoothed, 0 to 1."""
     o = obj(*m); r = o.modifiers.new('r', 'REMESH'); r.mode = 'VOXEL'; r.voxel_size = voxel; s = o.modifiers.new('s', 'SMOOTH'); s.factor = .5; s.iterations = soft
+    if blend:
+        V, F = read(o); gone(o); e = np.vstack([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]); many = np.bincount(e[:, 0], minlength=len(V)); k = blend(V)[:, None]
+        for _ in range(130): V = V + k * .5 * (np.stack([np.bincount(e[:, 0], V[e[:, 1], c], len(V)) for c in range(3)], 1) / many[:, None] - V)
+        o = obj(V, F)
     if tris: V, F = read(o); d = o.modifiers.new('d', 'DECIMATE'); d.ratio = min(1, tris / len(F))
     out = read(o); gone(o); return (unfold(*out), out[1]) if tris else out
 def cloth(m, pin, solid, frames=45, stiff=8, mass=.25, air=2, gap=.006, shrink=0):
@@ -114,42 +118,58 @@ def oval(cx, y, cz, w, f, b, n=28, k=2.25, tilt=0):
     out = []
     for a in np.arange(n) / n * TAU: s, c = math.sin(a), math.cos(a); d = (f if c > 0 else b) * math.copysign(abs(c) ** (2 / k), c); out.append((cx + w * math.copysign(abs(s) ** (2 / k), s), y + tilt * d, cz + d))
     return out
-TORSO = [  # height, middle, half width, front, back
-    (.800, -.002, .060, .050, .060), (.825, -.004, .128, .074, .094), (.860, -.006, .160, .086, .106), (.900, -.006, .164, .090, .108), (.945, -.004, .154, .089, .098), (.990, 0, .137, .085, .083), (1.035, .003, .117, .079, .070), (1.080, .004, .105, .075, .064), (1.125, .003, .105, .076, .066),
-    (1.170, 0, .113, .080, .072), (1.215, -.004, .123, .085, .079), (1.260, -.007, .131, .087, .084), (1.305, -.010, .136, .086, .087), (1.350, -.012, .141, .080, .088), (1.390, -.014, .142, .070, .085), (1.420, -.015, .130, .061, .078), (1.446, -.016, .100, .054, .068), (1.468, -.016, .072, .049, .058), (1.490, -.016, .055, .046, .050)]
-NECK = [(1.44, -.016, .056, .046, .052), (1.475, -.016, .049, .044, .048), (1.51, -.014, .0445, .042, .046), (1.56, -.010, .043, .042, .046), (1.60, -.006, .043, .043, .047)]
+TORSO = [  # height, middle, half width, front, back: a ribcage, a waist, and hips about as wide as her shoulders; the small of her back is hollow
+    (.832, -.002, .050, .046, .056), (.855, -.004, .125, .070, .090), (.885, -.006, .160, .084, .104), (.920, -.006, .172, .088, .108), (.960, -.003, .165, .086, .099), (1.000, .002, .146, .083, .083), (1.040, .006, .122, .079, .069), (1.080, .009, .104, .075, .061), (1.115, .010, .097, .073, .060),
+    (1.150, .008, .099, .075, .064), (1.190, .003, .108, .079, .071), (1.235, -.003, .120, .082, .081), (1.280, -.009, .130, .083, .088), (1.325, -.014, .137, .081, .092), (1.370, -.017, .142, .076, .091), (1.405, -.018, .143, .068, .087), (1.435, -.018, .131, .058, .080), (1.460, -.018, .104, .051, .070), (1.480, -.018, .075, .047, .060), (1.497, -.017, .055, .045, .052)]
+NECK = [(1.45, -.018, .056, .046, .052), (1.480, -.017, .0475, .044, .048), (1.505, -.015, .0430, .042, .046), (1.540, -.012, .0420, .042, .046), (1.585, -.008, .0420, .043, .047)]
 LEG = [  # height, half width, front, back
-    (.920, .066, .066, .080), (.880, .078, .078, .090), (.840, .0815, .084, .088), (.780, .079, .083, .080), (.700, .0725, .077, .072), (.620, .0640, .068, .063), (.560, .0565, .060, .056), (.510, .0510, .055, .049), (.470, .0480, .050, .049), (.425, .0490, .045, .058), (.375, .0510, .043, .066), (.325, .0480, .041, .063), (.265, .0415, .038, .052), (.205, .0345, .035, .041), (.155, .0305, .032, .036), (.110, .0310, .036, .040), (.075, .030, .040, .044)]
+    (.920, .070, .070, .084), (.880, .080, .080, .092), (.840, .0840, .086, .090), (.780, .0810, .086, .083), (.700, .0725, .081, .075), (.620, .0635, .071, .066), (.560, .0555, .061, .057), (.510, .0495, .056, .048), (.470, .0465, .050, .046), (.425, .0490, .044, .060), (.375, .0530, .042, .072), (.335, .0515, .040, .070), (.275, .0420, .037, .055), (.210, .0325, .034, .041), (.155, .0275, .031, .034), (.110, .0295, .035, .039), (.075, .030, .040, .044)]
+# Where the bones of her arm are in these: higher and longer than under her winter jacket. The game moves them there: src/wardrobe/sewn.js. The left one; the wrist is as far down as it was
+ARMS = {'upper_arm': (.163, 1.412, 0), 'forearm': (.447, 1.384, -.013), 'hand': (.730, 1.356, 0), 'fingers': (.833, 1.310, 0), 'tips': (.855, 1.292, 0), 'thumb': (.767, 1.332, .035)}
 ARM = [  # along x: radius up and down, radius front and back
-    (.135, .036, .036), (.165, .047, .046), (.200, .0480, .0465), (.250, .0440, .0430), (.310, .0410, .0405), (.370, .0375, .0380), (.420, .0350, .0365), (.460, .0365, .0385), (.505, .0365, .0380), (.560, .0325, .0340), (.615, .0275, .0295), (.655, .0235, .0265), (.690, .0215, .0265)]
-def leg_mid(y): return float(np.interp(y, [.12, .5, .92], [.140, .114, .087])), float(np.interp(y, [.08, .30, .5, .92], [-.006, -.010, 0, 0]))
-def arm_mid(x): return float(np.interp(x, [.10, .16, .423, .685], [1.392, 1.384, 1.346, 1.318]))
+    (.135, .038, .038), (.165, .0480, .0465), (.200, .0485, .0465), (.250, .0440, .0430), (.320, .0400, .0395), (.390, .0360, .0370), (.430, .0322, .0345), (.455, .0322, .0355), (.490, .0360, .0385), (.530, .0372, .0395), (.590, .0332, .0355), (.650, .0272, .0300), (.700, .0222, .0265), (.735, .0205, .0265)]
+def leg_mid(y): return float(np.interp(y, [.12, .5, .92], [.140, .114, .090])), float(np.interp(y, [.08, .30, .5, .92], [-.006, -.010, 0, 0]))
+ARM_LINE = [.10, .163, .447, .730], [1.424, 1.414, 1.385, 1.356]
+def arm_mid(x): return float(np.interp(x, *ARM_LINE))
 FOOT = [  # along z: height of the top, half width, middle
-    (-.080, .050, .018, .141), (-.070, .078, .029, .141), (-.045, .110, .034, .141), (-.010, .125, .036, .141), (.025, .118, .037, .142), (.055, .098, .039, .143), (.090, .076, .043, .145), (.125, .062, .044, .145), (.155, .052, .037, .143), (.175, .040, .024, .140)]
+    (-.080, .050, .018, .141), (-.070, .078, .028, .141), (-.045, .110, .032, .141), (-.010, .122, .034, .141), (.025, .112, .035, .142), (.055, .092, .038, .143), (.090, .070, .042, .145), (.122, .050, .043, .145), (.146, .034, .040, .144), (.158, .026, .030, .143)]
+TOES = [(.112, .0145, .186), (.1325, .0110, .189), (.1505, .0102, .183), (.1665, .0096, .174), (.1805, .0092, .162)]    # where across, how thick, how far
 def hand():
     """Her left hand, a little curled."""
-    parts = []; W = np.array([.685, 1.318, 0]); K = np.array([.778, 1.279, 0.]); d = (K - W) / np.linalg.norm(K - W); up = np.array([-d[1], d[0], 0])
-    parts.append(loft([[W + d * t + up * (math.sin(a) * h) + np.array([0, 0, math.cos(a) * w + cz]) for a in np.arange(16) / 16 * TAU] for t, w, h, cz in ((-.02, .024, .020, 0), (.01, .027, .0195, .001), (.04, .036, .0185, .003), (.07, .041, .017, .002), (.095, .040, .014, 0), (.106, .034, .010, 0))]))
-    for i, (z, l) in enumerate(((.030, .92), (.0102, 1.0), (-.0098, .95), (-.029, .76))):
-        a = K + np.array([-.010, .003, z]); b = a + np.array([.034, -.021, z * .06]) * l; c = b + np.array([.017, -.025, z * -.02]) * l; e = c + np.array([.004, -.021, 0]) * l; parts.append(tube([a, b, c, e], [.0108, .0103, .0094, .0066], 10, n=9))
-    parts.append(tube([(.700, 1.308, .016), (.722, 1.296, .038), (.748, 1.278, .054), (.764, 1.255, .060)], [.017, .0145, .0115, .0070], 10, n=9)); return join(*parts)
-def body(tris=9500):
-    parts = [loft([oval(0, y, cz, w, f, b, 40, 2.3) for y, cz, w, f, b in TORSO]), loft([oval(0, y, cz, w, f, b, 28, 2.05) for y, cz, w, f, b in NECK])]
+    parts = []; W = np.array([.730, 1.356, 0]); K = np.array(ARMS['fingers']); K[2] = 0; d = (K - W) / np.linalg.norm(K - W); up = np.array([-d[1], d[0], 0]); k = 1.1
+    parts.append(loft([[W + d * t * k + up * (math.sin(a) * h * k) + np.array([0, 0, (math.cos(a) * w + cz) * k]) for a in np.arange(16) / 16 * TAU] for t, w, h, cz in ((-.02, .024, .020, 0), (.01, .0255, .0190, .001), (.04, .036, .0180, .003), (.07, .042, .0160, .002), (.092, .042, .0130, 0), (.100, .037, .0095, 0))]))
+    for z, l in ((.0345, .92), (.0117, 1.03), (-.0111, .96), (-.0335, .76)):
+        a = K + np.array([-.012, .003, z]); b = a + np.array([.037, -.021, z * .10]) * l; c = b + np.array([.021, -.026, z * .02]) * l; e = c + np.array([.006, -.024, 0]) * l; parts.append(tube([a, b, c, e], [.0100, .0096, .0088, .0060], 10, n=11))
+    parts.append(tube([W + np.array(q) * k for q in ((.015, -.010, .016), (.037, -.022, .038), (.063, -.040, .055), (.079, -.063, .061))], [.0180, .0150, .0118, .0070], 10, n=9)); return join(*parts)
+CHEST = 8      # how full her chest is, 1 to 10: 1 is slight, 10 as full as looks natural on her
+SEAT = 6       # the same for how full she is behind
+WAIST = 10     # how narrow her waist is, 1 straight to 10 narrow
+THIGH = 10     # how full her thighs are, 1 slim to 10 full. Her hips go with them: an hourglass, widest at the hip and in again to the knee
+def body(tris=12500, chest=None, seat=None, waist=None, thigh=None):
+    wk = (5 - (WAIST if waist is None else waist)) * .027; tk = ((THIGH if thigh is None else thigh) - 4) * .029
+    TORSO = [(y, cz, w * (1 + wk * math.exp(-((y - 1.115) / .075) ** 2) + tk * .36 * math.exp(-((y - .905) / .075) ** 2)), f * (1 + wk * .45 * math.exp(-((y - 1.115) / .075) ** 2)), b * (1 + wk * .45 * math.exp(-((y - 1.115) / .075) ** 2))) for y, cz, w, f, b in globals()['TORSO']]
+    full = lambda y: tk * float(sm(.52, .82, y)); LEG = [(y, w * (1 + full(y) * .62), f * (1 + full(y) * .8), b * (1 + full(y) * .8)) for y, w, f, b in globals()['LEG']]
+    b = ((SEAT if seat is None else seat) - 1) / 9
+    c = ((CHEST if chest is None else chest) - 1) / 9; bust = tube([(.066, 1.415 - .004 * c, .012 + .004 * c), (.061 + .002 * c, 1.350 - .004 * c, .026 + .016 * c), (.057 + .005 * c, 1.290 - .006 * c, .040 + .026 * c), (.056 + .005 * c, 1.262 - .008 * c, .034 + .022 * c)], [.040 + .004 * c, .062 + .010 * c, .074 + .012 * c, .058 + .012 * c], 18, n=9)
+    parts = [loft([oval(0, y, cz, w, f, b, 40, 2.25) for y, cz, w, f, b in even(np.array([[y, *table(TORSO, y)] for y in np.linspace(TORSO[0][0], TORSO[-1][0], 44)]), 1)]), loft([oval(0, y, cz, w, f, b, 28, 2.05) for y, cz, w, f, b in NECK])]
     fine = lambda rows, n: [(at, *table(rows, at)) for at in np.linspace(min(r[0] for r in rows), max(r[0] for r in rows), n)]
     for s in (1, -1):
-        side = [ball(.066, (.047, 1.278, .029), (1.06, 1.06, .86), 14), ball(.084, (.074, .893, -.042), (.98, 1.05, .84), 14), ball(.048, (.158, 1.392, -.004), (1.0, .92, .98), 14), tube([(.030, 1.462, -.022), (.085, 1.434, -.018), (.150, 1.402, -.006)], [.034, .036, .040], 14, n=9)]  # chest, seat, shoulder
-        side.append(loft([oval(leg_mid(y)[0], y, leg_mid(y)[1], w, f, b, 28, 2.08) for y, w, f, b in fine(LEG, 30)]))
-        side.append(loft([[(x, arm_mid(x) + math.cos(a) * h, math.sin(a) * w) for a in np.arange(20) / 20 * TAU] for x, h, w in fine(ARM, 26)])); side.append(hand())
-        side.append(loft([[(cx + w * math.copysign(abs(math.sin(a)) ** .8, math.sin(a)), max(.012, top * .5 + top * .5 * math.cos(a) * 1.02), z) for a in np.arange(24) / 24 * TAU] for z, top, w, cx in FOOT])); m = join(*side); parts.append(m if s > 0 else flip(m))
-    return melt(join(*parts), .005, 7, tris)
+        side = [bust, tube([(.060, 1.035, -.018), (.072, .960, -.040 - .014 * b), (.078, .905, -.046 - .022 * b), (.088, .840 - .002 * b, -.030 - .012 * b), (.094, .760, -.014)], [.052, .080 + .010 * b, .090 + .013 * b, .080 + .009 * b, .064 + .002 * b], 18, n=11), ball(.049, (.160, 1.424, -.006), (1.0, .96, .98), 14), tube([(.020, 1.486, -.020), (.080, 1.458, -.014), (.150, 1.430, -.006)], [.033, .040, .044], 14, n=9), ball(.019, (.450, 1.383, -.022), (1.3, .95, .9), 10)]  # chest, seat, shoulder, elbow
+        side.append(loft([oval(leg_mid(y)[0] - full(y) * .022, y, leg_mid(y)[1], w, f, b, 28, 2.08) for y, w, f, b in even(np.array(fine(LEG, 34)), 1)]))
+        side.append(loft([[(x, arm_mid(x) + math.cos(a) * h, math.sin(a) * w) for a in np.arange(20) / 20 * TAU] for x, h, w in even(np.array(fine(ARM, 30)), 1)])); side.append(hand())
+        side.append(loft([[(cx + w * math.copysign(abs(math.sin(a)) ** .8, math.sin(a)), max(.010, top * .5 + top * .5 * math.cos(a) * 1.02), z) for a in np.arange(24) / 24 * TAU] for z, top, w, cx in FOOT]))
+        side += [tube([(x, .016, .130), (x, .0175, (.130 + z) / 2), (x, .0135, z - r * .4), (x, .010, z)], [r, r * .95, r * 1.02, r * .5], 9, n=9) for x, r, z in TOES]; m = join(*side); parts.append(m if s > 0 else flip(m))
+    parts.append(ball(.062, (0, 1.310, .034 + .020 * c), (1.1, 1.25, .86), 12)); parts.append(ball(.060, (0, .935, -.042), (1.0, 1.0, .85), 12))
+    return melt(join(*parts), .0036, 7, tris, lambda P: sm(.74, .82, P[:, 1]) * (1 - sm(.24, .32, np.abs(P[:, 0]))))
 
 HOLD = {}
 def holds(P):
     """How much each bone has of points of her body: {bone: shares}."""
     x, y, z = P[:, 0], P[:, 1], P[:, 2]; ax = np.abs(x); W = {}
-    limb = sm(1.12, 1.24, y) * sm(.095, .150, ax); q = sm(.130, .205, ax + (y - 1.384) * -.10); r = sm(.385, .465, ax); h = sm(.665, .715, ax); tip = sm(.772, .792, ax) * (z < .046); end = sm(.797, .815, ax); th = sm(.022, .036, z) * sm(.712, .728, ax) * (1 - sm(.050, .060, y - np.interp(ax, [.70, .82], [1.25, 1.19]))) * (z > np.interp(ax, [.72, .78], [.024, .042]))
-    crease = .805 + .135 * np.clip(ax / .15, 0, 1); leg = (1 - sm(crease - .06, crease + .055, y)) * sm(-.004, .030, ax); leg = np.where(y < .76, 1, leg); shin = 1 - sm(.445, .555, y); foot = 1 - sm(.085, .150, y)
-    up = sm(1.03, 1.12, y); ch = sm(1.17, 1.28, y); neck = sm(1.452, 1.535, y) * (ax < .12); head = sm(1.565, 1.605, y); trunk = 1 - limb
+    was = np.interp(ax, [0, .163, .447, .730, .833, .855, .950], [0, .160, .423, .685, .779, .799, .885]); arm_y = y - np.interp(ax, *ARM_LINE) + np.interp(was, [.10, .16, .423, .685], [1.392, 1.384, 1.346, 1.318]); trunk_y = y; far = sm(.16, .30, ax); y = np.where(ax > .3, arm_y, y); ax = lerp(ax, was, far)   # her arm as it is on her winter bones
+    limb = sm(1.12, 1.25, trunk_y) * sm(.095, .150, ax); q = sm(.130, .205, ax + (trunk_y - 1.414) * -.10); r = sm(.385, .465, ax); h = sm(.665, .715, ax); tip = sm(.772, .792, ax) * (z < .046); end = sm(.797, .815, ax); th = sm(.022, .036, z) * sm(.712, .728, ax) * (1 - sm(.050, .060, y - np.interp(ax, [.70, .82], [1.25, 1.19]))) * (z > np.interp(ax, [.72, .78], [.024, .042]))
+    crease = .832 + .112 * np.clip(ax / .15, 0, 1); leg = (1 - sm(crease - .06, crease + .055, y)) * sm(-.004, .030, ax); leg = np.where(y < .76, 1, leg); shin = 1 - sm(.445, .555, y); foot = 1 - sm(.085, .150, y)
+    up = sm(1.03, 1.12, y); ch = sm(1.17, 1.28, y); neck = sm(1.468, 1.535, y) * (ax < .12); head = sm(1.550, 1.590, y); trunk = 1 - limb
     W['hips'] = trunk * (1 - up) * (1 - leg); W['spine'] = trunk * up * (1 - ch); W['chest'] = trunk * up * ch * (1 - neck); W['neck'] = trunk * neck * (1 - head); W['head'] = trunk * neck * head
     for s, on in (('L', x >= 0), ('R', x < 0)):
         g = trunk * (1 - up) * leg * on; W[f'thigh.{s}'] = g * (1 - shin); W[f'shin.{s}'] = g * shin * (1 - foot); W[f'foot.{s}'] = g * shin * foot; a = limb * on
@@ -164,7 +184,7 @@ def hangs(P, lo=1.44, hi=1.60, low='chest'):
     k = sm(lo, hi, P[:, 1]); return {'head': k, low: 1 - k}
 
 # Her head is a little bigger and lower in these than on her winter coat, whose collar hides how long her neck is. The game does the same to it: FIT in src/wardrobe/sewn.js
-GROW, SINK, CHIN = 1.16, -.046, 1.60
+GROW, SINK, CHIN = 1.16, -.070, 1.60
 def fit(P): P = np.array(P, float); return np.stack([P[..., 0] * GROW, CHIN + SINK + (P[..., 1] - CHIN) * GROW, P[..., 2] * GROW], -1)
 def her_head():
     """Her head as she has it, in its place in these."""
