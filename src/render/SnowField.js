@@ -1,3 +1,4 @@
+import { GLITTER_GLSL } from './glitter.js';
 import { LITE, gridIndex, thinned } from './Lite.js';
 import { cragGlsl } from '../wild/land.js';
 import * as THREE from 'three';
@@ -191,7 +192,7 @@ export class SnowField {
           vec3 transformed = vec3(vSnow.x, terrain(vSnow).r + snowHeight(vSnow, 0.05 + 0.1 * max(0.0, max(away.x, away.y) - 3.6)), vSnow.y);`);
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <common>', `#include <common>
-          varying vec2 vSnow; ${this.trod ? 'uniform sampler2D uTrod; uniform vec4 uTrodAt;' : ''} uniform vec3 uSun; uniform float uLite; uniform sampler2D uGroom; uniform vec4 uJumps[${JUMPS}]; uniform vec4 uRows[${ROWS}]; uniform mat3 uToWorld;\n${HAZE_GLSL}${DRIFT_GLSL}${this.rolls ? ROLLING_GLSL : HEIGHT_GLSL}
+          varying vec2 vSnow; ${this.trod ? 'uniform sampler2D uTrod; uniform vec4 uTrodAt;' : ''} uniform vec3 uSun; uniform float uLite; uniform sampler2D uGroom; uniform vec4 uJumps[${JUMPS}]; uniform vec4 uRows[${ROWS}]; uniform mat3 uToWorld;\n${HAZE_GLSL}${GLITTER_GLSL}${DRIFT_GLSL}${this.rolls ? ROLLING_GLSL : HEIGHT_GLSL}
           // Middle and half width of the marked run here.
           vec2 groomAt(float s) {
             float v = clamp((s - uBounds.y) / (uBounds.w - uBounds.y), 0.0, 1.0) * float(${GROOM_ROWS - 1}); int i = int(v);
@@ -312,6 +313,7 @@ export class SnowField {
           float facet = sHash(cell + 3.0), wink = smoothstep(0.93, 1.0, sin(facet * 60.0 + dot(vViewPosition, vec3(3.0, 5.0, 2.0)) * 2.0 / (1.0 + 0.12 * dist)));
           float glint = step(0.9955 - 0.004 * kind.x + 0.002 * lines, sHash(cell)) * wink * (0.5 + 1.8 * facet * facet);
           outgoingLight += glint * vec3(1.0, 0.95, 0.86) * 1.5 * uAir[3].rgb * (1.0 - kind.y) * sunlit * (1.0 - smoothstep(14.0, 38.0, dist));
+          if (uLite < 0.5) outgoingLight += glitter(vSnow, pxc, (vec4(-vViewPosition, 0.0) * viewMatrix).xyz, (vec4(normal, 0.0) * viewMatrix).xyz, dist) * (1.0 - kind.y) * (1.0 - 0.6 * scuff.r) * smoothstep(0.02, 0.25, luminance(reflectedLight.directDiffuse));
           // Ice mirrors the sky, more the flatter you look at it.
           float graze = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 3.0);
           vec3 up_ = (vec4(reflect(-normalize(vViewPosition), normal), 0.0) * viewMatrix).xyz, sky_ = mix(hazeColor(up_) * 1.15, uAir[2].rgb, smoothstep(0.08, 0.7, up_.y));

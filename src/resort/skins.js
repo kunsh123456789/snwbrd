@@ -165,7 +165,7 @@ function shining(inside) {
 ${AT}`).replace('#include <project_vertex>', '#include <project_vertex>\nvEye = mvPosition.xyz;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vEye, vAt;\n${AROUND_GLSL}\n${HEAD.replaceAll('vViewPosition', '(-vEye)')}\n${MORE}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-        diffuseColor.rgb *= ${inside ? 'vec3(2.1, 1.7, 1.25)' : 'vec3(2.3, 1.8, 1.4) * uAir[2].a'};
+        diffuseColor.rgb *= ${inside ? 'vec3(2.1, 1.7, 1.25)' : '(vKind > 21.5 ? vec3(5.2, 3.7, 2.3) : vec3(2.3, 1.8, 1.4)) * uAir[2].a'};
         if (vKind > 22.5) diffuseColor.rgb = vec3(0.10, 0.07, 0.05);
         else if (vKind < 21.5) {
           bool hall = vKind > 20.5; vec2 q = vRun, s = vSpan; float own = floor(vOwn * 2048.0 + 0.5) / 2048.0 * 37.0, lit = 0.65 + 0.5 * sH(vec3(own, 1.0, 1.0));

@@ -1,8 +1,10 @@
 import { TALK, HINTS, CHARMER, TRIES, GIVEN_UP, REACT, WRECKED, ABOUT, MINE, CHILDREN, RAMPAGE, NICE_ONE } from './lines.js';
+import { NOTICED } from './chatter.js';
 
 const HEARS = 3.0, REACH = 2.1, LEFT = 6.5, SEES = 13;              // m: from where they speak up, from where she can start it, and when they give up talking to her back
 const COSY = 240, EERIE = 200;                          // s in the village before anybody hints at anything, and between two hints
 const EARSHOT = 45, RUN = 8, AGAIN = 90;                  // m a shout carries; s between two things broken for it to be one spree; s before a line about it is used again
+const UPWARD = 90;                                      // s between two remarks about the sky
 const PER_LETTER = 1 / 38;
 const between = (random, a, b) => a + random() * (b - a);
 
@@ -20,6 +22,7 @@ export class Talk {
     for (const p of stroll.people) { p.saying = null; p.quiet = 0; p.said = 0; }
   }
   get busy() { return !!this.now; }
+  sky = null;                                           // what the weather is like, for a word about that: a function that says
 
   /** The nearest person she could talk to, if she is close enough. */
   near(x, z) {
@@ -34,6 +37,7 @@ export class Talk {
     if (id === 'grandma' && this.printed?.() && !this.admired) { this.admired = true; return NICE_ONE; }
     if (p === this.suitor) return this.tries < TRIES.length ? TRIES[this.tries++] : GIVEN_UP[p.said++ % GIVEN_UP.length];
     if (HINTS[id] && this.time > COSY && this.time - this.hinted > EERIE && this.random() < 0.4) { this.hinted = this.time; return HINTS[id]; }
+    const seen = !CHILDREN.includes(id) && p.said > 0 && NOTICED[this.sky?.()]; if (seen && this.time - (this.looked ?? -1e9) > UPWARD && this.random() < 0.35) { this.looked = this.time; return seen[Math.floor(this.random() * seen.length)]; }
     return TALK[id] ? TALK[id][p.said++ % TALK[id].length] : null; // null: nothing but a wave
   }
   /** She goes up to somebody and talks. */

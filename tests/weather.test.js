@@ -10,7 +10,7 @@ import { around } from '../src/sound/village.js';
 let failed = 0; const check = (name, ok, more = '') => { if (!ok) failed++; console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${more ? `  ${more}` : ''}`); };
 const run = (w, s, still) => { for (let t = 0; t < s; t += 0.1) w.update(0.1, still); };
 
-{ const w = new Weather(); w.write(); const a = [...AIR.value]; check('at sunset every number is the one the game was painted for', EVENING.slice(0, 20).every((v, i) => Math.abs(a[i] - v) < 1e-6)); }
+{ const w = new Weather(); w.write(); const a = [...AIR.value]; check('at sunset every number is the one the game was painted for, but that the lamps are on already', EVENING.slice(0, 20).every((v, i) => (i === 11 || i === 19 ? a[i] > v && a[i] < v + 0.5 : Math.abs(a[i] - v) < 1e-6))); }
 { const w = new Weather(), seen = []; for (let i = 0; i < 4; i++) { w.turn(); seen.push(w.kind); } check('each run brings the next kind, all four in turn', new Set(seen).size === 4 && seen[0] === ORDER[1], seen.join(' ')); }
 { const w = new Weather(); w.choose('night'); w.turn(); run(w, 600); check('one that was picked stays', w.kind === 'night' && w.k === 1); w.choose('auto'); check('and stays until the next run on Auto', w.kind === 'night'); w.turn(); check('which changes it', w.kind === 'day'); }
 { const w = new Weather(); w.choose('rain of frogs'); check('an unknown wish is the same as Auto', w.choice === 'auto' && w.kind === 'sunset'); }
@@ -26,7 +26,7 @@ const run = (w, s, still) => { for (let t = 0; t < s; t += 0.1) w.update(0.1, st
 { const s = { speed: 6, grounded: true, lean: 0, scrub: 0 }, a = levels(s), b = levels(s, false, 1), at = [{ x: 0, z: 0 }, { x: 1, z: 0 }, { fire: { x: 0, z: 6 }, lift: { x: 50, z: 0 } }], c = around(...at), d = around(...at, { gale: 1 }); check('a storm is louder, on the hill and in the village', b.wind.gain > a.wind.gain && d.air.gain > c.air.gain && levels(null, false, 1).wind.gain === 0); }
 { // the evening turns to dusk while she rides
   const w = new Weather(), down = (u, s) => { for (let t = 0; t < s; t += 0.1) { w.ride(u(t)); w.update(0.1); } }; let last = 0, back = 0; down((t) => { back = Math.max(back, last - w.over); last = w.over; return t / 60; }, 62);
-  check('gold at the top, dusk at the bottom', w.over === 1 && w.sky === 'dusk' && w.state.air.lamps === KINDS.dusk.air.lamps && !back); check('she says so', w.told() === 'dusk');
+  check('gold at the top, dusk at the bottom', w.over === 1 && w.sky === 'dusk' && Math.abs(w.state.air.lamps - KINDS.dusk.air.lamps) < 1e-9 && !back); check('she says so', w.told() === 'dusk');
   w.ride(0); w.update(0.1); check('from the top again it is evening again, at once', w.over === 0 && w.state === KINDS.sunset); down((t) => t / 60, 30); const half = w.over; run(w, 30); check('where she stops half way it gets dark all the same', half < 0.6 && w.over === 1);
   run(w, 300); check('after dusk comes the next weather', w.kind === 'snow' && w.sky === 'snow' && w.over === 0); }
 { const w = new Weather(); w.choose('sunset'); for (let i = 0; i < 600; i++) { w.ride(1); w.update(0.1); } check('a sunset that was picked stays one', w.over === 0 && w.sky === 'sunset'); w.choose('dusk'); check('and dusk can be picked', w.state === KINDS.dusk); }

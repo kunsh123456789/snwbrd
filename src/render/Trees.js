@@ -87,7 +87,7 @@ export function firMaterial() {
 export function dressFirs(src) { const { map } = firMaterial(), img = new Image(); img.onload = () => { map.image = img; map.needsUpdate = true; }; img.src = src; }
 
 export const standing = (m) => ({ m, x: m.elements[12], y: m.elements[13], z: m.elements[14], s: Math.hypot(m.elements[0], m.elements[1], m.elements[2]), near: false });
-/** Many firs, drawn whole near the camera and simply further off. */
+/** Many firs, drawn whole near the camera and simply further off. `thrifty`: a whole hillside of them, simpler still in the distance. */
 export class Forest {
   constructor(parent, most) {
     const mat = firMaterial(); this.parent = parent; this.at = []; this.eye = new THREE.Vector3(1e9, 0, 0); this.way = new THREE.Vector3();
@@ -129,10 +129,10 @@ export class Forest {
   update(camera, lite = false) {
     const eye = _eye.copy(camera.position).sub(this.parent.position); // the parent stands straight
     const way = lite ? camera.getWorldDirection(_way) : null, turned = lite !== this.lite || (lite && way.dot(this.way) < TURN);
-    if (!turned && this.eye.distanceToSquared(eye) < 4) return; this.eye.copy(eye); this.lite = lite; const near = lite ? 15 : NEAR; let wide = -2;
+    if (!turned && this.eye.distanceToSquared(eye) < (this.thrifty ? 20 : 4)) return; this.eye.copy(eye); this.lite = lite; const near = lite ? 15 : NEAR; let wide = -2;
     if (lite) { this.way.copy(way); const v = Math.tan(camera.fov * Math.PI / 360); wide = Math.cos(Math.min(3, Math.atan(v * Math.hypot(1, camera.aspect)) + 0.2)); }
     for (const k of this.kinds) for (const m of k) m.count = 0;
-    this.at.forEach((t, j) => { if (t.gone) return; const i = t.i ?? j; const d = Math.hypot(t.x - eye.x, t.y - eye.y, t.z - eye.z); if (lite && d > ROUND && (d > FAR || (t.x - eye.x) * way.x + (t.y - eye.y) * way.y + (t.z - eye.z) * way.z < wide * d)) return; t.near = d < near + (t.near ? KEEP : 0); const mesh = this.kinds[i % KINDS][t.near ? 0 : lite && d > 70 ? 2 : 1]; if (mesh.count < mesh.instanceMatrix.count) mesh.setMatrixAt(mesh.count++, t.m); });
+    this.at.forEach((t, j) => { if (t.gone) return; const i = t.i ?? j; const d = Math.hypot(t.x - eye.x, t.y - eye.y, t.z - eye.z); if (lite && d > ROUND && (d > FAR || (t.x - eye.x) * way.x + (t.y - eye.y) * way.y + (t.z - eye.z) * way.z < wide * d)) return; t.near = d < near + (t.near ? KEEP : 0); const mesh = this.kinds[i % KINDS][t.near ? 0 : (lite && d > 70) || (this.thrifty && d > 95) ? 2 : 1]; if (mesh.count < mesh.instanceMatrix.count) mesh.setMatrixAt(mesh.count++, t.m); });
     for (const k of this.kinds) for (const m of k) { m.visible = m.count > 0; m.instanceMatrix.needsUpdate = true; }
   }
 }

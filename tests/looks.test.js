@@ -19,7 +19,7 @@ check('all of it at the top, none of it in the village', fading(0) === 1 && fadi
   g.set('rope'); let last = g.shade.z, most = 0; for (let i = 0; i < 600; i++) { g.update(1 / 60); most = Math.max(most, Math.abs(g.shade.z - last)); last = g.shade.z; } check('it comes on without a jump', most < 0.03 && near(g.shade.z, LOOKS.rope.shade[2], 1e-3), most.toFixed(4));
   g.set('green', 0); g.update(1, true); check('none of it is plain again, at once behind a cut', near(g.shade.z, 1) && near(g.light.w, 0.22));
   g.set('mono'); g.update(1, true); check('black and white has no colour', g.shade.w === 0); }
-{ const w = new Weather(); w.write(); check('plain haze is the evening\'s', EVENING.slice(0, 12).every((v, i) => near(AIR.value[i], v))); w.haze = LOOKS.throat.haze; w.write(); check('the distance leans to the run\'s colour, no thicker than before', AIR.value[0] < EVENING[0] && AIR.value[2] > EVENING[2] && AIR.value[3] === EVENING[3]); Weather.indoors(); }
+{ const w = new Weather(); w.write(); check('plain haze is the evening\'s', EVENING.slice(0, 12).every((v, i) => i === 11 || near(AIR.value[i], v))); w.haze = LOOKS.throat.haze; w.write(); check('the distance leans to the run\'s colour, no thicker than before', AIR.value[0] < EVENING[0] && AIR.value[2] > EVENING[2] && AIR.value[3] === EVENING[3]); Weather.indoors(); }
 { const w = new Weather(); w.turn(); w.turn(); check('the times the weather has settled are counted', w.version === 2, String(w.version)); }
 
 // the camera of the photo mode

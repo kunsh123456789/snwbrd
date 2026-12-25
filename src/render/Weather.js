@@ -9,11 +9,11 @@ import { AIR, EVENING, WIND, FLAP, FIRES } from './air.js';
 const air = (o) => ({ away: [0.30, 0.37, 0.54], thick: 1, toward: [0.95, 0.56, 0.27], much: 0.75, up: [0.20, 0.31, 0.55], glow: 1, sun: [1, 1, 1], drift: 0, shade: [1, 1, 1], lamps: 0, night: 0, ...o });
 const sky = (o) => ({ low: [0.44, 0.50, 0.64], high: [0.13, 0.23, 0.45], glow: [1.35, 0.78, 0.32], blaze: [1.0, 0.62, 0.28], shade: [0.24, 0.27, 0.37], shadeSun: [0.62, 0.42, 0.33], lit: [0.78, 0.70, 0.70], litSun: [2.0, 1.28, 0.66], cover: [0.44, 0.72], thick: 1, ...o });
 export const KINDS = {
-  sunset: { air: air(), sky: sky(), disc: [26, 20.8, 13.5], halo: 1, dome: [0.40, 0.56, 0.95], ground: [0.66, 0.62, 0.68], fill: [0.397, 0.539, 1], loose: [1, 1, 1], fall: 900, wind: 0.8, gale: 0, shine: 1, sea: 1 },
+  sunset: { air: air({ lamps: 0.32, glow: 1.2 }), sky: sky({ low: [0.50, 0.48, 0.62], high: [0.10, 0.21, 0.47], glow: [1.45, 0.76, 0.30], lit: [0.92, 0.70, 0.66], cover: [0.48, 0.74] }), disc: [26, 20.8, 13.5], halo: 1, dome: [0.40, 0.56, 0.95], ground: [0.66, 0.62, 0.68], fill: [0.397, 0.539, 1], loose: [1, 1, 1], fall: 900, wind: 0.8, gale: 0, shine: 1, sea: 1 },
   day: {
     air: air({ away: [0.40, 0.56, 0.82], thick: 0.7, toward: [0.92, 0.90, 0.86], much: 0.6, up: [0.12, 0.29, 0.66], glow: 0.75, sun: [1.0, 1.24, 1.72], shade: [1.05, 1.12, 1.10] }),
     sky: sky({ low: [0.46, 0.66, 0.94], high: [0.055, 0.17, 0.50], glow: [1.0, 0.98, 0.92], blaze: [1.0, 0.95, 0.84], shade: [0.55, 0.62, 0.74], shadeSun: [0.78, 0.78, 0.80], lit: [1.15, 1.17, 1.20], litSun: [1.9, 1.8, 1.65], cover: [0.55, 0.78], thick: 0.85 }),
-    disc: [30, 28, 24], halo: 0.7, dome: [0.36, 0.58, 0.98], ground: [0.70, 0.73, 0.80], fill: [0.50, 0.62, 0.95], loose: [0.92, 1.12, 1.38], fall: 160, wind: 0.6, gale: 0, shine: 0.7, sea: 1,
+    disc: [30, 28, 24], halo: 0.7, dome: [0.48, 0.70, 1.06], ground: [0.70, 0.73, 0.80], fill: [0.50, 0.62, 0.95], loose: [0.92, 1.12, 1.38], fall: 160, wind: 0.6, gale: 0, shine: 0.7, sea: 1,
   },
   snow: {
     air: air({ away: [0.46, 0.51, 0.59], thick: 6.5, toward: [0.60, 0.61, 0.62], much: 0.6, up: [0.44, 0.48, 0.55], glow: 1.35, sun: [0.13, 0.17, 0.26], drift: 1, shade: [1.75, 1.42, 0.98], lamps: 0.45 }),

@@ -8,11 +8,11 @@ import * as THREE from 'three';
 const look = (name, shade, light, rich, punch, haze, dim = [1, 1]) => ({ name, shade, light, rich, punch, haze, dim }); // `dim`: how bright the shade and the light are left
 export const LOOKS = {
   plain: look('Village', [1, 1, 1], [1, 1, 1], 1.25, 0.22, [1, 1, 1]),
-  green: look('Honey', [1.04, 0.96, 1.04], [1.16, 1.02, 0.72], 1.34, 0.24, [1.24, 1.02, 0.72]),        // Snowdrop: honey, and a blush in the shade
-  blue: look('Long blue', [0.66, 0.92, 1.45], [1.14, 0.98, 0.72], 1.36, 0.32, [0.78, 0.96, 1.34]),      // Long Shadow: amber light, deep blue shadows
-  black: look('Steel', [0.55, 0.98, 1.50], [0.80, 1.04, 1.24], 1.10, 0.44, [0.62, 1.02, 1.42], [0.80, 0.94]),         // The Icebox: cold steel, hard edges
+  green: look('Honey', [0.92, 0.96, 1.16], [1.12, 1.01, 0.82], 1.36, 0.34, [1.16, 1.01, 0.82]),        // Snowdrop: honey, and a blush in the shade
+  blue: look('Long blue', [0.78, 0.95, 1.28], [1.07, 0.99, 0.88], 1.30, 0.36, [0.90, 0.98, 1.16]),      // Long Shadow: amber light, deep blue shadows
+  black: look('Steel', [0.62, 0.97, 1.40], [0.92, 1.02, 1.10], 1.16, 0.46, [0.74, 1.01, 1.28], [0.80, 0.94]),         // The Icebox: cold steel, hard edges
   harold: look('Crimson', [1.20, 0.76, 1.06], [1.24, 0.90, 0.78], 1.32, 0.38, [1.42, 0.80, 0.86], [0.88, 0.97]),      // Harold's Leap: crimson and wine
-  washboard: look('Tangerine', [0.52, 1.08, 1.20], [1.22, 0.97, 0.62], 1.42, 0.28, [1.20, 0.99, 0.74]), // The Washboard: tangerine and teal
+  washboard: look('Tangerine', [0.52, 1.08, 1.20], [1.16, 0.98, 0.76], 1.40, 0.32, [1.14, 0.99, 0.84]), // The Washboard: tangerine and teal
   rope: look('Violet', [0.98, 0.76, 1.55], [1.12, 0.93, 1.06], 1.34, 0.28, [1.08, 0.80, 1.46], [0.92, 0.98]),         // Past the Rope: violet
   throat: look('Lagoon', [0.36, 1.12, 1.18], [0.72, 1.10, 1.06], 1.34, 0.36, [0.44, 1.18, 1.14], [0.46, 0.66]),       // The Throat: lagoon green
   quiet: look('Moonlight', [0.80, 0.98, 1.20], [1.06, 1.02, 0.88], 0.92, 0.36, [0.84, 1.02, 1.12]),     // The Quiet Side: hardly any colour but in the lamplight

@@ -1,8 +1,10 @@
+import { MORE } from './chatter.js';
+
 /**
  * What the people in the village say to Lily, and what she says back. Each talk is a list that takes turns, them first.
  * Hers are [words, face]. "piggy" and square brackets work as in core/naming.js. The keys are the ids in cast.js.
  */
-export const TALK = {
+const FIRST = {
   // --- the shops
   dealer: [['Fell off a lift. Don\'t ask who was on it.'], ['No refunds. No receipts. No witnesses.']],
   wool: [['All hand-knitted. Mostly by my husband. He\'s not allowed out.']],
@@ -36,6 +38,9 @@ export const TALK = {
   chestnut: [['Hot nuts! ...I\'ve heard all the jokes.']],
   santa: [['You\'re on a list. Not the good one.']],
 };
+
+/** What each of them says, one after the other: these, then what stands in chatter.js. */
+export const TALK = Object.fromEntries([...new Set([...Object.keys(FIRST), ...Object.keys(MORE)])].map((id) => [id, [...(FIRST[id] ?? []), ...(MORE[id] ?? [])]]));
 
 /** Something is not right up there. Rare, and not at first. */
 export const HINTS = {
