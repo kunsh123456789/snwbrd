@@ -53,7 +53,7 @@ export class AnimalsView {
   show(on) { if (on) return; for (const p of Object.values(this.pools)) for (const o of p) o.root.visible = false; }
   update(dt) {
     const used = {};
-    for (const a of this.animals.all) { if (a.d > 130) continue; const pool = this.pools[a.kind] ??= [], n = used[a.kind] = (used[a.kind] ?? -1) + 1, o = pool[n] ??= this.make(a.kind); o.root.visible = true; this.pose(o, a, dt); }
+    for (const a of this.animals.herd?.all.length ? [...this.animals.all, ...this.animals.herd.all] : this.animals.all) { if (a.d > 130) continue; const pool = this.pools[a.kind] ??= [], n = used[a.kind] = (used[a.kind] ?? -1) + 1, o = pool[n] ??= this.make(a.kind); o.root.visible = true; this.pose(o, a, dt); }
     for (const [kind, pool] of Object.entries(this.pools)) for (let i = (used[kind] ?? -1) + 1; i < pool.length; i++) pool[i].root.visible = false;
   }
   pose({ root, parts: q }, a) {

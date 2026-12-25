@@ -36,8 +36,8 @@ export class MiniMap {
   }
   put(e, text) { if (e.textContent !== text) e.textContent = text; }
 
-  /** `on`: whether there is anything to show. `map`: false where she is inside. `yaw`: the way the camera looks, or null to leave it. `goal`: { name, at } to go to, or null. `home`: the same, for the way back to the village. `ran`: s on this run, or null. */
-  update(dt, { on, map = true, p, yaw = null, way = 0, speed = 0, foot = false, goal = null, ran = null, sky = 'sunset', at = null, ghost = null, home = null }) {
+  /** `on`: whether there is anything to show. `map`: false where she is inside. `yaw`: the way the camera looks, or null to leave it. `goal`: { name, at } to go to, or null. `home`: the same, for the way back to the village. `sight`: the same, for something worth riding to. `ran`: s on this run, or null. */
+  update(dt, { on, map = true, p, yaw = null, way = 0, speed = 0, foot = false, goal = null, ran = null, sky = 'sunset', at = null, ghost = null, home = null, sight = null }) {
     this.day.update(dt, sky, at); this.root.classList.toggle('on', on); if (!on) { this.fresh = true; return; }
     this.root.classList.toggle('inside', !map); this.sky.className = sky;
     this.put(this.hour, written(this.day.now, this.twelve)); this.put(this.ran, ran === null ? '' : clock(ran).slice(0, -1));
@@ -45,9 +45,9 @@ export class MiniMap {
     const k = this.fresh ? 1 : 1 - Math.exp(-6 * dt), wide = foot ? ON_FOOT : NEAR + (FAR - NEAR) * Math.min(1, speed / FASTEST);
     if (yaw !== null) this.yaw += turnTo(this.yaw, yaw) * k; this.reach += (wide - this.reach) * (this.fresh ? 1 : 1 - Math.exp(-1.2 * dt)); this.low += ((foot ? 0 : 1) - this.low) * k; this.t += dt;
     if ((this.wait -= dt) > 0 && !this.fresh) return; this.wait = OFTEN; this.fresh = false;
-    this.draw(p, way, goal, ghost, home);
+    this.draw(p, way, goal, ghost, home, sight);
   }
-  draw(p, way, goal, ghost = null, home = null) {
+  draw(p, way, goal, ghost = null, home = null, sight = null) {
     const c = this.canvas, g = this.g, css = c.clientWidth || 168, dpr = Math.min(2, window.devicePixelRatio || 1), n = Math.round(css * dpr); if (c.width !== n) c.width = c.height = n;
     if (this.version !== this.terrain.version) { this.version = this.terrain.version; this.hill = drawHill(this.terrain, this.park, this.hill); }
     this.town ??= drawTown(this.village, this.walls);
@@ -59,8 +59,8 @@ export class MiniMap {
     if (p.z < 90) this.summit?.draw(g);
     // --- places to go: at the edge of the map when they are further off
     const place = (x, z) => [at[0] * x + at[2] * z + at[4], at[1] * x + at[3] * z + at[5]], pad = 15 * dpr; g.setTransform(1, 0, 0, 1, 0, 0);
-    const spots = p.z > FOOT - 40 && !home ? this.spots.filter((s) => s.name !== goal?.name) : []; for (const s of [...spots, home ?? goal]) if (s) {
-      const [u, foot] = place(s.at.x, s.at.z), v = foot - 20 * dpr, w = s === goal || s === home, x = Math.min(n - pad * 1.4, Math.max(pad * 1.4, u)), y = Math.min(n - pad, Math.max(pad, v)); if (!w && (x !== u || y !== v)) continue;
+    const spots = p.z > FOOT - 40 && !home ? this.spots.filter((s) => s.name !== goal?.name) : []; for (const s of [...spots, sight, home ?? goal]) if (s) {
+      const [u, foot] = place(s.at.x, s.at.z), v = foot - 20 * dpr, w = s === goal || s === home, m = w || s === sight, x = Math.min(n - pad * 1.4, Math.max(pad * 1.4, u)), y = Math.min(n - pad, Math.max(pad, v)); if (!m && (x !== u || y !== v)) continue;
       g.font = `700 ${12 * dpr}px Unbounded, "Arial Black", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; const long = g.measureText(s.name).width / 2 + 5 * dpr, x1 = Math.min(n - long - 5 * dpr, Math.max(long + 5 * dpr, x));
       g.fillStyle = w ? ORANGE : INK; g.fillRect(x1 - long, y - 9 * dpr, long * 2, 18 * dpr); g.fillStyle = w ? INK : SNOW; g.fillText(s.name, x1, y + dpr);
     }

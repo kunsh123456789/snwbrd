@@ -987,3 +987,51 @@ He takes it for something filthy, and is ready at once. It never is.
 
 **Bolting on: paw**
 - "It was outside the door this morning, with a bow on. It's a slipper, piggy. A big, warm... it's a *slipper*."
+
+## The endless land: regions, landmarks, finds
+
+All new lines of Lily's from outside the village (`src/wild/lines.js`, `src/wild/finds.js`). The first of a region is said once ever, the others now and then.
+
+### Regions
+- **The big wood:** Look at the *size* of them. ...The trees, piggy. Eyes up. / Tight gaps, big trunks. My favourite.
+- **The glacier:** Blue ice. And cracks. If you see a crack, jump it. Don't look in it. / It's slippery, it's deep and it moans at night. We get along.
+- **The hot springs:** Warm pools! Nobody for miles! ...No, piggy, I didn't bring a towel. That's the *point*. / It's getting hot and wet out here.
+- **The burnt wood:** Everything's black. Somebody had a *really* good party. / Smells like my cooking.
+- **The red canyon:** Walls! Big red walls! Ride up them. Ride up *all* of them. / Between two walls, going down fast. I've had worse evenings.
+
+### Landmarks, the first time
+- **arch:** There's a hole in that rock. We're going through it. Obviously.
+- **plane:** Is that a *plane*? In through the back, piggy. Mind the seats.
+- **fall:** That's a waterfall. It froze halfway down. We won't.
+- **village:** There's a whole village under us. Sorry about your roof! And yours!
+- **train:** A train. All steam, no finish. Get on the rail, it's still good.
+- **cave:** It's dark, it's tight and it's glowing. In we go.
+- **lift:** A dead lift. The cable's hanging right down. Hop on it.
+- **wind:** Feel that? Jump, and let it take you. Spread out. *More*.
+
+### What happens to her
+- **The avalanche starts:** That was *me*. I did that. Go, go, GO! / The mountain's coming down behind us. Don't turn round. Don't slow down.
+- **She got away:** Ha! Too slow! Everybody's too slow! / A whole mountain chased me. And I didn't even give it my number.
+- **It got her:** Mmf. Snow. In *everything*. Everything, piggy. / Dig faster next time. Lower. ...Lower.
+- **Through the ice:** COLD! Cold cold cold cold. Nothing on me is soft any more. / I said *don't slow down*. I'm soaked. Not in the good way.
+- **Over the thin ice:** Didn't even get my toes wet. / Listen to it moan. All I did was ride on top.
+- **In the herd:** We're in the herd! Act natural! Moo! ...What do they *say*? / Fourteen of them and me in the middle. Don't tell my mother.
+- **Off with the wind:** I'm *flying*! Don't you dare wake me up. / Now *that's* a blow.
+- **Further than ever:** Never been this deep. Keep going. / New record! Plant the flag, piggy.
+- **Past the flag where she fell:** That's where I fell on my face. Wave at it.
+
+### Hidden, in this order (one at a landmark, 600 m out or more)
+- **Two sets of prints** (clue): Those are big. And next to them... those are *small*. Somebody's been walking the yeti, piggy.
+- **Scrap of sail** (part): A piece of sail! It wants to be on a board. It told me. Come on, off to the lab later.
+- **An empty cage** (clue): A cage. Bent open from the *inside*. ...Good for you, big guy.
+- **Aviator** (outfit): A pilot's suitcase! Leather, fur, goggles. Buckle up, piggy. I'm going *down*.
+- **Tyre tracks** (clue): Tyre tracks. There's no road for twenty kilometres. Who *drives* up here?
+- **Old antlers** (part): Antlers! Shed, not stolen. I'm going to be *so* horny on that board. ...What? They're horns.
+- **A crate with a logo** (clue): I know that logo. It's on the box my *machine* came in. ...I don't like that. I don't like that at all.
+- **A collar with a tag** (clue): A collar. *Huge*. The tag says "Property of". The rest is scratched out. ...It isn't hunting, piggy. It ran away.
+- **All five clues:** Prints, a cage, tyres, my logo, a collar. Somebody took that yeti, and they took my machine. Same somebody. I want a word with them.
+
+The clues lead to Act 2: the yeti ran away from somebody, and the same somebody has her machine.
+- Sail snapped on: From way out there. Now whenever it goes flat, something still blows me along. I'm easy to please.
+- Antlers snapped on: Horns on the front. Trees see me coming and lie down. Finally, some respect.
+- Aviator outfit: A pilot left her suitcase somewhere out there. Landmarks, piggy. Far from the village. Look *inside* things. / Flight 13's captain is back. *Aviator* is in my closet. Please return your seat, and me, to the upright position.

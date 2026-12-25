@@ -41,7 +41,7 @@ export class Gear {
     this.claw = at('claw')?.socket ?? null;
     this.spoiler = at('spoiler') ? (at('spoiler').socket === 'middle' ? 0.5 : 1) : 0;
     this.wings = { right: edge('wing', 'right'), left: edge('wing', 'left') };
-    this.runners = n('runner'); this.springs = n('spring'); this.dozer = !!at('dozer'); this.smash = !!at('plough') || this.dozer; this.pull = !!at('magnet'); this.hot = !!at('heater'); this.rusty = !!at('rusty'); this.trolley = !!at('trolley'); this.whoopee = !!at('whoopee');
+    this.runners = n('runner'); this.springs = n('spring'); this.dozer = !!at('dozer'); this.smash = !!at('plough') || this.dozer; this.horned = !!at('antlers'); this.pull = !!at('magnet'); this.hot = !!at('heater'); this.rusty = !!at('rusty'); this.trolley = !!at('trolley'); this.whoopee = !!at('whoopee');
     const gyro = !!at('gyro'), rigs = n('outrigger');
     this.mercy = (gyro ? 1.35 : 1) * (1 + 0.15 * rigs) * (1 - 0.2 * this.top) * (1 - 0.06 * this.springs) * (this.whoopee ? 1.35 : 1) * (this.rusty ? 0.94 : 1);
     this.smooth = (gyro ? 0.35 : 1) * 0.75 ** rigs;
@@ -144,6 +144,7 @@ export class Gear {
     if (this.settle > 0) { this.settle -= dt; const up = s.velocity.y - Math.max(0, s.lead.y * v); if (up > 0.6) r.applyImpulse(_f.set(0, -0.6 * up * s.mass, 0)); } // the snow keeps her
     if (this.n.paw && air && hit && !this.stomping && this.airborne > 0.3 && !(this.n.dragon && this.flaps > 0)) { this.stomping = true; r.applyImpulse(_f.set(0, (-STOMP.down - s.velocity.y) * s.mass, 0)); this.on('drop'); }
     if (this.n.fan && v > 1 && !inp.brake) this.push(s.lead, v < FAN_TOP ? FAN * (1 - v / FAN_TOP) : -0.03 * (v - FAN_TOP));
+    if (this.n.sail && v > 1 && !inp.brake) this.push(s.lead, v < 13 && s.grounded ? 1.7 * (1 - v / 13) : v > 20 ? -0.012 * (v - 20) : 0);
     if (this.long && s.grounded && !inp.brake && v > 4) this.push(s.lead, 0.12 * this.long * (1 - smoothstep(v, 40, 52)));
     const dragging = 0.03 * this.spoiler + 0.02 * (this.wings.left + this.wings.right) + (this.dozer ? 0.14 : this.smash ? 0.08 : 0) + 0.05 * (this.n.dragon ?? 0); // m^2 more in the wind
     if (dragging && v > 1) r.applyForce(_f.copy(s.velocity).multiplyScalar(-0.6 * dragging * v), null, 0x66aaff);

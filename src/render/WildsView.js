@@ -9,7 +9,7 @@ import { half } from '../sim/Obstacles.js';
 import { R } from '../sim/Tube.js';
 
 const UP = new THREE.Vector3(0, 1, 0), HIDE = new THREE.Matrix4().makeScale(0, 0, 0), dice = (i, k = 0) => { const x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); };
-const PUFFS = 900, CLODS = 170, STRIDE = 1.9, PRINTS = 90; // of the avalanche; m of a step of something that is not a person, and how many at once
+export const PUFFS = 900; const CLODS = 170, STRIDE = 1.9, PRINTS = 90; // of the avalanche; m of a step of something that is not a person, and how many at once
 const _o = new THREE.Object3D(), _v = new THREE.Vector3(), _w = new THREE.Vector3(), _q = new THREE.Quaternion();
 
 /** What there is out past the rope: rocks to jump between, split boulders, scratched trees, snowballs, icicles, the giant pipe, the avalanche, and footprints. */
@@ -22,7 +22,7 @@ export class WildsView {
     this.wall = this.pipeSkin(); this.balled = new THREE.InstancedMesh(rockGeometry(9.3, 8), this.snow, 8); this.balled.castShadow = this.balled.receiveShadow = true; this.balled.frustumCulled = false;
     this.hung = new THREE.InstancedMesh(new THREE.ConeGeometry(0.2, 1.9, 8, 5).rotateX(Math.PI).translate(0, 0.95, 0), this.ice, 80); { const p = this.hung.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i), k = 1 + 0.16 * Math.sin(y * 9); p.setXYZ(i, p.getX(i) * k, y, p.getZ(i) * k); } this.hung.geometry.computeVertexNormals(); } this.hung.castShadow = true; this.hung.frustumCulled = false;
     this.feet = new THREE.InstancedMesh(sole(), new THREE.MeshStandardMaterial({ color: 0x5d7da8, roughness: 1, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8, transparent: true, opacity: 0.8, depthWrite: false }), PRINTS); this.feet.frustumCulled = false; this.feet.renderOrder = 2;
-    this.clods = new THREE.InstancedMesh(rockGeometry(4.1, 3), this.snow, CLODS); this.clods.frustumCulled = false; this.clods.castShadow = true; this.cloud = this.puffs(); this.group.add(this.balled, this.hung, this.feet, this.clods, this.cloud); this.rebuild();
+    this.clods = new THREE.InstancedMesh(rockGeometry(4.1, 3), this.snow, CLODS); this.clods.frustumCulled = false; this.clods.castShadow = true; this.cloud = puffs(); this.group.add(this.balled, this.hung, this.feet, this.clods, this.cloud); this.rebuild();
   }
   add(o) { this.group.add(o); this.made.push(o); return o; }
   /** Rocks of one shape at once: [x, s, over the snow, how big across, up, along, turned]. */
@@ -99,16 +99,6 @@ export class WildsView {
     const geo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(at), 60, 0.62, 9), p = geo.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) + 0.22 * Math.sin(p.getX(i) * 2.1) * Math.sin(p.getZ(i) * 3)); const flat = geo.toNonIndexed(); flat.computeVertexNormals(); const m = new THREE.Mesh(flat, this.ice); m.castShadow = true; this.add(m);
   }
 
-  puffs() {
-    const g = new THREE.BufferGeometry(), look = new Float32Array(PUFFS * 4); for (let i = 0; i < look.length; i++) look[i] = Math.random(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(PUFFS * 3), 3)); g.setAttribute('look', new THREE.BufferAttribute(look, 4));
-    const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uAir: AIR, uT: { value: 0 }, uPx: { value: 800 }, uIn: { value: 0 }, uLoose: { value: new THREE.Color(1, 1, 1) } },
-      vertexShader: `attribute vec4 look; uniform float uT, uPx; varying float vA, vR; varying vec2 vS; void main() { float age = fract(uT * (0.25 + 0.25 * look.x) + look.y); vec3 p = position; p.y += age * (2.0 + 6.5 * look.z); vec4 e = viewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * e; gl_PointSize = min(uPx * (2.0 + 5.5 * age * (0.5 + look.w)) / max(-e.z, 0.5), 900.0); vA = smoothstep(0.0, 0.12, age) * (1.0 - age) * smoothstep(0.6, 3.0, -e.z); vR = look.w * 6.28; vS = look.xy; }`,
-      fragmentShader: `uniform float uIn; uniform vec3 uLoose; varying float vA, vR; varying vec2 vS;
-        float h(vec2 p) { return fract(sin(dot(p, vec2(12.99, 78.23))) * 43758.5); } float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + 1.0), f.x), f.y); }
-        void main() { vec2 c = gl_PointCoord * 2.0 - 1.0; float cs = cos(vR), sn = sin(vR); vec2 q = mat2(cs, sn, -sn, cs) * c; float d = length(c), cl = n(q * 2.2 + vS * 40.0) * 0.6 + n(q * 5.0 + vS * 90.0) * 0.4; float a = (1.0 - smoothstep(0.35, 1.0, d + 0.55 * (cl - 0.5))) * vA * 0.62 * uIn; if (a < 0.01) discard;
-        gl_FragColor = vec4(uLoose * mix(0.42, 1.0, clamp(0.55 - 0.5 * c.y + 0.6 * (cl - 0.5), 0.0, 1.0)), a);\n#include <colorspace_fragment>\n}` });
-    const p = new THREE.Points(g, m); p.frustumCulled = false; p.renderOrder = 4; return p;
-  }
   /** The front of it, as wide as the run, and what rolls along in it. */
   flood(dt, px) {
     const a = this.slide, T = this.terrain, live = !!a.state && (a.state !== 'done' || a.t < 6); this.cloud.visible = this.clods.visible = live; if (!live) return;
@@ -142,3 +132,14 @@ function sole() {
 /** Finer, and no two faces the same. */
 function rugged(geo) { const p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i); if (Math.hypot(x, y) > R + 0.5) p.setZ(i, p.getZ(i) + 0.9 * Math.sin(x * 1.7 + y) * Math.sin(y * 1.3)); } geo.computeVertexNormals(); return geo; }
 function cracked(geo) { geo.deleteAttribute('uv'); const n = geo.attributes.position.count; geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 2), 2)); return geo; }
+/** A bank of loose snow that boils up: PUFFS points, to be put where it is. */
+export function puffs() {
+  const g = new THREE.BufferGeometry(), look = new Float32Array(PUFFS * 4); for (let i = 0; i < look.length; i++) look[i] = Math.random(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(PUFFS * 3), 3)); g.setAttribute('look', new THREE.BufferAttribute(look, 4));
+  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uAir: AIR, uT: { value: 0 }, uPx: { value: 800 }, uIn: { value: 0 }, uLoose: { value: new THREE.Color(1, 1, 1) } },
+    vertexShader: `attribute vec4 look; uniform float uT, uPx; varying float vA, vR; varying vec2 vS; void main() { float age = fract(uT * (0.25 + 0.25 * look.x) + look.y); vec3 p = position; p.y += age * (2.0 + 6.5 * look.z); vec4 e = viewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * e; gl_PointSize = min(uPx * (2.0 + 5.5 * age * (0.5 + look.w)) / max(-e.z, 0.5), 900.0); vA = smoothstep(0.0, 0.12, age) * (1.0 - age) * smoothstep(0.6, 3.0, -e.z); vR = look.w * 6.28; vS = look.xy; }`,
+    fragmentShader: `uniform float uIn; uniform vec3 uLoose; varying float vA, vR; varying vec2 vS;
+      float h(vec2 p) { return fract(sin(dot(p, vec2(12.99, 78.23))) * 43758.5); } float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + 1.0), f.x), f.y); }
+      void main() { vec2 c = gl_PointCoord * 2.0 - 1.0; float cs = cos(vR), sn = sin(vR); vec2 q = mat2(cs, sn, -sn, cs) * c; float d = length(c), cl = n(q * 2.2 + vS * 40.0) * 0.6 + n(q * 5.0 + vS * 90.0) * 0.4; float a = (1.0 - smoothstep(0.35, 1.0, d + 0.55 * (cl - 0.5))) * vA * 0.62 * uIn; if (a < 0.01) discard;
+      gl_FragColor = vec4(uLoose * mix(0.42, 1.0, clamp(0.55 - 0.5 * c.y + 0.6 * (cl - 0.5), 0.0, 1.0)), a);\n#include <colorspace_fragment>\n}` });
+  const p = new THREE.Points(g, m); p.frustumCulled = false; p.renderOrder = 4; return p;
+}

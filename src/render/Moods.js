@@ -21,6 +21,11 @@ export const MOODS = {
   rope: { trees: [1.05, 0.55, 1.75, 0.70], motes: { shape: 0, a: [1.5, 0.75, 2.4], b: [0.7, 0.8, 2.4], size: 0.085, many: 0.7, fall: -0.12, roam: 0.6, shine: 1 }, shafts: { c: [0.72, 0.42, 1.0], much: 0.60, every: 44 } }, // Past the Rope: violet, and what floats there goes up
   throat: { trees: [0.20, 1.1, 1.0, 0.7], motes: { shape: 0, a: [0.25, 2.2, 1.7], b: [0.5, 1.8, 2.2], size: 0.076, many: 0.6, fall: -0.1, roam: 0.35, shine: 1 }, shafts: { c: [0.22, 0.95, 0.86], much: 0.90, every: 30, own: true }, ice: { c: [0.03, 0.95, 0.80], every: 22 }, end: [1.0, 0.86, 0.55] }, // The Throat: dark, with a light at the end of it
   quiet: { trees: [0.5, 0.75, 1.2, 0.5], motes: { shape: 0, a: [0.5, 1.4, 2.0], b: [1.4, 1.5, 1.0], size: 0.170, many: 0.12, fall: -0.03, roam: 0.7, shine: 1 } },                                                           // The Quiet Side: a few lights that nobody is holding
+  forest: { trees: [0.62, 1.12, 0.62, 0.6], motes: { shape: 0, a: [1.5, 1.7, 0.5], b: [0.7, 1.7, 0.9], size: 0.062, many: 0.6, fall: 0.05, roam: 0.6, shine: 1 } },                 // the giant forest: green light, and what lives in it
+  glacier: { trees: [0.6, 1.0, 1.4, 0.6], motes: { shape: 0, a: [0.8, 1.6, 2.4], b: [1.6, 2.0, 2.4], size: 0.044, many: 1, fall: 0.35, roam: 0.3, shine: 1 } },
+  springs: { trees: [1.15, 1.05, 0.85, 0.35], motes: { shape: 0, a: [1.4, 1.2, 1.2], b: [1.2, 1.2, 1.4], size: 0.11, many: 0.5, fall: -0.45, roam: 0.4 } },                              // steam, going up
+  burnt: { motes: { shape: 0, a: [2.6, 0.75, 0.12], b: [0.30, 0.28, 0.30], size: 0.066, many: 0.9, fall: -0.18, roam: 0.9, shine: 1 } },                                                   // embers and ash
+  canyon: { trees: [1.6, 1.0, 0.6, 0.45], motes: { shape: 0, a: [1.6, 0.8, 0.45], b: [1.4, 1.0, 0.7], size: 0.050, many: 0.7, fall: 0.1, roam: 1.6 } },                                   // red dust
 };
 const MOTES = 1300, BOX = new THREE.Vector3(38, 16, 38), SHAFTS = 44, ICE = 96; // m round her that is full of them
 
@@ -53,12 +58,18 @@ export class Moods {
     this.group = new THREE.Group(); this.group.add(this.motes, this.shafts, this.ice, this.end); scene.add(this.group);
   }
   rebuild(id) {
+    this.run = this.id_ = null;
     const m = this.m = MOODS[id] ?? null; this.id = id; const { terrain: t, ground } = this, o = new THREE.Object3D(), p = new THREE.Vector3(), r = ((n) => () => (n = (n * 16807) % 2147483647) / 2147483647)(t.seed * 31 + 7), side = (s, w, out) => t.centre(s) + w * (t.half(s) + out); let n = 0; this.shafts.count = this.ice.count = 0; if (!m) return;
     if (m.shafts) { for (let s = 34; s < t.length - 60 && n < SHAFTS; s += m.shafts.every * (0.7 + 0.6 * r())) { const w = r() < 0.5 ? -1 : 1; ground.point(side(s, w, m.shafts.own ? -t.half(s) * r() * 1.6 : -5 + 13 * r()), s, p); o.position.copy(p); o.position.y -= 1; o.rotation.set(0, 0, 0); o.scale.set(4 + 6 * r(), 26 + 14 * r(), 1); o.updateMatrix(); this.shafts.setMatrixAt(n++, o.matrix); } this.shafts.count = n; this.shafts.instanceMatrix.needsUpdate = true; this.shaft.uC.value.setRGB(...m.shafts.c); }
     if (m.ice) { n = 0; for (const w of [-1, 1]) for (let s = 30 + 8 * w; s < t.length - 45 && n < ICE; s += m.ice.every * (0.6 + 0.8 * r())) { ground.point(side(s, w, 3.2 + 2.5 * r()), s, p); o.position.copy(p); o.rotation.set(0.12 * (r() - 0.5), r() * 6.28, -0.16 * w); o.scale.setScalar(1.2 + 2.0 * r() * r()); o.updateMatrix(); this.ice.setMatrixAt(n++, o.matrix); } this.ice.count = n; this.ice.instanceMatrix.needsUpdate = true; this.cold.uC.value.setRGB(...m.ice.c); }
     if (m.end) { ground.point(t.centre(t.length - 12), t.length - 12, p); this.end.position.copy(p); this.end.position.y += 20; this.end.material.uniforms.uC.value.setRGB(...m.end); }
     if (m.motes) { const q = m.motes; this.mote.uA.value.setRGB(...q.a); this.mote.uB.value.setRGB(...q.b); this.mote.uC.value.setRGB(...(q.third ?? q.a)); }
   }
+  /** Out in the endless land it is the land that has the mood, not a run: its kind, or null for the run's own again. */
+  wild(kind) {
+    if (kind === (this.id_ ?? null)) return; this.run ??= { m: this.m, id: this.id }; if (!kind) { this.m = this.run.m; this.id = this.run.id; this.run = null; this.id_ = null; this.k = 0; } else { this.id_ = kind; this.id = kind; this.m = MOODS[kind]; this.k = 0; } this.paint();
+  }
+  paint() { const q = this.m?.motes; if (q) { this.mote.uA.value.setRGB(...q.a); this.mote.uB.value.setRGB(...q.b); this.mote.uC.value.setRGB(...(q.third ?? q.a)); } }
   /** `much`: 0 to 1 of this run's mood; `state`: the weather; `eye`: the camera's place; `sun`: the way to it; `lit`: what something white is in this light. */
   update(dt, much, state, eye, sun, lit) {
     const m = this.m; this.time += dt; this.k += ((m ? much : 0) - this.k) * (1 - Math.exp(-2.2 * dt)); const k = this.k, on = this.group.visible = !!m && k > 0.01, tint = TINT.value; const [r, g, b, a] = m?.trees ?? [1, 1, 1, 0]; tint.set(r, g, b, a * k); if (!on) return;

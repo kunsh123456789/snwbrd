@@ -110,6 +110,16 @@ export const RIDING = {
       const go = (g) => g.rotateX(Math.PI / 2 + 0.25).translate(-0.236, 0.90, 0.0); for (let i = 0; i < 3; i++) t.add(go(new THREE.TorusGeometry(0.068 + 0.004 * (i % 2), 0.0095, 6, 18).rotateY(Math.PI / 2 + 0.1).translate((i - 1) * 0.017, 0, 0)), i % 2 ? '#e8862c' : '#f2a03c', HIP, 0.06); // and a rope
     } },
 
+  // ---- the captain of Flight 13: leather, sheepskin, and a scarf that never hangs down
+  aviator: { hair: null, deck: 'strata', gloves: q('#3d2a20'), boots: q('#3d2a20'), hood: () => q('#e9dcc0'), wear: { hat: 'goggles', hatdye: '#b98a3c' },
+    jacket: (x, y, z) => (y < 1.105 ? q('#4b3325') : z > 0 && Math.abs(x) < 0.018 ? q('#c49a4a') : q('#7a4b2e')), sleeves: (x) => (Math.abs(x) > 0.64 ? q('#4b3325') : q('#7a4b2e')), hips: () => q('#b7a27c'), legs: (x, y) => (y < 0.40 ? q('#3d2a20') : q('#b7a27c')),
+    sew(t) {
+      ruff(t, '#efe4cb', 0.034); cuffs(t, '#efe4cb', 0.020); belt(t, 1.078, 0.014, '#3d2a20'); t.box([0.045, 0.036, 0.014], [0, 1.078, reach(t, 0, 1.078) + 0.014], '#c49a4a', 'spine');
+      const x = -0.090, y = 1.325, z = reach(t, x, y) + 0.008; for (const s of side) for (let i = 0; i < 3; i++) t.box([0.030 - i * 0.006, 0.006, 0.006], [x + s * (0.022 + i * 0.003), y + 0.010 - i * 0.008, z], '#d9b04a', 'chest'); t.ball(0.013, [x, y, z], '#c8402f', 'chest', [1, 1, 0.5], 1); // her wings
+      { const b = reach(t, 0.02, 1.27, -1) - 0.008; t.box([0.17, 0.12, 0.008], [0, 1.27, b], '#e9dcc0', 'chest').box([0.014, 0.075, 0.006], [-0.030, 1.27, b - 0.006], '#c8402f', 'chest').box([0.050, 0.013, 0.006], [0.028, 1.300, b - 0.006], '#c8402f', 'chest').box([0.042, 0.012, 0.006], [0.030, 1.271, b - 0.006], '#c8402f', 'chest').box([0.050, 0.013, 0.006], [0.028, 1.241, b - 0.006], '#c8402f', 'chest').box([0.013, 0.070, 0.006], [0.050, 1.270, b - 0.006], '#c8402f', 'chest'); } // number 13
+      smooth(t, [[-0.09, 1.50, -0.10], [-0.13, 1.47, -0.20], [-0.10, 1.40, -0.29], [-0.16, 1.36, -0.37], [-0.12, 1.33, -0.46]], [0.034, 0.030, 0.034, 0.030, 0.036], '#f4efe6', 'chest', 20); // it has its own wind
+    } },
+
   // ---- black, white fur, and nine lives, six of them used. Takes after Black Cat
   felicia: { hair: '#e9e6ee', deck: 'whiskers', gloves: BLACK, boots: BLACK, hood: () => BLACK,
     jacket: () => BLACK, sleeves: () => BLACK, hips: () => BLACK, legs: () => BLACK,

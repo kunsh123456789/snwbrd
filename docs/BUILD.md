@@ -127,3 +127,11 @@ Tilt needs the `motion` capability on claude.ai and a browser: in the Claude app
 - **House games.** One in each of six rooms (`src/parlour`): darts, mug slide, hot buns, cheese tower, find the pig, ring for service. Medals pay points.
 - **Wacky parts.** The sixth drawer at the workbench. How each is earned stands in `src/lab/deeds.js`; what it does in `src/sim/Gear.js`.
 - Tests: `test:yeti`, `test:snowfight`, `test:arcade`, `test:parlour`, `test:wacky`. The yeti test also checks that every face named in a line is one Lily has.
+
+## The endless land
+
+- `src/wild/sums.js`, `regions.js`, `sites.js`, `land.js`: the ground, as sums. The same sums stand in GLSL for the far land; change both or the ground tears.
+- `Beyond.js` decides what happens to her out there and tells `main.js` (`outThere`). `Events.js` holds the avalanche, the thin ice, the herd and the wind; `EventsView.js` draws them.
+- `built.js` says what is solid at a landmark, `SitesView.js` draws it, `Cave.js` carries her through the ice cave like the giant pipe (`sim/Tube.js`).
+- `siteAt` gives the landmark of the square she is in, however far off; `siteNear(x, z, 0)` tells whether she is inside one.
+- `finds.js`: what is hidden, in order. Kept in the save: `finds, searched, lands, sights, mark, fell`.

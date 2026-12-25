@@ -1,5 +1,5 @@
 import { LITE, gridIndex, thinned } from './Lite.js';
-import { cragGlsl } from '../wild/land.js';
+import { DUST_GLSL, cragGlsl } from '../wild/land.js';
 import * as THREE from 'three';
 import { BOARD, BUMPS } from '../config.js';
 import { lumpTexture, lumpsAt, LUMP_GLSL } from '../sim/lumps.js';
@@ -99,7 +99,7 @@ const ROLLING_GLSL = HEIGHT_GLSL
     vec2 t = p * 2.0 - 0.5, f = fract(t); ivec2 i = ivec2(floor(t)), n = textureSize(uTerrain, 0) - 1;
     return mix(mix(texelFetch(uTerrain, i & n, 0), texelFetch(uTerrain, (i + ivec2(1, 0)) & n, 0), f.x), mix(texelFetch(uTerrain, (i + ivec2(0, 1)) & n, 0), texelFetch(uTerrain, (i + ivec2(1, 1)) & n, 0), f.x), f.y);
   }\n`)
-  .replace(/vec2 snowKind\(vec2 p\) \{.*\n/, 'vec2 snowKind(vec2 p) { return textureLod(uKind, p * 2.0 / vec2(textureSize(uKind, 0)), 0.0).rg; }\n');
+  .replace(/vec2 snowKind\(vec2 p\) \{.*\n/, 'vec2 snowKind(vec2 p) { return textureLod(uKind, p * 2.0 / vec2(textureSize(uKind, 0)), 0.0).rg; }\n  vec2 snowDust(vec2 p) { return textureLod(uKind, p * 2.0 / vec2(textureSize(uKind, 0)), 0.0).ba; } // ash, and red dust\n  uniform vec4 uHoles[2]; // the two mouths of a cave: no snow lies in them\n');
 
 /**
  * Grid lines: an even, fine centre, then cells that grow to STEP. From there to `even` they are exactly that, so
@@ -125,7 +125,7 @@ export class SnowField {
     this.terrainVersion = -1;
     this.renderer = renderer;
     this.map = map;
-    this.kind = new THREE.DataTexture(map.data, map.cols, map.rows, THREE.RGFormat);
+    this.kind = new THREE.DataTexture(map.data, map.cols, map.rows, map.data.length > 2 * map.cols * map.rows ? THREE.RGBAFormat : THREE.RGFormat);
     this.kind.magFilter = this.kind.minFilter = THREE.LinearFilter;
     this.kind.unpackAlignment = 1; this.rolls = !!this.terrain.rolls; if (this.rolls) this.kind.wrapS = this.kind.wrapT = THREE.RepeatWrapping;
     this.mapVersion = -1;
@@ -169,7 +169,7 @@ export class SnowField {
       uKind: { value: this.kind },
       uTerrain: { value: this.land },
       uLumps: { value: lumpTexture() },
-      uBumps: { value: 0 },
+      uBumps: { value: 0 }, uHoles: { value: [new THREE.Vector4(), new THREE.Vector4()] },
       uGroomed: { value: 1 },
       uGroom: { value: this.groom },
       uJumps: { value: Array.from({ length: JUMPS }, () => new THREE.Vector4()) },
@@ -206,7 +206,7 @@ export class SnowField {
               if (d < a) { b = a; a = d; } else if (d < b) b = d;
             }
             return 1.0 - smoothstep(0.0, w, b - a);
-          } ${this.rolls ? cragGlsl('sNoise') : ''}`)
+          } ${this.rolls ? DUST_GLSL + cragGlsl('sNoise') : ''}`)
         .replace('#include <color_fragment>', `#include <color_fragment>
           vec2 kind = snowKind(vSnow);
           vec3 scuff = snowPrint(vSnow);
@@ -250,7 +250,7 @@ export class SnowField {
             glaze = mix(glaze, vec3(0.88, 0.93, 0.97), clamp(0.55 * cracks + frost + scratch, 0.0, 1.0));
             diffuseColor.rgb = mix(diffuseColor.rgb, glaze, kind.y);
           }
-          ${this.rolls ? 'vec4 lie = terrain(vSnow), stone = crag(vSnow, lie.r, length(lie.gb)); diffuseColor.rgb = mix(diffuseColor.rgb, stone.rgb, stone.a);' : ''}`)
+          ${this.rolls ? 'vec4 lie = terrain(vSnow); for (int i = 0; i < 2; i++) if (distance(vec3(vSnow, lie.r), uHoles[i].xyz) < uHoles[i].w) discard; vec4 stone = crag(vSnow, lie.r, length(lie.gb)); vec2 dust = snowDust(vSnow); diffuseColor.rgb = dusted(diffuseColor.rgb, dust, sNoise(vSnow * 0.35) * 0.6 + sNoise(vSnow * 1.7) * 0.4); diffuseColor.rgb = mix(diffuseColor.rgb, stone.rgb * mix(vec3(1.0), vec3(2.3, 0.92, 0.60), dust.y), stone.a);' : ''}`)
         .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
           roughnessFactor = mix(roughnessFactor, 0.24 + 0.4 * scuff.r, kind.y);`)
         .replace('#include <normal_fragment_maps>', `
@@ -461,7 +461,7 @@ export class SnowField {
     const T = this.terrain, n = T.cols, w = 32, gl = this.renderer, at = this._at ??= new THREE.Vector2(); this.uniforms.uBounds.value.set(...T.bounds); this.uniforms.uGroomed.value = T.style.groomed;
     if (!T.fresh.size) return;
     if (!this.rolled || T.fresh.size > 40) { this.rolled = true; T.fresh.clear(); this.land.needsUpdate = this.kind.needsUpdate = true; return; }
-    const bits = this.bits ??= [[THREE.RGBAFormat, THREE.FloatType, Float32Array, 4, this.land, T.look], [THREE.RGFormat, THREE.UnsignedByteType, Uint8Array, 2, this.kind, this.map.data]].map(([format, type, A, size, to, all]) => ({ size, to, all, tex: Object.assign(new THREE.DataTexture(new A(w * w * size), w, w, format, type), { unpackAlignment: 1 }) }));
+    const bits = this.bits ??= [[THREE.RGBAFormat, THREE.FloatType, Float32Array, 4, this.land, T.look], [THREE.RGBAFormat, THREE.UnsignedByteType, Uint8Array, 4, this.kind, this.map.data]].map(([format, type, A, size, to, all]) => ({ size, to, all, tex: Object.assign(new THREE.DataTexture(new A(w * w * size), w, w, format, type), { unpackAlignment: 1 }) }));
     for (const slot of T.fresh) {
       const x = (slot % (n / w)) * w, y = Math.floor(slot / (n / w)) * w; at.set(x, y);
       for (const { size, to, all, tex } of bits) { for (let j = 0; j < w; j++) tex.image.data.set(all.subarray(((y + j) * n + x) * size, ((y + j) * n + x + w) * size), j * w * size); tex.needsUpdate = true; gl.copyTextureToTexture(tex, to, null, at); }

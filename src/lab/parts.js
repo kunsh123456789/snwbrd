@@ -294,6 +294,24 @@ export const PARTS = {
       for (let i = 0; i < 4; i++) { const x = -0.072 + i * 0.048, z = 0.135 - 0.012 * Math.abs(i - 1.2); k.ball(0.028, '#8fa3b5', { at: [x, 0.052, z], detail: 4 }).cyl(0.009, 0.001, 0.032, '#4a5560', { at: [x, 0.05, z + 0.034], rot: [1.5, 0, 0], sides: 10 }); } k.box([0.075, 0.03, 0.003], CREAM, { at: [0.06, 0.12, -0.13], rot: [0.2, 0.3, 0.2], soft: 0.001 });
     },
   },
+  sail: {
+    name: 'Scrap of sail', drawer: 'speed', mass: 0.9, size: [0.3, 0.5, 0.06], fits: ['top'], only: ['tail', 'middle'], count: 1,
+    about: 'Where the hill goes flat, the wind keeps you moving. Catches the air on fast bits.',
+    make(k) {
+      k.box([0.09, 0.016, 0.09], IRON, { soft: 0.004, at: [0, 0.008, 0], mat: 'metal' }).cyl(0.011, 0.007, 0.56, '#8a5a3c', { at: [0, 0.29, 0], sides: 12 }); const s = new THREE.Shape(); s.moveTo(0, 0.09); s.lineTo(0.27, 0.12); s.quadraticCurveTo(0.2, 0.32, 0.02, 0.55); s.closePath();
+      const g = new THREE.ExtrudeGeometry(s, { depth: 0.006, bevelEnabled: false, curveSegments: 10 }), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, p.getZ(i) + 0.55 * p.getX(i) * (0.3 - p.getX(i))); g.computeVertexNormals(); k.add(g, '#efe2c4', { vary: 0.03, skin: 'cloth' });
+      k.box([0.09, 0.075, 0.006], ORANGE, { at: [0.09, 0.2, 0.024], rot: [0, 0, 0.12] }).pipe([[0.27, 0.12, 0.004], [0.14, 0.05, 0.005], [0.02, 0.03, 0]], 0.0035, CREAM);
+    },
+  },
+  antlers: {
+    name: 'Antlers', drawer: 'wacky', mass: 2.4, size: [0.42, 0.3, 0.16], fits: ['top'], only: ['nose'], count: 1,
+    about: 'Trees and rocks give way at 60 instead of 120. The reindeer stay with you for longer.',
+    make(k) {
+      const BONE = '#d8c4a0'; k.box([0.1, 0.02, 0.09], '#6b4a34', { soft: 0.006, at: [0, 0.01, 0] }).ball(0.036, '#7a5a40', { at: [0, 0.035, 0], scale: [1.3, 0.8, 1], detail: 4 });
+      for (const s of [-1, 1]) { k.pipe([[s * 0.022, 0.04, 0], [s * 0.09, 0.1, -0.01], [s * 0.16, 0.18, 0.0], [s * 0.17, 0.29, 0.05]], 0.0105, BONE).pipe([[s * 0.07, 0.085, 0], [s * 0.085, 0.13, 0.06], [s * 0.075, 0.16, 0.11]], 0.008, BONE).pipe([[s * 0.13, 0.145, 0], [s * 0.2, 0.17, 0.03], [s * 0.215, 0.225, 0.06]], 0.0078, BONE).pipe([[s * 0.165, 0.22, 0.02], [s * 0.125, 0.27, 0.05], [s * 0.115, 0.31, 0.08]], 0.007, BONE); }
+      k.cyl(0.013, 0.011, 0.02, BRASS, { at: [-0.075, 0.074, 0.03], sides: 12, mat: 'metal' }); // a small bell somebody has tied on
+    },
+  },
 };
 
 /** `earned`: she has to be given it first (Story.tools). */

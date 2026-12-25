@@ -37,11 +37,13 @@ export class Tube {
     const u = clamp((s - t.from + 4) / 2, 0, t.pts.length - 1.001), i = Math.floor(u), k = u - i, p = t.pts; out.lerpVectors(p[i], p[i + 1], k);
     dir?.subVectors(p[Math.min(p.length - 1, i + 2)], p[Math.max(0, i - 1)]).normalize(); return out;
   }
+  /** She is on some other ground than this one. */
+  elsewhere() { return this.rider.physics.slope !== this.slope; }
   tubeAt(s) { return this.tubes.find((t) => s >= t.from && s < t.to) ?? null; }
 
   /** Before each step. True while she is in one. */
   step(dt) {
-    if (!this.tubes.length || (!this.at && this.rider.physics.slope !== this.slope)) return false; const r = this.rider, s = r.state, d = this.slope.distanceAlong(s.position), t = this.tubeAt(d);
+    if (!this.tubes.length || (!this.at && this.elsewhere())) return false; const r = this.rider, s = r.state, d = this.slope.distanceAlong(s.position), t = this.tubeAt(d);
     if (!t) { if (this.at) this.leave(); return false; }
     this.axis(t, d, _a, _t); _o.subVectors(s.position, _a); _o.addScaledVector(_t, -_o.dot(_t)); let far = _o.length(); if (far > 0.05) _o.divideScalar(far); else _o.set(0, -1, 0);
     if (!this.at) { this.at = t; this.wall = true; this.air = this.turned = 0; this.over = false; this.off.copy(_o).multiplyScalar(far - Math.min(far, IN)); far = Math.min(far, IN); if (far < IN - 0.6) this.wall = false; this.on('in'); }

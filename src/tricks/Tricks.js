@@ -34,6 +34,12 @@ const _p = new THREE.Vector3(), _v = new THREE.Vector3(), _a = new THREE.Vector3
 const x0 = (a, w, now) => ((a && a.kind !== 'grab') || w ? now : 0);
 const keepsStill = (t) => !!(t.press || t.act || t.whirl);
 
+/** Out in the endless land: what it is called, points, what it adds to the multiplier, how much boost it gives. */
+export const BEYOND = {
+  eye: ['Through The Eye', 900, 1, 4], plane: ['Through Flight 13', 1200, 1, 5], fallen: ['Off the Frozen Fall', 1500, 1, 5], cave: ['The Blue Throat', 1500, 1, 6], roof: ['Buried roof', 350, 0.5, 0], river: ['River wall', 300, 0.5, 2], canyon: ['Canyon wall', 300, 0.5, 2],
+  crack: ['Crack cleared', 350, 0.5, 2], herd: ['In the herd', 400, 0.5, 2], thin: ['Over thin ice', 700, 0.5, 4], gust: ['Rode the wind', 800, 1, 4], slide: ['Outran the mountain', 2500, 1, 6],
+};
+
 /**
  * What she is up to in the air and on the ends of her board, and what it is worth. Reads the rider and the keys, and
  * says what to show: `act` (a grab, a board flip or something wild), `whirl` (a flip of the body) and `press` can go together,
@@ -300,6 +306,8 @@ export class Tricks {
   hushed() { this.item('Not a sound', 350, { step: 0.5, bonus: true }); this.on('wilds', 'quiet'); }
   overhead() { this.item('Upside down', 500, { step: 0.5, bonus: true }); this.on('wilds', 'over'); }
   looped(n) { this.item('Full loop', 1000, { bonus: true }).label = n > 1 ? `Full loop × ${n}` : 'Full loop'; this.on('wilds', 'loop', n); }
+  /** Out in the endless land (wild/Beyond.js). `n`: how many of it, or how long. */
+  beyond(what, n = 1) { const [name, points, step, boost] = BEYOND[what]; this.item(name, points, { ...(step ? { step } : {}), bonus: true }).label = typeof n === 'number' && n > 1 && what !== 'gust' && what !== 'thin' ? `${name} × ${Math.floor(n)}` : name; if (boost) this.burst(boost); this.on('wilds', what, n); }
   outran() { this.item('Outran it', 2000, { bonus: true }); this.boost(6); this.on('wilds', 'out'); }
   /** Hopped over a branch of a fallen tree. */
   branch() { this.item('Branch hopped', 250, { step: 0.5, bonus: true }); this.on('branch'); }

@@ -16,6 +16,12 @@ export const LOOKS = {
   rope: look('Violet', [0.98, 0.76, 1.55], [1.12, 0.93, 1.06], 1.34, 0.28, [1.08, 0.80, 1.46], [0.92, 0.98]),         // Past the Rope: violet
   throat: look('Lagoon', [0.36, 1.12, 1.18], [0.72, 1.10, 1.06], 1.34, 0.36, [0.44, 1.18, 1.14], [0.46, 0.66]),       // The Throat: lagoon green
   quiet: look('Moonlight', [0.80, 0.98, 1.20], [1.06, 1.02, 0.88], 0.92, 0.36, [0.84, 1.02, 1.12]),     // The Quiet Side: hardly any colour but in the lamplight
+  // the sorts of land outside the village (wild/regions.js)
+  forest: look('Deep wood', [0.72, 1.10, 1.02], [1.16, 1.04, 0.74], 1.34, 0.36, [0.80, 1.10, 0.96], [0.84, 0.97]),
+  glacier: look('Glacier', [0.56, 1.00, 1.46], [0.84, 1.04, 1.18], 1.26, 0.38, [0.62, 1.02, 1.40]),
+  springs: look('Warm milk', [1.10, 0.92, 1.12], [1.12, 1.00, 0.86], 1.22, 0.12, [1.16, 0.98, 0.96]),
+  burnt: look('Cinders', [0.92, 0.94, 1.06], [1.20, 0.96, 0.78], 0.82, 0.42, [1.22, 0.92, 0.76], [0.80, 0.90]),
+  canyon: look('Red rock', [0.94, 0.84, 1.32], [1.24, 0.94, 0.70], 1.40, 0.32, [1.32, 0.92, 0.72]),
 };
 /** Only for photographs. */
 export const FILMS = { mono: look('Black and white', [1, 1, 1], [1, 1, 1], 0, 0.55, [1, 1, 1]), faded: look('Old postcard', [1.16, 0.96, 0.98], [1.08, 1.01, 0.82], 0.72, 0.06, [1.06, 1.0, 0.9]) };

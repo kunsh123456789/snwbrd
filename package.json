@@ -45,6 +45,7 @@
     "test:missions": "node tests/missions.test.js",
     "test:wilds": "node tests/wilds.test.js",
     "test:wild": "node tests/wild.test.js",
+    "test:beyond": "node tests/beyond.test.js",
     "test:eggs": "node tests/eggs.test.js",
     "test:fireside": "node tests/fireside.test.js"
   },

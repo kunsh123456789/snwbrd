@@ -1,5 +1,5 @@
 /** m/s (120 km/h) above which nothing stops her, and what is enough for a moment after the first one: what stands behind a tree is mostly another tree. */
-export const BREAKS = 120 / 3.6, STILL = 65 / 3.6, GOING = 1.2;
+export const BREAKS = 120 / 3.6, STILL = 65 / 3.6, GOING = 1.2, EARLY = 60 / 3.6; // with antlers on
 const LEAST = 0.68, IN_A_ROW = 2.5; // the most one of them takes off her, and s until she is counting from one again
 /** The share of her speed she keeps. */
 export const keeps = (t) => Math.max(LEAST, t.kind === 'tree' ? 0.9 - 0.05 * t.size : t.kind === 'rock' ? 0.86 - 0.07 * t.size : 0.78);
@@ -10,7 +10,7 @@ export class Smash {
   constructor(on = () => {}) { this.on = on; this.any = false; /* at any speed */ this.gone = []; this.reset(); }
   reset() { this.going = this.since = this.n = 0; }
   /** Would she go through something now? */
-  ready(speed) { if (this.any && speed > 2.5) return true; return speed >= BREAKS || (this.going > 0 && speed >= STILL); }
+  ready(speed) { if (this.any && speed > 2.5) return true; return speed >= (this.early ? EARLY : BREAKS) || (this.going > 0 && speed >= STILL); }
   /** Something she has gone through that is none of these. */
   count() { this.n = this.since < IN_A_ROW ? this.n + 1 : 1; this.since = 0; this.going = GOING; return this.n; }
 

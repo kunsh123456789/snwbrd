@@ -3,7 +3,11 @@ import { Slope } from '../sim/Slope.js';
 import { Bumps } from '../sim/Bumps.js';
 import { blend } from '../sim/SnowMap.js';
 import { RIDE_Y } from '../resort/runs.js';
-import { BOX, ground, outside, inVillage, downhill, woods, snowAt, steepness, onTarn } from './land.js';
+import * as THREE from 'three';
+import { Park } from '../sim/Park.js';
+import { BOX, ground, outside, inVillage, downhill, woods, snowAt, steepness, onTarn, region, siteAt, siteNear } from './land.js';
+import { stand } from './built.js';
+import { into } from './sites.js';
 
 export const CELL = 0.5, TILE = 32, SLOTS = 16, SIDE = TILE * SLOTS, TILE_M = TILE * CELL, REACH = 6; // m per cell; cells to a tile; tiles kept each way; m; tiles shown to each side of hers
 const KEEP = REACH + 1, SPOT = 56, CHUNK = 32, SOLID = 42;  // and made ahead; m between one jump and the next; m of a patch of wood; m round her in which trees are solid
@@ -27,7 +31,7 @@ const spots = new Map();
 export function jumpIn(i, j) { // never on a cliff, or out onto a lake
   const key = `${i},${j}`; let f = spots.get(key); if (f !== undefined) return f; if (spots.size > 4000) spots.clear();
   const rand = dice(i, j, 1), kind = rand(), x = (i + 0.5) * SPOT + 24 * (rand() - 0.5), z = (j + 0.5) * SPOT + 24 * (rand() - 0.5), type = kind < 0.27 ? 'kicker' : kind < 0.38 ? 'lip' : kind < 0.46 ? 'waves' : kind < 0.56 ? 'pillows' : kind < 0.66 ? 'roller' : null; f = null;
-  if (type && outside(x, z) > 55) { const S = SHAPES[type], dir = downhill(x, z); if (dir.steep > 0.13 && dir.steep < 0.62 && !onTarn(x + dir.x * 14, z + dir.z * 14) && ![-14, -6, 0, 8].some((a) => steepness(x + dir.x * a, z + dir.z * a) > 0.8)) { f = { type, x, z, dir }; for (const k of ['run', 'high', 'half']) f[k] = lerp(...S[k], rand()); f.long = S.long(f); } }
+  if (type && outside(x, z) > 55) { const S = SHAPES[type], dir = downhill(x, z); if (dir.steep > 0.13 && dir.steep < 0.62 && !onTarn(x + dir.x * 14, z + dir.z * 14) && !siteNear(x, z, 26) && snowAt(x, z).ice < 0.95 && region(x, z).kind !== 'glacier' && ![-14, -6, 0, 8].some((a) => steepness(x + dir.x * a, z + dir.z * a) > 0.8)) { f = { type, x, z, dir }; for (const k of ['run', 'high', 'half']) f[k] = lerp(...S[k], rand()); f.long = S.long(f); } }
   spots.set(key, f); return f;
 }
 /** All that could reach a place `r` m wide. */
@@ -36,20 +40,23 @@ export function jumpsNear(x, z, r = 0) { const out = [], a = r + 44; for (let j 
 const lie = (f, x, z) => { const dx = x - f.x, dz = z - f.z; return [dx * f.dir.x + dz * f.dir.z + f.run, Math.abs(dx * f.dir.z - dz * f.dir.x)]; };
 export function rise(list, x, z) { let h = 0; for (const f of list) { const [u, v] = lie(f, x, z); if (u > 0 && u < f.long && v < f.half + 2) h += SHAPES[f.type].at(f, u) * (1 - step(f.half, f.half + 2, v)); } return h; }
 export const heightAt = (x, z) => ground(x, z) + rise(jumpsNear(x, z), x, z);
+/** Right where she rides through a landmark. */
+const midst = (x, z) => { const s = siteNear(x, z, 0); if (!s) return false; const [u, v] = into(s, x, z); return Math.abs(u) < 60 && Math.abs(v) < 8; };
 
 /** Trees and rocks of one patch: { kind, x, z, y, size, turn }. Never where a jump begins or lands. */
 export function patch(i, j) {
   const rand = dice(i, j, 2), out = [], x0 = i * CHUNK, z0 = j * CHUNK; if (outside(x0 + CHUNK / 2, z0 + CHUNK / 2) < 14) return out;
   const jumps = jumpsNear(x0 + CHUNK / 2, z0 + CHUNK / 2, 34), free = (x, z, r) => outside(x, z) > (z < BOX.z0 - 15 ? 80 : 24) && !out.some((t) => Math.hypot(t.x - x, t.z - z) < r) && !jumps.some((f) => { const [u, v] = lie(f, x, z); return u > -26 && u < f.long + 34 && v < f.half + 4; });
-  for (let k = 0; k < 13; k++) { const x = x0 + 1.5 + rand() * (CHUNK - 3), z = z0 + 1.5 + rand() * (CHUNK - 3), want = rand(), size = 0.75 + 0.75 * rand() + (rand() < 0.08 ? 0.5 : 0), turn = rand() * 6.28; if (want < 0.025 + 0.85 * woods(x, z) && free(x, z, 4.4) && !onTarn(x, z) && steepness(x, z, 1.2) < 0.85) out.push({ kind: 'tree', x, z, size, turn }); }
-  for (let k = 0; k < 2; k++) { const x = x0 + 2 + rand() * (CHUNK - 4), z = z0 + 2 + rand() * (CHUNK - 4), want = rand(), size = 0.7 + 2.1 * rand() ** 2, turn = rand() * 6.28; if (want < 0.16 && free(x, z, 3 + size) && !onTarn(x, z) && steepness(x, z, 1.2) < 0.85) out.push({ kind: 'rock', x, z, size, turn }); }
+  const land = region(x0 + CHUNK / 2, z0 + CHUNK / 2), giant = land.kind === 'forest' && land.w > 0.35, burnt = land.kind === 'burnt' && land.w > 0.3; // trees as tall as a church; or what the fire left of them
+  for (let k = 0; k < (giant ? 20 : 13); k++) { const x = x0 + 1.5 + rand() * (CHUNK - 3), z = z0 + 1.5 + rand() * (CHUNK - 3), want = rand(), size = giant ? 1.9 + 1.5 * rand() : 0.75 + 0.75 * rand() + (rand() < 0.08 ? 0.5 : 0), turn = rand() * 6.28; if (want < 0.025 + 0.85 * woods(x, z) && free(x, z, giant ? 6.6 : 4.4) && !onTarn(x, z) && !midst(x, z) && steepness(x, z, 1.2) < 0.85) out.push({ kind: 'tree', x, z, size, turn, ...(burnt ? { burnt: true } : {}) }); }
+  for (let k = 0; k < 2; k++) { const x = x0 + 2 + rand() * (CHUNK - 4), z = z0 + 2 + rand() * (CHUNK - 4), want = rand(), size = 0.7 + 2.1 * rand() ** 2, turn = rand() * 6.28; if (want < 0.16 && free(x, z, 3 + size) && !onTarn(x, z) && !siteNear(x, z, 0) && snowAt(x, z).ice < 0.5 && steepness(x, z, 1.2) < 0.85) out.push({ kind: 'rock', x, z, size, turn }); }
   for (const t of out) { t.y = ground(t.x, t.z) + rise(jumps, t.x, t.z); t.s = t.z - BOX.z0; }
   return out;
 }
 
 /** The snow out there: deep in some places, blown to ice in others. The same set of things a SnowMap has. */
 class WildSnow {
-  constructor() { this.cols = this.rows = SIDE; this.data = new Uint8Array(SIDE * SIDE * 2); this.version = 0; this.mode = 'mixed'; this.patches = { powder: [], ice: [] }; this.k = {}; }
+  constructor() { this.cols = this.rows = SIDE; this.data = new Uint8Array(SIDE * SIDE * 4); /* powder, ice, ash, red dust */ this.version = 0; this.mode = 'mixed'; this.patches = { powder: [], ice: [] }; this.k = {}; }
   kind(x, z, out) { if (this.mode === 'mixed') return snowAt(x, z, out); out.powder = +(this.mode === 'powder'); out.ice = +(this.mode === 'ice'); return out; }
   sample(x, s, out = {}) { const k = this.kind(x, s + BOX.z0, this.k); return blend(k.powder, k.ice, out); }
   setMode(mode) { if (mode === this.mode) return; this.mode = mode; this.land?.forget(); }
@@ -73,7 +80,7 @@ class Rolling {
     for (let b = 0; b < TILE; b++) for (let a = 0; a < TILE; a++) {
       const at = (oz + b) * SIDE + ox + a, m = (b + 1) * n + a + 1, x = x0 + (a + 0.5) * CELL, z = s0 + (b + 0.5) * CELL + BOX.z0; this.heights[at] = H[m]; this.snow.kind(x, z, k);
       this.look.set([H[m] - (inVillage(x, z, 0.6) ? 1.5 : 0), (H[m + 1] - H[m - 1]) / (2 * CELL), (H[m + n] - H[m - n]) / (2 * CELL), 1], at * 4); // in the village its own snow is seen
-      this.snow.data[at * 2] = Math.round(k.powder * 255); this.snow.data[at * 2 + 1] = Math.round(k.ice * 255);
+      const D = this.snow.data; D[at * 4] = Math.round(k.powder * 255); D[at * 4 + 1] = Math.round(k.ice * 255); D[at * 4 + 2] = Math.round((k.ash ?? 0) * 255); D[at * 4 + 3] = Math.round((k.red ?? 0) * 255);
     }
     this.tags[slot * 2] = i; this.tags[slot * 2 + 1] = j; this.fresh.add(slot);
   }
@@ -116,6 +123,19 @@ export class Wild {
     for (const t of near) if (!this.bodies.has(t)) { const tree = t.kind === 'tree', b = world.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(t.x, t.y + (tree ? 1.5 : 0.28 * t.size), t.z)); t.r = (tree ? 0.2 : 0.46) * t.size; t.tall = tree ? 3.1 + 0.2 * t.size : 0.76 * t.size; t.solid = world.createCollider(tree ? RAPIER.ColliderDesc.capsule(1.6, 0.2 * t.size) : RAPIER.ColliderDesc.ball(t.size * 0.46), b); this.bodies.set(t, b); }
     this.terrain.things = near;
   }
+  /** The place she is close to, with what of it is hard and what can be slid along; null where there is none. Before each step. */
+  visit(p, on = true) {
+    const s = on ? siteNear(p.x, p.z, 70) : null; if (s?.id === this.here?.site.id) return this.here; const { world } = this.physics;
+    for (const b of this.walls ?? []) world.removeRigidBody(b); this.walls = []; this.park = null; this.here = s && stand(s, heightAt); if (!s) return null;
+    for (const w of this.here.solids) {
+      const q = w.hx ? new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), w.yaw) : null, b = world.createRigidBody((q ? RAPIER.RigidBodyDesc.fixed().setRotation(q) : RAPIER.RigidBodyDesc.fixed()).setTranslation(w.x, w.hx ? w.y : w.y + w.tall / 2 - 0.5, w.z));
+      world.createCollider(w.hx ? RAPIER.ColliderDesc.cuboid(w.hx, w.hy, w.hz) : RAPIER.ColliderDesc.capsule(w.tall / 2, w.r), b); this.walls.push(b);
+    }
+    const l = this.here.line; if (l) { const pts = l.pts.map((q) => new THREE.Vector3(...q)), at = pts.map((q) => [q.x, q.z - BOX.z0]), long = [0]; for (let i = 1; i < pts.length; i++) long.push(long[i - 1] + pts[i].distanceTo(pts[i - 1])); this.park = { lines: [{ kind: l.kind, metal: true, branches: null, at, pts, long, total: long.at(-1), from: Math.min(...at.map((q) => q[1])), to: Math.max(...at.map((q) => q[1])), inward: 0 }], point: Park.prototype.point }; }
+    return this.here;
+  }
+  /** Where she is in it: [m down, m across]. */
+  within(p) { return this.here ? into(this.here.site, p.x, p.z) : null; }
 }
 /** Has she left the village, or come back to it? `was`: 'yard' or 'wild'. */
 export function border(was, x, z) {

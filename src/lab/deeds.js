@@ -27,6 +27,8 @@ export const EARNED = {
   dozer: DEED('parlour', 3, 'Win a medal in 3 of the village\'s games'),
   glove: DEED('snowed', 15, 'Hit 15 people with snowballs'),
   paw: DEED('yeti', 1, 'See something big in the trees'),
+  sail: DEED('find.sail', 1, 'Search the landmarks far out of the village'),
+  antlers: DEED('find.antlers', 1, 'Search the landmarks far out of the village'),
 };
 /** Not earned but bought, at the used parts in the village (shop/goods.js). */
 export const SOLD = new Set(['party', 'whoopee', 'rusty', 'trolley']);
@@ -34,7 +36,7 @@ const MOST = new Set(['fast', 'air', 'far']);          // of these the best coun
 
 /** What is known from elsewhere in the save, so that nobody has to do again what they have done. */
 function known(p) {
-  const ids = Object.keys(p.runs ?? {}); return { runs: ids.length, marked: ids.length, icebox: ids.includes('black') ? 1 : 0, far: p.far ?? 0, tops: p.roofs?.length ?? 0, arcade: Object.keys(p.arcade ?? {}).length ? Object.values(p.arcade).filter((a) => a?.won).length : 0, parlour: Object.values(p.parlour ?? {}).filter((g) => g?.medal).length };
+  const ids = Object.keys(p.runs ?? {}); return { ...Object.fromEntries(Object.keys(p.finds ?? {}).map((id) => [`find.${id}`, 1])), runs: ids.length, marked: ids.length, icebox: ids.includes('black') ? 1 : 0, far: p.far ?? 0, tops: p.roofs?.length ?? 0, arcade: Object.keys(p.arcade ?? {}).length ? Object.values(p.arcade).filter((a) => a?.won).length : 0, parlour: Object.values(p.parlour ?? {}).filter((g) => g?.medal).length };
 }
 export class Deeds {
   /** `save`: core/Save.js. `on(id)`: a part has just been earned. */
