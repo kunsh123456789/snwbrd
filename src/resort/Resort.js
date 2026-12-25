@@ -314,7 +314,7 @@ export class Resort {
       this.onUp();
       this.mode = 'lift'; this.stage = -1;
       this.walker.sit(true);
-      const said = tale ?? this.waiting?.(); if (said) this.aim = said.run; this.nextStage(); if (said) { this.talk.start(said, (picked) => { this.onTold?.(said, picked); this.next(); }); this.follow(0, true); }
+      const said = tale ?? this.waiting?.(); this.told = said?.run ?? null; this.nextStage(); if (said) { this.talk.start(said, (picked) => { this.onTold?.(said, picked); this.next(); }); this.follow(0, true); }
     });
   }
 

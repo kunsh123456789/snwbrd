@@ -9,7 +9,7 @@ import { CHAPTERS } from './Story.js';
  */
 const QUESTS = {
   gone: [
-    { text: 'Go down to the lab', to: 'lab', done: (n) => n.seenLab },
+    { text: 'Go down to the lab', to: 'lab', done: (n) => n.seenLab || n.told('knees') !== undefined },
     { text: 'See what Lily wants in the kitchen', to: 'lab', scene: 'knees', how: 'Go and see', done: (n) => n.told('knees') !== undefined },
   ],
   snowdrop: [

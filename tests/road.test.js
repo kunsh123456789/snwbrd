@@ -19,4 +19,7 @@ check('nothing stands in the middle of it', road.things.every((o) => Math.abs(o.
 { const file = readFileSync(new URL('../docs/STORY.md', import.meta.url), 'utf8').replace(/\*/g, '').replace(/\s+/g, ' '), said = []; const walk = (steps) => { for (const s of steps) { if (s.say) said.push(s.say[0]); if (s.reply && !s.act) said.push(s.reply); for (const o of s.ask ?? []) { said.push(o.text); walk(o.then); } } };
   for (const k of ['outside', 'first', 'sheet', 'mark', 'truth', 'road']) walk(GARAGE[k]); for (const f of Object.values(GARAGE.finds)) walk(f.then); said.push(ROAD.behind[0], ROAD.recall);
   const gone = said.map((l) => l.replace(/\*/g, '')).filter((l) => !file.includes(l)); check('every word of it is in the story file', said.length > 35 && !gone.length, gone.join(' | ') || `${said.length}`); check('two stages', STAGES.map((s) => s.id).join() === 'garage,road'); }
+{ // everything that is ticked off on the way down has to be fresh the second time, or he waits at the gate for ever
+  const src = readFileSync(new URL('../src/story/Road.js', import.meta.url), 'utf8'), start = src.slice(src.indexOf('  start() {'), src.indexOf('  stop() {')), once = [...new Set([...src.matchAll(/!this\.(\w+)\b[^;{]*\) \{ this\.\1 = /g)].map((m) => m[1]))], left = once.filter((k) => !new RegExp(`\\b${k}: `).test(start));
+  check('down the road a second time it all happens again', once.length >= 4 && !left.length, left.join(' ') || once.join(' ')); }
 console.log(failed ? `${failed} failed` : 'all passed'); process.exit(failed ? 1 : 0);
