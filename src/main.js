@@ -36,6 +36,7 @@ import { LITE } from './render/Lite.js';
 import { Animals, KINDS } from './wild/Animals.js';
 import { AnimalsView } from './wild/AnimalsView.js';
 import { Eggs, EGGS } from './wardrobe/eggs.js';
+import { EARN, pieceName } from './wardrobe/swimsets.js';
 import { COSTUMES } from './wardrobe/costumes.js';
 import { jobs } from './story/missions.js';
 import { QuizCard } from './wardrobe/QuizCard.js';
@@ -493,7 +494,10 @@ const toSay = [];
 const wearing = () => COSTUMES[wardrobe.look.costume] ?? {}, ride = { trees: 0, roofs: new Set(), rope: Infinity, hung: false, start() { this.trees = 0; this.roofs.clear(); this.rope = Infinity; } };
 function foundOutside(id, more = []) { trickHud.shout(`New outfit: ${EGGS[id].name}`, 'praise', 4, 3); fx.all(chime.learnt()); toSay.length = 0; toSay.push(EGGS[id].found, ...more); }
 /** And those that are earned by what is done out there (lab/deeds.js), one shout each. */
-function earnedOutfits() { const l = eggs.earned((what) => deeds.count(what)); if (!l.length) return; if (lab?.active && !ipod.on) { fx.all(chime.learnt()); lab.aside(EGGS[l[0]].found); toSay.push(...l.slice(1).map((id) => EGGS[id].found)); return; } toSay.length = 0; fx.all(chime.learnt()); for (const id of l) { trickHud.shout(`New outfit: ${EGGS[id].name}`, 'praise', 4, 3); toSay.push(EGGS[id].found); } }
+/** Pieces for the swimwear maker that are hers by now, and a word about a new one. */
+const pieces = () => new Set(Object.keys(EARN).filter((it) => deeds.count(EARN[it][0]) >= EARN[it][1])); let cutOut = null;
+function newPieces() { if (!cutOut) return; const now = pieces(), l = [...now].filter((it) => !cutOut.has(it)); cutOut = now; if (l.length && eggs.has('bikini') && !lab?.active) { fx.all(chime.learnt()); trickHud.shout(l.length > 1 ? `${l.length} new things for the swimwear maker` : `New swimwear. ${pieceName(l[0])}`, 'praise', 4, 3); } }
+function earnedOutfits() { newPieces(); const l = eggs.earned((what) => deeds.count(what)); if (!l.length) return; if (lab?.active && !ipod.on) { fx.all(chime.learnt()); lab.aside(EGGS[l[0]].found); toSay.push(...l.slice(1).map((id) => EGGS[id].found)); return; } toSay.length = 0; fx.all(chime.learnt()); for (const id of l) { trickHud.shout(`New outfit: ${EGGS[id].name}`, 'praise', 4, 3); toSay.push(EGGS[id].found); } }
 const spiderCard = new QuizCard({ say: (text, face) => lab?.aside([text, face, 'Talk']), tick: (how, n) => fx.play({ name: how === 'new' ? 'tick' : 'click', gain: 0.4, rate: how === 'new' ? 1 + 0.12 * n : 0.7 }), onDone: () => { if (eggs.find('nightsilk')) { fx.all(chime.learnt()); lab?.aside(EGGS.nightsilk.found); } } });
 /** Something in the lab was pressed: whether that counts for one of them, and her line if it was the last. */
 function pressed(item) {
@@ -651,7 +655,7 @@ function playScene(scene) {
 const waxed = () => { const c = save.progress.board?.choice ?? {}, t = story.tools; rider.wax = t.wax && c.wax === 1; rider.teeth = (t.edges || story.state.kept === undefined) && c.edges === 1; rider.flex = t.flex || story.state.kept === undefined ? c.flex ?? 1 : 1; rider.stance = t.stance ? c.stance ?? 1 : 1; rider.weight = t.weight ? c.weight ?? 1 : 1; rider.shape = t.shape ? c.shape ?? 0 : 0; headlamp.on = !!t.lamp && c.lamp === 1; };
 /** The parts from the lab, on the board she rides and carries: their weight, what they do, and how they look. */
 const jobsDone = () => deeds.did('missions', jobs((id) => story.told(id)).filter((j) => j.done).length);
-const deeds = new Deeds(save, (id) => { dial.earned(PARTS[id].name); lab?.locks(); }); deeds.goals = Object.values(EGGS).filter((e) => e.deed).map((e) => e.deed); deeds.after = earnedOutfits;
+const deeds = new Deeds(save, (id) => { dial.earned(PARTS[id].name); lab?.locks(); }); deeds.goals = [...Object.values(EGGS).map((e) => e.deed), ...Object.values(EARN)].filter(Boolean); deeds.after = earnedOutfits; cutOut = pieces();
 /** What is on the saved board, by name. */
 const worn = () => (save.progress.board?.parts ?? []).map(([i]) => ALL[i]).filter(Boolean);
 function bolted() { const b = save.progress.board, can = (id) => deeds.has(id); rider.gear.fit(b, can); wreck.any = rider.gear.dozer; wreck.early = rider.gear.horned; riderView.fit(b, can); resort.walker.fit(b, can); if (ghostView.made) dressGhost(); if (rider.gear.horned && !deeds.count('horned')) deeds.did('horned'); }
@@ -692,7 +696,7 @@ const resort = new Resort({
     input.pressed.clear(); if (resort.offSoon) stepOff.ask(); resort.offSoon = false;
   },
 });
-resort.onSit = (seat) => { fx.all([{ name: 'cloth', gain: 0.4 }, { name: 'snow', gain: 0.35, rate: 0.8, delay: 0.55 }]); toasty = 0; if (!town.sat(seat, save.settings.look?.costume === 'bikini') && !resort.people.talk.busy) lily(chatter.pick(FIRESIDE.sit)); };
+resort.onSit = (seat) => { fx.all([{ name: 'cloth', gain: 0.4 }, { name: 'snow', gain: 0.35, rate: 0.8, delay: 0.55 }]); toasty = 0; if (!town.sat(seat, ['bikini', 'polka', 'nightswim', 'beachday', 'swim'].includes(save.settings.look?.costume)) && !resort.people.talk.busy) lily(chatter.pick(FIRESIDE.sit)); };
 /** She has sat there a while. */
 let toasty = 0; const byTheFire = (dt) => { if (resort.active && (ride.trees || ride.roofs.size)) ride.start(); const f = resort.fireside; if (!resort.active || !f.on || f.up || f.at.kind) return; const was = toasty; toasty += dt; deeds.did('warm', dt, true); if (was < 24 && toasty >= 24 && !chatter.line && !resort.people.talk.busy) lily(chatter.pick(FIRESIDE.warm)); };
 gfx.forests.push(resort.village.forest); lamplight(resort.village.group);
@@ -1371,7 +1375,7 @@ save.join(signedIn, () => {
   resort.seenLab = save.progress.seenLab; trickHud.best = Math.max(trickHud.best, save.progress.best);
   if (!closet.on) { closet.look = tidyLook(save.settings.look); asSaved(); }
   if (!intro.on && !finale.on) finale.settle();
-  town.look(); resort.rooms.forget('HOME'); living.look(); deeds.look(worn()); if (lab && !lab.active) lab.restore(save.progress.board); bolted();
+  town.look(); resort.rooms.forget('HOME'); living.look(); deeds.look(worn()); cutOut = pieces(); if (lab && !lab.active) lab.restore(save.progress.board); bolted();
   menu.refresh(); still = 3; askGhost();
 });
 deeds.look(worn()); bolted();

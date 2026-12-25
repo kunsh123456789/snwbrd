@@ -102,6 +102,8 @@ const gown = (t, color, { hem = 0.80, wide = 0.262, deep = 0.222, pleats = 22, w
   const body = with_(t, 'BODY'), hold = (x, y, z) => { if (y > 1.05) return body(x, y, z); const k = (1 - THREE.MathUtils.smoothstep(y, 0.80, 1.05)) * 0.66, s = THREE.MathUtils.smoothstep(x, -0.09, 0.09); return [['hips', 1 - k], ['thigh.L', k * s], ['thigh.R', k * (1 - s)]]; }, rows = (d) => [[1.145, 0.096, 0.076, 0.012], [1.095, 0.099, 0.075, 0.013], [1.045, 0.134, 0.100, -0.002], [0.985, 0.188, 0.152, -0.024], [0.90, 0.218, 0.180, -0.026], [(hem + 0.90) / 2, (wide + 0.212) / 2 + 0.004, (deep + 0.172) / 2 + 0.004, -0.014], [hem, wide, deep, -0.010]].map(([y, w, e, z]) => [y, w - d, e - d, z]);
   t.round(rows(0), (y, x, z) => q(color), hold, { sides: pleats, wave }); t.round(rows(0.006).reverse(), () => q(color).multiplyScalar(0.55), hold, { sides: pleats, wave }); return { hold, edge: (n, out_ = 0.002) => ring(n, (a) => [Math.sin(a) * (wide + out_), hem + 0.003, -0.010 + Math.cos(a) * (deep + out_)]) };
 };
+/** For the swimwear maker (swim.js). */
+export const SEW = { BRIEF, LIFT, UP, armLine, along, back, bare, brief, cuff, cup, front, halter, jeans, legAt, loops, out, raw, sandals, shoes, side, sole, strap, up };
 const SUMMER = { body: true, fits: true, under: 'tuck' }, INK = '#1d1b22';
 
 export const SUMMERS = {

@@ -1090,3 +1090,26 @@ The four new ones have a hint and a line for when they are found; the other thre
 - **Black bikini** (comes with the summer bikini): It's black, so it's *formal*. / Midnight swim. Bring a towel. Bring *two*. One's for the board.
 - **Denim shorts** (come with the summer bikini): Four pockets and not one of them holds a phone. / I cut these myself. You can tell. It's called *fashion*.
 - **Santa Lily** (comes with Gingerbread Lily): I came down your chimney. You're *welcome*. / Everybody gets snow this year. I've wrapped the whole mountain.
+
+### The swimwear maker
+It comes with the summer bikini, on two tabs of her closet: *Swimwear* (tops, bottoms, patterns, colours, edges) and *Beach* (bracelets, anklets, hats, sunglasses, shirts, shoes). No necklaces.
+
+- **Swimwear**, now and then: Ooh, a *designer*. Dress me, piggy. / That top with *those* bottoms? ...Okay, it works. On me. / The snow's jealous. I can tell.
+- **Beach**, now and then: Details, piggy. Details are *everything*. / If it jingles when I land, that's music.
+- **Something she made**: I designed it. *You* helped. A bit. With the clicking. / One of a kind. The swimsuit, too.
+- **A piece not earned yet**: Not yet, piggy. Read the label. / You have to *earn* that one. I don't make the rules. I do, actually.
+
+Ten sets are put together already, each with a board of its own. A set is there as soon as everything in it has been earned.
+
+- **Sunset Fade**: I am wearing the best part of the day. / Orange, pink, purple. The sky copied *me*.
+- **Hibiscus**: Flowers. In the snow. Botany has *questions*. / If a bee lands on me, you're dealing with it.
+- **Cherry Gingham**: I'm a picnic. A very fast picnic. / Ruffles *and* checks. Yes, I'm being generous.
+- **Checkerboard**: Your move, piggy. / Black, white, and winning.
+- **Tie-Dye**: I made a mess on purpose. That's called *art*. / Don't stare at the middle. You'll fall over.
+- **Lemonade**: When life gives you lemons, *wear* them. / Sour? Me? ...Fine. A *little*.
+- **Surf Team**: Team of one. Undefeated. / The stripes make me faster. That's physics.
+- **Strawberry**: Don't bite. ...I'm serious, piggy. / Sweet. With seeds. Like me.
+- **Neon 80s**: You can see me from the *summit*. You're welcome. / I found it in a decade. It wanted me.
+- **Snow Bunny**: Fluffy edges. It's practically a coat. / Snow on the snow. On *me*. Very clever.
+
+What is earned, and how: Top: Twist front (Land 10 tricks); Top: One shoulder (Slide 5 rails); Top: Ruffle (Make 3 perfect landings); Top: Surf top (Ride 500 m out of the village); Bottoms: Sporty shorts (Finish a run); Bottoms: Ruffle skirt (Hold 3 full powerslides); Bottoms: Denim shorts (Break 5 things in the village); Bottoms: Wrap skirt (Land on 3 roofs in the village); Pattern: Tie-dye (Put 3 songs in the queue on my iPod); Pattern: Hibiscus (Visit a landmark out in the wild); Pattern: Checkerboard (Slide 10 rails); Pattern: Sunset fade (Reach 60 km/h on a run); Pattern: Snowflakes (Knock over 5 snowmen); Pattern: Waves (Ride 500 m through powder); Pattern: Zigzag (Land a 540); Pattern: Lemons (Make 5 perfect landings); Pattern: Strawberry (Catch a golden pig); Pattern: Racing stripes (Finish 2 different runs); Bracelet: Friendship (Hit 5 people with snowballs); Bracelet: Shells (Visit a landmark out in the wild); Bracelet: Cuff (Finish 3 different runs); Bracelet: Charms (Catch a golden pig); Bracelet: Surf watch (Stay in the air for 2 seconds).

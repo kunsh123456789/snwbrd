@@ -1,9 +1,10 @@
 import { EGGS } from './eggs.js';
+import { BEACH_ROWS, SET_ROW, SETS, SWIM_KEYS, SWIM_ROWS } from './swimsets.js';
 
 /** What is in Lily's closet. The first of every list is what she always wears. Colours are [id, name, colour]; null leaves hers as it is. */
 export const DYES = [['black', 'Black', null], ['white', 'White', '#e8e6e2'], ['cherry', 'Cherry', '#b3202c'], ['orange', 'Orange', '#d9651d'], ['butter', 'Butter', '#e6bf4b'], ['forest', 'Forest', '#2c6242'], ['ice', 'Ice', '#7fb9dc'], ['cobalt', 'Cobalt', '#2a4bb0'], ['lilac', 'Lilac', '#a585d6'], ['pink', 'Pink', '#e2648f']];
 /** Those that are found together with another: [that one, name]. */
-export const WITH = { tidewinter: ['tidecaller', 'Katara (winter)'], gwensummer: ['nightsilk', 'Spider-Gwen (summer)'], catsummer: ['felicia', 'Black Cat (summer)'], magiksummer: ['ember', 'Magik (summer)'], beachday: ['bikini', 'Beach day'], polka: ['bikini', 'Polka dot bikini'], nightswim: ['bikini', 'Black bikini'], denim: ['bikini', 'Denim shorts'], santalily: ['gingerbread', 'Santa Lily'] };
+export const WITH = { swim: ['bikini', 'Swimwear maker'], tidewinter: ['tidecaller', 'Katara (winter)'], gwensummer: ['nightsilk', 'Spider-Gwen (summer)'], catsummer: ['felicia', 'Black Cat (summer)'], magiksummer: ['ember', 'Magik (summer)'], beachday: ['bikini', 'Beach day'], polka: ['bikini', 'Polka dot bikini'], nightswim: ['bikini', 'Black bikini'], denim: ['bikini', 'Denim shorts'], santalily: ['gingerbread', 'Santa Lily'] };
 const named = (list, first) => [[list[0][0], first, list[0][2]], ...list.slice(1)];
 
 /** Each tab of the closet: the keys it sets, and what can be chosen for them. `view` is what the camera shows meanwhile. */
@@ -33,6 +34,8 @@ export const TABS = [
   { name: 'Costumes', view: 'all', rows: [
     { key: 'costume', name: 'The whole thing', options: [['none', 'No costume'], ['labday', 'Lab coat'], ['magik', 'Magik (winter)'], ['gwenpool', 'Gwenpool (winter)'], ...Object.entries(EGGS).flatMap(([id, e]) => [[id, e.name], ...Object.entries(WITH).filter(([, w]) => w[0] === id).map(([k, w]) => [k, w[1]])])] },
     { key: 'mask', name: 'Goggles', options: [['on', 'Goggles down'], ['off', 'Goggles up']], when: (l) => l.costume === 'nightsilk' }] },
+  { name: 'Swimwear', view: 'all', swim: true, rows: [SET_ROW, ...SWIM_ROWS] },
+  { name: 'Beach', view: 'all', swim: true, rows: BEACH_ROWS },
   { name: 'Poses', view: 'all', rows: [], poses: true }, // filled from poses.js; not part of the look, and not saved
 ];
 /** What has to be found first, and what a costume leaves alone: picking anything else takes it off. */
@@ -44,11 +47,11 @@ export const HIDDEN = new Set(['pig', 'fox', 'skier', 'wheel', 'heart', 'crown']
 const owned = (it) => WOOLLENS.has(it) || HIDDEN.has(it);
 const ROWS = TABS.flatMap((t) => t.rows), listOf = (r) => r.options ?? r.dyes;
 export const USUAL = Object.fromEntries(ROWS.map((r) => [r.key, listOf(r)[0][0]]));
-Object.assign(USUAL, { hatdye: 'cherry', extradye: 'cherry', glovedye: 'cherry' });
+Object.assign(USUAL, { hatdye: 'cherry', extradye: 'cherry', glovedye: 'cherry', ...SETS.sunset.look, swimset: 'own', swimtop: 'triangle', swimprint: 'plain', swimmain: 'teal', swimtrim: 'white' });
 /** Whatever was saved, made into something she can wear. */
 export const tidyLook = (look) => Object.fromEntries(ROWS.map((r) => [r.key, listOf(r).some(([id]) => id === look?.[r.key]) ? look[r.key] : USUAL[r.key]]));
 export const colorOf = (key, look) => ROWS.find((r) => r.key === key).dyes.find(([id]) => id === look[key])[2];
-export const anyLook = (random = Math.random, has = () => false) => Object.fromEntries(ROWS.map((r) => { if (r.key === 'ride') return ['ride', 'board']; const l = listOf(r).filter(([id]) => !owned(`${r.key}.${id}`) || has(`${r.key}.${id}`)); return [r.key, r.key === 'costume' ? 'none' : l[Math.floor(random() * l.length)][0]]; }));
+export const anyLook = (random = Math.random, has = () => false) => Object.fromEntries(ROWS.map((r) => { if (SWIM_KEYS.has(r.key)) return [r.key, USUAL[r.key]]; if (r.key === 'ride') return ['ride', 'board']; const l = listOf(r).filter(([id]) => !owned(`${r.key}.${id}`) || has(`${r.key}.${id}`)); return [r.key, r.key === 'costume' ? 'none' : l[Math.floor(random() * l.length)][0]]; }));
 
 /** What she says about it, now and then: [words, face]. */
 export const SAYS = {
@@ -111,6 +114,11 @@ export const SAYS = {
   beachday: [['Sunglasses up, towel down. The snow is just *very* cold sand.', 'smug'], ['Nobody talks to me until I\'ve found my parasol.', 'wink']],
   polka: [['Count the dots. Go on. I\'ll *wait*.', 'wink'], ['Two bows, double knots. I\'m a professional.', 'smug']],
   nightswim: [['It\'s black, so it\'s *formal*.', 'smug'], ['Midnight swim. Bring a towel. Bring *two*. One\'s for the board.', 'content']],
+  swim: [['I designed it. *You* helped. A bit. With the clicking.', 'smug'], ['One of a kind. The swimsuit, too.', 'wink']],
+  earn: [['Not yet, piggy. Read the label.', 'smug'], ['You have to *earn* that one. I don\'t make the rules. I do, actually.', 'smug']],
+  Swimwear: [['Ooh, a *designer*. Dress me, piggy.', 'joy'], ['That top with *those* bottoms? ...Okay, it works. On me.', 'smug'], ['The snow\'s jealous. I can tell.', 'wink']],
+  Beach: [['Details, piggy. Details are *everything*.', 'smug'], ['If it jingles when I land, that\'s music.', 'happy']],
+  sunset: [['I am wearing the best part of the day.', 'smug'], ['Orange, pink, purple. The sky copied *me*.', 'joy']], hibiscus: [['Flowers. In the snow. Botany has *questions*.', 'happy'], ['If a bee lands on me, you\'re dealing with it.', 'eyeroll']], cherry: [['I\'m a picnic. A very fast picnic.', 'joy'], ['Ruffles *and* checks. Yes, I\'m being generous.', 'smug']], checker: [['Your move, piggy.', 'smug'], ['Black, white, and winning.', 'wink']], tiedye: [['I made a mess on purpose. That\'s called *art*.', 'joy'], ['Don\'t stare at the middle. You\'ll fall over.', 'happy']], lemonade: [['When life gives you lemons, *wear* them.', 'wink'], ['Sour? Me? ...Fine. A *little*.', 'smug']], team: [['Team of one. Undefeated.', 'smug'], ['The stripes make me faster. That\'s physics.', 'happy']], berry: [['Don\'t bite. ...I\'m serious, piggy.', 'wink'], ['Sweet. With seeds. Like me.', 'happy']], neon: [['You can see me from the *summit*. You\'re welcome.', 'joy'], ['I found it in a decade. It wanted me.', 'smug']], bunny: [['Fluffy edges. It\'s practically a coat.', 'smug'], ['Snow on the snow. On *me*. Very clever.', 'happy']],
   denim: [['Four pockets and not one of them holds a phone.', 'eyeroll'], ['I cut these myself. You can tell. It\'s called *fashion*.', 'joy']],
   phoenix: [['I died twice and came back with better hair.', 'smug'], ['Land it clean and I catch fire a bit. It\'s fine. It\'s *fine*.', 'joy']],
   psylocke: [['I can read your mind, piggy. It\'s mostly soup.', 'smug'], ['See a pink butterfly? Then we nearly hit something.', 'wink']],

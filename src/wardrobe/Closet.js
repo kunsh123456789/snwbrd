@@ -3,6 +3,7 @@ import { EGGS } from './eggs.js';
 import { soldAt } from '../shop/goods.js';
 import { POSES, SLOTS } from './poses.js';
 import { deckIcon } from './deck.js';
+import { SETS, SWIM_KEYS, anySwim, toEarn } from './swimsets.js';
 import './closet.css';
 
 const el = (tag, cls, parent, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; parent?.append(e); return e; };
@@ -22,7 +23,7 @@ export class Closet {
     this.tabs = TABS.map((t, i) => { const b = button(tabs, t.name, () => this.show(i)); b.setAttribute('role', 'tab'); return b; });
     this.rows = el('div', 'rows', root); this.rows.setAttribute('role', 'tabpanel');
     const acts = el('div', 'acts', root);
-    button(acts, 'Done', () => this.close(), 'main'); button(acts, 'Surprise me', () => this.set({ ...anyLook(Math.random, this.bought), ride: this.look.ride }, 'random')); button(acts, 'Her usual', () => this.set({ ...USUAL }, 'usual'));
+    button(acts, 'Done', () => this.close(), 'main'); button(acts, 'Surprise me', () => this.set(TABS[this.tab].swim && !this.shut('swim') ? anySwim(this.done) : { ...anyLook(Math.random, this.bought), ...this.made(), ride: this.look.ride }, 'random')); button(acts, 'Her usual', () => this.set({ ...USUAL, ...this.made() }, 'usual'));
     root.addEventListener('keydown', (e) => { if (e.code !== 'Escape') e.stopPropagation(); });   // the keys work the buttons here, not Lily
     window.addEventListener('keydown', (e) => { if (this.on && e.code === 'Escape') { e.stopImmediatePropagation(); e.preventDefault(); this.close(); } }, true);
     const tip = el('p', null, document.body, matchMedia('(hover: hover)').matches ? 'Scroll to zoom in. Drag to turn her and go up and down.' : 'Pinch to zoom in. Drag to turn her and go up and down.'); tip.id = 'closet-tip';
@@ -30,15 +31,20 @@ export class Closet {
   }
   open({ onView, onClose, onPose } = {}) { this.on = true; this.onPose = onPose; this.pose = POSES[0].id; this.onView = onView; this.onClose = onClose; document.body.classList.add('at-closet'); this.root.classList.add('on'); this.chatty = 0; this.show(0); this.tabs[0].focus({ preventScroll: true }); }
   close() { if (!this.on) return; this.on = false; document.activeElement?.blur(); document.body.classList.remove('at-closet', 'closet-moved'); this.root.classList.remove('on'); this.speak('done'); this.onClose?.(); }
-  show(i) { this.tab = i; this.tabs.forEach((b, n) => b.setAttribute('aria-selected', n === i)); this.fill(); this.onView?.(TABS[i].view); }
+  show(i) { this.tab = i; this.tabs.forEach((b, n) => b.setAttribute('aria-selected', n === i)); { const b = this.tabs[i], row = b.parentElement; row.scrollLeft = b.offsetLeft - row.offsetLeft - (row.clientWidth - b.offsetWidth) / 2; } this.fill(); this.onView?.(TABS[i].view); }
   /** A word about it: never the same twice running. */
   speak(about) { const l = SAYS[about]; let i = Math.floor(Math.random() * l.length); if (l.length > 1 && i === this.last[about]) i = (i + 1) % l.length; this.last[about] = i; this.say(...l[i]); }
   /** Still to be found? */
   shut(id) { return LOCKED.has(id) && !this.found(WITH[id]?.[0] ?? id); }
   /** What there is to do for one that is not hers yet, where it is no secret. */
-  goal(id) { const e = EGGS[id]; if (e?.sold) return soldAt(e.sold); if (!e?.deed) return ''; const [what, n, how, unit] = e.deed; return `${how} (${Math.floor(Math.min(n, this.done(what)))} of ${n}${unit ? ` ${unit}` : ''})`; }
+  goal(id) { const e = EGGS[id]; if (e?.sold) return soldAt(e.sold); return e?.deed ? this.left(e.deed) : ''; }
+  left([what, n, how, unit]) { return `${how} (${Math.floor(Math.min(n, this.done(what)))} of ${n}${unit ? ` ${unit}` : ''})`; }
   /** In a shop, and not paid for yet? */
   unpaid(key, id) { const it = `${key}.${id}`; return (WOOLLENS.has(it) || HIDDEN.has(it)) && !this.bought(it); }
+  /** The swimsuit she has put together: nothing else in the closet undoes it. */
+  made() { return Object.fromEntries([...SWIM_KEYS].map((k) => [k, this.look[k]])); }
+  /** One of the swimwear maker's: she puts the lot on. A ready-made set brings everything in it; changing the cloth makes it her own. */
+  swim(key, id) { const e = toEarn(key, id, this.done); if (e && !this.shut('swim')) return this.speak('earn'); this.set({ ...(key === 'swimset' ? SETS[id]?.look : null), [key]: id, ...(TABS[this.tab].rows[0].key === 'swimset' && key !== 'swimset' ? { swimset: 'own' } : null), costume: 'swim' }, SETS[id] && key === 'swimset' ? id : undefined); }
   set(change, about) {
     if (this.shut(change.costume)) return change.costume === SECRET ? this.speak('locked') : this.say(...EGGS[WITH[change.costume]?.[0] ?? change.costume].hint);
     if (!Object.keys(change).some((k) => UNDER.has(k))) change = { ...change, costume: 'none' };
@@ -57,16 +63,18 @@ export class Closet {
     const was = document.activeElement?.dataset?.id; this.rows.replaceChildren();
     this.root.classList.toggle('posing', !!TABS[this.tab].poses);
     if (TABS[this.tab].poses) this.poses();
+    if (TABS[this.tab].swim && this.shut('swim')) el('p', 'first', this.rows, `The maker comes with the ${EGGS.bikini.name.toLowerCase()}. ${this.goal('bikini')}`);
     for (const r of TABS[this.tab].rows) {
       if (r.when && !r.when(this.look)) continue;
       const set = el('div', r.dyes ? 'dyes' : 'styles', this.rows); set.setAttribute('role', 'group'); set.setAttribute('aria-label', r.name);
       const name = el('p', null, set, r.name);
       for (const [id, text, color] of r.dyes ?? r.options) {
-        const b = button(set, r.dyes ? '' : r.key === 'costume' && this.shut(id) && !EGGS[id]?.sold ? '???' : text, () => this.set(id === 'santa' ? { hat: id, hatdye: 'cherry' } : { [r.key]: id }, r.key === 'mask' ? 'mask' : id !== 'none' && (r.key === 'costume' || id === 'piggy' || id === 'pig' || id === 'santa') ? id : undefined)), on = this.look[r.key] === id;
+        const b = button(set, r.dyes ? '' : r.key === 'costume' && this.shut(id) && !EGGS[id]?.sold ? '???' : text, () => SWIM_KEYS.has(r.key) ? this.swim(r.key, id) : this.set(id === 'santa' ? { hat: id, hatdye: 'cherry' } : { [r.key]: id }, r.key === 'mask' ? 'mask' : id !== 'none' && (r.key === 'costume' || id === 'piggy' || id === 'pig' || id === 'santa') ? id : undefined)), on = this.look[r.key] === id && !(SWIM_KEYS.has(r.key) && this.look.costume !== 'swim'), todo = SWIM_KEYS.has(r.key) && toEarn(r.key, id, this.done);
+        if (todo) { b.classList.add('goal', 'unpaid'); el('small', null, b, this.left(todo)); }
         if (this.unpaid(r.key, id)) { b.disabled = true; b.classList.add('unpaid'); el('small', null, b, soldAt(`${r.key}.${id}`)); }
         if (r.key === 'costume' && this.shut(id) && this.goal(id)) { b.classList.add('goal'); el('small', null, b, this.goal(id)); }
         b.dataset.id = `${r.key}.${id}`; b.setAttribute('aria-pressed', on);
-        if (r.key === 'board') { b.classList.add('deck'); const i = el('i'), art = deckIcon(id); if (art) i.style.backgroundImage = `url(${art})`; b.prepend(i); }
+        if (r.key === 'board' || (r.key === 'swimset' && SETS[id])) { b.classList.add('deck'); const i = el('i'), art = deckIcon(SETS[r.key === 'swimset' && id]?.deck ?? id); if (art) i.style.backgroundImage = `url(${art})`; b.prepend(i); }
         if (r.dyes) { b.style.setProperty('--c', color ?? (r.key === 'hair' ? '#4a2c1c' : '#24242a')); b.title = text; b.setAttribute('aria-label', text); if (on) el('span', null, name, text); }
       }
     }

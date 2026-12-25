@@ -56,25 +56,31 @@ export const ring = (n, f) => Array.from({ length: n }, (_, i) => f((i / n) * Ma
  * The part of her body where `on(x, y, z)` is above 0, cut clean along the line where it is 0: as skin, or as something thin and
  * tight in `color`, `lift` off her. Rounder than her winter things, so it keeps the shading it was modelled with.
  */
-export function flesh(t, on, color = null, lift = 0) {
-  const g = shape(t), { position: p, normal: n, skinIndex: j, skinWeight: w, color: own } = g.attributes, bare = g.groups.find((q) => q.materialIndex === 0)?.count ?? 0, tone = [0, 1, 2].map((k) => own.array[3 * g.index.array[bare] + k]), out = { position: [], normal: [], color: [], skinIndex: [], skinWeight: [] }; let ids = 0; const c = color && (t.dye(color)), at = [];
+export function flesh(t, on, color = null, lift = 0, deep = 2) { // `deep`: how often it may be halved; more for thin lines
+  const g = shape(t), { position: p, normal: n, skinIndex: j, skinWeight: w, color: own } = g.attributes, bare = g.groups.find((q) => q.materialIndex === 0)?.count ?? 0, tone = [0, 1, 2].map((k) => own.array[3 * g.index.array[bare] + k]), out = { position: [], normal: [], color: [], skinIndex: [], skinWeight: [] }; let ids = 0; const paint = typeof color === 'function' ? color : null, c = color && !paint && (t.dye(color)), at = []; // `color` can be paint(x, y, z)
   const point = (i) => at[i] ??= (() => { const v = [p.getX(i) + n.getX(i) * lift, p.getY(i) + n.getY(i) * lift, p.getZ(i) + n.getZ(i) * lift]; return { v, n: [n.getX(i), n.getY(i), n.getZ(i)], j: [0, 1, 2, 3].map((k) => j.getComponent(i, k)), w: [0, 1, 2, 3].map((k) => w.getComponent(i, k)), f: on(...v) }; })();
-  const mid = (a, b) => { const u = a.f / (a.f - b.f), mix = (q, r) => q.map((x, k) => x + (r[k] - x) * u), near = u < 0.5 ? a : b; return { v: mix(a.v, b.v), n: mix(a.n, b.n), j: near.j, w: near.w }; }, put = (q) => { out.position.push(...q.v); out.normal.push(...q.n); out.color.push(...(c ? [c.r, c.g, c.b] : tone)); out.skinIndex.push(...q.j); out.skinWeight.push(...q.w); };
+  const mid = (a, b) => { const u = a.f / (a.f - b.f), mix = (q, r) => q.map((x, k) => x + (r[k] - x) * u), near = u < 0.5 ? a : b; return { v: mix(a.v, b.v), n: mix(a.n, b.n), j: near.j, w: near.w }; }, put = (q) => { out.position.push(...q.v); out.normal.push(...q.n); if (paint) { const k = paint(...q.v); out.color.push(k.r, k.g, k.b); } else out.color.push(...(c ? [c.r, c.g, c.b] : tone)); out.skinIndex.push(...q.j); out.skinWeight.push(...q.w); };
   const clip = (q) => { const poly = []; q.forEach((a, k) => { const b = q[(k + 1) % 3]; if (a.f > 0) poly.push(a); if (a.f > 0 !== b.f > 0) poly.push(mid(a, b)); }); for (let k = 2; k < poly.length; k++) [poly[0], poly[k - 1], poly[k]].forEach(put); };
   // near its edge the cloth is cut finer than she is made, or narrow straps come out in pieces. Which sides are halved is up to the side alone, so that its neighbour does the same
-  const halves = new Map(), half = (a, b) => { const l = Math.hypot(a.v[0] - b.v[0], a.v[1] - b.v[1], a.v[2] - b.v[2]); if (l < 0.008 || Math.min(Math.abs(a.f), Math.abs(b.f)) > l) return null; a.id ??= ++ids; b.id ??= ++ids; const key = a.id < b.id ? a.id * 1e6 + b.id : b.id * 1e6 + a.id; if (!halves.has(key)) { const e = (p_, r) => p_.map((x, k) => (x + r[k]) / 2), v = e(a.v, b.v), [p0, p1] = a.id < b.id ? [a, b] : [b, a]; halves.set(key, { v, n: e(a.n, b.n), ...blend(p0, p1), f: on(...v) }); } return halves.get(key); };
+  const halves = new Map(), half = (a, b) => { const l = Math.hypot(a.v[0] - b.v[0], a.v[1] - b.v[1], a.v[2] - b.v[2]); if (l < (deep > 2 ? 0.0042 : 0.008) || Math.min(Math.abs(a.f), Math.abs(b.f)) > l) return null; a.id ??= ++ids; b.id ??= ++ids; const key = a.id < b.id ? a.id * 1e6 + b.id : b.id * 1e6 + a.id; if (!halves.has(key)) { const e = (p_, r) => p_.map((x, k) => (x + r[k]) / 2), v = e(a.v, b.v), [p0, p1] = a.id < b.id ? [a, b] : [b, a]; halves.set(key, { v, n: e(a.n, b.n), ...blend(p0, p1), f: on(...v) }); } return halves.get(key); };
   const blend = (a, b) => { const all = new Map(); for (const q of [a, b]) q.j.forEach((x, k) => all.set(x, (all.get(x) ?? 0) + q.w[k] / 2)); const top = [...all].sort((x, y) => y[1] - x[1]).slice(0, 4), sum = top.reduce((x, y) => x + y[1], 0); while (top.length < 4) top.push([0, 0]); return { j: top.map((x) => x[0]), w: top.map((x) => x[1] / sum) }; };
-  const fine = (q, deep) => {
-    const [a, b, c] = q, h = deep ? [half(a, b), half(b, c), half(c, a)] : [], n = h.filter(Boolean).length; if (!n) { clip(q); return; }
-    if (n === 3) for (const t_ of [[a, h[0], h[2]], [h[0], b, h[1]], [h[2], h[1], c], [h[0], h[1], h[2]]]) fine(t_, deep - 1);
-    else if (n === 1) { const k = h.findIndex(Boolean); fine([q[k], h[k], q[(k + 2) % 3]], deep - 1); fine([h[k], q[(k + 1) % 3], q[(k + 2) % 3]], deep - 1); }
-    else { const k = (h.findIndex((x) => !x) + 1) % 3, A = q[k], B = q[(k + 1) % 3], C = q[(k + 2) % 3], p1 = h[k], p2 = h[(k + 1) % 3]; fine([p1, B, p2], deep - 1); fine([A, p1, p2], deep - 1); fine([A, p2, C], deep - 1); }
+  const fine = (q, left) => {
+    const [a, b, c] = q, h = left ? [half(a, b), half(b, c), half(c, a)] : [], n = h.filter(Boolean).length; if (!n) { clip(q); return; }
+    if (n === 3) for (const t_ of [[a, h[0], h[2]], [h[0], b, h[1]], [h[2], h[1], c], [h[0], h[1], h[2]]]) fine(t_, left - 1);
+    else if (n === 1) { const k = h.findIndex(Boolean); fine([q[k], h[k], q[(k + 2) % 3]], left - 1); fine([h[k], q[(k + 1) % 3], q[(k + 2) % 3]], left - 1); }
+    else { const k = (h.findIndex((x) => !x) + 1) % 3, A = q[k], B = q[(k + 1) % 3], C = q[(k + 2) % 3], p1 = h[k], p2 = h[(k + 1) % 3]; fine([p1, B, p2], left - 1); fine([A, p1, p2], left - 1); fine([A, p2, C], left - 1); }
   };
   for (let i = 0; i < g.index.count; i += 3) {
     const q = [0, 1, 2].map((k) => point(g.index.getX(i + k))); if (i < bare && (q[0].v[1] < 0.3 || q[0].v[1] > 1.432)) continue; // no sandals, and no strings round her neck
-    fine(q, t.figure === 'bare' ? 2 : 0);
+    fine(q, t.figure === 'bare' ? deep : 0);
   }
-  const G = new THREE.BufferGeometry(); for (const [k, a] of Object.entries(out)) G.setAttribute(k, k === 'skinIndex' ? new THREE.Uint16BufferAttribute(a, 4) : new THREE.Float32BufferAttribute(a, k === 'skinWeight' ? 4 : 3)); (c ? t.tight : t.skin).push(G); return t;
+  const G = new THREE.BufferGeometry(); for (const [k, a] of Object.entries(out)) G.setAttribute(k, k === 'skinIndex' ? new THREE.Uint16BufferAttribute(a, 4) : new THREE.Float32BufferAttribute(a, k === 'skinWeight' ? 4 : 3)); (color ? t.tight : t.skin).push(G); return t;
+}
+/** Points along the edge of the part of her where `on` is above 0, about `gap` apart, `lift` off her. */
+export function hem(t, on, gap, lift) {
+  const g = shape(t), { position: p, normal: n } = g.attributes, f = [], got = []; const val = (i) => f[i] ??= on(p.getX(i), p.getY(i), p.getZ(i));
+  for (let i = 0; i < g.index.count; i += 3) for (let k = 0; k < 3; k++) { const a = g.index.getX(i + k), b = g.index.getX(i + (k + 1) % 3), u = val(a), v = val(b); if (a > b || u > 0 === v > 0) continue; const m = u / (u - v), q = ['getX', 'getY', 'getZ'].map((w) => p[w](a) + (p[w](b) - p[w](a)) * m + n[w](a) * lift); if (Math.abs(u) + Math.abs(v) < 0.05 && !got.some((o) => Math.hypot(o[0] - q[0], o[1] - q[1], o[2] - q[2]) < gap)) got.push(q); }
+  return got;
 }
 /** Her middle, below a short jacket, belly button and all. `top`: where the jacket ends. */
 export function waist(t, top) {
