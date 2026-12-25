@@ -1,9 +1,10 @@
 // The outfits after people from films, games and shows (src/wardrobe/famous.js): that each can be found, and that what has to be done for it can be done.
 import { EGGS } from '../src/wardrobe/eggs.js';
 import { FAMOUS } from '../src/wardrobe/famous.js';
+import { SUMMERS } from '../src/wardrobe/summer.js';
 import { COSTUMES } from '../src/wardrobe/costumes.js';
 import { DECKS } from '../src/wardrobe/deck.js';
-import { SAYS } from '../src/wardrobe/styles.js';
+import { SAYS, WITH } from '../src/wardrobe/styles.js';
 import { MACHINES } from '../src/arcade/games.js';
 import { jobs } from '../src/story/missions.js';
 import { FINDS } from '../src/wild/finds.js';
@@ -12,8 +13,10 @@ import { readFileSync } from 'node:fs';
 
 let failed = 0;
 const check = (name, ok, note = '') => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${note ? `  (${note})` : ''}`); if (!ok) failed++; };
-const ids = Object.keys(FAMOUS), main = readFileSync('src/main.js', 'utf8'), story = readFileSync('docs/STORY.md', 'utf8');
-check('eighteen of them', ids.length === 18);
+const suits = Object.keys(SUMMERS), ids = [...Object.keys(FAMOUS), ...suits.filter((id) => EGGS[id])], main = readFileSync('src/main.js', 'utf8'), story = readFileSync('docs/STORY.md', 'utf8');
+check('eighteen of them, and seven for the summer', Object.keys(FAMOUS).length === 18 && suits.length === 7);
+check('a summer suit is found by itself, or comes with the winter one', suits.every((id) => !!EGGS[id] !== !!EGGS[WITH[id]?.[0]] && SAYS[id]?.length === 2 && DECKS[COSTUMES[id].deck]));
+check('what she says in those is written down too', suits.every((id) => SAYS[id].every((l) => story.replaceAll('*', '').includes(l[0].replaceAll('*', '')))));
 { const bad = ids.filter((id) => !EGGS[id]?.deed || !COSTUMES[id] || SAYS[id]?.length !== 2 || !DECKS[COSTUMES[id].deck]); check('each has a way to be found, a board and two things to say', !bad.length, bad.join()); }
 check('as many machines as there are', EGGS.dva.deed[1] === MACHINES.length, `${MACHINES.length}`);
 check('as many side missions as there are', EGGS.kim.deed[1] === jobs(() => 1).length, `${jobs(() => 1).length}`);
