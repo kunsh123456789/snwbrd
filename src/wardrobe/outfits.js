@@ -172,7 +172,7 @@ export const OUTFITS = {
     crown(t) { const star = new THREE.Shape(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 0.0115 : 0.027, a = i * 0.6283; star[i ? 'lineTo' : 'moveTo'](Math.sin(a) * r, Math.cos(a) * r); } t.add(new THREE.ExtrudeGeometry(star, { depth: 0.008, bevelEnabled: false }).rotateX(-0.25).translate(0, 1.832, 0.128), '#f0c850', 'head', 0.03); } },
 
   // ---- the beach, in the snow
-  bikini: { hair: '#2b2024', deck: 'surf', body: true, bald: true, made: () => 'bikini' },
+  bikini: { hair: '#2b2024', deck: 'surf', body: true, bald: true, made: () => 'bikini', navel: true },
 
   // ---- herself, before the glow-up: the first model there was of her (old.js)
   retro: { hair: null, deck: 'peaks', body: true, bald: true, old: true, earless: () => true },

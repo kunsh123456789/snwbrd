@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { OUTFITS } from './outfits.js';
 import { RIDING } from './riding.js';
 import { FAMOUS } from './famous.js';
+import { SUMMERS } from './summer.js';
 
 const q = (c) => new THREE.Color(c), INK = q('#1c1a22'), GOLD = q('#d9a520'), WHITE = q('#f1eef2'), PINK = q('#ec5f9c');
 /**
@@ -33,5 +34,5 @@ export const COSTUMES = {
       t.thing('beanie', '#f1eef2', '#f1eef2'); for (const s of [-1, 1]) t.add(new THREE.SphereGeometry(0.031, 12, 8).scale(1, 1.05, 0.45).rotateX(-0.55).rotateY(s * 0.42).translate(s * 0.046, 1.838, 0.1), '#ec5f9c', 'head', 0).add(new THREE.SphereGeometry(0.016, 10, 6).scale(1, 1.05, 0.5).rotateX(-0.55).rotateY(s * 0.42).translate(s * 0.048, 1.842, 0.111), '#ffffff', 'head', 0);
     },
   },
-  ...OUTFITS, ...RIDING, ...FAMOUS,
+  ...OUTFITS, ...RIDING, ...FAMOUS, ...SUMMERS,
 };

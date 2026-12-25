@@ -61,14 +61,18 @@ export function flesh(t, on, color = null, lift = 0) {
   const point = (i) => at[i] ??= (() => { const v = [p.getX(i) + n.getX(i) * lift, p.getY(i) + n.getY(i) * lift, p.getZ(i) + n.getZ(i) * lift]; return { v, n: [n.getX(i), n.getY(i), n.getZ(i)], j: [0, 1, 2, 3].map((k) => j.getComponent(i, k)), w: [0, 1, 2, 3].map((k) => w.getComponent(i, k)), f: on(...v) }; })();
   const mid = (a, b) => { const u = a.f / (a.f - b.f), mix = (q, r) => q.map((x, k) => x + (r[k] - x) * u), near = u < 0.5 ? a : b; return { v: mix(a.v, b.v), n: mix(a.n, b.n), j: near.j, w: near.w }; }, put = (q) => { out.position.push(...q.v); out.normal.push(...q.n); out.color.push(...(c ? [c.r, c.g, c.b] : tone)); out.skinIndex.push(...q.j); out.skinWeight.push(...q.w); };
   for (let i = 0; i < g.index.count; i += 3) {
-    const q = [0, 1, 2].map((k) => point(g.index.getX(i + k))); if (i < bare && q[0].v[1] < 0.3) continue; // no sandals
+    const q = [0, 1, 2].map((k) => point(g.index.getX(i + k))); if (i < bare && (q[0].v[1] < 0.3 || q[0].v[1] > 1.432)) continue; // no sandals, and no strings round her neck
     const poly = []; q.forEach((a, k) => { const b = q[(k + 1) % 3]; if (a.f > 0) poly.push(a); if (a.f > 0 !== b.f > 0) poly.push(mid(a, b)); }); for (let k = 2; k < poly.length; k++) [poly[0], poly[k - 1], poly[k]].forEach(put);
   }
   const G = new THREE.BufferGeometry(); for (const [k, a] of Object.entries(out)) G.setAttribute(k, k === 'skinIndex' ? new THREE.Uint16BufferAttribute(a, 4) : new THREE.Float32BufferAttribute(a, k === 'skinWeight' ? 4 : 3)); (c ? t.tight : t.skin).push(G); return t;
 }
 /** Her middle, below a short jacket, belly button and all. `top`: where the jacket ends. */
 export function waist(t, top) {
-  flesh(t, (x, y) => (Math.abs(x) > 0.2 ? -1 : Math.min(y - 1.036, top + 0.05 - y))); const y = 1.098, z = reach(t, 0, y, 1, 'BODY'), hold = with_(t, 'BODY')(0, y, z), n = t.list.length;
+  flesh(t, (x, y) => (Math.abs(x) > 0.2 ? -1 : Math.min(y - 1.036, top + 0.05 - y))); return navel(t);
+}
+/** Her belly button. */
+export function navel(t) {
+  const y = 1.098, z = reach(t, 0, y, 1, 'BODY'), hold = with_(t, 'BODY')(0, y, z), n = t.list.length;
   t.ball(0.0115, [0, y, z - 0.0030], '#6b3a2a', hold, [0.62, 1.15, 0.42], 2).tube([[-0.0100, y + 0.005, z], [-0.0055, y + 0.0145, z + 0.0012], [0.0055, y + 0.0145, z + 0.0012], [0.0100, y + 0.005, z]], [0.0014, 0.0032, 0.0032, 0.0014], '#b3795a', hold, 6);
   for (const g of t.list.splice(n)) { g.computeVertexNormals(); t.skin.push(g); } return t;
 }

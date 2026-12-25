@@ -3,7 +3,7 @@ import { EGGS } from './eggs.js';
 /** What is in Lily's closet. The first of every list is what she always wears. Colours are [id, name, colour]; null leaves hers as it is. */
 export const DYES = [['black', 'Black', null], ['white', 'White', '#e8e6e2'], ['cherry', 'Cherry', '#b3202c'], ['orange', 'Orange', '#d9651d'], ['butter', 'Butter', '#e6bf4b'], ['forest', 'Forest', '#2c6242'], ['ice', 'Ice', '#7fb9dc'], ['cobalt', 'Cobalt', '#2a4bb0'], ['lilac', 'Lilac', '#a585d6'], ['pink', 'Pink', '#e2648f']];
 /** Those that are found together with another: [that one, name]. */
-export const WITH = { tidewinter: ['tidecaller', 'Katara (winter)'] };
+export const WITH = { tidewinter: ['tidecaller', 'Katara (winter)'], gwensummer: ['nightsilk', 'Spider-Gwen (summer)'], catsummer: ['felicia', 'Black Cat (summer)'], magiksummer: ['ember', 'Magik (summer)'] };
 const named = (list, first) => [[list[0][0], first, list[0][2]], ...list.slice(1)];
 
 /** Each tab of the closet: the keys it sets, and what can be chosen for them. `view` is what the camera shows meanwhile. */
@@ -104,6 +104,13 @@ export const SAYS = {
   suit: [['Let\'s circle back to how good I look.', 'smug'], ['You\'re hired. The hours are terrible. The boss is gorgeous.', 'wink']],
   president: [['My first law: longer lifts. With you in them.', 'smug'], ['No comment. ...Fine, one comment. I look *electable*.', 'wink']],
   bikini: [['It\'s minus eight, and I regret nothing. Hurry up, though.', 'grimace'], ['Sandals, on a snowboard. Don\'t tell my professors.', 'smug']],
+  phoenix: [['I died twice and came back with better hair.', 'smug'], ['Land it clean and I catch fire a bit. It\'s fine. It\'s *fine*.', 'joy']],
+  psylocke: [['I can read your mind, piggy. It\'s mostly soup.', 'smug'], ['See a pink butterfly? Then we nearly hit something.', 'wink']],
+  rogue: [['No touching. ...The *gloves*, piggy. They stay on for a reason.', 'smug'], ['That\'s two trees, sugar. I only hugged them.', 'wink']],
+  sue: [['I could be invisible right now. But then who would you look at?', 'smug'], ['Force field, no trousers. I packed for *half* the emergencies.', 'grimace']],
+  gwensummer: [['Even spiders get a day off. This one has *ice cream*.', 'happy'], ['Trainers with a swimsuit. It\'s a look. It\'s *my* look.', 'smug']],
+  catsummer: [['Cats hate water. So I\'m only here for the towels. All of them.', 'smug'], ['Fur trim, in July. I suffer for my art.', 'eyeroll']],
+  magiksummer: [['Limbo is hot all year round. I dressed for *work*.', 'smug'], ['Mind the horns. And the shoulders. And me, really.', 'wink']],
   retro: [['Ew. I needed that glow up.', 'grimace'], ['Ew. I needed that glow up. You used to do this to me with one *button*.', 'eyeroll']],
   santa: [['Ho ho ho. That\'s three things you can call me.', 'wink'], ['You can sit on *my* lap this year. Tell me what you want.', 'smug'], ['I checked the list. You\'re naughty. Good.', 'wink']],
   dinosaur: [['Rawr. ...That\'s all I\'ve got. Rawr.', 'joy'], ['I\'ve got a *tail*. Mind your cocoa. Ten out of ten.', 'happy']],

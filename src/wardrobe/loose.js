@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { WIND } from '../render/air.js';
 import { erase, outline } from './painted.js';
+import { FIT } from './sewn.js';
 
 /**
  * Hair that is really loose: pigtails, plaits and manes that only some of the outfits have (famous.js). Each strand is a rope of points tied to her head, with
@@ -56,8 +57,8 @@ export class Loose {
   constructor(whole, skin, material, fresh = false) {
     this.whole = whole; this.skin = skin; const { bones, boneInverses } = skin.skeleton; this.strands = []; this.fresh = true; this.t = 0; this.left = 0; this.lit = 0; this.show = fresh && !!whole.sparkles; this.at = new THREE.Vector3();
     /** From her rest pose to a bone's own space, so that anything can be tied to any bone. */
-    const own = (name) => { const n = bones.findIndex((b) => b.name === name); return { bone: bones[n], to: boneInverses[n].clone().multiply(skin.bindMatrix) }; }, seen = {}; this.rest = (name) => seen[name] ??= own(name);
-    this.spheres = BODY.map(([b, x, y, z, r]) => { const { bone, to } = this.rest(b); return { bone, r, at: new THREE.Vector3(x, y, z).applyMatrix4(to), now: new THREE.Vector3() }; });
+    const own = (name) => { const n = bones.findIndex((b) => b.name === name); return { bone: bones[n], to: boneInverses[n].clone().multiply(skin.bindMatrix).multiply(name === 'head' && whole.fits ? FIT : new THREE.Matrix4()) }; }, seen = {}; this.rest = (name) => seen[name] ??= own(name);
+    this.spheres = BODY.map(([b, x, y, z, r]) => { const { bone, to } = this.rest(b); return { bone, r: whole.fits && b !== 'head' ? r * 0.68 : r, at: new THREE.Vector3(x, y, z).applyMatrix4(to), now: new THREE.Vector3() }; });
     const list = whole.mane ?? [], geos = [], inverses = []; this.bones = [];
     for (const s of list) {
       const n = s.joints ?? 6, first = this.bones.length, { bone, to } = this.rest('head'), size = s.long / n; geos.push(spin(s, first, n));
@@ -71,6 +72,13 @@ export class Loose {
     if (whole.friend) { const m = this.friend = new THREE.Mesh(robot(), material); m.name = 'LOOSE_friend'; m.castShadow = true; m.frustumCulled = false; skin.parent.add(m); outline(m); this.near = { bone: this.rest('chest').bone, at: new THREE.Vector3(...whole.friend).applyMatrix4(this.rest('chest').to) }; }
     if (whole.lights) { const { bone, to } = this.rest('head'); this.bulbs = whole.lights.map((l) => { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(l.r ?? 0.020, 2), new THREE.MeshBasicMaterial({ color: l.color })); m.name = 'LOOSE_light'; to.clone().multiply(new THREE.Matrix4().makeTranslation(...l.at)).decompose(m.position, m.quaternion, m.scale); m.userData.size = m.scale.x; m.userData.dim = new THREE.Color(l.color); bone.add(m); return m; }); }
   }
+  /** A sign that comes and goes: a butterfly of light in front of her face, or a bubble all round her. */
+  flash() {
+    const kind = this.whole.flare; if (!kind || !this.seen()) return; this.glow = 1; if (this.sign) return; const { bone, to } = this.rest(kind === 'bubble' ? 'spine' : 'head'), wing = new THREE.Shape(); wing.moveTo(0, -0.01); wing.bezierCurveTo(0.03, 0.10, 0.12, 0.15, 0.17, 0.12); wing.bezierCurveTo(0.17, 0.05, 0.12, 0.01, 0.07, 0); wing.bezierCurveTo(0.13, -0.02, 0.12, -0.10, 0.08, -0.11); wing.bezierCurveTo(0.04, -0.10, 0.01, -0.05, 0, -0.01);
+    const shape = kind === 'bubble' ? new THREE.SphereGeometry(1, 28, 18).scale(0.66, 1.0, 0.66).translate(0, 0.92, 0) : mergeGeometries([-1, 1].flatMap((s) => [1, 0.7].map((k) => { const p = wing.getPoints(10).map((v) => new THREE.Vector2(v.x * s * k + s * 0.012, v.y * k)), n = p.length, g = new THREE.BufferGeometry(), at = []; for (let i = 0; i < n - 1; i++) { const a = p[i], b = p[i + 1], l = Math.hypot(b.x - a.x, b.y - a.y) || 1, x = (-(b.y - a.y) / l) * 0.0045, y = ((b.x - a.x) / l) * 0.0045; for (const [u, v] of [[a.x - x, a.y - y], [b.x - x, b.y - y], [b.x + x, b.y + y], [a.x - x, a.y - y], [b.x + x, b.y + y], [a.x + x, a.y + y]]) at.push(u, v, 0); } return g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3)); }))).scale(1.5, 1.5, 1).translate(0, 1.74, 0.20);
+    const m = this.sign = new THREE.Mesh(shape, kind === 'bubble' ? new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { k: { value: 0 } }, vertexShader: 'varying float e; void main() { vec4 p = modelViewMatrix * vec4(position, 1.0); e = 1.0 - abs(dot(normalize(normalMatrix * normal), normalize(-p.xyz))); gl_Position = projectionMatrix * p; }', fragmentShader: 'uniform float k; varying float e; void main() { gl_FragColor = vec4(0.55, 0.88, 1.0, k * (0.05 + 0.75 * e * e * e)); }' }) : new THREE.MeshBasicMaterial({ color: new THREE.Color('#ff5fc8').multiplyScalar(1.7), transparent: true, depthWrite: false, side: THREE.DoubleSide }));
+    m.name = 'LOOSE_sign'; m.frustumCulled = false; m.renderOrder = 4; to.clone().decompose(m.position, m.quaternion, m.scale); m.userData.size = m.scale.x; bone.add(m);
+  }
   /** The outfit has just been put on. */
   twirl() { let top = this.skin; while (top.parent) top = top.parent; this.stars = new Twirl(top, this.size); }
   /** How big she is here: she isn't the same size everywhere. */
@@ -83,6 +91,7 @@ export class Loose {
     this.spheres[0].bone.updateWorldMatrix(true, false); this.skin.updateWorldMatrix(true, false);
     if (this.bulbs) { this.lit += ((air ? 1 : 0.18 + 0.12 * Math.sin(this.t * 2)) - this.lit) * (1 - Math.exp(-6 * dt)); for (const b of this.bulbs) { b.material.color.copy(b.userData.dim).multiplyScalar(0.55 + 1.5 * this.lit); b.scale.setScalar(b.userData.size * (1 + 0.35 * this.lit)); } }
     if (this.show && !this.stars) { this.show = false; this.twirl(); } if (this.stars && !this.stars.update(dt, _b.set(0, 0, 0).applyMatrix4(_m.multiplyMatrices(this.skin.matrixWorld, this.skin.bindMatrix)), calm)) this.stars = null;
+    if (this.sign) { this.glow = Math.max(0, this.glow - dt / 0.8); const { sign, glow } = this, k = glow * glow * (3 - 2 * glow); sign.visible = glow > 0; if (sign.material.uniforms) sign.material.uniforms.k.value = k; else sign.material.opacity = k; }
     if (this.friend) this.follow(dt, calm); if (!this.mesh) return; if (!this.whole.bops) beat = 0;
     for (const s of this.spheres) s.now.copy(s.at).applyMatrix4(s.bone.matrixWorld);
     const size = this.size, head = this.strands[0], now = _a.copy(head.root).applyMatrix4(head.bone.matrixWorld); if (this.fresh || now.distanceTo(this.at) > 3 || !(dt < 0.5)) { this.fresh = true; } this.at.copy(now);
@@ -121,5 +130,5 @@ export class Loose {
     const m = this.friend, up = m.parent; _a.copy(this.near.at).applyMatrix4(this.near.bone.matrixWorld); _a.y += (calm ? 0.01 : 0.045) * Math.sin(this.t * 2.1) * this.size; this.spot ??= _a.clone(); if (this.spot.distanceTo(_a) > 4) this.spot.copy(_a); this.spot.lerp(_a, 1 - Math.exp(-11 * dt)); if (this.spot.distanceTo(_a) > 0.55 * this.size) this.spot.sub(_a).setLength(0.55 * this.size).add(_a);
     up.getWorldQuaternion(_q).invert(); _z.set(0, 0, 1).transformDirection(_m.multiplyMatrices(this.near.bone.matrixWorld, this.rest('chest').to)); m.position.copy(up.worldToLocal(_b.copy(this.spot))); m.quaternion.setFromAxisAngle(_x.set(0, 1, 0), Math.atan2(_z.x, _z.z)).premultiply(_q); m.scale.setScalar(this.size / up.getWorldScale(_w).x);
   }
-  remove() { this.stars?.remove(); for (const m of [this.mesh, this.friend]) if (m) { erase(m); m.removeFromParent(); m.geometry.dispose(); m.skeleton?.dispose(); } for (const b of this.bulbs ?? []) { b.removeFromParent(); b.geometry.dispose(); b.material.dispose(); } }
+  remove() { this.stars?.remove(); if (this.sign) { this.sign.removeFromParent(); this.sign.geometry.dispose(); this.sign.material.dispose(); } for (const m of [this.mesh, this.friend]) if (m) { erase(m); m.removeFromParent(); m.geometry.dispose(); m.skeleton?.dispose(); } for (const b of this.bulbs ?? []) { b.removeFromParent(); b.geometry.dispose(); b.material.dispose(); } }
 }

@@ -20,21 +20,21 @@ const tails = (t, color, { hem = 0.62, open = 1.5, top = 1.075, lining = null } 
 /** Puffed at the shoulders. */
 const puffs = (t, color, r = 0.082) => { for (const s of side) t.ball(r, [s * 0.185, 1.415, -0.006], color, bone('shoulder', s), [1.05, 0.88, 1.0], 2); };
 /** A band round an arm, at x. */
-const band = (t, x, color, r = 0.066, w = 0.012, s = 0) => { for (const f of s ? [s] : side) t.add(new THREE.TorusGeometry(r, w, 6, 16).rotateY(Math.PI / 2).translate(f * x, armLine(x), 0), color, with_(t, 'SLEEVES'), 0.04); };
+export const band = (t, x, color, r = 0.066, w = 0.012, s = 0) => { for (const f of s ? [s] : side) t.add(new THREE.TorusGeometry(r, w, 6, 16).rotateY(Math.PI / 2).translate(f * x, armLine(x), 0), color, with_(t, 'SLEEVES'), 0.04); };
 /** Two buns, one on each side of the top of her head. */
 const buns = (t, color, r, x = 0.082, y = 1.862, z = -0.012) => { for (const s of side) t.ball(r, [s * x, y, z], color, 'head', [1, 1, 1], 2); };
 /** Hair cut straight, or in points, over her forehead: a row of locks from ear to ear. */
-const fringe = (t, color, { n = 9, long = 0.066, from = 0.95, y = 1.842, wide = 0.024, dark = null } = {}) => { for (let i = 0; i < n; i++) { const u = i / (n - 1), a = -from + 2 * from * u, l = long * (0.92 + 0.16 * Math.sin(i * 4.1)) + 0.012 * Math.abs(u - 0.5), w = wide * 1.5, at = (k, h) => [Math.sin(a) * 0.094 * k, h, -0.004 + Math.cos(a) * 0.122 * k], p = [at(0.62, y + 0.034), at(0.99, y + 0.006), at(1.13, y - l * 0.62), at(1.09, y - l * 1.18)], half = [w * 0.7, w, w * 0.86, 0.001], c = Math.cos(a), d = Math.sin(a);
+export const fringe = (t, color, { n = 9, long = 0.066, from = 0.95, y = 1.842, wide = 0.024, dark = null } = {}) => { for (let i = 0; i < n; i++) { const u = i / (n - 1), a = -from + 2 * from * u, l = long * (0.92 + 0.16 * Math.sin(i * 4.1)) + 0.012 * Math.abs(u - 0.5), w = wide * 1.5, at = (k, h) => [Math.sin(a) * 0.094 * k, h, -0.004 + Math.cos(a) * 0.122 * k], p = [at(0.62, y + 0.034), at(0.99, y + 0.006), at(1.13, y - l * 0.62), at(1.09, y - l * 1.18)], half = [w * 0.7, w, w * 0.86, 0.001], c = Math.cos(a), d = Math.sin(a);
   const rows = p.map(([X, Y, Z], j) => [-1, 0, 1].map((k) => [X + c * half[j] * k + d * (k ? 0 : 0.010), Y, Z - d * half[j] * k + c * (k ? 0 : 0.010)])); t.add(sheet(rows), dark && i % 2 ? dark : color, 'head', 0.10); } };
 /** Two long locks beside her face. */
-const sides = (t, color, { long = 0.20, x = 0.098, r = 0.020 } = {}) => { for (const s of side) smooth(t, [[s * x * 0.92, 1.815, 0.062], [s * (x + 0.008), 1.75, 0.070], [s * (x + 0.006), 1.80 - long * 0.7, 0.068], [s * (x - 0.004), 1.80 - long, 0.074]], [r * 0.7, r, r * 0.85, 0.002], color, 'head', 9, 6); };
+export const sides = (t, color, { long = 0.20, x = 0.098, r = 0.020 } = {}) => { for (const s of side) smooth(t, [[s * x * 0.92, 1.815, 0.062], [s * (x + 0.008), 1.75, 0.070], [s * (x + 0.006), 1.80 - long * 0.7, 0.068], [s * (x - 0.004), 1.80 - long, 0.074]], [r * 0.7, r, r * 0.85, 0.002], color, 'head', 9, 6); };
 /** Long hair down her back, `n` locks of it side by side. */
-const mane = (color, { n = 5, long = 0.46, r = 0.036, tip = null, dark = null, y = 1.80, spread = 0.034, joints = 6, way = 0.35 } = {}) => Array.from({ length: n }, (_, i) => { const u = i - (n - 1) / 2; return { at: [u * spread, y - 0.010 * Math.abs(u), -0.105 + 0.010 * Math.abs(u)], way: [u * 0.12, -1, -way], long: long * (1 - 0.05 * Math.abs(u) + 0.05 * (i % 2)), r, joints, shape: 'lock', color: dark && i % 2 ? dark : color, tip }; });
+export const mane = (color, { n = 5, long = 0.46, r = 0.036, tip = null, dark = null, y = 1.80, spread = 0.034, joints = 6, way = 0.35 } = {}) => Array.from({ length: n }, (_, i) => { const u = i - (n - 1) / 2; return { at: [u * spread, y - 0.010 * Math.abs(u), -0.105 + 0.010 * Math.abs(u)], way: [u * 0.12, -1, -way], long: long * (1 - 0.05 * Math.abs(u) + 0.05 * (i % 2)), r, joints, shape: 'lock', color: dark && i % 2 ? dark : color, tip }; });
 const HIPL = [['hips', 0.7], ['thigh.L', 0.3]];
 
 export const FAMOUS = {
   // ---- white shirt, black tie, and a voice you do what it says. Takes after Makima
-  makima: { hair: '#b8604f', deck: 'rings', under: 'tuck', gloves: BLACK, boots: BLACK, hood: () => BLACK, eyes: ['#c98a1c', '#f7dc6a'], bang: true,
+  makima: { hair: '#b8604f', deck: 'rings', under: 'tuck', gloves: BLACK, boots: BLACK, hood: () => BLACK, eyes: ['#c98a1c', '#f7dc6a'], bang: 'Bang',
     jacket: (x, y, z) => (z > 0 && Math.abs(x) < 0.040 + 0.16 * Math.max(0, y - 1.08) ? WHITE : BLACK), sleeves: () => BLACK, hips: () => BLACK, legs: () => BLACK,
     sew(t) {
       strip(t, [[0, 1.425, 0.012], [0, 1.40, 0.019], [0, 1.385, 0.012], [0, 1.17, 0.024], [0, 1.135, 0.003]], '#141218', { lift: 0.009, puff: 0.005 }); for (const s of side) strip(t, [[s * 0.012, 1.425, 0.016], [s * 0.058, 1.375, 0.004]], '#ffffff', { lift: 0.012, across: 2 });
