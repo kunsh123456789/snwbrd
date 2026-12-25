@@ -28,7 +28,7 @@ export const TABS = [
   { name: 'Hair', view: 'head', rows: [
     { key: 'hair', name: 'Colour', dyes: [['brown', 'Brown', null], ['black', 'Black', '#17141a'], ['blonde', 'Blonde', '#b88a48'], ['copper', 'Copper', '#7f3514'], ['silver', 'Silver', '#8c909c'], ['pink', 'Pink', '#c4557f'], ['blue', 'Blue', '#3a68c4'], ['mint', 'Mint', '#62b79c'], ['violet', 'Violet', '#7647b0']] }] },
   { name: 'Board', view: 'board', rows: [
-    { key: 'board', name: 'Design', options: [['peaks', 'Peaks'], ['sunset', 'Sunset'], ['checker', 'Checkerboard'], ['flames', 'Flames'], ['berry', 'Strawberry'], ['aurora', 'Northern lights'], ['piggy', 'Piggy'], ['pizza', 'Pizza'], ['koi', 'Koi pond'], ['mixtape', 'Mixtape'], ['sushi', 'Sushi'], ['circuit', 'Circuit board'], ['shark', 'Shark'], ['wave', 'The big wave'], ['galaxy', 'Galaxy'], ['tarot', 'The Moon']] },
+    { key: 'board', name: 'Design', options: [['peaks', 'Peaks'], ['sunset', 'Sunset'], ['checker', 'Checkerboard'], ['flames', 'Flames'], ['berry', 'Strawberry'], ['aurora', 'Northern lights'], ['piggy', 'Piggy'], ['pizza', 'Pizza'], ['koi', 'Koi pond'], ['mixtape', 'Mixtape'], ['sushi', 'Sushi'], ['circuit', 'Circuit board'], ['shark', 'Shark'], ['wave', 'The big wave'], ['galaxy', 'Galaxy'], ['tarot', 'The Moon'], ['star_pig', 'Star pig'], ['star_fox', 'Star fox'], ['star_skier', 'Star skier'], ['star_wheel', 'Star wheel'], ['star_heart', 'Star heart'], ['star_crown', 'Star crown'], ['gold', 'Pure gold']] },
     { key: 'ride', name: 'In the village', options: [['board', 'Her board'], ['sledge', 'Wooden sledge']] }] },
   { name: 'Costumes', view: 'all', rows: [
     { key: 'costume', name: 'The whole thing', options: [['none', 'No costume'], ['labday', 'Lab coat'], ['magik', 'Magik (winter)'], ['gwenpool', 'Gwenpool (winter)'], ...Object.entries(EGGS).flatMap(([id, e]) => [[id, e.name], ...Object.entries(WITH).filter(([, w]) => w[0] === id).map(([k, w]) => [k, w[1]])])] },
@@ -39,13 +39,16 @@ export const TABS = [
 export const SECRET = 'gwenpool', LOCKED = new Set([SECRET, ...Object.keys(EGGS), ...Object.keys(WITH)]), UNDER = new Set(['costume', 'board', 'mask', 'ride', 'wings']);
 /** What the shops in the village sell for her (shop/goods.js): `key.id` of it. */
 export const WOOLLENS = new Set(['hat.flaps', 'hat.longcap', 'hat.pig', 'extra.stripes', 'extra.cowl', 'gloves.fingers', 'gloves.fluffy', 'ride.sledge', 'pattern.stars', 'pattern.leopard', 'hat.bunny', 'extra.hearts', 'board.pizza', 'board.koi', 'board.mixtape', 'board.sushi', 'board.circuit', 'board.shark', 'board.wave', 'board.galaxy', 'board.tarot', 'wings.cardboard', 'wings.butterfly', 'wings.devil', 'wings.fairy', 'wings.angel']);
+/** Boards nobody sells: under the stars, and under the ground (resort/live). */
+export const HIDDEN = new Set(['pig', 'fox', 'skier', 'wheel', 'heart', 'crown'].map((k) => `board.star_${k}`).concat('board.gold'));
+const owned = (it) => WOOLLENS.has(it) || HIDDEN.has(it);
 const ROWS = TABS.flatMap((t) => t.rows), listOf = (r) => r.options ?? r.dyes;
 export const USUAL = Object.fromEntries(ROWS.map((r) => [r.key, listOf(r)[0][0]]));
 Object.assign(USUAL, { hatdye: 'cherry', extradye: 'cherry', glovedye: 'cherry' });
 /** Whatever was saved, made into something she can wear. */
 export const tidyLook = (look) => Object.fromEntries(ROWS.map((r) => [r.key, listOf(r).some(([id]) => id === look?.[r.key]) ? look[r.key] : USUAL[r.key]]));
 export const colorOf = (key, look) => ROWS.find((r) => r.key === key).dyes.find(([id]) => id === look[key])[2];
-export const anyLook = (random = Math.random, has = () => false) => Object.fromEntries(ROWS.map((r) => { if (r.key === 'ride') return ['ride', 'board']; const l = listOf(r).filter(([id]) => !WOOLLENS.has(`${r.key}.${id}`) || has(`${r.key}.${id}`)); return [r.key, r.key === 'costume' ? 'none' : l[Math.floor(random() * l.length)][0]]; }));
+export const anyLook = (random = Math.random, has = () => false) => Object.fromEntries(ROWS.map((r) => { if (r.key === 'ride') return ['ride', 'board']; const l = listOf(r).filter(([id]) => !owned(`${r.key}.${id}`) || has(`${r.key}.${id}`)); return [r.key, r.key === 'costume' ? 'none' : l[Math.floor(random() * l.length)][0]]; }));
 
 /** What she says about it, now and then: [words, face]. */
 export const SAYS = {

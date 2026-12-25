@@ -192,7 +192,7 @@ const R = 0.34, v = new Village(new THREE.Scene()), W = v.walls;
     if (i % 15 === 0) s.people.forEach((p, n) => s.people.slice(n + 1).forEach((q) => { if (rover(p) && rover(q) && !(p.sit && q.sit)) close = Math.min(close, Math.hypot(p.x - q.x, p.z - q.z)); }));
   }
   check('six minutes on, nobody has walked into a wall', deep < 0.05, `${deep.toFixed(3)} m`);
-  check('and nobody has seen the old woman, or whoever moves in later on', s.people.filter((p) => p.who.hidden).map((p) => p.who.id).sort().join() === ['oldwoman', ...Object.keys(MOVED)].sort().join() && s.people.every((p) => !p.who.hidden || p.z < -9000));
+  check('and nobody has seen the old woman, or whoever moves in later on', s.people.filter((p) => p.who.hidden).map((p) => p.who.id).sort().join() === ['barkeeper', 'oldwoman', 'puffington', ...Object.keys(MOVED)].sort().join() && s.people.every((p) => !p.who.hidden || p.z < -9000));
   check('or through anybody else', close > 0.45, `${close.toFixed(2)} m between the nearest two`);
   // every seat goes by the one name, so far enough counts as somewhere else too
   check('everyone has been somewhere else', seen.every((o, n) => !rover(s.people[n]) || (o.far > 12 && (o.been.size >= 2 || o.far > 30))), `${s.people.filter((p, n) => rover(p) && !(seen[n].far > 12 && (seen[n].been.size >= 2 || seen[n].far > 30))).map((p) => `${p.who.id} ${seen[s.people.indexOf(p)].far.toFixed(0)} m ${[...seen[s.people.indexOf(p)].been]}`).join('; ')} least far ${Math.min(...seen.filter((_, n) => rover(s.people[n])).map((o) => o.far)).toFixed(0)} m`);

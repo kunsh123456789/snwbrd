@@ -50,6 +50,7 @@ do not know about any of it. At night the lamps and lit windows light the villag
 `render/Operator.js` is the person holding it (her assistant, see `docs/STORY.md`): an unsteady hand, knees that give at a hard landing, steps when she walks or runs, and how much melted snow is on the glass. It only adds to where the camera already is, and never goes nearer to her by itself.
 
 The village can be built up with riding points, twelve things in all: see `docs/BUILD.md`.
+What goes on there (festival nights, the siren, the rival mayor, the contest, Lily's house, the bar, the observatory, the tunnels, friends, the newspaper) is in `docs/LIVING.md`.
 The glass is in `Post.js` (`LENS_GLSL`): what is behind her goes out of focus when you look at her from the front (C) or she talks to somebody, and drops sit at the edges in falling snow and after a landing in powder. Settings has *Camera: Handheld / Steady*; with reduced motion it is always steady. Checked by `npm run test:camera`.
 
 

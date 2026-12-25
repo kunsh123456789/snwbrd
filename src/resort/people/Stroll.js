@@ -124,6 +124,7 @@ export class Stroll {
     this.time += dt; let plans = 1;                      // one new way a frame is plenty
     for (const p of this.people) {
       if (p.spot) { p.talking = !!p.saying && p.saying.shown < p.saying.text.length; p.mood = p.talking ? 'talk' : p.hold ? 'smile' : 'calm'; continue; } // in a room: People.inside
+      if (p.led) { p.sit = p.seat = p.chat = null; p.low = 0; p.habit = null; p.turnBy *= Math.exp(-5 * dt); p.talking = !!p.saying && p.saying.shown < p.saying.text.length; p.mood = p.talking ? 'talk' : 'smile'; continue; } // behind her with a lantern: resort/live/events.js
       if (p.racing) { p.sit = p.seat = p.chat = null; p.low = 0; p.habit = null; p.speed = 0; p.turnBy *= Math.exp(-5 * dt); p.talking = false; p.mood = 'smile'; continue; } // on her skis: resort/errands-bet.js
       if (this.special(p, her, dt)) continue;
       if (p.follow) this.heel(p, her, dt);

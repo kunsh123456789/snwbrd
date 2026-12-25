@@ -8,11 +8,20 @@
  *   outfit  a whole costume, in her closet from then on (wardrobe/eggs.js, `sold`)
  * With `fitting` she tries things on first: the first press puts it on her, the second pays.
  */
+/** Boards that are not for sale: where they are to be found (resort/live). */
+export const FOUND = { ...Object.fromEntries(['pig', 'fox', 'skier', 'wheel', 'heart', 'crown'].map((k) => [`board.star_${k}`, 'Written in the stars: look through the telescope'])), 'board.gold': 'Locked away under the village' };
 export const SHOPS = {
   chestnut: { name: 'Chestnuts', offer: 'Buy a snack', about: 'One snack at a time. It lasts for one run.', goods: [
     { id: 'chestnuts', kind: 'snack', name: 'Roast chestnuts', price: 2000, about: 'Warm hands: grabs are worth half as much again.' },
     { id: 'almonds', kind: 'snack', name: 'Burnt almonds', price: 3000, about: 'Sugar rush: start with a full meter.' },
     { id: 'punch', kind: 'snack', name: 'Hot punch', price: 3500, about: 'Soft knees: landings can be messier.' },
+  ] },
+  bar: { name: 'Lily\'s bar', offer: 'Order a drink', about: 'One at a time. It does something to the next run.', goods: [
+    { id: 'bar.mule', kind: 'snack', name: 'Mountain mule', price: 2500, about: 'It kicks: she jumps a good deal higher.' },
+    { id: 'bar.lilytini', kind: 'snack', name: 'The Lilytini', price: 3000, about: 'Long, elegant fingers: grabs are worth double.' },
+    { id: 'bar.firewater', kind: 'snack', name: 'Firewater', price: 3500, about: 'Start with a full meter, on hot feet: landings have to be cleaner.' },
+    { id: 'bar.milk', kind: 'snack', name: 'Hot milk', price: 1500, about: 'Brave and careful: almost any landing will do.' },
+    { id: 'bar.wobbler', kind: 'snack', name: 'The Wobbler', price: 4000, about: 'The mountain sways. Every trick is worth half as much again.' },
   ] },
   wool: { name: 'Woollens', offer: 'Look at the woollens', about: 'For Lily. It goes into her closet in the lab.', goods: [
     { id: 'hat.flaps', kind: 'wear', name: 'Hat with flaps', price: 9000, about: 'Three bobbles, two warm ears.' },
@@ -71,15 +80,16 @@ export const SHOPS = {
 /** The two shops with a counter indoors: by the sign over the door, who stands behind it, and where the two of them stand; `face` is the way she turns to be looked at. */
 export const COUNTERS = {
   SPORT: { shop: 'sport', who: 'violet', clerk: { x: 4.5, z: 1.85, heading: -Math.PI / 2 }, at: [2.85, 1.2], face: -Math.PI / 2 },
+  BAR: { shop: 'bar', who: 'barkeeper', clerk: { x: 2.7, z: -3.55, heading: 0 }, at: [2.4, -1.4], face: 0 },
   'SKI & BOARD SHOP': { shop: 'boards', who: 'tech', clerk: { x: 2.15, z: -1.15, heading: 0 }, at: [1.5, 0.55], face: 0 },
 };
 /** Where something is sold, for the closet. */
-export const soldAt = (id) => { const s = Object.values(SHOPS).find((o) => o.goods.some((g) => g.id === id)); return s ? `Sold at ${s.name.replace(/^The/, 'the')}` : ''; };
+export const soldAt = (id) => { if (FOUND[id]) return FOUND[id]; const s = Object.values(SHOPS).find((o) => o.goods.some((g) => g.id === id)); return s ? `Sold at ${s.name.replace(/^The/, 'the')}` : ''; };
 /** Counters with more than one list: what stands on the tabs over it. */
 export const LISTS = [[['sport', 'Clothes'], ['wings', 'Wings']]];
 export const GOODS = Object.values(SHOPS).flatMap((s) => s.goods);
 export const good = (id) => GOODS.find((g) => g.id === id);
 /** For one run: what it is called on the way, and what it does. */
-export const SNACKS = { chestnuts: { name: 'Warm hands', grab: 1.5 }, almonds: { name: 'Sugar rush', full: true }, punch: { name: 'Soft knees', mercy: 1.3 } };
+export const SNACKS = { chestnuts: { name: 'Warm hands', grab: 1.5 }, almonds: { name: 'Sugar rush', full: true }, punch: { name: 'Soft knees', mercy: 1.3 }, 'bar.mule': { name: 'It kicks', pop: 1.32 }, 'bar.lilytini': { name: 'Elegant fingers', grab: 2 }, 'bar.firewater': { name: 'Hot feet', full: true, mercy: 0.85 }, 'bar.milk': { name: 'Brave little man', mercy: 1.6 }, 'bar.wobbler': { name: 'Two of everything', worth: 1.5, sway: 1 } };
 /** A print from the photo booth. */
 export const PRINT = 3000;

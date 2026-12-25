@@ -62,12 +62,12 @@ export class RiderControl {
 
     // --- ollie
     if (inp.jump && s.grounded && this.ollieTimer === 0) {
-      const j = C.ollieImpulse * s.snow.pop;
+      const j = C.ollieImpulse * s.snow.pop * (r.kick ?? 1);
       r.applyImpulse({ x: s.groundNormal.x * j, y: s.groundNormal.y * j, z: s.groundNormal.z * j });
       this.ollieTimer = C.ollieCooldown;
       this.rise = C.ollieHold;
     } else if ((this.rise = inp.hold ? Math.max(0, this.rise - dt) : 0) > 0) {
-      const j = C.ollieLift * s.mass * dt * s.snow.pop;
+      const j = C.ollieLift * s.mass * dt * s.snow.pop * (r.kick ?? 1);
       r.applyImpulse(_t.copy(this.lastGroundNormal).multiplyScalar(j));
     }
   }

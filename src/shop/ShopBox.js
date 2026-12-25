@@ -14,12 +14,12 @@ export class ShopBox {
     const back = this.back = el('button', 'back', root); back.type = 'button'; el('kbd', null, back, 'E'); el('span', null, back, 'Leave'); back.addEventListener('click', () => this.close());
     window.addEventListener('keydown', (e) => {
       if (!this.on || e.ctrlKey || e.metaKey || e.altKey || document.body.classList.contains('paused')) return; const n = +(/^(?:Digit|Numpad)([1-9])$/.exec(e.code)?.[1] ?? 0);
-      if (n) { if (!e.repeat) this.pick(this.rows[n - 1]); } else if (e.code === 'KeyE' || e.code === 'Escape') { if (!e.repeat) this.close(); e.preventDefault(); } else if (['ArrowLeft', 'ArrowRight'].includes(e.code)) { const b = [...this.tabs.children].find((q) => q.dataset.list !== this.id); if (b && !e.repeat) b.click(); e.preventDefault(); } else if (['Tab', 'Enter', 'Space'].includes(e.code)) return e.stopPropagation(); // these work the buttons
+      if (n) { if (!e.repeat) this.pick(this.rows[n - 1]); } else if (e.code === 'KeyE' || e.code === 'Escape') { if (!e.repeat) this.close(); e.preventDefault(); } else if (['ArrowLeft', 'ArrowRight'].includes(e.code)) { const all = [...this.tabs.children], b = all[(all.findIndex((q) => q.dataset.list === this.id) + (e.code === 'ArrowLeft' ? all.length - 1 : 1)) % all.length]; if (all.length > 1 && !e.repeat) b.click(); e.preventDefault(); } else if (['Tab', 'Enter', 'Space'].includes(e.code)) return e.stopPropagation(); // these work the buttons
       e.stopImmediatePropagation();
     }, true);
   }
   get rows() { if (this.id !== 'photo') return this.shop.goods; const { roll, prints } = this.snaps, all = [...prints.filter((p) => p?.img), ...roll]; return all.filter((p, i) => all.findIndex((q) => q.img === p.img) === i).slice(0, 9).map((p) => ({ kind: 'print', id: p.img, name: p.name, about: `${num(p.points)} points`, price: PRINT, pic: p })); }
-  why(g) { return g.kind === 'plan' || g.kind === 'style' ? this.town().bar(g) : g.kind !== 'print' ? this.purse.why(g.id) : this.snaps.has(g.pic) ? 'have' : g.pic.paid || this.purse.left >= g.price ? null : 'short'; }
+  why(g) { return ['plan', 'style', 'deco'].includes(g.kind) ? this.town().bar(g) : g.kind !== 'print' ? this.purse.why(g.id) : this.snaps.has(g.pic) ? 'have' : g.pic.paid || this.purse.left >= g.price ? null : 'short'; }
   /** A shop's counter, or the board in the square and the market (resort/build/Town.js). */
   find(id) { this.purse.deals = null; return SHOPS[id] ?? this.town().counter(id); }
   open(id, word = '') { this.id = id; this.shop = this.find(id); this.on = true; this.trying = null; this.word.textContent = word; this.name.textContent = this.shop.name; this.root.setAttribute('aria-label', this.shop.name); this.about.textContent = this.shop.about; this.lists(); this.fill(); this.root.classList.toggle('fitting', !!this.shop.fitting); this.root.classList.add('on'); document.body.classList.add('at-shop'); }
@@ -28,7 +28,7 @@ export class ShopBox {
   turn(id) { this.id = id; this.shop = this.find(id); this.trying = null; this.word.textContent = ''; this.about.textContent = this.shop.about; this.lists(); this.fill(); this.list.scrollTop = 0; this.tabs.querySelector(`[data-list="${id}"]`)?.focus({ preventScroll: true }); }
   close() { if (!this.on) return; this.on = false; this.purse.deals = null; document.activeElement?.blur(); this.root.classList.remove('on'); document.body.classList.remove('at-shop'); this.onClose(); }
   pick(g) {
-    if (!g) return; if (g.kind === 'plan' || g.kind === 'style') { this.word.textContent = this.town().take(g); return this.fill(); } const why = this.why(g);
+    if (!g) return; if (['plan', 'style', 'deco'].includes(g.kind)) { this.word.textContent = this.town().take(g); return this.fill(); } const why = this.why(g);
     if (g.kind === 'print') return this.print(g, why); if (g.kind === 'toy' && why === 'have') return this.onPlay(g);
     if (this.shop.fitting && this.trying !== g.id) { this.trying = g.id; this.word.textContent = why === 'have' ? 'Hers already. Pick it again and she keeps it on.' : why === 'short' ? `She's trying it on. ${num(g.price - this.purse.left)} points short.` : 'She\'s trying it on. Pick it again to buy it.'; this.fill(); return this.onTry(g); }
     if (this.shop.fitting && why === 'have') { this.word.textContent = 'She keeps it on.'; return this.onBuy(g, 'wear'); }
@@ -44,7 +44,7 @@ export class ShopBox {
     const was = document.activeElement?.dataset?.id; this.money.textContent = num(this.purse.left); this.list.replaceChildren();
     this.rows.forEach((g, i) => {
       const why = this.why(g), play = g.kind === 'toy' && why === 'have', b = el('button', `${play ? 'play' : why ?? ''}${this.trying === g.id ? ' trying' : ''}`, this.list); b.type = 'button'; b.dataset.id = g.id; el('kbd', null, b, i < 9 ? String(i + 1) : ''); if (g.pic) { const m = el('img', null, b); m.src = g.pic.img; m.alt = ''; } const t = el('span', null, b); el('b', null, t, g.name); el('small', null, t, g.about);
-      el('em', null, b, g.kind === 'plan' || g.kind === 'style' ? this.town().tag(g) : play ? 'Race' : g.pic && why === 'have' ? 'Take down' : g.pic?.paid ? 'Hang up' : why === 'have' ? 'Yours' : why === 'eaten' && this.purse.snack === g.id ? 'Finished' : num(g.price)); b.setAttribute('aria-disabled', !!why && !play && !g.pic && !this.shop.fitting); if (this.shop.fitting) b.setAttribute('aria-pressed', this.trying === g.id); b.addEventListener('click', () => this.pick(g));
+      el('em', null, b, ['plan', 'style', 'deco'].includes(g.kind) ? this.town().tag(g) : play ? 'Race' : g.pic && why === 'have' ? 'Take down' : g.pic?.paid ? 'Hang up' : why === 'have' ? 'Yours' : why === 'eaten' && this.purse.snack === g.id ? 'Finished' : num(g.price)); b.setAttribute('aria-disabled', !!why && !play && !g.pic && !this.shop.fitting); if (this.shop.fitting) b.setAttribute('aria-pressed', this.trying === g.id); b.addEventListener('click', () => this.pick(g));
     });
     if (this.id === 'photo' && !this.list.children.length) el('p', 'none', this.list, 'No pictures yet. Land a good trick on a run first.');
     if (was) this.list.querySelector(`[data-id="${was}"]`)?.focus({ preventScroll: true });

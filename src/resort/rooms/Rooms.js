@@ -28,7 +28,10 @@ export class Rooms {
     this.eye = new THREE.PerspectiveCamera(FOV, WIDE, 0.3, 14000);
   }
 
-  room(id) { return this.made[id] ??= new Room(id === 'GARAGE' ? GARAGE_ROOM : id in HOUSES ? { ...PLANS[id], make: (r) => { PLANS[id].make(r); furnish(r, id); } } : PLANS[id] ?? UPSTAIRS[id]); }
+  room(id) { return this.made[id] ??= new Room(this.extra && id in this.extra ? this.extra[id]() : id === 'GARAGE' ? GARAGE_ROOM : id in HOUSES ? { ...PLANS[id], make: (r) => { PLANS[id].make(r); furnish(r, id); } } : PLANS[id] ?? UPSTAIRS[id]); }
+
+  /** To be built anew the next time: something in it has changed. */
+  forget(id) { const r = this.made[id]; if (!r) return; delete this.made[id]; if (this.now === r) return; r.group.traverse((o) => { if (o.isMesh) o.geometry.dispose(); }); }
 
   /** Go in by `door`: { id, x, z, rot }, in the village's axes. */
   enter(door) {

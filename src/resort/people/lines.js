@@ -1,3 +1,4 @@
+import { BAR } from '../live/words.js';
 import { MOVED } from '../build/plans.js';
 import { MORE } from './chatter.js';
 
@@ -120,9 +121,10 @@ export const SOLD_WITH = { party: 'Point it away from your face. Either end.', '
   'board.wave': 'That\'s the one I wanted for myself.', 'board.galaxy': 'It\'s darker than it looks. Like me.', 'wings.angel': 'I sewed every feather on. *Every* one. Please don\'t sit down in them.', 'wings.devil': 'Watch the door frame.', 'wings.cardboard': 'She made those herself and sold them to me. Now you\'re buying them back.', 'wings.fairy': 'They glow. I don\'t know why. I don\'t ask.', 'wings.butterfly': 'Oh, they\'re *so* you.',
   'board.tarot': 'It turned round on the wall by itself last night. Take it.' };
 /** What the two behind the counters indoors say when Lily walks up. */
-export const WELCOME = { sport: ['Try on anything you like. The mirror\'s honest, I\'m not.', 'Oh, you\'d look good in the neon. Trust me.', 'No rush. Well, I close in March.'], boards: ['They\'re all one of a kind. I only had the paint for one.', 'Scratches are part of the art. That\'s what I tell people.', 'Boards on the left. Regrets on the right.'] };
+export const WELCOME = { bar: BAR.keep, sport: ['Try on anything you like. The mirror\'s honest, I\'m not.', 'Oh, you\'d look good in the neon. Trust me.', 'No rush. Well, I close in March.'], boards: ['They\'re all one of a kind. I only had the paint for one.', 'Scratches are part of the art. That\'s what I tell people.', 'Boards on the left. Regrets on the right.'] };
 /** What Lily says about it. Him: `who` 'You'. */
 export const BOUGHT = {
+  ...Object.fromEntries(Object.entries(BAR.drinks).map(([k, l]) => [`bar.${k}`, l.length && Array.isArray(l[0][0]) ? l : [l]])),
   snack: [[['Half is mine. The other half is also mine, I\'m just being nice.', 'smug']], [['Open. Good piggy. That one fell on the floor.', 'wink']]],
   punch: [[['You warm the cup, I drink it. Teamwork!', 'joy']]],
   bags: [[['Carry them higher. They cost more than you.', 'smug']], [['Look at you, all loaded up. My little donkey piggy.', 'happy']], [['My arms have gone numb.', null, 'You'], ['Good. Then they don\'t hurt.', 'smug']]],

@@ -1,4 +1,4 @@
-import { TABS, USUAL, tidyLook, SAYS, anyLook, SECRET, LOCKED, UNDER, WITH, WOOLLENS } from './styles.js';
+import { TABS, USUAL, tidyLook, SAYS, anyLook, SECRET, LOCKED, UNDER, WITH, WOOLLENS, HIDDEN } from './styles.js';
 import { EGGS } from './eggs.js';
 import { soldAt } from '../shop/goods.js';
 import { POSES, SLOTS } from './poses.js';
@@ -38,7 +38,7 @@ export class Closet {
   /** What there is to do for one that is not hers yet, where it is no secret. */
   goal(id) { const e = EGGS[id]; if (e?.sold) return soldAt(e.sold); if (!e?.deed) return ''; const [what, n, how, unit] = e.deed; return `${how} (${Math.floor(Math.min(n, this.done(what)))} of ${n}${unit ? ` ${unit}` : ''})`; }
   /** In a shop, and not paid for yet? */
-  unpaid(key, id) { const it = `${key}.${id}`; return WOOLLENS.has(it) && !this.bought(it); }
+  unpaid(key, id) { const it = `${key}.${id}`; return (WOOLLENS.has(it) || HIDDEN.has(it)) && !this.bought(it); }
   set(change, about) {
     if (this.shut(change.costume)) return change.costume === SECRET ? this.speak('locked') : this.say(...EGGS[WITH[change.costume]?.[0] ?? change.costume].hint);
     if (!Object.keys(change).some((k) => UNDER.has(k))) change = { ...change, costume: 'none' };
