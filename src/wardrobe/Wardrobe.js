@@ -8,6 +8,7 @@ import { paint, brush, drawn, outline, erase, painted, EYES } from './painted.js
 import { FIT, Figure, KINDS, has, sewn } from './sewn.js';
 import { navel, reach, with_ } from './body.js';
 import { Loose } from './loose.js';
+import { locks, plan } from './hair.js';
 import { Wings } from './wings.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
@@ -31,14 +32,17 @@ export function collar(mesh) {
   }
   g.setAttribute('skinIndex', new THREE.BufferAttribute(bones, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(much, 4));
 }
-const FOLLOWS = 0.95;
+const FOLLOWS = 0.95, CHIN = 1.6; // how high her chin is, in the model her hair was measured on
 
 /** Dresses every Lily there is: on foot, on the board, and (her hair) in the lab. Nothing of hers is lost: the usual look puts it all back. */
 export class Wardrobe {
   /** `fetchOld`: gets her earlier self (old.js), the first time she is asked for; `fetchLab` her lab clothes (lab.js). */
-  constructor() { this.look = { ...USUAL }; this.lilies = []; this.old = this.fetchOld = this.lab = this.fetchLab = null; }
+  constructor() { this.look = { ...USUAL }; this.lilies = []; this.old = this.fetchOld = this.lab = this.fetchLab = null; /** Her new hair, all springs (hair.js), or the one she always had. */ this.bouncy = true; }
 /** 'old' or 'lab': true if it has to be waited for. */
   wants(what) { const how = what === 'old' ? 'fetchOld' : 'fetchLab', get = this[how]; if (this[what]) return false; if (get) { this[how] = null; get().then((o) => { this[what] = o; this.wear(this.look); }, (err) => console.warn(`Her clothes (${what}) failed to load.`, err)); } return true; }
+
+  /** The new hair, or the old. */
+  setHair(on) { if (this.bouncy === !!on) return; this.bouncy = !!on; for (const l of this.lilies) this.dress(l); }
 
   /** A model of hers has loaded. `board` may have been taken off it already. */
   add(model, board = model.getObjectByName('BOARD_snowboard'), hairOnly = false) {
@@ -79,10 +83,10 @@ export class Wardrobe {
   dress(l) {
     const k = this.look; let whole = COSTUMES[k.costume]; if ((whole?.old && this.wants('old')) || (whole?.lab && this.wants('lab'))) whole = null; // in her usual things until it is here
     this.hair(l, whole?.hair ?? colorOf('hair', k), !l.hairOnly && (whole ? (whole.under || whole.tuck) : COVERS.has(k.hat)), whole?.tip);
-    this.loosen(l, whole); EYES.wear(whole?.eyes); l.dressed = true; const art = deck(whole && k.board === 'peaks' ? whole.deck : k.board); if (!l.hairOnly) for (const { m, map, color } of l.deckMat) { m.map = art ?? map; if (art) m.color.set('#ffffff'); else m.color.copy(color); m.needsUpdate = true; }
+    this.loosen(l, whole, k); this.show(l, 'HAIR', !whole?.bald && !this.springs(whole)); EYES.wear(whole?.eyes); l.dressed = true; const art = deck(whole && k.board === 'peaks' ? whole.deck : k.board); if (!l.hairOnly) for (const { m, map, color } of l.deckMat) { m.map = art ?? map; if (art) m.color.set('#ffffff'); else m.color.copy(color); m.needsUpdate = true; }
     if (l.hairOnly) return;
     this.dye(l, 'GLOVES', whole ? (whole.gloves ? () => whole.gloves : null) : mitts(k)); this.dye(l, 'BOOTS', whole?.boots ? () => whole.boots : null);
-    const made = !!whole?.old || (!!whole?.made && has(whole.made(k))); this.show(l, 'HEAD', !whole?.old); for (const n of WINTER) this.show(l, n, !whole?.body && !whole?.off?.includes(n)); this.crop(l, whole?.crop ?? null); for (const n of ['GLOVES', 'BOOTS', 'SKIN']) this.show(l, n, !made && !whole?.fits); this.show(l, 'HAIR', !whole?.bald); this.show(l, 'EARS', !whole?.earless?.(k)); { const own = (made && !whole.old) || !!whole?.fits; this.fit(l, own); l.figure.wear(own); l.tailor.figure = own ? 'bare' : 'under'; }
+    const made = !!whole?.old || (!!whole?.made && has(whole.made(k))); this.show(l, 'HEAD', !whole?.old); for (const n of WINTER) this.show(l, n, !whole?.body && !whole?.off?.includes(n)); this.crop(l, whole?.crop ?? null); for (const n of ['GLOVES', 'BOOTS', 'SKIN']) this.show(l, n, !made && !whole?.fits); this.show(l, 'EARS', !whole?.earless?.(k)); { const own = (made && !whole.old) || !!whole?.fits; this.fit(l, own); l.figure.wear(own); l.tailor.figure = own ? 'bare' : 'under'; }
     if (whole?.body) { this.sew(l, null, whole); return; }
     if (whole) {
       this.dye(l, 'JACKET', whole.jacket); this.dye(l, 'SLEEVES', whole.sleeves); this.dye(l, 'HOOD', whole.hood); this.dye(l, 'PANTS_hips', whole.hips); this.dye(l, 'PANTS_legs', whole.legs);
@@ -104,7 +108,17 @@ export class Wardrobe {
     this.dye(l, 'PANTS_hips', flat); this.dye(l, 'PANTS_legs', flat); this.showLegs(l, own);
     this.sew(l, own ? null : pc);
   }
-  loosen(l, whole) { const on = whole && !l.hairOnly && (whole.mane || whole.friend || whole.lights || whole.flare) ? whole : null; if ((l.loose?.whole ?? null) === on) return; l.loose?.remove(); l.loose = on && new Loose(on, l.parts.JACKET, l.kinds[KINDS.indexOf('hair')], !!l.dressed); }
+  /** Whether she has the new hair in this outfit. In her earliest things she is all her earlier self. */
+  springs(whole) { return this.bouncy && !whole?.old; }
+  loosen(l, whole, k) {
+    if (this.springs(whole)) { // all of her hair, whatever she has on
+      const own = l.first.HAIR.color, plain = new THREE.Color(0, 0, 0), id = whole ? k.costume : 'none', hat = !whole && !l.hairOnly && COVERS.has(k.hat), hood = !l.hairOnly && !whole?.body && !whole?.off?.includes('HOOD'); for (let i = 0; i < own.count; i += 7) { plain.r += own.getX(i); plain.g += own.getY(i); plain.b += own.getZ(i); } plain.multiplyScalar(1.12 / Math.ceil(own.count / 7));
+      const how = plan(l.hairOnly && whole?.under ? 'none' : id, l.hairOnly ? null : whole, { color: whole?.hair ?? colorOf('hair', k) ?? `#${plain.getHexString()}`, tip: whole?.tip, hood, hat }), key = JSON.stringify([id, how]); if (l.loose?.key === key) return;
+      const head = l.parts.HEAD.geometry; head.boundingBox ?? head.computeBoundingBox(); const kit = { ...(l.hairOnly ? {} : whole), locks: locks(how), cap: how.color, back: how.back, fits: !l.hairOnly && (!!whole?.fits || !!(whole?.made && has(whole.made(k)))), lift: head.boundingBox.min.y - CHIN };
+      const changed = l.loose?.id !== id; l.loose?.remove(); l.loose = new Loose(kit, l.parts[l.hairOnly ? 'HAIR' : 'JACKET'], l.kinds?.[KINDS.indexOf('hair')] ?? l.parts.HAIR.material, !!l.dressed && changed); Object.assign(l.loose, { key, id }); return;
+    }
+    const on = whole && !l.hairOnly && (whole.mane || whole.friend || whole.lights || whole.flare) ? whole : null; if ((l.loose?.whole ?? null) === on) return; l.loose?.remove(); l.loose = on && new Loose(on, l.parts.JACKET, l.kinds[KINDS.indexOf('hair')], !!l.dressed);
+  }
   /** Her head, a little bigger and lower on her neck, for a body that isn't wrapped up to the chin. */
   fit(l, on) { for (const n of ['HEAD', 'EARS', 'HAIR']) { const m = l.parts[n]; if (!m || !!m.userData.fitted === on) continue; m.userData.fitted = on; for (const o of [m, m.ink]) { if (!o) continue; o.userData.bind ??= o.bindMatrix.clone(); o.bindMatrix.copy(o.userData.bind); if (on) o.bindMatrix.multiply(FIT); } } }
   /** Her jacket cut off at a height, or whole again. What was below is folded in under the edge. */
@@ -149,7 +163,7 @@ export class Wardrobe {
 
   /** The things that aren't cut from her own clothes: other trousers, hats, a scarf. One mesh on her skeleton. */
   sew(l, legs, whole = null) {
-    const look = this.look, k = whole ? { hat: 'none', extra: 'none', gloves: 'none', ...whole.wear } : look, t = l.tailor, hc = (whole ? k.hatdye : colorOf('hatdye', k)) ?? '#24242a', sc = (whole ? k.extradye : colorOf('extradye', k)) ?? '#24242a'; t.list = []; t.tight = []; t.skin = []; t.seed = 11;
+    const look = this.look, k = whole ? { hat: 'none', extra: 'none', gloves: 'none', ...whole.wear } : look, t = l.tailor, hc = (whole ? k.hatdye : colorOf('hatdye', k)) ?? '#24242a', sc = (whole ? k.extradye : colorOf('extradye', k)) ?? '#24242a'; t.list = []; t.tight = []; t.skin = []; t.seed = 11; t.springs = this.springs(whole);
     if (legs) { t.legs2(k.legs, legs, legs.clone().lerp(lum2(legs) > 0.4 ? INK : _w, k.legs === 'check' ? 0.72 : 0.85)); }
     if (!whole && (k.pattern === 'stars' || k.pattern === 'leopard')) scatter(t, hex(colorOf('second', k)), k.pattern === 'leopard');
     whole?.sew?.(t, look); const from = t.list.length, dark = `#${hex(hc).multiplyScalar(0.62).getHexString()}`;
@@ -192,6 +206,7 @@ export class Wardrobe {
     if (k.extra === 'hearts') { for (const s of [-1, 1]) { const f = new THREE.Shape(); f.moveTo(0, -0.034); f.bezierCurveTo(-0.046, 0.002, -0.036, 0.034, -0.016, 0.034); f.bezierCurveTo(-0.006, 0.034, 0, 0.026, 0, 0.020); f.bezierCurveTo(0, 0.026, 0.006, 0.034, 0.016, 0.034); f.bezierCurveTo(0.036, 0.034, 0.046, 0.002, 0, -0.034); const at = (k2, z) => new THREE.ExtrudeGeometry(f, { depth: 0.006, bevelEnabled: false, curveSegments: 5 }).scale(k2, k2, 1).translate(0, 0, z).rotateY(s * 0.42).translate(s * 0.043, 1.708, 0.100); t.add(at(1.16, 0), '#e8437a', 'head', 0).add(at(0.90, 0.003), '#3a1430', 'head', 0.05); t.box([0.006, 0.008, 0.115], [s * 0.093, 1.722, 0.04], '#e8437a', 'head'); } t.box([0.03, 0.008, 0.008], [0, 1.722, 0.116], '#e8437a', 'head'); }
     if (l.extra) { erase(l.extra); l.extra.removeFromParent(); l.extra.geometry.dispose(); l.extra = null; }
     const coat = whole?.lab && this.lab.sewn(l.figure.skeleton), made = whole?.old ? this.old.sewn((n) => l.parts.JACKET.skeleton.bones.findIndex((b) => b.name === n)) : whole?.made && sewn(whole.made(look), (n) => t.bone[n]);
+    if (made && t.springs && made.groups.at(-1).materialIndex === 2) { const { start } = made.groups.pop(); made.setIndex(new THREE.BufferAttribute(made.index.array.slice(0, start), 1)); } // the hair it was modelled with
     if (whole?.old && !l.was) l.was = [null, this.old.map].map((map) => { const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, map }); m.onBeforeCompile = l.soft; return drawn(m); }); if (!t.list.length && !made) return;
     const both = !made && t.skin.length ? mergeGeometries([mergeGeometries([t.join(), ...t.tight, ...(coat ? [coat] : [])]), mergeGeometries(t.skin)], true) : null, plain = !made && !both && (t.tight.length ? mergeGeometries([t.join(), ...t.tight]) : t.join());
     const from2 = l.parts.JACKET, m = l.extra = new THREE.SkinnedMesh(made || both || plain, whole?.old ? l.was : made || both ? l.kinds : l.cloth); m.name = 'WARDROBE'; m.castShadow = m.receiveShadow = true; m.frustumCulled = false;

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { flesh, fur, navel, reach, ring, sheet, with_ } from './body.js';
 import { fringe, mane, sides } from './famous.js';
+import { star } from './riding.js';
 
 /**
  * Seven for warm days, after heroes everybody knows, cut after what they wear in the comics. Her own body
@@ -71,6 +72,38 @@ const loops = (t, color, s, at) => { for (const [a, r] of [[0.75, 0.040], [-0.65
 /** A mask painted round her eyes: each a sheet from the edge of the eye out to its points. */
 const mask = (t, color) => { const OUT_ = [[-0.034, 0.004], [-0.020, 0.024], [0.004, 0.022], [0.030, 0.030], [0.052, 0.040], [0.044, 0.010], [0.038, -0.010], [0.030, -0.034], [0.012, -0.024], [-0.012, -0.020], [-0.030, -0.012], [-0.034, 0.004]], n = OUT_.length - 1; const face = (x, y) => -0.004 + Math.sqrt(Math.max(0.0004, 1 - (x / 0.098) ** 2)) * 0.110 + (y < 1.67 ? -0.2 * (1.67 - y) : 0);
   for (const s of side) { const rows = [0, 0.5, 1].map((k) => OUT_.map(([X, Y]) => { const a = Math.atan2(Y, X), ix = 0.025 * Math.cos(a), iy = 0.017 * Math.sin(a), x = 0.042 + ix + (X - ix) * k, y = 1.703 + iy + (Y - iy) * k; return [s * x, y, face(x, y) + 0.006]; })); t.add(sheet(s > 0 ? rows : rows.map((r) => r.toReversed())), color, 'head', 0); } };
+// ---- for the pool. A top tied round her neck, bottoms tied at her hips, and shorts for afterwards
+const inner = (y) => along([[1.215, -0.020], [1.255, 0.002], [1.320, 0.016], [1.450, 0.054]], y), outer = (y) => along([[1.215, 0.150], [1.290, 0.134], [1.360, 0.106], [1.450, 0.072]], y);
+const cup = (x, y, z) => (z < -0.02 || y > 1.46 ? -1 : Math.min(y - 1.218, 1.448 - y, outer(y) - Math.abs(x), Math.abs(x) - inner(y)));
+const halter = (t, color, tie = color) => {
+  raw(t, cup, color); raw(t, (x, y) => (Math.abs(x) > 0.17 ? -1 : 0.0085 - Math.abs(y - 1.226)), tie, 0.0062); if (tie !== color) raw(t, (x, y, z) => { const c = cup(x, y, z); return Math.min(c, 0.0075 - c); }, tie, 0.0072, 0.0050);
+  for (const s of side) { t.tube([[s * 0.063, 1.444, front(t, s * 0.063, 1.444) + 0.005], [s * 0.060, 1.474, front(t, s * 0.060, 1.474) + 0.004], [s * 0.054, 1.504, 0.018], [s * 0.044, 1.516, -0.050], [s * 0.010, 1.514, -0.086]], [0.0048, 0.0046, 0.0046, 0.0046, 0.0046], tie, 'chest', 6); t.tube([[s * 0.010, 1.512, -0.087], [s * 0.026, 1.478, -0.104], [s * 0.032, 1.425, -0.118]], [0.0036, 0.0036, 0.0030], tie, 'chest', 5); }
+  t.ball(0.0095, [0, 1.513, -0.089], tie, 'chest', [1.3, 0.9, 0.8], 1);
+};
+const BRIEF = (x, y, z) => Math.min(y - leg(x, z) - 0.30 * Math.max(0, Math.abs(x) - 0.09), 0.966 + 0.12 * Math.max(0, Math.abs(x) - 0.05) - y, 0.25 - Math.abs(x));
+const brief = (t, color, tie = color) => {
+  cloth(t, BRIEF, color, LIFT); patch(t, tie, (x, y, z) => Math.min(BRIEF(x, y, z), 0.0085 - (0.966 + 0.12 * Math.max(0, Math.abs(x) - 0.05) - y)), 0.0068);
+  for (const s of side) { const y = up(0.950), x = s * 0.186, z = -0.006; for (const [a, r] of [[0.9, 0.021], [-0.9, 0.019]]) t.add(new THREE.TorusGeometry(r, 0.0042, 6, 14).scale(1.25, 0.62, 1).rotateY(Math.PI / 2).rotateX(a).translate(x + s * 0.010, y + 0.012, z + Math.sign(a) * 0.022), tie, 'hips', 0.04); t.ball(0.0085, [x + s * 0.008, y, z], tie, 'hips', [1, 1, 1], 1); for (const [d, l] of [[0.020, 0.095], [-0.018, 0.115]]) t.tube([[x + s * 0.009, y, z], [x + s * 0.017, y - l * 0.5, z + d * 0.7], [x + s * 0.013, y - l, z + d]], [0.0040, 0.0040, 0.0036], tie, [['hips', 0.6], [bone('thigh', s), 0.4]], 5); }
+};
+/** Little dots, wherever `on` says, in rows. Before and behind. */
+const dots = (t, on, color, [lo, hi], wide, gap = 0.027) => { // flat, and facing the way she does there: anything rounder gets a line drawn round it
+  let row = 0; const n = new THREE.Vector3(), turn = new THREE.Quaternion(), ahead = new THREE.Vector3(0, 0, 1), d = 0.006;
+  for (let y = lo; y < hi; y += gap * 0.8, row++) for (let i = -9; i <= 9; i++) { const x = (i + (row % 2 ? 0.5 : 0)) * gap; if (Math.abs(x) > wide) continue; for (const f of [1, -1]) { const at = f > 0 ? front : back, z = at(t, x, y), zx = at(t, x + d, y), zy = at(t, x, y + d); if (![z, zx, zy].every(Number.isFinite) || on(x, y, z) < 0.007) continue; n.set(-(zx - z) / d, -(zy - z) / d, 1).multiplyScalar(f).normalize(); if (Math.abs(n.z) < 0.35) continue; t.add(new THREE.CircleGeometry(0.0036, 7).applyQuaternion(turn.setFromUnitVectors(ahead, n)).translate(x + n.x * 0.0068, y + n.y * 0.0068, z + n.z * 0.0068), color, with_(t, 'BODY')(x, y, z), 0); } }
+};
+/** Cut-off jeans: a waistband with a button, pockets, and a hem that has come undone. */
+const jeans = (t, { hem = 0.792, color = '#6d96c6', dark = '#4d77aa', pale = '#dfe9f3' } = {}) => {
+  const TOP = 1.010, fray = (x, z) => hem + 0.0045 * Math.sin(x * 210) + 0.0045 * Math.sin(z * 190 + 1), on = (x, y, z) => Math.min(y - fray(x, z), TOP - y, 0.27 - Math.abs(x)); raw(t, on, color, 0.0080); raw(t, (x, y, z) => Math.min(on(x, y, z), 0.011 - (y - fray(x, z))), pale, 0.0092, 0.0070);
+  raw(t, (x, y) => Math.min(TOP + 0.002 - y, y - TOP + 0.026, 0.27 - Math.abs(x)), dark, 0.0108, 0.0075); const hold = with_(t, 'BODY'), seam = (points, c = dark, r = 0.0017) => t.tube(points.map(([x, y, f = 1]) => [x, y, f > 0 ? front(t, x, y) + 0.0098 : back(t, x, y) - 0.0098]), points.map(() => r), c, hold(...points[0].slice(0, 2), 0), 4);
+  seam([[0, 0.982], [0, 0.930], [0, 0.885]]); seam([[0.018, 0.982], [0.019, 0.930], [0.010, 0.900], [0, 0.888]], '#d99a4a', 0.0012); for (const s of side) { seam([[s * 0.070, 0.982], [s * 0.082, 0.952], [s * 0.112, 0.932], [s * 0.140, 0.930]]); seam([[s * 0.040, 0.950, -1], [s * 0.040, 0.892, -1], [s * 0.075, 0.876, -1], [s * 0.110, 0.892, -1], [s * 0.110, 0.950, -1], [s * 0.040, 0.950, -1]], '#d99a4a', 0.0014); for (const [x, f] of [[0.095, 1], [0.060, -1]]) t.box([0.009, 0.034, 0.006], [s * x, 0.996, f > 0 ? front(t, s * x, 0.996) + 0.0125 : back(t, s * x, 0.996) - 0.0125], dark, 'hips'); }
+  t.ball(0.0075, [0, 0.997, front(t, 0, 0.997) + 0.012], '#c9a052', 'hips', [1, 1, 0.5], 1);
+};
+/** A fine chain with something on it. */
+const chain = (t, color, low = 0.040, charm = 0.0065) => { const at = (a) => { const x = Math.sin(a) * 0.062, c = Math.cos(a), y = 1.500 - low * Math.max(0, c) - 0.006 * c; return [x, y, c > 0 ? front(t, x, y) + 0.003 : back(t, x, y) - 0.003]; }; { const p = Array.from({ length: 33 }, (_, i) => at((i / 32) * Math.PI * 2)); t.tube(p, p.map(() => 0.0014), color, 'neck', 4); } const [x, y, z] = at(0); t.ball(charm, [x, y - 0.010, z + 0.002], color, 'chest', [1, 1, 0.5], 1); };
+/** A dress from her waist down: close at the top, and out over her hips. `hem`: how low it comes. Returns how the edge of it hangs. */
+const gown = (t, color, { hem = 0.80, wide = 0.262, deep = 0.222, pleats = 22, wave = 0.04 } = {}) => {
+  const body = with_(t, 'BODY'), hold = (x, y, z) => { if (y > 1.05) return body(x, y, z); const k = (1 - THREE.MathUtils.smoothstep(y, 0.80, 1.05)) * 0.66, s = THREE.MathUtils.smoothstep(x, -0.09, 0.09); return [['hips', 1 - k], ['thigh.L', k * s], ['thigh.R', k * (1 - s)]]; }, rows = (d) => [[1.145, 0.096, 0.076, 0.012], [1.095, 0.099, 0.075, 0.013], [1.045, 0.134, 0.100, -0.002], [0.985, 0.188, 0.152, -0.024], [0.90, 0.218, 0.180, -0.026], [(hem + 0.90) / 2, (wide + 0.212) / 2 + 0.004, (deep + 0.172) / 2 + 0.004, -0.014], [hem, wide, deep, -0.010]].map(([y, w, e, z]) => [y, w - d, e - d, z]);
+  t.round(rows(0), (y, x, z) => q(color), hold, { sides: pleats, wave }); t.round(rows(0.006).reverse(), () => q(color).multiplyScalar(0.55), hold, { sides: pleats, wave }); return { hold, edge: (n, out_ = 0.002) => ring(n, (a) => [Math.sin(a) * (wide + out_), hem + 0.003, -0.010 + Math.cos(a) * (deep + out_)]) };
+};
 const SUMMER = { body: true, fits: true, under: 'tuck' }, INK = '#1d1b22';
 
 export const SUMMERS = {
@@ -191,4 +224,59 @@ export const SUMMERS = {
       t.box([0.018, 0.008, 0.008], [0, 1.824, 0.156], '#c8262f', 'head'); for (const [y, z] of [[1.862, 0.052], [1.852, 0.026], [1.868, 0.030]]) t.ball(0.014, [-0.112, y, z], '#7a665c', 'head', [1, 1, 1], 2); for (const z of [0.050, 0.026]) t.tube([[-0.118, 1.850, z], [-0.136, 1.805, z + 0.012], [-0.126, 1.765, z + 0.006]], [0.004, 0.0065, 0.001], '#8a7350', 'head', 6);
     },
     mane: mane('#4a2f24', { n: 9, long: 0.60, r: 0.045, dark: '#5c3c2e' }) },
+
+  // ---- three more for the pool: they come with the first (styles.js)
+  polka: { ...SUMMER, hair: '#2a2024', deck: 'dotty', eyes: ['#6a4230', '#e8b48a'],
+    sew(t) { const WHITE = '#faf6f3', DOT = '#4a3038'; bare(t); halter(t, WHITE, '#d8c4c8'); brief(t, WHITE, '#d8c4c8'); dots(t, cup, DOT, [1.236, 1.44], 0.15); dots(t, (x, y, z) => BRIEF(x, along(UP, y, 1, 0), z), DOT, [0.835, 0.985], 0.165); navel(t); chain(t, '#e0b04a', 0.026, 0.0040); chain(t, '#e0b04a', 0.052); sandals(t, WHITE); } },
+  nightswim: { ...SUMMER, hair: '#1b181d', deck: 'moonsea', eyes: ['#4a3428', '#d8a878'],
+    sew(t) { const BLACK = '#1f1d22', CREAM = '#e6dac4'; bare(t); halter(t, BLACK, CREAM); brief(t, BLACK, CREAM); navel(t); { const y = up(1.040), z = front(t, 0, y); t.ball(0.0042, [0, y + 0.010, z + 0.003], '#e9c46a', 'spine', [1, 1, 1], 1); } for (const s of side) t.ball(0.0055, [s * 0.098, 1.672, 0.006], '#e9c46a', 'head', [1, 1, 1], 1); band(t, 0.655, CREAM, 0.040, 0.0036, 1); sandals(t, CREAM); } },
+  denim: { ...SUMMER, deck: 'jeans',
+    sew(t) { const BLACK = '#232127'; bare(t); halter(t, BLACK); jeans(t); navel(t); chain(t, '#d9dde4', 0.030, 0.0050); band(t, 0.655, '#d99a4a', 0.040, 0.0040, -1); band(t, 0.640, '#5fb0b8', 0.040, 0.0032, -1); shoes(t, '#f4f1ee', { under: '#ffffff', laced: '#d9d5d2', stripe: '#6d96c6' }); } },
+  // ---- baked, iced, and far too warm for up here. A gingerbread Lily, for Christmas
+  gingerbread: { ...SUMMER, hair: '#e6cf86', deck: 'cookie', eyes: ['#2f8f45', '#a8f0a0'],
+    sew(t) {
+      const BROWN = '#6b4527', RED = '#b8222f', GREEN = '#2f7f4f', GOLD = '#e8b83a', FUR = '#f7f1e8', hold = with_(t, 'BODY'), rope = (points, r, on) => fur(t, points, r, on, FUR); bare(t);
+      // the dress: gingerbread all the way through, with shorts of the same under it
+      vest(t, BROWN, 1.03, { neck: true, wide: 0.142 }); cloth(t, (x, y) => Math.min(1.12 - y, y - 0.755, 0.25 - Math.abs(x)), BROWN, LIFT); const dress = gown(t, BROWN, { hem: 0.800, wide: 0.282, deep: 0.240, wave: 0.05 });
+      for (const x of [-0.052, 0.052]) patch(t, '#543419', (X, y, z) => (z < 0 ? -1 : Math.min(0.0022 - Math.abs(X - x - Math.sign(x) * 0.14 * Math.max(0, y - 1.24)), y - 1.13, 1.36 - y)));
+      rope(dress.edge(34), 0.023, dress.hold);
+      // the cape, a ribbon round it, and a star to keep it shut
+      const low = (x, z) => (z > 0 ? 1.392 : 1.372) - 0.10 * Math.max(0, Math.abs(x) - 0.12), cape = (x, y, z) => Math.min(y - 1.20, 0.292 - Math.abs(x), Math.abs(x) > 0.17 ? 1 : y - low(x, z), 1.486 - y); raw(t, cape, RED, 0.0170, 0.0090); raw(t, (x, y, z) => Math.min(cape(x, y, z), Math.abs(x) > 0.17 ? 0.014 - Math.abs(Math.abs(x) - 0.235) : 0.012 - Math.abs(y - low(x, z) - 0.036)), GREEN, 0.0190, 0.0180);
+      for (const s of side) { rope(ring(14, (a) => [s * 0.294, armLine(0.294) + 0.063 * Math.cos(a), 0.060 * Math.sin(a)]), 0.017, bone('upper_arm', s)); for (const f of [1, -1]) rope(Array.from({ length: 6 }, (_, i) => { const x = s * (0.014 + i * 0.026), y = low(x, f) - 0.004; return [x, y, f > 0 ? front(t, x, y) + 0.020 : back(t, x, y) - 0.018]; }), 0.015, hold); }
+      rope(ring(20, (a) => [Math.sin(a) * 0.092, 1.478 - 0.020 * Math.max(0, Math.cos(a)), Math.cos(a) > 0 ? -0.012 + 0.080 * Math.cos(a) : -0.012 + 0.082 * Math.cos(a)]), 0.017, hold);
+      const y = 1.436, z = front(t, 0, y) + 0.034; for (const s of side) { t.add(new THREE.TorusGeometry(0.024, 0.0085, 6, 14).scale(1.15, 0.72, 0.8).rotateZ(s * 0.35).translate(s * 0.030, y + 0.005, z - 0.004), GREEN, 'chest', 0.05); t.tube([[s * 0.006, y - 0.010, z], [s * 0.012, y - 0.045, z + 0.008], [s * 0.017, y - 0.075, z + 0.012]], [0.0032, 0.0032, 0.0032], GREEN, 'chest', 5).ball(0.0155, [s * 0.018, y - 0.088, z + 0.014], FUR, 'chest', [1, 1, 1], 1); } t.add(star(0.030, 0.010).translate(0, y, z), GOLD, 'chest', 0.10);
+      // gloves, stockings with a row of points, and boots a barber would be proud of
+      gloves(t, BROWN, 0.680); for (const s of side) rope(ring(11, (a) => [s * out(0.664), armLine(out(0.664)) + 0.037 * Math.cos(a), 0.037 * Math.sin(a)]), 0.017, bone('forearm', s));
+      const about = (x, y, z) => { const m = legAt(t, Math.min(0.69, y)); return Math.atan2(z - m.z, Math.abs(x) - m.x) * Math.sign(x); }; raw(t, (x, Y, z) => (Y > 0.70 ? -1 : Math.min(0.635 + 0.020 * (Math.abs(((about(x, Y, z) / Math.PI + 1) * 5) % 2 - 1) * 2 - 1) - Y, Y - 0.40)), GREEN, 0.0055, 0.0016);
+      boots(t, FUR, () => 0.455); raw(t, (x, Y, z) => Math.min(0.455 - Y, Y - 0.070, 0.016 * (Math.sin(Y * 58 + about(x, Y, z)) - 0.25)), '#c8263a', 0.0115, 0.0100); sole(t, BROWN, 0.016, 0.0075);
+      for (const s of side) { rope(ring(13, (a) => { const m = legAt(t, 0.462); return [s * m.x + Math.cos(a) * 0.060, 0.462, m.z + Math.sin(a) * 0.066]; }), 0.018, bone('shin', s)); t.ball(0.024, [s * 0.158, 0.430, 0.068], FUR, bone('shin', s), [1, 1, 1], 2); }
+    },
+    crown(t) {
+      const RED = '#b8222f', FUR = '#f7f1e8', GREEN = '#2f7f6a', face = (x, y) => -0.004 + Math.sqrt(Math.max(0.0004, 1 - (x / 0.104) ** 2)) * 0.114 + (y < 1.67 ? -0.2 * (1.67 - y) : 0);
+      // a tartan beret, well over to one side
+      const tip = (g) => g.rotateX(-0.10).rotateZ(-0.26).translate(0.022, 1.862, -0.014); t.add(tip(new THREE.CylinderGeometry(0.120, 0.108, 0.018, 22).scale(1, 1, 1.08).translate(0, -0.020, 0)), GREEN, 'head', 0.04); t.add(tip(new THREE.SphereGeometry(0.142, 22, 8, 0, Math.PI * 2, 0, Math.PI * 0.62).scale(1, 0.38, 1.07)), RED, 'head', 0.05); for (let i = 0; i < 6; i++) t.add(tip(new THREE.TorusGeometry(0.143, 0.0026, 4, 24, Math.PI * 0.94).rotateZ(Math.PI * 0.03).rotateY(i * Math.PI / 6).scale(1, 0.385, 1.07)), i % 2 ? '#7d1420' : '#2f6a4a', 'head', 0); t.ball(0.027, [0.040, 1.918, -0.020], FUR, 'head', [1, 1, 1], 2);
+      // two gingerbread men's worth of ear muffs
+      for (const s of side) { const x = s * 0.104; for (let i = 0; i < 11; i++) { const a = i * 0.571; t.ball(0.0145, [x, 1.700 + Math.cos(a) * 0.034, 0.002 + Math.sin(a) * 0.034], FUR, 'head', [1, 1, 1], 1); } t.add(new THREE.CylinderGeometry(0.036, 0.041, 0.024, 16).rotateZ(-s * Math.PI / 2).translate(s * 0.121, 1.700, 0.002), '#8f5a2c', 'head', 0.05); for (const [dy, dz, c] of [[0.013, 0.012, '#3fae6a'], [0.013, -0.012, '#3fae6a'], [-0.010, -0.014, '#d8303f'], [-0.017, 0, '#d8303f'], [-0.010, 0.014, '#d8303f']]) t.ball(0.0058, [s * 0.1335, 1.700 + dy, 0.002 + dz], c, 'head', [0.6, 1, 1], 1); }
+      // goggles you can see her through: twisted icing for a frame
+      const round = Array.from({ length: 241 }, (_, i) => { const a = (i / 240) * Math.PI * 2, pow = (v) => Math.sign(v) * Math.abs(v) ** 0.62, w = 0.082 * pow(Math.cos(a)), h = 0.036 * pow(Math.sin(a)); return new THREE.Vector3(w, 1.704 + h + (h < 0 ? 0.018 * Math.exp(-((w / 0.018) ** 2)) : 0), 0); }), rim = new THREE.CatmullRomCurve3(round).getSpacedPoints(40).slice(1).map(({ x, y }) => [x, y, face(x, y) + 0.014]); rim.forEach((p, i) => t.ball(0.0082, p, i % 2 ? FUR : '#e6dccb', 'head', [1, 1, 1], 1));
+    } },
+
+  // ---- she knows who has been good. It's a short list
+  santalily: { ...SUMMER, hair: '#b8283a', deck: 'sleigh', eyes: ['#1f8f78', '#a6f0d8'],
+    sew(t) {
+      const RED = '#c01f30', FUR = '#f7f3ec', GOLD = '#e8b83a', BLACK = '#1d1b22', hold = with_(t, 'BODY'), rope = (points, r, on) => fur(t, points, r, on, FUR), top = up(1.402); bare(t); bottoms(t, RED); raw(t, (x, y) => Math.min(0.722 - y, y - 0.13), '#24212b', 0.0040); raw(t, (x, y) => 0.015 - Math.abs(y - 0.706), '#14121a', 0.0062, 0.0054);
+      cloth(t, (x, y, z) => Math.min(y - 1.03, 1.402 - y, (y > 1.33 ? 0.152 : 0.30) - Math.abs(x), 0.25 - Math.abs(x)), RED, 0.0080); const dress = gown(t, RED, { hem: 0.800, wide: 0.250, deep: 0.212, wave: 0.02 }); rope(dress.edge(32), 0.024, dress.hold);
+      for (const f of [1, -1]) rope(Array.from({ length: 13 }, (_, i) => { const x = (i - 6) * 0.0225, y = top - (f > 0 ? 0.010 * Math.exp(-((x / 0.022) ** 2)) : 0); return [x, y, f > 0 ? front(t, x, y) + 0.010 : back(t, x, y) - 0.008]; }), 0.0165, hold);
+      for (const y of [1.325, 1.215]) t.ball(0.017, [0, up(y), front(t, 0, up(y)) + 0.016], FUR, hold(0, up(y), front(t, 0, up(y))), [1, 1, 1], 2);
+      raw(t, (x, y) => Math.min(0.021 - Math.abs(y - 1.112), 0.25 - Math.abs(x)), BLACK, 0.0165, 0.0135); { const z = front(t, 0, 1.112) + 0.020, on = hold(0, 1.112, z); t.box([0.056, 0.050, 0.010], [0, 1.112, z], GOLD, on); t.box([0.034, 0.028, 0.012], [0, 1.112, z + 0.001], BLACK, on); t.box([0.020, 0.007, 0.012], [0.010, 1.112, z + 0.002], GOLD, on); }
+      // long gloves, holly at her throat, and boots that have been down a few chimneys
+      gloves(t, RED, 0.375); for (const s of side) rope(ring(12, (a) => [s * out(0.372), armLine(out(0.372)) + 0.043 * Math.cos(a), 0.043 * Math.sin(a)]), 0.018, bone('upper_arm', s));
+      raw(t, (x, y) => Math.min(0.0085 - Math.abs(y - 1.512), 0.12 - Math.abs(x)), RED, 0.0065, 0.0050); { const y = 1.500, z = front(t, 0, 1.512) + 0.012, leaf = flat([0, 0], [0.012, 0.013], [0.020, 0.008], [0.030, 0.016], [0.037, 0.007], [0.050, 0], [0.037, -0.007], [0.030, -0.016], [0.020, -0.008], [0.012, -0.013]); for (const s of side) t.add(new THREE.ExtrudeGeometry(leaf, { depth: 0.004, bevelEnabled: false }).rotateY(-0.35).rotateZ(s > 0 ? -0.35 : Math.PI + 0.35).translate(0, y, z + (s > 0 ? 0 : 0.004)), '#2f8a48', 'neck', 0.10); for (const [x, h] of [[-0.007, 0.004], [0.007, 0.004], [0, -0.007]]) t.ball(0.0072, [x, y + h, z + 0.010], '#e0303f', 'neck', [1, 1, 1], 1); }
+      boots(t, RED, (x, y, z) => 0.215 + 0.12 * Math.abs(z + 0.012)); sole(t, BLACK, 0.024, 0.0085); raw(t, (x, y) => 0.006 - Math.abs(y - 0.150), '#8f1524', 0.0110, 0.0098);
+    },
+    crown(t) {
+      const RED = '#c01f30', FUR = '#f7f3ec', tip = ([x, y, z]) => { const v = new THREE.Vector3(x, y - 1.80, z).applyEuler(new THREE.Euler(-0.20, 0, -0.10)); return [v.x, v.y + 1.802, v.z]; };
+      t.tube([[0, 1.790, -0.004], [0.002, 1.830, -0.010], [0.010, 1.872, -0.018], [0.038, 1.908, -0.030], [0.088, 1.916, -0.044], [0.134, 1.880, -0.054], [0.160, 1.815, -0.056], [0.172, 1.745, -0.052]].map(tip), [0.122, 0.121, 0.106, 0.082, 0.060, 0.045, 0.032, 0.014], RED, 'head', 14); t.ball(0.033, tip([0.175, 1.716, -0.050]), FUR, 'head', [1, 1, 1], 2);
+      for (const h of [0, 0.022]) fur(t, ring(26, (a) => tip([Math.sin(a) * 0.119, 1.784 + h, -0.004 + Math.cos(a) * 0.126])), 0.021, 'head', FUR);
+    } },
 };

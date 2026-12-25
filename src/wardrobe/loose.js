@@ -3,6 +3,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { WIND } from '../render/air.js';
 import { erase, outline } from './painted.js';
 import { FIT } from './sewn.js';
+import { cap, faces } from './hair.js';
 
 /**
  * Hair that is really loose: pigtails, plaits and manes that only some of the outfits have (famous.js). Each strand is a rope of points tied to her head, with
@@ -10,7 +11,7 @@ import { FIT } from './sewn.js';
  * Also what else goes about with an outfit and isn't sewn on: a small robot, and lights on stalks. Measured in her rest pose, like all her clothes.
  */
 const { clamp } = THREE.MathUtils, STEP = 1 / 90, CALL = 3;
-const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _x = new THREE.Vector3(), _z = new THREE.Vector3(), _w = new THREE.Vector3(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion();
+const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _x = new THREE.Vector3(), _z = new THREE.Vector3(), _w = new THREE.Vector3(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _n = new THREE.Vector3(), _s = new THREE.Vector3();
 // What a strand can't go through, in her rest pose: [bone, x, y, z, radius].
 const BODY = [['head', 0, 1.745, -0.012, 0.125], ['chest', 0, 1.42, -0.015, 0.150], ['spine', 0, 1.22, -0.005, 0.165], ['hips', 0, 1.00, -0.005, 0.165]];
 /** How thick a strand is, `u` of the way along it. */
@@ -29,6 +30,30 @@ function spin(s, first, joints) {
   for (const [u, color, size = 1.25, high = 0.030] of s.ties ?? []) { const g = new THREE.CylinderGeometry(s.r * size, s.r * size, high, s.square ? 4 : 9).toNonIndexed(), q = g.attributes.position; dark.set(color); for (let i = 0; i < q.count; i += 3) tri(...[0, 1, 2].map((k) => [q.getX(i + k) * (s.flat ?? 1), q.getY(i + k) - u * s.long, q.getZ(i + k), u]), dark); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(j, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(w, 4)); g.computeVertexNormals(); return g;
 }
+/** A lock of her new hair (hair.js), straight along its own bones: stripes from end to end, wide in the middle, and a point. One that holds `still` is made where it lies, on the bone of her head. */
+const LEAF = { leaf: (u, b) => Math.min(1, 0.62 + 1.5 * u) * (b ? 1 - (1 - b) * u ** 4 : Math.max(0.03, 1 - u ** 2.6)), comb: (u) => 0.45 + 0.62 * Math.sin(Math.PI * (0.12 + 0.76 * u)), band: () => 1, ball: (u) => Math.sin(Math.PI * clamp(0.06 + 0.90 * u, 0, 1)), plait: (u, b, i) => (i % 2 ? 1.12 : 0.74) * (1 - 0.30 * u) * (u > 0.93 ? 0.42 : 1) };
+function grow(s, l) {
+  const p = [], c = [], j = [], w = [], still = s.still, plait = s.shape === 'plait', sides = s.shape === 'ball' ? 9 : s.shape === 'band' ? 8 : s.curl ? 6 : 6, rings = plait ? Math.max(6, Math.round(l.long / 0.021)) : s.shape === 'ball' ? 6 : s.shape === 'band' ? 1 : still ? 5 : s.curl ? 52 : Math.round(l.n * 1.4), root = new THREE.Color(s.color), end = new THREE.Color(s.tip ?? s.color), q = new THREE.Color(), up = new THREE.Vector3(), out = new THREE.Vector3(), over = new THREE.Vector3(), v = new THREE.Vector3();
+  const ring = (i) => {
+    const u = i / rings, k = LEAF[s.shape](u, s.blunt, i) * s.r, pts = [], much = clamp((u - (s.late ?? 0)) * 2.5, 0, 1), bx = (s.bend ?? 0) * Math.sin(u * 7.5 + (s.phase ?? 0)) * much * 0.55, bz = (s.bend ?? 0) * Math.sin(u * 7.5 + 1.2) * much;
+    for (let n = 0; n < sides; n++) {
+      const a = (n / sides) * Math.PI * 2; let x = Math.cos(a) * k * s.flat, z = Math.sin(a) * k;
+      if (s.curl) { const turn = u * s.curl * Math.PI * 2, wide = 0.012 + 0.066 * Math.sin(Math.PI * Math.min(1, 0.06 + 0.94 * u ** 0.85)), h = Math.cos(a) * k * 1.55 * (0.7 + 0.6 * u), d = wide + Math.sin(a) * k * 0.22; pts.push([Math.cos(turn) * d, -u * l.long + h * 0.62, Math.sin(turn) * d, u]); continue; }
+      if (plait) x += (i % 4 < 2 ? 1 : -1) * k * 0.20;
+      if (still) { l.curve.getPointAt(u, v); l.curve.getTangentAt(u, up); faces([v.x, v.y, v.z], out); over.crossVectors(up, out).normalize(); out.crossVectors(over, up).normalize(); pts.push([v.x + over.x * x + out.x * z, v.y + over.y * x + out.y * z, v.z + over.z * x + out.z * z, u]); } else pts.push([x + bx, -u * l.long, z + bz, u]);
+    }
+    return pts;
+  };
+  const tri = (a, b, d) => { for (const t of still ? [a, d, b] : [a, b, d]) { p.push(t[0], t[1], t[2]); c.push(q.r, q.g, q.b); if (still) { j.push(0, 0, 0, 0); w.push(1, 0, 0, 0); } else { const f = clamp(t[3], 0, 1) * l.n, k = Math.min(l.n - 1, Math.floor(f)); j.push(l.first + k, l.first + k + 1, 0, 0); w.push(1 - (f - k), f - k, 0, 0); } } }, from = s.from ?? 0.55;
+  const rows = Array.from({ length: rings + 1 }, (_, i) => ring(i));
+  for (let i = 0; i < rings; i++) for (let n = 0; n < sides; n++) { const a = rows[i], b = rows[i + 1], m = (n + 1) % sides, u = i / rings; q.copy(root).lerp(end, clamp((u - from) / 0.16, 0, 1)).multiplyScalar(plait ? 0.86 + 0.22 * (Math.floor(i / 2) % 2) : (0.90 + 0.17 * ((n * 5) % 3) / 2) * (0.90 + 0.14 * Math.sin(Math.PI * u))); if (s.curl && Math.sin(((n + 0.5) / sides) * Math.PI * 2) < 0) q.multiplyScalar(0.72); tri(a[n], a[m], b[m]); tri(a[n], b[m], b[n]); }
+  for (const [u, color, size = 1.1] of s.ties ?? []) { q.set(color); const g = new THREE.CylinderGeometry(s.r * size, s.r * size, 0.028, 9).toNonIndexed(), at = g.attributes.position, from = Math.round(u * l.n) / l.n; for (let i = 0; i < at.count; i += 3) tri(...[0, 1, 2].map((k) => [at.getX(i + k), at.getY(i + k) - from * l.long, at.getZ(i + k), from])); }
+  return stitch(p, c, j, w);
+}
+const stitch = (p, c, j, w) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(j, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(w, 4)); g.computeVertexNormals(); return g; };
+/** How hard each point of a lock is held where it was put (the spring's own turns a second, times 2 pi): what lies on her skull hardly moves, and the further down it hangs the more it goes its own way. */
+const grip = (s, u) => { const free = clamp((u - s.skull) / Math.max(0.05, 1 - s.skull), 0, 1), end = 34 * (1 - s.loose) ** 1.6 + 5.5; return u <= s.skull ? 75 : end + (46 - end) * Math.exp(-free * (2.2 + 5 * s.loose)); };
+const HOOD = ['chest', 0, 1.475, -0.085, 0.150], KEEN = 7, JOLT = [0.42, 0.34]; // how much of a jolt of hers gets to her hair, level and up and down: all of it looks like a mop in a storm
 /** The machine that looks after her: a white box with a light in it and two small arms. */
 function robot() {
   const put = (g, color) => { g = g.index ? g.toNonIndexed() : g; const c = new THREE.Color(color), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3); g.deleteAttribute('uv'); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.computeVertexNormals(); return g; }, box = (w, h, d, x, y, z, c) => put(new THREE.BoxGeometry(w, h, d).translate(x, y, z), c);
@@ -57,10 +82,10 @@ export class Loose {
   constructor(whole, skin, material, fresh = false) {
     this.whole = whole; this.skin = skin; const { bones, boneInverses } = skin.skeleton; this.strands = []; this.fresh = true; this.t = 0; this.left = 0; this.lit = 0; this.show = fresh && !!whole.sparkles; this.at = new THREE.Vector3();
     /** From her rest pose to a bone's own space, so that anything can be tied to any bone. */
-    const own = (name) => { const n = bones.findIndex((b) => b.name === name); return { bone: bones[n], to: boneInverses[n].clone().multiply(skin.bindMatrix).multiply(name === 'head' && whole.fits ? FIT : new THREE.Matrix4()) }; }, seen = {}; this.rest = (name) => seen[name] ??= own(name);
-    this.spheres = BODY.map(([b, x, y, z, r]) => { const { bone, to } = this.rest(b); return { bone, r: whole.fits && b !== 'head' ? r * 0.68 : r, at: new THREE.Vector3(x, y, z).applyMatrix4(to), now: new THREE.Vector3() }; });
+    const own = (name) => { const n = bones.findIndex((b) => b.name === name); return { bone: bones[n], to: boneInverses[n].clone().multiply(skin.bindMatrix).multiply(name === 'head' && whole.fits ? FIT : new THREE.Matrix4()).multiply(name === 'head' && whole.lift ? new THREE.Matrix4().makeTranslation(0, whole.lift, 0) : new THREE.Matrix4()) }; }, seen = {}; this.rest = (name) => seen[name] ??= own(name);
+    this.spheres = (whole.locks && whole.back === 'hood' ? [...BODY, HOOD] : BODY).map(([b, x, y, z, r]) => { const { bone, to } = this.rest(b); return { bone, r: whole.fits && b !== 'head' ? r * 0.68 : r, at: new THREE.Vector3(x, y, z).applyMatrix4(to), now: new THREE.Vector3() }; });
     const list = whole.mane ?? [], geos = [], inverses = []; this.bones = [];
-    for (const s of list) {
+    if (whole.locks) this.plant(whole, geos, inverses); else for (const s of list) {
       const n = s.joints ?? 6, first = this.bones.length, { bone, to } = this.rest('head'), size = s.long / n; geos.push(spin(s, first, n));
       for (let i = 0; i <= n; i++) { this.bones.push(new THREE.Bone()); inverses.push(new THREE.Matrix4().makeTranslation(0, (i / n) * s.long, 0)); }
       this.strands.push({ s, first, n, size, bone, root: new THREE.Vector3(...s.at).applyMatrix4(to), way: new THREE.Vector3(...(s.way ?? [0, -1, -0.2])).normalize().transformDirection(to), p: Array.from({ length: n + 1 }, () => new THREE.Vector3()), o: Array.from({ length: n + 1 }, () => new THREE.Vector3()) });
@@ -71,6 +96,50 @@ export class Loose {
     }
     if (whole.friend) { const m = this.friend = new THREE.Mesh(robot(), material); m.name = 'LOOSE_friend'; m.castShadow = true; m.frustumCulled = false; skin.parent.add(m); outline(m); this.near = { bone: this.rest('chest').bone, at: new THREE.Vector3(...whole.friend).applyMatrix4(this.rest('chest').to) }; }
     if (whole.lights) { const { bone, to } = this.rest('head'); this.bulbs = whole.lights.map((l) => { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(l.r ?? 0.020, 2), new THREE.MeshBasicMaterial({ color: l.color })); m.name = 'LOOSE_light'; to.clone().multiply(new THREE.Matrix4().makeTranslation(...l.at)).decompose(m.position, m.quaternion, m.scale); m.userData.size = m.scale.x; m.userData.dim = new THREE.Color(l.color); bone.add(m); return m; }); }
+  }
+  /** Her new hair: a cap on the bone of her head, and every lock along its own bones, each with the place it goes back to. */
+  plant(whole, geos, inverses) {
+    const { bone, to } = this.rest('head'), much = whole.fits ? FIT.elements[0] : 1; this.much = much; this.head = { bone, to }; this.bones.push(new THREE.Bone()); inverses.push(new THREE.Matrix4());
+    { const { p, c } = cap(whole.cap), n = p.length / 3; geos.push(stitch(p, c, new Array(n * 4).fill(0), Array.from({ length: n * 4 }, (_, i) => (i % 4 ? 0 : 1)))); }
+    const over = whole.fits ? FIT.clone() : new THREE.Matrix4(); if (whole.lift) over.multiply(_m.makeTranslation(0, whole.lift, 0)); // from where a lock was drawn to where that is on her
+    for (const s of whole.locks) {
+      const curve = new THREE.CatmullRomCurve3(s.path.map((v) => new THREE.Vector3(...v)), false, 'centripetal'), long = curve.getLength(); if (s.still) { geos.push(grow(s, { curve, long })); continue; }
+      const n = s.joints, first = this.bones.length, pts = curve.getSpacedPoints(n); for (let i = 0; i <= n; i++) { this.bones.push(new THREE.Bone()); inverses.push(new THREE.Matrix4().makeTranslation(0, (i / n) * long, 0)); }
+      const l = { s, first, n, size: long * much / n, bone, root: pts[0].clone().applyMatrix4(to), home: pts.map((v) => v.clone().applyMatrix4(to)), face: pts.map((v) => faces([v.x, v.y, v.z]).transformDirection(to)), pull: pts.map((_, i) => grip(s, i / n)), t: pts.map(() => new THREE.Vector3()), was: pts.map(() => new THREE.Vector3()), p: pts.map(() => new THREE.Vector3()), o: pts.map(() => new THREE.Vector3()), v: pts.map(() => new THREE.Vector3()) };
+      l.keep = this.spheres.map((b, k) => { const mid = _a.set(...(k < BODY.length ? BODY[k] : HOOD).slice(1, 4)); if (k === 0) mid.applyMatrix4(over); return pts.map((v) => Math.min(b.r + s.r * 0.6, _b.copy(v).applyMatrix4(over).distanceTo(mid) * 0.985)); }); // no nearer than it would go, or than it was put
+      geos.push(grow(s, { first, n, long })); this.strands.push(l);
+    }
+  }
+  /** A step of the new hair, `h` seconds of it: each point is a mass on a spring to its own place, in moving air, tied to the next one. `o` is where it was, `v` how fast it goes. */
+  spring(h, size, calm, beat, u, part) {
+    const wind = WIND.value, { x: vx, y: vy, z: vz } = this.fly, jolt = this.jolt, drag = calm ? 1.8 : 2.8, gust = calm ? 0 : 1; this.gust = ((this.gust ?? 0) + h) % 628.3185; _n.setFromMatrixColumn(this.head.now, 1).normalize();
+    this.strands.forEach((l, k) => {
+      const { p, o, v, n } = l, seg = l.size * size; p[0].lerpVectors(l.was[0], l.t[0], u); _c.copy(this.went).multiplyScalar(part); for (let i = 1; i <= n; i++) p[i].add(_c); // it goes where she goes; what is left is how it moves about her
+      for (let i = 1; i <= n; i++) {
+        _x.lerpVectors(l.was[i], l.t[i], u); _z.subVectors(l.t[i], l.was[i]).multiplyScalar(part / h); const w = Math.min(l.pull[i], 0.55 / h), own = Math.min(1, w / 20), damp = 2 * w * (w > 60 ? 0.7 : 0.17), kick = beat * (i % 2 ? 60 : 30) * size * (1 - own);
+        _w.copy(v[i]); o[i].copy(p[i]); const ax = wind.x * 1.2 - _w.x - vx, ay = -_w.y - vy, az = wind.z * 1.2 - _w.z - vz, fast = Math.hypot(ax, ay, az), soft = drag * KEEN * (1 - Math.exp(-fast / KEEN)) / (fast || 1), f = Math.sin(this.gust * 9 + i * 0.9 + k * 1.7) * gust * Math.min(1, fast / 9) * (1.15 - own), g = 16 * size;
+        _w.x += (-jolt.x + w * w * (_x.x - p[i].x) + damp * (_z.x - vx - _w.x) + soft * ax + 9 * f + g * own * _n.x) * h; _w.y += (-jolt.y + w * w * (_x.y - p[i].y) + damp * (_z.y - vy - _w.y) + soft * ay + 6 * f - g * (1 - own * _n.y) + kick) * h; _w.z += (-jolt.z + w * w * (_x.z - p[i].z) + damp * (_z.z - vz - _w.z) + soft * az + g * own * _n.z) * h; p[i].addScaledVector(_w.clampLength(0, 80), h);
+      }
+      for (let r = 0; r < 3; r++) {
+        for (let i = 1; i <= n; i++) { _x.subVectors(p[i], p[i - 1]); const d = _x.length() || 1e-6, off = (d - seg) / d; if (i === 1) p[i].addScaledVector(_x, -off); else { p[i].addScaledVector(_x, -0.5 * off); p[i - 1].addScaledVector(_x, 0.5 * off); } }
+        p[0].lerpVectors(l.was[0], l.t[0], u); for (let b = 0; b < this.spheres.length; b++) { const s = this.spheres[b], keep = l.keep[b]; for (let i = 1; i <= n; i++) { const R = keep[i] * size; _x.subVectors(p[i], s.now); const d = _x.lengthSq(); if (d < R * R && d > 1e-12) p[i].addScaledVector(_x, R / Math.sqrt(d) - 1); } }
+      }
+      for (let i = 1; i <= n; i++) { _x.subVectors(p[i], p[i - 1]); p[i].copy(p[i - 1]).addScaledVector(_x, seg / (_x.length() || 1)); v[i].subVectors(p[i], o[i]).divideScalar(h); }
+    });
+  }
+  /** Where every point would be if her hair were stiff; then what it does instead. */
+  bounce(dt, size, calm, beat) {
+    const now = this.head.now ??= new THREE.Matrix4(), { strands } = this; for (const l of strands) for (let i = 0; i <= l.n; i++) l.t[i].copy(l.home[i]).applyMatrix4(this.head.bone.matrixWorld); now.multiplyMatrices(this.head.bone.matrixWorld, this.head.to);
+    if (this.fresh) { for (const l of strands) for (let i = 0; i <= l.n; i++) { l.p[i].copy(l.t[i]); l.was[i].copy(l.t[i]); l.v[i].set(0, 0, 0); } this.fresh = false; this.nod = null; }
+    const went = this.went ??= new THREE.Vector3(), fly = this.fly ??= new THREE.Vector3(), jolt = this.jolt ??= new THREE.Vector3(); // how far her head has come, how fast, and how suddenly
+    if (dt > 0) { _a.setFromMatrixPosition(this.head.bone.matrixWorld); went.set(0, 0, 0); if (this.nod) { went.subVectors(_a, this.nod); _b.copy(went).divideScalar(dt); _c.subVectors(_b, fly).divideScalar(dt); _c.x *= JOLT[0]; _c.y *= JOLT[1]; _c.z *= JOLT[0]; jolt.lerp(_c.clampLength(0, 34 * size), 1 - Math.exp(-28 * dt)); fly.copy(_b); } else { this.nod = new THREE.Vector3(); fly.set(0, 0, 0); jolt.set(0, 0, 0); } this.nod.copy(_a); }
+    const steps = dt > 0 ? clamp(Math.ceil(dt / STEP - 0.2), 2, 5) : 0; for (let k = 0; k < steps; k++) this.spring(dt / steps, size, calm, beat, (k + 1) / steps, 1 / steps);
+    this.bones[0].matrixWorld.copy(now); const much = _s.setScalar(size * this.much);
+    for (const l of strands) {
+      const { p, n } = l, slip = steps ? _n.set(0, 0, 0) : _n.subVectors(l.t[0], p[0]); // when time stands still it goes along as it is
+      for (let i = 0; i <= n; i++) { _z.copy(l.face[i]).transformDirection(this.head.bone.matrixWorld); _b.subVectors(p[Math.max(0, i - 1)], p[Math.min(n, i + 1)]).normalize(); _x.crossVectors(_b, _z); if (_x.lengthSq() < 1e-4) _x.set(1, 0, 0); _x.normalize(); _w.crossVectors(_x, _b).normalize(); this.bones[l.first + i].matrixWorld.makeBasis(_x, _b, _w).scale(much).setPosition(_a.copy(p[i]).add(slip)); }
+      if (steps) for (let i = 0; i <= n; i++) l.was[i].copy(l.t[i]);
+    }
   }
   /** A sign that comes and goes: a butterfly of light in front of her face, or a bubble all round her. */
   flash() {
@@ -95,6 +164,7 @@ export class Loose {
     if (this.friend) this.follow(dt, calm); if (!this.mesh) return; if (!this.whole.bops) beat = 0;
     for (const s of this.spheres) s.now.copy(s.at).applyMatrix4(s.bone.matrixWorld);
     const size = this.size, head = this.strands[0], now = _a.copy(head.root).applyMatrix4(head.bone.matrixWorld); if (this.fresh || now.distanceTo(this.at) > 3 || !(dt < 0.5)) { this.fresh = true; } this.at.copy(now);
+    if (this.head) { this.bounce(dt, size, calm, beat); return; }
     if (this.fresh) { for (const l of this.strands) { _a.copy(l.root).applyMatrix4(l.bone.matrixWorld); _b.copy(l.way).transformDirection(l.bone.matrixWorld); for (let i = 0; i <= l.n; i++) { l.p[i].copy(_a).addScaledVector(_b, i * l.size * size); l.o[i].copy(l.p[i]); } } this.left = 0; this.fresh = false; }
     this.left = Math.min(this.left + dt, CALL * STEP * 2); let steps = 0;
     if (dt > 0) { const from = this.from ??= this.strands.map((l) => l.p[0].clone()); steps = Math.floor(this.left / STEP); for (let k = 0; k < steps; k++) this.step(size, calm, beat, (k + 1) / steps, from); this.left -= steps * STEP; if (steps) this.strands.forEach((l, i) => from[i].copy(l.p[0])); else this.strands.forEach((l) => l.p[0].copy(l.root).applyMatrix4(l.bone.matrixWorld)); }

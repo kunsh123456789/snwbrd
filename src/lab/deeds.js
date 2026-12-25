@@ -38,7 +38,7 @@ const MOST = new Set(['fast', 'air', 'far', 'queued', 'felled', 'rooftops', 'mis
 const CLUE = new Set(FINDS.filter((f) => f.kind === 'clue').map((f) => f.id));
 /** What is known from elsewhere in the save, so that nobody has to do again what they have done. */
 function known(p) {
-  const ids = Object.keys(p.runs ?? {}); return { ...Object.fromEntries(Object.keys(p.finds ?? {}).map((id) => [`find.${id}`, 1])), runs: ids.length, marked: ids.length, icebox: ids.includes('black') ? 1 : 0, far: p.far ?? 0, tops: p.roofs?.length ?? 0, landmarks: Object.keys(p.sights ?? {}).length, truths: Object.keys(p.finds ?? {}).filter((id) => CLUE.has(id)).length, arcade: Object.keys(p.arcade ?? {}).length ? Object.values(p.arcade).filter((a) => a?.won).length : 0, parlour: Object.values(p.parlour ?? {}).filter((g) => g?.medal).length };
+  const ids = Object.keys(p.runs ?? {}); return { ...Object.fromEntries(Object.keys(p.finds ?? {}).map((id) => [`find.${id}`, 1])), runs: ids.length, marked: ids.length, icebox: ids.includes('black') ? 1 : 0, far: p.far ?? 0, tops: p.roofs?.length ?? 0, iced: p.cookie ? 1 : 0, landmarks: Object.keys(p.sights ?? {}).length, truths: Object.keys(p.finds ?? {}).filter((id) => CLUE.has(id)).length, arcade: Object.keys(p.arcade ?? {}).length ? Object.values(p.arcade).filter((a) => a?.won).length : 0, parlour: Object.values(p.parlour ?? {}).filter((g) => g?.medal).length };
 }
 export class Deeds {
   /** `save`: core/Save.js. `on(id)`: a part has just been earned. */

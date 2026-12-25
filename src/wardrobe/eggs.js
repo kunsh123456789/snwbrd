@@ -56,6 +56,7 @@ export const EGGS = {
   psylocke: { name: 'Psylocke', deed: ['perfect', 40, 'Make 40 perfect landings'], hint: ['A ninja who fights with her *mind*. She wants it precise. Forty perfect landings.', 'smug'], found: ['Forty perfect landings. *Precise*. *Psylocke* is in my closet, piggy, and she already knew you\'d say wow.', 'smug', 'Think'] },
   rogue: { name: 'Rogue', deed: ['rocks', 5, 'Smash 5 rocks'], hint: ['She doesn\'t go round things, sugar. Not trees. *Rocks*. Go through five of them. Fast.', 'wink'], found: ['Five rocks, and they came off worse. *Rogue* is in my closet, sugar. Mind the gloves.', 'joy', 'Flip'] },
   sue: { name: 'Invisible Woman', deed: ['misty', 1, 'Finish a run in the fog'], hint: ['Nobody\'s seen her. Finish a run in the fog, where nobody sees *you* either. My weather clock does fog.', 'smug'], found: ['I couldn\'t see a thing, and you still got me down. *Invisible Woman* is in my closet. You\'ll have to look closely.', 'wink', 'Think'] },
+  gingerbread: { name: 'Gingerbread Lily', deed: ['iced', 1, 'Decorate a gingerbread Lily at the Gingerbread stall'], hint: ['She\'s sweet, she\'s spicy, and she isn\'t *baked* yet. The gingerbread stall lets you do the icing. Do me justice.', 'happy'], found: ['You iced me! And now it\'s *spreading*. *Gingerbread Lily* is in my closet, and there\'s a Santa one behind her. Two giant curls, candy cane boots. Merry Christmas, piggy. Don\'t bite.', 'joy', 'Celebrate'] },
 };
 export const isEgg = (id) => id in EGGS;
 

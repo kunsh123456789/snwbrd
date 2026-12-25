@@ -462,7 +462,7 @@ function fingers(dt) {
 const questList = new Quests(null, { onFold: (open) => save.set('todo', open) }); // goes under the map as soon as there is one
 const setting = {
   mouse: (v) => { look.speed = v; }, picture: (v) => gfx.setPicture(v), phone: (v) => { gfx.setLite(isTouch && v); menu.refresh(); }, sound: (v) => { lab?.setSound(v); finale.sound.on = v; snowSound.set(v); },
-  volume: (v) => { music.set(v); jukebox.set(v); snowSound.blast(v); }, name: (v) => naming.set(v), painted: (v) => painted.set(v),
+  volume: (v) => { music.set(v); jukebox.set(v); snowSound.blast(v); }, name: (v) => naming.set(v), painted: (v) => painted.set(v), hair: (v) => wardrobe.setHair(v),
   todo: (v) => questList.fold(v), steer: (v) => { touch.wanted = v === 'tilt'; if (v === 'tilt' && !loading.on) askTilt(); else tiltNote(); }, tilt: (v) => { touch.tilt.strength = v; }, folded: (v) => lab?.ui.fold(v), records: (v) => jukebox.shelf.recall(v), bop: (v) => { bop.on = v; }, muffle: (v) => { aloft.on = v; },
   front: (v) => { frontShot.enabled = v; },
   bumps: (v) => { wild.bumps.on = yard.bumps.on = bumps.on = v; }, weather: (v) => { gfx.weather.choose(v); blow(0); }, sky: (v) => { if (v) gfx.weather.hold(v); else gfx.weather.let(); }, sus: (v) => { story.sussy = v; if (!v) { owed = null; stamp.stop(); stamp.show(0); if (errands.on) errands.stop(); } lab?.ui.setJobs(story.jobs); }, ghost: (v) => { haunt.on = v; resort.ui.haunt(v); }, print: (v) => stamp.set(v), camera: (v) => { hold.steady = v === 'steady' || calmly.matches; },
@@ -1263,7 +1263,7 @@ const mine = (g) => g.kind === 'deco', counters = { counter: (id) => living.coun
 function openShop(id, word) { purse.refund(); look.free(); resort.held = (SHOPS[id] ?? BOARDS[id] ?? living.counter(id)).name; shopBox.open(id, word); }
 resort.onShop = (id) => { const p = seller(id); if (resort.clerk) { openShop(id); fx.play({ name: 'bell', gain: 0.12, rate: 1.5 }); const l = WELCOME[id]; if (p) p.saying = { text: l[bag[`in-${id}`] = ((bag[`in-${id}`] ?? -1) + 1) % l.length], shown: 0, left: 3.5, loud: false }; return; } openShop(id); fx.play({ name: 'wood', gain: 0.4, rate: 1.2 }); if (p && !(resort.village.time - p.greeted < 90)) { p.greeted = resort.village.time; resort.people.talk.start(p); } };
 /** The gingerbread stall: hung up it goes into the save, and onto the wall in the living room. */
-const cookieBox = new CookieBox({ fx, onRate: (score) => { remarks.length = 0; chatter.say(...COOKIE.find(([n]) => score >= n)[1]); }, onDone: (what, c) => { if (what === 'hang') { save.note({ cookie: c }); atHome(); } openShop('ginger', what === 'hang' ? 'She hangs in the living room now.' : 'All gone.'); if (what === 'eat') remark('ate'); } });
+const cookieBox = new CookieBox({ fx, onRate: (score) => { remarks.length = 0; chatter.say(...COOKIE.find(([n]) => score >= n)[1]); }, onDone: (what, c) => { deeds.did('iced'); if (what === 'hang') { save.note({ cookie: c }); atHome(); } openShop('ginger', what === 'hang' ? 'She hangs in the living room now.' : 'All gone.'); if (what === 'eat') remark('ate'); } });
 /** The games in the village's houses. She stands beside the table, and has something to say about it. */
 const parlour = resort.parlour = new Parlour({
   camera: gfx.camera, fx, calm: () => calmly.matches, best: (id) => save.progress.parlour?.[id] ?? {},

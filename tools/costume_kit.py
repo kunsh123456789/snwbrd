@@ -142,13 +142,20 @@ def hand():
         a = K + np.array([-.012, .003, z]); b = a + np.array([.037, -.021, z * .10]) * l; c = b + np.array([.021, -.026, z * .02]) * l; e = c + np.array([.006, -.024, 0]) * l; parts.append(tube([a, b, c, e], [.0100, .0096, .0088, .0060], 10, n=11))
     parts.append(tube([W + np.array(q) * k for q in ((.015, -.010, .016), (.037, -.022, .038), (.063, -.040, .055), (.079, -.063, .061))], [.0180, .0150, .0118, .0070], 10, n=9)); return join(*parts)
 CHEST = 8      # how full her chest is, 1 to 10: 1 is slight, 10 as full as looks natural on her
-def body(tris=12500, chest=None):
+SEAT = 6       # the same for how full she is behind
+WAIST = 10     # how narrow her waist is, 1 straight to 10 narrow
+THIGH = 10     # how full her thighs are, 1 slim to 10 full. Her hips go with them: an hourglass, widest at the hip and in again to the knee
+def body(tris=12500, chest=None, seat=None, waist=None, thigh=None):
+    wk = (5 - (WAIST if waist is None else waist)) * .027; tk = ((THIGH if thigh is None else thigh) - 4) * .029
+    TORSO = [(y, cz, w * (1 + wk * math.exp(-((y - 1.115) / .075) ** 2) + tk * .36 * math.exp(-((y - .905) / .075) ** 2)), f * (1 + wk * .45 * math.exp(-((y - 1.115) / .075) ** 2)), b * (1 + wk * .45 * math.exp(-((y - 1.115) / .075) ** 2))) for y, cz, w, f, b in globals()['TORSO']]
+    full = lambda y: tk * float(sm(.52, .82, y)); LEG = [(y, w * (1 + full(y) * .62), f * (1 + full(y) * .8), b * (1 + full(y) * .8)) for y, w, f, b in globals()['LEG']]
+    b = ((SEAT if seat is None else seat) - 1) / 9
     c = ((CHEST if chest is None else chest) - 1) / 9; bust = tube([(.066, 1.415 - .004 * c, .012 + .004 * c), (.061 + .002 * c, 1.350 - .004 * c, .026 + .016 * c), (.057 + .005 * c, 1.290 - .006 * c, .040 + .026 * c), (.056 + .005 * c, 1.262 - .008 * c, .034 + .022 * c)], [.040 + .004 * c, .062 + .010 * c, .074 + .012 * c, .058 + .012 * c], 18, n=9)
     parts = [loft([oval(0, y, cz, w, f, b, 40, 2.25) for y, cz, w, f, b in even(np.array([[y, *table(TORSO, y)] for y in np.linspace(TORSO[0][0], TORSO[-1][0], 44)]), 1)]), loft([oval(0, y, cz, w, f, b, 28, 2.05) for y, cz, w, f, b in NECK])]
     fine = lambda rows, n: [(at, *table(rows, at)) for at in np.linspace(min(r[0] for r in rows), max(r[0] for r in rows), n)]
     for s in (1, -1):
-        side = [bust, tube([(.060, 1.035, -.018), (.072, .960, -.040), (.078, .905, -.046), (.088, .840, -.030), (.094, .760, -.014)], [.052, .080, .090, .080, .064], 18, n=11), ball(.049, (.160, 1.424, -.006), (1.0, .96, .98), 14), tube([(.020, 1.486, -.020), (.080, 1.458, -.014), (.150, 1.430, -.006)], [.033, .040, .044], 14, n=9), ball(.019, (.450, 1.383, -.022), (1.3, .95, .9), 10)]  # chest, seat, shoulder, elbow
-        side.append(loft([oval(leg_mid(y)[0], y, leg_mid(y)[1], w, f, b, 28, 2.08) for y, w, f, b in even(np.array(fine(LEG, 34)), 1)]))
+        side = [bust, tube([(.060, 1.035, -.018), (.072, .960, -.040 - .014 * b), (.078, .905, -.046 - .022 * b), (.088, .840 - .002 * b, -.030 - .012 * b), (.094, .760, -.014)], [.052, .080 + .010 * b, .090 + .013 * b, .080 + .009 * b, .064 + .002 * b], 18, n=11), ball(.049, (.160, 1.424, -.006), (1.0, .96, .98), 14), tube([(.020, 1.486, -.020), (.080, 1.458, -.014), (.150, 1.430, -.006)], [.033, .040, .044], 14, n=9), ball(.019, (.450, 1.383, -.022), (1.3, .95, .9), 10)]  # chest, seat, shoulder, elbow
+        side.append(loft([oval(leg_mid(y)[0] - full(y) * .022, y, leg_mid(y)[1], w, f, b, 28, 2.08) for y, w, f, b in even(np.array(fine(LEG, 34)), 1)]))
         side.append(loft([[(x, arm_mid(x) + math.cos(a) * h, math.sin(a) * w) for a in np.arange(20) / 20 * TAU] for x, h, w in even(np.array(fine(ARM, 30)), 1)])); side.append(hand())
         side.append(loft([[(cx + w * math.copysign(abs(math.sin(a)) ** .8, math.sin(a)), max(.010, top * .5 + top * .5 * math.cos(a) * 1.02), z) for a in np.arange(24) / 24 * TAU] for z, top, w, cx in FOOT]))
         side += [tube([(x, .016, .130), (x, .0175, (.130 + z) / 2), (x, .0135, z - r * .4), (x, .010, z)], [r, r * .95, r * 1.02, r * .5], 9, n=9) for x, r, z in TOES]; m = join(*side); parts.append(m if s > 0 else flip(m))

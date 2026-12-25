@@ -3,7 +3,7 @@ import { EGGS } from './eggs.js';
 /** What is in Lily's closet. The first of every list is what she always wears. Colours are [id, name, colour]; null leaves hers as it is. */
 export const DYES = [['black', 'Black', null], ['white', 'White', '#e8e6e2'], ['cherry', 'Cherry', '#b3202c'], ['orange', 'Orange', '#d9651d'], ['butter', 'Butter', '#e6bf4b'], ['forest', 'Forest', '#2c6242'], ['ice', 'Ice', '#7fb9dc'], ['cobalt', 'Cobalt', '#2a4bb0'], ['lilac', 'Lilac', '#a585d6'], ['pink', 'Pink', '#e2648f']];
 /** Those that are found together with another: [that one, name]. */
-export const WITH = { tidewinter: ['tidecaller', 'Katara (winter)'], gwensummer: ['nightsilk', 'Spider-Gwen (summer)'], catsummer: ['felicia', 'Black Cat (summer)'], magiksummer: ['ember', 'Magik (summer)'], beachday: ['bikini', 'Beach day'] };
+export const WITH = { tidewinter: ['tidecaller', 'Katara (winter)'], gwensummer: ['nightsilk', 'Spider-Gwen (summer)'], catsummer: ['felicia', 'Black Cat (summer)'], magiksummer: ['ember', 'Magik (summer)'], beachday: ['bikini', 'Beach day'], polka: ['bikini', 'Polka dot bikini'], nightswim: ['bikini', 'Black bikini'], denim: ['bikini', 'Denim shorts'], santalily: ['gingerbread', 'Santa Lily'] };
 const named = (list, first) => [[list[0][0], first, list[0][2]], ...list.slice(1)];
 
 /** Each tab of the closet: the keys it sets, and what can be chosen for them. `view` is what the camera shows meanwhile. */
@@ -109,6 +109,9 @@ export const SAYS = {
   president: [['My first law: longer lifts. With you in them.', 'smug'], ['No comment. ...Fine, one comment. I look *electable*.', 'wink']],
   bikini: [['It\'s minus eight, and I regret nothing. Hurry up, though.', 'grimace'], ['Sandals, on a snowboard. Don\'t tell my professors.', 'smug']],
   beachday: [['Sunglasses up, towel down. The snow is just *very* cold sand.', 'smug'], ['Nobody talks to me until I\'ve found my parasol.', 'wink']],
+  polka: [['Count the dots. Go on. I\'ll *wait*.', 'wink'], ['Two bows, double knots. I\'m a professional.', 'smug']],
+  nightswim: [['It\'s black, so it\'s *formal*.', 'smug'], ['Midnight swim. Bring a towel. Bring *two*. One\'s for the board.', 'content']],
+  denim: [['Four pockets and not one of them holds a phone.', 'eyeroll'], ['I cut these myself. You can tell. It\'s called *fashion*.', 'joy']],
   phoenix: [['I died twice and came back with better hair.', 'smug'], ['Land it clean and I catch fire a bit. It\'s fine. It\'s *fine*.', 'joy']],
   psylocke: [['I can read your mind, piggy. It\'s mostly soup.', 'smug'], ['See a pink butterfly? Then we nearly hit something.', 'wink']],
   rogue: [['No touching. ...The *gloves*, piggy. They stay on for a reason.', 'smug'], ['That\'s two trees, sugar. I only hugged them.', 'wink']],
@@ -116,6 +119,8 @@ export const SAYS = {
   gwensummer: [['Even spiders get a day off. This one has *ice cream*.', 'happy'], ['Trainers with a swimsuit. It\'s a look. It\'s *my* look.', 'smug']],
   catsummer: [['Cats hate water. So I\'m only here for the towels. All of them.', 'smug'], ['Fur trim, in July. I suffer for my art.', 'eyeroll']],
   magiksummer: [['Limbo is hot all year round. I dressed for *work*.', 'smug'], ['Mind the horns. And the shoulders. And me, really.', 'wink']],
+  gingerbread: [['Sugar, spice, and a *very* sharp board. That\'s the recipe.', 'smug'], ['Watch the curls. They come round corners after I do.', 'joy']],
+  santalily: [['I came down your chimney. You\'re *welcome*.', 'wink'], ['Everybody gets snow this year. I\'ve wrapped the whole mountain.', 'joy']],
   retro: [['Ew. I needed that glow up.', 'grimace'], ['Ew. I needed that glow up. You used to do this to me with one *button*.', 'eyeroll']],
   santa: [['Ho ho ho. That\'s three things you can call me.', 'wink'], ['You can sit on *my* lap this year. Tell me what you want.', 'smug'], ['I checked the list. You\'re naughty. Good.', 'wink']],
   dinosaur: [['Rawr. ...That\'s all I\'ve got. Rawr.', 'joy'], ['I\'ve got a *tail*. Mind your cocoa. Ten out of ten.', 'happy']],
