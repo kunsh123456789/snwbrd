@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { lumpTexture, LUMP_GLSL } from '../sim/lumps.js';
 import { HAZE_GLSL } from '../render/Scenery.js';
 import { DRIFT_GLSL } from '../render/air.js';
+import { GLITTER, GLITTER_GLSL } from '../render/glitter.js';
 
 /**
  * A cheaper snow than the piste's (SnowField): lumps by shading only, no tracks and no traced rays.
@@ -10,13 +11,13 @@ import { DRIFT_GLSL } from '../render/air.js';
  */
 export function snowMaterial({ land = null, trod = null, turn = null, hole = null, tilted = !!trod, reach = [0, 0, 0] } = {}) {
   const mat = new THREE.MeshStandardMaterial({ color: 0xe6e9ee, roughness: 1 });
-  const uniforms = { uLumps: { value: lumpTexture() }, uTurn: { value: turn ?? new THREE.Matrix3() }, ...(land ?? {}), ...(hole ? { uHole: hole } : {}), ...(trod ? { uTrod: { value: trod.map }, uTrodSize: { value: trod.size } } : {}) };
+  const uniforms = { ...GLITTER, uLumps: { value: lumpTexture() }, uTurn: { value: turn ?? new THREE.Matrix3() }, ...(land ?? {}), ...(hole ? { uHole: hole } : {}), ...(trod ? { uTrod: { value: trod.map }, uTrodSize: { value: trod.size } } : {}) };
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, uniforms);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vAt; varying vec2 vSlope; ${hole ? 'uniform float uHole;' : ''}`).replace('#include <begin_vertex>', `#include <begin_vertex>\nvAt = position; vSlope = -normal.xz / max(normal.y, 0.2); ${hole // out of the way of the better snow (Yard.js) while that is shown
       ? `transformed.y -= 0.7 * uHole * smoothstep(0.0, 1.5, min(${reach[0].toFixed(1)} - abs(position.x), min(position.z - ${reach[1].toFixed(1)}, ${reach[2].toFixed(1)} - position.z)));` : ''}`);
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vAt; varying vec2 vSlope; uniform mat3 uTurn; ${HAZE_GLSL}${DRIFT_GLSL}${LUMP_GLSL}
+      .replace('#include <common>', `#include <common>\nvarying vec3 vAt; varying vec2 vSlope; uniform mat3 uTurn; uniform float uLite; ${HAZE_GLSL}${DRIFT_GLSL}${GLITTER_GLSL}${LUMP_GLSL}
         ${land ? 'uniform sampler2D uTerrain; uniform vec4 uBounds; uniform float uGroomed;' : ''} ${trod ? 'uniform sampler2D uTrod; uniform vec2 uTrodSize;' : ''}
         float gH(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
         float gN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(gH(i), gH(i + vec2(1, 0)), f.x), mix(gH(i + vec2(0, 1)), gH(i + vec2(1, 1)), f.x), f.y); }`)
@@ -37,6 +38,7 @@ export function snowMaterial({ land = null, trod = null, turn = null, hole = nul
       .replace('#include <opaque_fragment>', `
         float far = length(vViewPosition); vec2 cell = floor(vAt.xz * 256.0 / exp2(max(floor(log2(clamp(px, 0.002, 0.2) * 512.0)), 0.0))); float facet = gH(cell + 3.0); // crystals facing the sun, as on the piste
         outgoingLight += step(0.9955, gH(cell)) * smoothstep(0.93, 1.0, sin(facet * 60.0 + dot(vViewPosition, vec3(3.0, 5.0, 2.0)) * 2.0 / (1.0 + 0.12 * far))) * (0.5 + 1.8 * facet * facet) * vec3(1.5, 1.42, 1.29) * uAir[3].rgb * sun * (1.0 - path) * smoothstep(0.02, 0.2, luminance(reflectedLight.directDiffuse)) * (1.0 - smoothstep(14.0, 38.0, far));
+        if (uLite < 0.5) outgoingLight += glitter(vAt.xz, px, (vec4(-vViewPosition, 0.0) * viewMatrix).xyz, (vec4(normal, 0.0) * viewMatrix).xyz, far) * sun * (1.0 - 0.8 * path) * smoothstep(0.02, 0.25, luminance(reflectedLight.directDiffuse));
         #include <opaque_fragment>`)
       .replace('#include <fog_fragment>', `float dist = length(vViewPosition); vec3 look = (vec4(-vViewPosition, 0.0) * viewMatrix).xyz;
         gl_FragColor.rgb = mix(gl_FragColor.rgb, uAir[0].rgb * 1.45, 0.62 * (1.0 - 0.6 * path) * drifting(cameraPosition + look, dist));

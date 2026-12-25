@@ -47,17 +47,22 @@ export class CloudSea {
         float wild = mix(0.05, 1.0, smoothstep(60.0, 430.0, length(vec2(p.x, max(p.y - 470.0, 0.0))))), l = log2(max(far, 1.0) * 0.0011 * 0.75);
         return wild * (120.0 * puff(p / 6400.0 + uDrift * vec2(0.4, 0.1), l - 3.4) + 125.0 * puff(p.yx / 2700.0 + uDrift, max(l - 1.9, 0.0)) + 40.0 * puff(p / 900.0 - uDrift * vec2(1.6, -0.9), max(l, 0.0))) + 7.0 * puff(p.yx / 210.0 + uDrift * vec2(3.0, 1.0), max(l + 1.6, 0.0));
       }
+      float curls(vec2 p, float far, float flat_) { // finer than the shape of it: only in how the light falls
+        float l = log2(max(far, 1.0) * 0.0011 * 0.75) + 0.4 + flat_, wild = mix(0.25, 1.0, smoothstep(60.0, 430.0, length(vec2(p.x, max(p.y - 470.0, 0.0)))));
+        return wild * (34.0 * puff(p.yx / 460.0 + uDrift * 1.3, max(l + 0.6, 0.0)) + 12.0 * puff(p / 150.0 - uDrift * vec2(2.0, 1.0), max(l + 2.2, 0.0)) + 3.4 * puff(p.yx / 47.0 + uDrift * 5.0, max(l + 3.9, 0.0)));
+      }
       float land(vec2 p) { return abs(p.x) < 60.0 && p.y > -112.0 ? hillside(p.y) + 1.4 : heightAt(turned(p, -turnBy(p))); }
       void below(vec3 dir) { // seen from underneath: one flat look at it, no need to walk
         if (dir.y < 0.012) return; float t = (SEA + 34.0 - uEye.y) / dir.y; if (t > 9000.0) return;
         vec2 p = uEye.xz + dir.xz * t; float l = max(log2(max(t, 1.0) * 0.0011 / max(dir.y, 0.05) * 0.2), 0.0), to = max(dot(dir, SUN), 0.0);
         float big = puff(p / 2300.0 + uDrift, l), mid = puff(p.yx / 640.0 - uDrift * 1.7, l + 0.5), fine = puff(p / 190.0 + uDrift * 4.0, l + 1.5), body = 1.5 * big + 0.62 * mid + 0.24 * fine;
-        float open_ = 0.20 + 0.75 * pow(to, 7.0), k = smoothstep(open_ - 0.12, open_ + 0.42, body + 0.10); // open round the sun
-        vec3 sun = ${V3(SUN_COLOR.toArray())} * uAir[3].rgb, c = vec3(0.36, 0.40, 0.56) * uAir[4].rgb * (1.05 - 0.45 * k);
+        float open_ = 0.60 + 0.75 * pow(to, 7.0), k = smoothstep(open_ - 0.12, open_ + 0.42, body + 0.10); // open round the sun
+        vec3 sun = ${V3(SUN_COLOR.toArray())} * uAir[3].rgb, c = vec3(0.54, 0.58, 0.76) * uAir[4].rgb * (1.05 - 0.45 * k);
         c += sun * (0.10 + 0.55 * pow(to, 3.0) + 1.6 * pow(to, 12.0)) * mix(1.0, 0.30, k) + uAir[1].rgb * 0.12; // thin at the edges, and there the light comes through
-        c = mix(c, hazeColor(dir), 1.0 - exp(-t * uAir[0].a / 3800.0));
-        float clear_ = SEA + 34.0 - heightAt(turned(p, -turnBy(p))); k *= smoothstep(2.0, 95.0, clear_); // no edge where it meets a peak
-        seen_ = vec4(c, k * 0.86 * uUnder * smoothstep(0.012, 0.075, dir.y)); far_ = vec4(t);
+        c += sun * vec3(0.95, 0.62, 0.55) * 0.42 * smoothstep(0.34, 0.03, dir.y) * (1.0 - 0.55 * k) * (0.35 + 0.65 * smoothstep(-0.1, 0.5, fine + mid)); // the low sun gets in under them, and colours them from below
+        c = mix(c, hazeColor(dir), 1.0 - exp(-t * uAir[0].a / 5200.0));
+        float clear_ = SEA + 34.0 - heightAt(turned(p, -turnBy(p))); k *= smoothstep(20.0, 300.0, clear_); // no edge where it meets a peak
+        seen_ = vec4(c, k * 0.80 * uUnder * smoothstep(0.012, 0.075, dir.y)); far_ = vec4(t);
       }
       void main() {
         vec4 q = uToWorld * vec4(vUv * 2.0 - 1.0, 1.0, 1.0); vec3 dir = normalize(q.xyz / q.w - uEye); seen_ = vec4(0.0); far_ = vec4(13000.0); if (uUnder > 0.0) { below(dir); return; }
@@ -74,14 +79,18 @@ export class CloudSea {
         else for (int i = 0; i < 5; i++) { float m = 0.5 * (was + t); vec3 p = uEye + dir * m; if (p.y - SEA - rolls(p.xz, m) < 0.0) t = m; else was = m; }
         vec3 p = uEye + dir * t; float e = 3.0 + t * 0.006, top = rolls(p.xz, t);
         vec3 n = normalize(vec3(rolls(p.xz - vec2(e, 0.0), t) - rolls(p.xz + vec2(e, 0.0), t), 2.0 * e, rolls(p.xz - vec2(0.0, e), t) - rolls(p.xz + vec2(0.0, e), t)));
+        float deep = 0.0; if (uSteps > 50) { // folds and knuckles, down to a few metres
+          float flat_ = 0.5 * log2(1.0 / clamp(-dir.y, 0.04, 1.0)), f = (1.6 + t * 0.0035) * exp2(0.5 * flat_), here = curls(p.xz, t, flat_); vec2 g = vec2(curls(p.xz + vec2(f, 0.0), t, flat_), curls(p.xz + vec2(0.0, f), t, flat_)) - here;
+          n = normalize(n - vec3(g.x, 0.0, g.y) / f * n.y * 0.85); deep = clamp(0.5 + here / 26.0, 0.0, 1.0);
+        } else deep = 0.6;
         vec3 L = normalize(vec3(SUN.x, 0.24, SUN.z)); float lit = 1.0, s = 14.0; // light from a little higher than the disc, or the troughs would be black
         for (int i = 0; i < 7; i++) { vec3 o = p + L * s; lit = min(lit, 0.55 + 7.0 * (o.y - SEA - rolls(o.xz, t + s)) / s); s *= 1.75; }
         lit = clamp(lit, 0.0, 1.0); lit *= lit * (3.0 - 2.0 * lit);
         float to = max(dot(dir, SUN), 0.0), high = smoothstep(-45.0, 45.0, top), face = clamp(0.5 + 0.5 * dot(n, L), 0.0, 1.0), rim = pow(1.0 - max(dot(n, -dir), 0.0), 2.0);
         vec3 sun = ${V3(SUN_COLOR.toArray())} * uAir[3].rgb, sky = vec3(0.30, 0.37, 0.58) * uAir[4].rgb;
-        vec3 c = sky * mix(0.30, 0.84, high) * (0.75 + 0.25 * n.y) + sun * lit * (0.04 + 1.5 * pow(face, 3.5)) * mix(0.5, 1.0, high)
+        vec3 c = sky * mix(0.30, 0.84, high) * (0.75 + 0.25 * n.y) * (uSteps > 50 ? 0.80 : 1.0) + sun * lit * (0.04 + (uSteps > 50 ? 1.95 : 1.5) * pow(face, 3.5)) * mix(0.5, 1.0, high)
           + sun * (0.75 * pow(to, 4.0) + 1.9 * pow(to, 14.0)) * (0.10 + 0.90 * lit) * (0.30 + 0.70 * rim) // light comes through its edges when the sun is behind them
-          + uAir[1].rgb * uAir[1].a * 0.10;
+          + uAir[1].rgb * uAir[1].a * 0.10; c *= mix(0.72, 1.16, deep); // dim in the folds
         float haze = 1.0 - exp(-pow(t * uAir[0].a / 5200.0, 1.25)); c = mix(c, hazeColor(dir) * 1.06, haze);
         c = mix(hazeColor(dir) * 1.1, c, smoothstep(12.0, 150.0, t));
         float thick = 0.0, d = 5.0 + 0.01 * t, on = t; // how much of it there is along this line before the ground: thin where it laps at the slopes

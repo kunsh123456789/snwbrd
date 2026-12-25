@@ -688,6 +688,7 @@ yard.fx = new SnowFX(gfx.scene, riderView, yard.slope, gfx.renderer, VILLAGE_SUN
 yard.fx.snowfall.object.visible = false; // the hill's follows the camera everywhere
 yard.fx.field.base.removeFromParent();
 wild = new Wild(physics, resort.village.outside);
+resort.people.talk.sky = () => gfx.weather.sky;
 const wildView = new WildView({ scene: gfx.scene, wild, scenery: gfx.scenery, riderView, renderer: gfx.renderer, sun: VILLAGE_SUN, yard: yard.fx }); wild.fx = wildView.fx; gfx.sprays.push(snow.spray, yard.fx.spray, wild.fx.spray); gfx.forests.push(wildView.forest); resort.wild = wild;
 /** What happens at the bottom of the first slope. */
 const finale = new Finale({
@@ -1290,7 +1291,7 @@ function herAndHim(dt) {
   }
   w.glance = (shy -= dt) > 0 ? { yaw: 1.1, pitch: 0.12 } : null;
   if (!story.sussy) owed = null;
-  if (owed && spared < 0 && !busy && !chatter.line && !lying.now && !w.busy && !w.air && (owed === 'stare' || w.still > 0.8)) { stamp.start(owed === 'stare'); owed = null; spared = 45; }
+  if (owed && spared < 0 && !busy && !chatter.line && !lying.now && !w.busy && !w.air && (owed === 'stare' || w.still > 0.8)) { if (story.told('listen') !== undefined && story.told('spared') === undefined) { stamp.spare(); story.tell('spared', ''); } else stamp.start(owed === 'stare'); owed = null; spared = 45; } // once, after the cellar, she thinks better of it
   resort.kneeling = stamp.low > 0; if (stamp.update(dt) === 'hit') story.put({ prints: stamp.prints }); const leg = stamp.leg; resort.his.drop = 0.42 * Math.max(0, leg.up); if (!errands.staged) resort.his.knock = stamp.knock; w.mood = stamp.on ? 'smug' : w.mood === 'smug' ? null : w.mood;
 }
 for (const n of ['keydown', 'pointerdown', 'mousemove', 'wheel']) window.addEventListener(n, () => chatter.poke());

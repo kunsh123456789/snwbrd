@@ -55,6 +55,7 @@ export class Post {
     this.shade = new THREE.WebGLRenderTarget(1, 1, pair); this.shade2 = new THREE.WebGLRenderTarget(1, 1, pair); this.fine = true; // fine: whether there is time for it
     this.a = new THREE.WebGLRenderTarget(1, 1, half);
     this.b = new THREE.WebGLRenderTarget(1, 1, half);
+    this.wide = [1, 2, 3, 4].map(() => new THREE.WebGLRenderTarget(1, 1, half)); this.halo = { value: 0 }; // the glow that reaches far: each half the size of the one before
     const sun = { value: new THREE.Vector2() }, aspect = { value: 1 }, px = { value: new THREE.Vector2() };
     this.sun = sun; this.aspect = aspect; this.px = px; this.shine = { value: 0 }; this.rush = { value: 0 }; this.flash = { value: new THREE.Vector4() }; this.rushAt = { value: 0 }; this.aim = { value: new THREE.Vector2(0.5, 0.5) }; this.focus = { value: new THREE.Vector2(5, 0) }; this.wet = { value: new THREE.Vector2() }; // focus: how far off, and how soft the rest is; wet: how much snow has melted on the glass, and the time // rush: 0 to 1, how much the edges streak outward
     this.pBright = pass(`uniform sampler2D uTex; uniform vec2 uPx;
@@ -121,7 +122,10 @@ export class Post {
         for (int i = 1; i < 6; i++) { float f = float(i); c += (texture2D(uTex, vUv + uStep * f).rgb + texture2D(uTex, vUv - uStep * f).rgb) * 0.147 * exp(-f * f * 0.1); }
         gl_FragColor = vec4(c, 1.0);
       }`, { uTex: { value: null }, uStep: { value: new THREE.Vector2() } });
-    this.pFinal = pass(`${AIR_GLSL} uniform sampler2D uTex; uniform sampler2D uBloom; uniform sampler2D uRays; uniform float uShine; uniform sampler2D uDepth, uBeams; uniform float uAiry, uRush, uDark, uLamplit, uAspect; uniform vec2 uFocus, uWet; uniform sampler2D uShadow; ${EYE}
+    const TENT = 'uniform sampler2D uTex; uniform vec2 uStep; vec3 four(float r) { return 0.25 * (texture2D(uTex, vUv + uStep * vec2(-r, -r)).rgb + texture2D(uTex, vUv + uStep * vec2(r, -r)).rgb + texture2D(uTex, vUv + uStep * vec2(-r, r)).rgb + texture2D(uTex, vUv + uStep * vec2(r, r)).rgb); }';
+    this.pDown = pass(`${TENT} void main() { gl_FragColor = vec4(0.5 * four(0.5) + 0.5 * four(1.5), 1.0); }`, { uTex: { value: null }, uStep: { value: new THREE.Vector2() } });
+    this.pUp = pass(`${TENT} void main() { gl_FragColor = vec4(0.6 * four(0.5) + 0.4 * four(1.0), 0.62); }`, { uTex: { value: null }, uStep: { value: new THREE.Vector2() } }); Object.assign(this.pUp.material, { transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.SrcAlphaFactor });
+    this.pFinal = pass(`${AIR_GLSL} uniform sampler2D uTex, uWide; uniform float uHalo; uniform vec2 uPx, uSun; uniform sampler2D uBloom; uniform sampler2D uRays; uniform float uShine; uniform sampler2D uDepth, uBeams; uniform float uAiry, uRush, uDark, uLamplit, uAspect; uniform vec2 uFocus, uWet; uniform sampler2D uShadow; ${EYE}
       ${LENS_GLSL}
       ${SPEED_GLSL}
       ${FLASH_GLSL}
@@ -136,6 +140,17 @@ export class Post {
         x = mat3(0.59719, 0.07600, 0.02840, 0.35458, 0.90834, 0.13383, 0.04823, 0.01566, 0.83777) * x;
         x = (x * (x + 0.0245786) - 0.000090537) / (x * (0.983729 * x + 0.4329510) + 0.238081);
         return clamp(mat3(1.60475, -0.10208, -0.00327, -0.53108, 1.10813, -0.07276, -0.07367, -0.00605, 1.07602) * x, 0.0, 1.0);
+      }
+      vec3 flare(vec2 uv) { // the sun in the lens: a string of faint discs through the middle of the picture, and a long thin streak
+        vec3 at = texture2D(uRays, clamp(uSun, 0.0, 1.0)).rgb; float much = max(at.r, max(at.g, at.b)); if (much < 0.02) return vec3(0.0);
+        vec2 k = vec2(uAspect, 1.0), mid = (0.5 - uSun) * k, p = (uv - uSun) * k; vec3 sum = vec3(0.0);
+        for (int i = 0; i < 5; i++) {
+          float f = float(i), far = i == 0 ? 0.55 : i == 1 ? 1.25 : i == 2 ? 1.62 : i == 3 ? 2.05 : 2.5, r = i == 0 ? 0.030 : i == 1 ? 0.052 : i == 2 ? 0.022 : i == 3 ? 0.105 : 0.060, d = length(p - mid * far) / r;
+          vec3 dye = i == 0 ? vec3(1.0, 0.62, 0.30) : i == 1 ? vec3(0.35, 0.85, 0.60) : i == 2 ? vec3(0.95, 0.80, 0.45) : i == 3 ? vec3(0.35, 0.50, 1.0) : vec3(1.0, 0.45, 0.35);
+          sum += dye * (smoothstep(1.0, 0.82, d) * (0.35 + 0.65 * d * d)) * (i == 3 ? 0.030 : 0.050);
+        }
+        sum += vec3(1.0, 0.86, 0.66) * 0.10 * exp(-abs(p.y) * 150.0) * exp(-abs(p.x) * 3.2);
+        return sum * min(much, 2.0) * mix(at / much, vec3(1.0), 0.4);
       }
       void main() {
         vec3 drop = uWet.x > 0.01 ? drops(vUv) : vec3(0.0); vec2 uv = clamp(vUv + drop.xy, 0.001, 0.999);
@@ -157,8 +172,12 @@ export class Post {
           float gone = z >= 1.0 ? 0.0 : (1.0 - exp(-min(d, 110.0) * ${(THICK * 0.6).toFixed(4)})) * (1.0 - 0.85 * smoothstep(110.0, 320.0, d)); // the peaks have their own
           c = mix(c, c * (1.0 - gone) + uAir[0].rgb * vec3(1.0, 0.973, 0.963) * gone * 0.8 + texture2D(uBeams, vUv).rgb, uAiry);
         }
+        if (uHalo > 0.0 && uFocus.y < 0.01 && own < 0.01) { // crisp: what is a little lighter or darker than what lies round it, a little more so
+          vec3 l3 = vec3(0.3, 0.6, 0.1); float l = dot(seen.rgb, l3) + 0.01, round_ = 0.25 * dot(texture2D(uTex, uv + vec2(uPx.x, 0.0)).rgb + texture2D(uTex, uv - vec2(uPx.x, 0.0)).rgb + texture2D(uTex, uv + vec2(0.0, uPx.y)).rgb + texture2D(uTex, uv - vec2(0.0, uPx.y)).rgb, l3) + 0.01;
+          c *= clamp(sqrt(l / round_), 0.86, 1.14);
+        }
         c *= 1.0 + drop.z;
-        c += 0.16 * texture2D(uBloom, vUv).rgb + uShine * texture2D(uRays, vUv).rgb;
+        c += 0.16 * texture2D(uBloom, vUv).rgb + uShine * texture2D(uRays, vUv).rgb; if (uHalo > 0.0) { c += uHalo * texture2D(uWide, vUv).rgb; if (uShine > 0.0) c += flare(vUv) * uShine * 5.0; }
         if (uLamplit > 0.5) c = film(c * 1.9167); // Lily's rooms, as they are lit: no grading
         else { c = film(c);
         c = graded(c, own);
@@ -168,7 +187,7 @@ export class Post {
         if (uRush > 0.02) c = speedLines(vUv, c, uRush);
         c += (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5) / 255.0; // no banding in the sky
         gl_FragColor = vec4(c, 1.0);
-      }`, { uTex: { value: this.scene.texture }, uBloom: { value: this.b.texture }, uRays: { value: this.rays.texture }, uShine: this.shine, uRush: this.rush, uFlash: this.flash, uRushAt: this.rushAt, uAim: this.aim, uFocus: this.focus, uWet: this.wet, uAspect: aspect, uDepth: depth, uBeams: { value: this.beams.texture }, uAiry: air, uShadow: { value: this.shade.texture }, uAir: AIR, uDark: { value: 0 }, uLamplit: { value: 0 }, uGradeShade: { value: this.grade.shade }, uGradeLight: { value: this.grade.light }, uRim: this.rim, uRimAt: this.rimAt, ...lens });
+      }`, { uTex: { value: this.scene.texture }, uBloom: { value: this.b.texture }, uWide: { value: this.wide[0].texture }, uHalo: this.halo, uPx: px, uSun: sun, uRays: { value: this.rays.texture }, uShine: this.shine, uRush: this.rush, uFlash: this.flash, uRushAt: this.rushAt, uAim: this.aim, uFocus: this.focus, uWet: this.wet, uAspect: aspect, uDepth: depth, uBeams: { value: this.beams.texture }, uAiry: air, uShadow: { value: this.shade.texture }, uAir: AIR, uDark: { value: 0 }, uLamplit: { value: 0 }, uGradeShade: { value: this.grade.shade }, uGradeLight: { value: this.grade.light }, uRim: this.rim, uRimAt: this.rimAt, ...lens });
     this._v = new THREE.Vector3();
   }
 
@@ -182,6 +201,7 @@ export class Post {
     const q = [Math.max(1, w >> 2), Math.max(1, h >> 2)];
     for (const t of [this.bright, this.rays, this.beams, this.a, this.b]) t.setSize(...q);
     const h2 = [Math.max(1, w >> 1), Math.max(1, h >> 1)]; this.shade.setSize(...h2); this.shade2.setSize(...h2); this.lens.uSize.value.set(...h2);
+    this.wide.forEach((t, i) => t.setSize(Math.max(1, w >> (3 + i)), Math.max(1, h >> (3 + i))));
     this.px.value.set(1 / w, 1 / h);
     this.aspect.value = w / h;
     this.step = [1.5 / q[0], 1.5 / q[1]];
@@ -191,6 +211,13 @@ export class Post {
 
   /** Makes a scene's materials ready for being drawn here, so that the first look at it does not stutter. */
   warm(scene, camera) { const gl = this.renderer, was = gl.getRenderTarget(); gl.setRenderTarget(this.scene); gl.compileAsync(scene, camera).catch(() => {}); gl.setRenderTarget(was); }
+
+  /** The far-reaching glow: smaller and smaller pictures of what is bright, and all of them back into one. */
+  glow() {
+    const gl = this.renderer, clear = gl.autoClear, go = (quad, from, to) => { const u = quad.material.uniforms; u.uTex.value = from.texture; u.uStep.value.set(1 / from.width, 1 / from.height); this.draw(quad, to); };
+    [this.bright, ...this.wide].forEach((t, i, all) => { if (i) go(this.pDown, all[i - 1], t); });
+    gl.autoClear = false; for (let i = this.wide.length - 1; i > 0; i--) go(this.pUp, this.wide[i], this.wide[i - 1]); gl.autoClear = clear;
+  }
 
   /** The dark where things meet: `reach` is how far, in metres, one thing keeps the light off another. */
   contact(camera, reach) {
@@ -243,6 +270,7 @@ export class Post {
       uTex.value = i ? this.b.texture : this.bright.texture; uStep.value.set(this.step[0] * (1 + 2 * i), 0); this.draw(this.pBlur, this.a);
       uTex.value = this.a.texture; uStep.value.set(0, this.step[1] * (1 + 2 * i)); this.draw(this.pBlur, this.b);
     }
+    this.halo.value = this.fine && !this.lite ? 0.12 : 0; if (this.halo.value) this.glow();
     this.draw(this.pFinal, null);
     gl.toneMapping = tone;
   }

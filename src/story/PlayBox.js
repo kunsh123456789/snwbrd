@@ -6,15 +6,16 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const WAYS = { up: ['Look up', 0, 1], down: ['Look down', 0, -1], left: ['Look left', -1, 0], right: ['Look right', 1, 0] };
 const KEYS = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right' };
 
-/** Arm wrestling. `u`: 1 he has won, -1 she has. He never does. */
+/** Arm wrestling. `u`: 1 he has won, -1 she has. He never does. `tug`, then `lose`: something they both have hold of, as far as he nearly gets it, and from there. */
 export class Mash {
-  constructor({ how = 'try' } = {}) { this.how = how; this.u = 0; this.v = 0; this.t = 0; this.hits = 0; }
+  constructor({ how = 'try' } = {}) { this.how = how; this.u = how === 'lose' ? 0.7 : 0; this.v = 0; this.t = 0; this.hits = 0; }
   hit() { if (this.how === 'limp') return; this.hits++; this.v += this.how === 'cheat' ? 0.5 : 0.3; }
   update(dt) {
     this.t += dt; const { how, t } = this; let push = how === 'limp' ? -1.6 * t : -0.55 - 0.16 * Math.max(0, t - 2.5) ** 2; // she lets him think so for a while
     if (how === 'cheat') push = this.other ? -9 : -0.35; if (how === 'cheat' && !this.other && (this.u > 0.72 || t > 5)) { this.other = true; this.onOther?.(); }
+    if (how === 'tug') push = t < 9 ? -0.5 : 0.6; if (how === 'lose') push = -0.7 - 0.9 * t * t;
     this.v += (push - 2.6 * this.v) * dt; this.u = clamp(this.u + this.v * dt, -1, 0.86); if (this.u >= 0.86) this.v = Math.min(this.v, 0);
-    return this.u <= -1 ? 'lost' : null;
+    if (how === 'tug') { this.u = Math.max(this.u, -0.75); return this.u > 0.7 ? 'near' : null; } return this.u <= -1 ? 'lost' : null;
   }
 }
 /** Do it when Lily says so, and only then. */
@@ -104,7 +105,7 @@ export class PlayBox {
   start(spec, done) {
     this.stop(); this.kind = spec.kind; this.done = done; this.body.replaceChildren(); this.root.dataset.kind = spec.kind; this.root.classList.add('on'); this.root.inert = false;
     const button = (text, f, parent = this.body, cls) => { const b = el('button', cls, parent); b.type = 'button'; b.append(...[].concat(text)); b.addEventListener('pointerdown', (e) => { e.preventDefault(); f(); }); b.addEventListener('click', (e) => { if (!e.detail) f(); }); return b; }, key = (k) => el('kbd', null, null, k);
-    if (spec.kind === 'mash') { this.game = new Mash(spec); this.game.onOther = () => this.on.tick('mash', 'other'); this.head.textContent = spec.how === 'limp' ? 'Letting her win' : 'Push!'; const m = el('div', 'meter', this.body); el('span', null, m, 'Lily'); this.mark = el('i', null, el('div', null, m)); el('span', null, m, 'You'); this.key = spec.how === 'limp' ? null : button([key('Space'), 'As fast as you can'], () => this.hit()); }
+    if (spec.kind === 'mash') { this.game = new Mash(spec); this.game.onOther = () => this.on.tick('mash', 'other'); this.head.textContent = spec.how === 'limp' ? 'Letting her win' : spec.head ?? 'Push!'; const m = el('div', 'meter', this.body); el('span', null, m, 'Lily'); this.mark = el('i', null, el('div', null, m)); el('span', null, m, 'You'); this.key = spec.how === 'limp' ? null : button([key('Space'), 'As fast as you can'], () => this.hit()); }
     if (spec.kind === 'says') { this.game = new Says(spec); this.head.textContent = 'Only when Lily says so'; this.text = el('p', null, this.body); const pad = el('div', 'pad', this.body); this.pads = Object.fromEntries(Object.entries(WAYS).map(([w, [name]]) => [w, button([key({ up: 'W', down: 'S', left: 'A', right: 'D' }[w])], () => this.hit(w), pad, w)])); for (const [w, b] of Object.entries(this.pads)) b.setAttribute('aria-label', WAYS[w][0]); this.time = el('i', null, el('div', 'time', this.body)); this.shown = undefined; }
     if (spec.kind === 'beat') { this.game = new Beat(spec); this.head.textContent = spec.head ?? 'Polish on the beat'; this.track = el('div', 'track', this.body); this.ring = el('b', null, this.track); this.dots = this.game.beats.map(() => el('i', null, this.track)); this.key = button([key('Space'), spec.text ?? 'Polish'], () => this.hit()); }
     this.way = spec.way; const pair = (l, r) => { const pad = el('div', 'pad', this.body); button([key('A'), l], () => this.hit('left'), pad); button([key('D'), r], () => this.hit('right'), pad); };

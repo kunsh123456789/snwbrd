@@ -65,6 +65,11 @@ const QUESTS = {
     { text: 'Take the old board down the road', to: 'garage', done: (n) => n.has('ninth') },
     { text: 'Put the part on her table', to: 'lab', scene: 'ninth', how: 'Put it down', done: (n) => n.told('ninth') !== undefined },
   ],
+  basement: [
+    { text: 'Face Lily', to: 'lab', scene: 'fight', how: 'Face her', done: (n) => n.told('fight') !== undefined },
+    { text: 'Get out of the cuffs', to: 'lab', scene: 'cuffs', how: 'Wake up', done: (n) => n.told('cuffs') !== undefined },
+    { text: 'Hear her out', to: 'lab', scene: 'listen', how: 'Listen', done: (n) => n.told('listen') !== undefined },
+  ],
 };
 export const inOrder = CHAPTERS.filter((c) => QUESTS[c.id]);
 
