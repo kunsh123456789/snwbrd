@@ -48,6 +48,7 @@
     "test:flanks": "node tests/flanks.test.js",
     "test:beyond": "node tests/beyond.test.js",
     "test:eggs": "node tests/eggs.test.js",
+    "test:famous": "node tests/famous.test.js",
     "test:fireside": "node tests/fireside.test.js"
   },
   "dependencies": {

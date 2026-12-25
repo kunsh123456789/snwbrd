@@ -8,13 +8,13 @@ import { chevron, lenses, pouch, short } from './outfits.js';
 const q = (c) => new THREE.Color(c), side = [-1, 1], bone = (n, s) => `${n}.${s > 0 ? 'L' : 'R'}`, { smoothstep } = THREE.MathUtils;
 const BLACK = q('#1d1b22'), WHITE = q('#f1eef2');
 /** Long hair lies on her back: the lower, the less it goes with her head. */
-const hangs = (x, y) => { const u = smoothstep(y, 1.45, 1.66), h = 1 - smoothstep(y, 0.92, 1.12); return [['head', u], ['chest', (1 - u) * (1 - h)], ['hips', (1 - u) * h]]; };
+export const hangs = (x, y) => { const u = smoothstep(y, 1.45, 1.66), h = 1 - smoothstep(y, 0.92, 1.12); return [['head', u], ['chest', (1 - u) * (1 - h)], ['hips', (1 - u) * h]]; };
 /** A plait along points: knots one after the other, thinner towards the end. */
-const plait = (t, points, r, a, b = a, n = 22) => { const c = new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p))); for (let i = 0; i <= n; i++) { const p = c.getPointAt(i / n), k = r * (1 - 0.45 * (i / n)); t.ball(k, [p.x + (i % 2 ? 1 : -1) * k * 0.22, p.y, p.z], i / n > 0.8 ? b : a, hangs, [1, 0.95, 0.85], 1); } return c; };
+export const plait = (t, points, r, a, b = a, n = 22) => { const c = new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p))); for (let i = 0; i <= n; i++) { const p = c.getPointAt(i / n), k = r * (1 - 0.45 * (i / n)); t.ball(k, [p.x + (i % 2 ? 1 : -1) * k * 0.22, p.y, p.z], i / n > 0.8 ? b : a, hangs, [1, 0.95, 0.85], 1); } return c; };
 /** A tube with its corners rounded off: `at` are the points it goes through, `r` how thick it is at each. */
-const smooth = (t, at, r, color, hold, n = 18, sides = 8) => { const c = new THREE.CatmullRomCurve3(at.map((p) => new THREE.Vector3(...p))), m = at.length - 1; return t.tube(Array.from({ length: n + 1 }, (_, i) => c.getPoint(i / n).toArray()), Array.from({ length: n + 1 }, (_, i) => { const u = (i / n) * m, j = Math.min(m - 1, Math.floor(u)); return r[j] + (r[j + 1] - r[j]) * (u - j); }), color, hold, sides); };
+export const smooth = (t, at, r, color, hold, n = 18, sides = 8) => { const c = new THREE.CatmullRomCurve3(at.map((p) => new THREE.Vector3(...p))), m = at.length - 1; return t.tube(Array.from({ length: n + 1 }, (_, i) => c.getPoint(i / n).toArray()), Array.from({ length: n + 1 }, (_, i) => { const u = (i / n) * m, j = Math.min(m - 1, Math.floor(u)); return r[j] + (r[j + 1] - r[j]) * (u - j); }), color, hold, sides); };
 /** A flat star, `r` across its points, facing the way she does. */
-const star = (r, deep = 0.008) => { const s = new THREE.Shape(); for (let i = 0; i < 10; i++) { const k = i % 2 ? r * 0.44 : r, a = i * 0.6283; s[i ? 'lineTo' : 'moveTo'](Math.sin(a) * k, Math.cos(a) * k); } return new THREE.ExtrudeGeometry(s, { depth: deep, bevelEnabled: false }); };
+export const star = (r, deep = 0.008) => { const s = new THREE.Shape(); for (let i = 0; i < 10; i++) { const k = i % 2 ? r * 0.44 : r, a = i * 0.6283; s[i ? 'lineTo' : 'moveTo'](Math.sin(a) * k, Math.cos(a) * k); } return new THREE.ExtrudeGeometry(s, { depth: deep, bevelEnabled: false }); };
 /** A leopard's spot: a ring with gaps in it, no two quite alike. */
 const spot = (r, n) => mergeGeometries([0, 1, 2].map((i) => { const a = i * 2.09 + n, w = 0.62 + 0.16 * ((n * 7 + i) % 3), at = (k, u) => [Math.sin(u) * r * k, Math.cos(u) * r * k * (0.82 + 0.1 * (n % 3))], s = new THREE.Shape(), in_ = 0.42; for (let k = 0; k <= 4; k++) s[k ? 'lineTo' : 'moveTo'](...at(1, a - w + k * w / 2)); for (let k = 4; k >= 0; k--) s.lineTo(...at(in_ + 0.12 * Math.abs(k - 2), a - w * 0.8 + k * w * 0.4)); return new THREE.ExtrudeGeometry(s, { depth: 0.004, bevelEnabled: false }); }));
 /** Stars, or spots, sewn all over a jacket: front, back, and round the sleeves. */
@@ -28,10 +28,10 @@ export const scatter = (t, color, spots = false) => {
   for (const s of side) for (const [x, a, r] of arm) t.add(shape(r, ++n).rotateZ(a * 3).rotateX(-Math.PI / 2).translate(0, 0.079, 0).rotateX(a).translate(s * x, armLine(x), 0), color, bone(x < 0.44 ? 'upper_arm' : 'forearm', s), 0.03);
 };
 /** Fur round her cuffs, and round the tops of her boots. */
-const cuffs = (t, color, r = 0.023) => { for (const s of side) fur(t, ring(11, (a, i) => [s * (0.690 + 0.004 * (i % 3)), armLine(0.69) + 0.052 * Math.cos(a), 0.052 * Math.sin(a)]), r, bone('hand', s), color); };
-const anklets = (t, color, r = 0.027, y = 0.235) => { for (const s of side) fur(t, ring(12, (a) => { const m = t.leg(y); return [s * (m.x + Math.cos(a) * 0.088), y, m.z + Math.sin(a) * 0.092]; }), r, bone('shin', s), color); };
-const ruff = (t, color, r = 0.030) => fur(t, ring(26, (a) => [Math.sin(a) * 0.135, 1.555 - 0.045 * Math.cos(a), -0.005 + Math.cos(a) * 0.115]), r, with_(t, 'HOOD'), color);
-const HIP = [['hips', 0.7], ['thigh.R', 0.3]];
+export const cuffs = (t, color, r = 0.023) => { for (const s of side) fur(t, ring(11, (a, i) => [s * (0.690 + 0.004 * (i % 3)), armLine(0.69) + 0.052 * Math.cos(a), 0.052 * Math.sin(a)]), r, bone('hand', s), color); };
+export const anklets = (t, color, r = 0.027, y = 0.235) => { for (const s of side) fur(t, ring(12, (a) => { const m = t.leg(y); return [s * (m.x + Math.cos(a) * 0.088), y, m.z + Math.sin(a) * 0.092]; }), r, bone('shin', s), color); };
+export const ruff = (t, color, r = 0.030) => fur(t, ring(26, (a) => [Math.sin(a) * 0.135, 1.555 - 0.045 * Math.cos(a), -0.005 + Math.cos(a) * 0.115]), r, with_(t, 'HOOD'), color);
+export const HIP = [['hips', 0.7], ['thigh.R', 0.3]];
 
 export const RIDING = {
   // ---- two plaits down to her knees and a small bomb with a face. Takes after Jinx

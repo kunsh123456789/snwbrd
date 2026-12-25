@@ -34,6 +34,15 @@ export function drawn(material) {
   material.customProgramCacheKey = () => `drawn-${key}`; return material;
 }
 
+/** Her eyes in other colours, for some of the outfits: the iris, and the light at the bottom of it. The last number of the first: whether. */
+export const EYES = { iris: { value: new THREE.Vector4(0, 0, 0, 0) }, glow: { value: new THREE.Vector3() }, wear(two) { const { iris, glow } = this; iris.value.w = two ? 1 : 0; if (!two) return; const [a, b] = two.map((h) => new THREE.Color(h)); iris.value.set(a.r, a.g, a.b, 1); glow.value.set(b.r, b.g, b.b); } };
+function eyed(material) {
+  const before = material.onBeforeCompile, key = material.customProgramCacheKey();
+  material.onBeforeCompile = (sh, gl) => { before.call(material, sh, gl); sh.uniforms.uIris = EYES.iris; sh.uniforms.uGlow = EYES.glow; sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uIris; uniform vec3 uGlow;').replace('#include <map_fragment>', `#include <map_fragment>
+    if (uIris.w > 0.5) { vec3 hers = diffuseColor.rgb; diffuseColor.rgb = mix(diffuseColor.rgb, uIris.rgb, 1.0 - smoothstep(0.03, 0.09, distance(hers, vec3(0.195, 0.069, 0.025)))); diffuseColor.rgb = mix(diffuseColor.rgb, uGlow, 1.0 - smoothstep(0.05, 0.13, distance(hers, vec3(0.584, 0.254, 0.069)))); }`); };
+  material.customProgramCacheKey = () => `eyes-${key}`; return material;
+}
+
 /** How much snow sticks to her, 0 to 1: on her clothes, her boots, her hair and her board, thickest on what faces up. Nobody else has any. */
 export const SNOWED = { value: 0 };
 const STUCK = `
@@ -121,7 +130,7 @@ export function paint(...roots) {
       const kind = kindOf(o); if (o.material.name.startsWith('SHEET_board')) brush(o.material, kind);
       else { const was = o.material; o.material = made[kind] ??= brush(Object.assign(was.clone(), { onBeforeCompile: was.onBeforeCompile }), kind); }
       o.material.needsUpdate = true;
-    } else { drawn(o.material); o.material.needsUpdate = true; }
+    } else { eyed(drawn(o.material)); o.material.needsUpdate = true; }
     outline(o);
   }
 }

@@ -1,3 +1,4 @@
+import { FINDS } from '../wild/finds.js';
 /**
  * How the parts of the board are earned: by doing things out there. What has been done is counted in the save (`progress.deeds`), and
  * from that alone it follows which parts he has. The rest of the parts have been in the lab from the start.
@@ -32,11 +33,12 @@ export const EARNED = {
 };
 /** Not earned but bought, at the used parts in the village (shop/goods.js). */
 export const SOLD = new Set(['party', 'whoopee', 'rusty', 'trolley']);
-const MOST = new Set(['fast', 'air', 'far']);          // of these the best counts, of the others all together
+const MOST = new Set(['fast', 'air', 'far', 'queued', 'felled', 'rooftops', 'missions']);          // of these the best counts, of the others all together
 
+const CLUE = new Set(FINDS.filter((f) => f.kind === 'clue').map((f) => f.id));
 /** What is known from elsewhere in the save, so that nobody has to do again what they have done. */
 function known(p) {
-  const ids = Object.keys(p.runs ?? {}); return { ...Object.fromEntries(Object.keys(p.finds ?? {}).map((id) => [`find.${id}`, 1])), runs: ids.length, marked: ids.length, icebox: ids.includes('black') ? 1 : 0, far: p.far ?? 0, tops: p.roofs?.length ?? 0, arcade: Object.keys(p.arcade ?? {}).length ? Object.values(p.arcade).filter((a) => a?.won).length : 0, parlour: Object.values(p.parlour ?? {}).filter((g) => g?.medal).length };
+  const ids = Object.keys(p.runs ?? {}); return { ...Object.fromEntries(Object.keys(p.finds ?? {}).map((id) => [`find.${id}`, 1])), runs: ids.length, marked: ids.length, icebox: ids.includes('black') ? 1 : 0, far: p.far ?? 0, tops: p.roofs?.length ?? 0, landmarks: Object.keys(p.sights ?? {}).length, truths: Object.keys(p.finds ?? {}).filter((id) => CLUE.has(id)).length, arcade: Object.keys(p.arcade ?? {}).length ? Object.values(p.arcade).filter((a) => a?.won).length : 0, parlour: Object.values(p.parlour ?? {}).filter((g) => g?.medal).length };
 }
 export class Deeds {
   /** `save`: core/Save.js. `on(id)`: a part has just been earned. */

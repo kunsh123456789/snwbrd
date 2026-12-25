@@ -22,7 +22,7 @@ export class GhostView {
     if (!this.of.model || (this.key === key && this.made === this.of.model)) return; this.key = key; this.made = this.of.model;
     this.group.clear(); for (const m of this.mats) m.dispose(); this.mats = []; const f = this.frame = SkeletonUtils.clone(this.of.frame), all = []; f.traverse((o) => { if (o.isMesh || o.isLine) all.push(o); });
     for (const o of all) {
-      if (o.name.startsWith('INK') || !o.visible) { o.removeFromParent(); continue; }
+      if (/^(INK|LOOSE)/.test(o.name) || !o.visible) { o.removeFromParent(); continue; }
       const was = [o.material].flat()[0], how = { side: was.side, map: was.map ?? null, alphaTest: was.alphaTest, vertexColors: !!was.vertexColors };
       const m = new THREE.MeshBasicMaterial({ ...how, color: (was.color?.clone() ?? new THREE.Color(1, 1, 1)).lerp(PALE, 0.5), transparent: true, depthWrite: false });
       m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `outgoingLight = mix(vec3(${PALE.r.toFixed(3)}, ${PALE.g.toFixed(3)}, ${PALE.b.toFixed(3)}), outgoingLight, 0.3) * 1.1;\n#include <opaque_fragment>`); };

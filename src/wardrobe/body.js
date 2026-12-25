@@ -41,7 +41,7 @@ export function strip(t, points, color, { side = 1, lift = 0.008, puff = 0.004, 
     const [a, b] = [points[i], points[i + 1]], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / step)), l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = (b[1] - a[1]) / l, ny = -(b[0] - a[0]) / l;
     for (let k = i ? 1 : 0; k <= n; k++) { const u = k / n, x = a[0] + (b[0] - a[0]) * u, y = a[1] + (b[1] - a[1]) * u, w = a[2] + (b[2] - a[2]) * u; rows.push(Array.from({ length: across + 1 }, (_, q) => { const v = (q / across) * 2 - 1, X = x + nx * v * w, Y = y + ny * v * w; return [X, Y, reach(t, X, Y, side, part) + side * (lift + puff * (1 - v * v))]; })); }
   }
-  t.add(sheet(rows), color, with_(t, part), vary); return t;
+  t.add(sheet(side > 0 ? rows.map((r) => r.reverse()) : rows), color, with_(t, part), vary); return t; // the right side of the cloth out
 }
 /** All the way round her waist at y, `w` half as high. */
 export function belt(t, y, w, color, lift = 0.007) {

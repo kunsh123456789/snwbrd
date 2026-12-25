@@ -22,6 +22,8 @@ export class Tow {
   /** `her`: where she is, `v`: how fast. */
   grab(her, v) { this.held = true; this.p.copy(her).addScaledVector(_v.copy(v).setY(0).lengthSq() > 1 ? _v.normalize() : _v.set(0, 0, 1), -LONG * 0.9); this.p.y += HIGH; this.v.copy(v); this.look.copy(her).setY(her.y + 1.15); this.air = 0; this.jolt = 9; }
   let() { this.held = false; }
+  /** The rope in another colour, or its own; one of them is made of gold, and shines. */
+  dye(color = null) { const m = this.links.material; m.color.set(color ?? 0xd8432f); m.emissive.set(color ?? 0); m.emissiveIntensity = color ? 0.55 : 0; }
 
   /** `on`: { above(p) height over the snow, normal, things [{ x, z, r }] near, through(p, v, dt) what he keeps of his speed }. Gives the pull on her, 0 to 1. */
   step(dt, her, on) {
