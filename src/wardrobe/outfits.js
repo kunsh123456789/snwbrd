@@ -146,9 +146,6 @@ export const OUTFITS = {
       const hip = [['hips', 0.7], ['thigh.R', 0.3]], go = (g) => g.rotateZ(0.08).translate(-0.232, 0.86, 0.01); [['#7a2430', -0.024], ['#2f6a54', 0.004], ['#c98a2e', 0.028]].forEach(([c, x], i) => { t.add(go(new THREE.BoxGeometry(0.022, 0.15 - i * 0.012, 0.115 - i * 0.008).translate(x, 0, 0)), c, hip, 0.03).add(go(new THREE.BoxGeometry(0.015, 0.152 - i * 0.012, 0.109 - i * 0.008).translate(x, 0, 0.005)), '#efe6d2', hip, 0.02); }); t.add(go(new THREE.BoxGeometry(0.082, 0.157, 0.016)), '#5a3524', hip, 0.03); strip(t, [[-0.19, 1.07, 0.008], [0.16, 1.44, 0.008]], '#5a3524', { side: -1, lift: 0.008 });
     } },
 
-  // ---- what she has on at work, coat and all, off the model of her in there (lab.js)
-  labday: { hair: null, deck: 'notes', body: true, lab: true },
-
   // ---- business
   suit: { hair: null, deck: 'profits', gloves: q('#23232a'), boots: q('#1f1c20'), hood: () => q('#f1eef2'),
     jacket: (x, y, z) => (z > 0 && Math.abs(x) < 0.02 + 0.34 * (y - 1.17) ? WHITE : q('#4a4f5e')), sleeves: (x) => (Math.abs(x) > 0.635 ? WHITE : q('#4a4f5e')), hips: () => q('#4a4f5e'), legs: () => q('#4a4f5e'),

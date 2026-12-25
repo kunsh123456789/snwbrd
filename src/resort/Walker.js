@@ -264,7 +264,7 @@ export class Walker {
       else if (n === 'Stand' && this.w.Stand < 0.02) a.time = 0;                                                  // she has to stand a while before she sighs
       a.setEffectiveTimeScale(n === 'Stand' || n === 'Rest' || n === 'Sit' || n === 'Title' ? 1 : 0);
     }
-    this.perch?.undo(); this.clean?.forEach((q, i) => this.loose[i].quaternion.copy(q)); this.over?.undo(); this.mixer.update(dt); // the mixer only writes what changes
+    this.perch?.undo(); this.clean?.forEach((q, i) => this.loose[i].quaternion.copy(q)); this.over?.undo(); this.mixer.update(dt); wardrobe.shape(); // the mixer only writes what changes
     const g = this.glance, turned = this.turned ??= { yaw: 0, pitch: 0 }, slow = 1 - Math.exp(-5 * dt); turned.yaw += ((g?.yaw ?? 0) - turned.yaw) * slow; turned.pitch += ((g?.pitch ?? 0) - turned.pitch) * slow; // `glance`: she looks aside, over whatever she is doing
     if (this.head && Math.abs(turned.yaw) > 0.01) for (const [bone, share] of [[this.chest, 0.2]]) {
       bone.parent.updateWorldMatrix(true, false); bone.parent.getWorldQuaternion(_q); _r.setFromAxisAngle(UP, turned.yaw * share);

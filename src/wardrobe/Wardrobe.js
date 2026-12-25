@@ -5,7 +5,7 @@ import { deck } from './deck.js';
 import { COSTUMES } from './costumes.js';
 import { scatter } from './riding.js';
 import { paint, brush, drawn, outline, erase, painted, EYES } from './painted.js';
-import { FIT, KINDS, has, sewn } from './sewn.js';
+import { FIT, Figure, KINDS, has, sewn } from './sewn.js';
 import { navel, reach, with_ } from './body.js';
 import { Loose } from './loose.js';
 import { Wings } from './wings.js';
@@ -53,6 +53,7 @@ export class Wardrobe {
       collar(parts.HOOD);
       const bones = parts.JACKET.skeleton.bones.map((b) => b.name.replace(/(?<=[a-z\d])([LR])$/, '.$1'));
       l.tailor = new Tailor(Object.fromEntries(Object.entries(parts).map(([n, m]) => [n, m.geometry.clone()])), bones);
+      l.figure = new Figure(parts.JACKET.skeleton);
       l.tailor.dye = hex; l.tailor.build = HERS; l.tailor.who = { wear: {} };
       l.cloth = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide }); l.cloth.onBeforeCompile = parts.HEAD?.material.onBeforeCompile ?? (() => {}); brush(l.cloth, 'cloth');
       l.kinds = KINDS.map((k) => { if (k === 'cloth') return l.cloth; const m = l.cloth.clone(); m.onBeforeCompile = parts.HEAD?.material.onBeforeCompile ?? (() => {}); return brush(m, k); });
@@ -69,6 +70,8 @@ export class Wardrobe {
 
   /** After she has been posed, just before she is drawn: hair that is really loose. See Loose.update. */
   trail(dt, how) { for (const l of this.lilies) l.loose?.update(dt, how); }
+  /** Every frame, as soon as her clips have run. See Figure.hold. */
+  shape() { for (const l of this.lilies) l.figure?.hold(); }
 
   /** Something close, or a clean landing: what some outfits have to show for it. See Loose.flash. */
   flare() { for (const l of this.lilies) l.loose?.flash(); }
@@ -79,7 +82,7 @@ export class Wardrobe {
     this.loosen(l, whole); EYES.wear(whole?.eyes); l.dressed = true; const art = deck(whole && k.board === 'peaks' ? whole.deck : k.board); if (!l.hairOnly) for (const { m, map, color } of l.deckMat) { m.map = art ?? map; if (art) m.color.set('#ffffff'); else m.color.copy(color); m.needsUpdate = true; }
     if (l.hairOnly) return;
     this.dye(l, 'GLOVES', whole ? (whole.gloves ? () => whole.gloves : null) : mitts(k)); this.dye(l, 'BOOTS', whole?.boots ? () => whole.boots : null);
-    const made = !!whole?.old || !!whole?.lab || (!!whole?.made && has(whole.made(k))); this.show(l, 'HEAD', !whole?.old); for (const n of WINTER) this.show(l, n, !whole?.body && !whole?.off?.includes(n)); this.crop(l, whole?.crop ?? null); for (const n of ['GLOVES', 'BOOTS', 'SKIN']) this.show(l, n, !made && (!whole?.fits || n === 'BOOTS')); this.show(l, 'HAIR', !whole?.bald); this.show(l, 'EARS', !whole?.earless?.(k)); this.fit(l, (made && !whole.old) || !!whole?.fits);
+    const made = !!whole?.old || (!!whole?.made && has(whole.made(k))); this.show(l, 'HEAD', !whole?.old); for (const n of WINTER) this.show(l, n, !whole?.body && !whole?.off?.includes(n)); this.crop(l, whole?.crop ?? null); for (const n of ['GLOVES', 'BOOTS', 'SKIN']) this.show(l, n, !made && !whole?.fits); this.show(l, 'HAIR', !whole?.bald); this.show(l, 'EARS', !whole?.earless?.(k)); { const own = (made && !whole.old) || !!whole?.fits; this.fit(l, own); l.figure.wear(own); l.tailor.figure = own ? 'bare' : 'under'; }
     if (whole?.body) { this.sew(l, null, whole); return; }
     if (whole) {
       this.dye(l, 'JACKET', whole.jacket); this.dye(l, 'SLEEVES', whole.sleeves); this.dye(l, 'HOOD', whole.hood); this.dye(l, 'PANTS_hips', whole.hips); this.dye(l, 'PANTS_legs', whole.legs);
@@ -188,12 +191,12 @@ export class Wardrobe {
     if (k.extra === 'shades' || k.extra === 'both') { for (const s of [-1, 1]) { t.add(new THREE.CylinderGeometry(0.034, 0.034, 0.012, 14).scale(1.14, 1, 1.05).rotateX(Math.PI / 2).rotateY(s * 0.42).translate(s * 0.043, 1.708, 0.103), '#15151a', 'head', 0.05); t.box([0.006, 0.008, 0.115], [s * 0.093, 1.722, 0.04], '#2a2a30', 'head'); } t.box([0.03, 0.008, 0.008], [0, 1.722, 0.116], '#2a2a30', 'head'); }
     if (k.extra === 'hearts') { for (const s of [-1, 1]) { const f = new THREE.Shape(); f.moveTo(0, -0.034); f.bezierCurveTo(-0.046, 0.002, -0.036, 0.034, -0.016, 0.034); f.bezierCurveTo(-0.006, 0.034, 0, 0.026, 0, 0.020); f.bezierCurveTo(0, 0.026, 0.006, 0.034, 0.016, 0.034); f.bezierCurveTo(0.036, 0.034, 0.046, 0.002, 0, -0.034); const at = (k2, z) => new THREE.ExtrudeGeometry(f, { depth: 0.006, bevelEnabled: false, curveSegments: 5 }).scale(k2, k2, 1).translate(0, 0, z).rotateY(s * 0.42).translate(s * 0.043, 1.708, 0.100); t.add(at(1.16, 0), '#e8437a', 'head', 0).add(at(0.90, 0.003), '#3a1430', 'head', 0.05); t.box([0.006, 0.008, 0.115], [s * 0.093, 1.722, 0.04], '#e8437a', 'head'); } t.box([0.03, 0.008, 0.008], [0, 1.722, 0.116], '#e8437a', 'head'); }
     if (l.extra) { erase(l.extra); l.extra.removeFromParent(); l.extra.geometry.dispose(); l.extra = null; }
-    const made = whole?.lab ? this.lab.sewn(l.parts.JACKET.skeleton) : whole?.old ? this.old.sewn((n) => l.parts.JACKET.skeleton.bones.findIndex((b) => b.name === n)) : whole?.made && sewn(whole.made(look), (n) => t.bone[n]);
+    const coat = whole?.lab && this.lab.sewn(l.figure.skeleton), made = whole?.old ? this.old.sewn((n) => l.parts.JACKET.skeleton.bones.findIndex((b) => b.name === n)) : whole?.made && sewn(whole.made(look), (n) => t.bone[n]);
     if (whole?.old && !l.was) l.was = [null, this.old.map].map((map) => { const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, map }); m.onBeforeCompile = l.soft; return drawn(m); }); if (!t.list.length && !made) return;
-    const both = !made && t.skin.length ? mergeGeometries([mergeGeometries([t.join(), ...t.tight]), mergeGeometries(t.skin)], true) : null, plain = !made && !both && (t.tight.length ? mergeGeometries([t.join(), ...t.tight]) : t.join());
+    const both = !made && t.skin.length ? mergeGeometries([mergeGeometries([t.join(), ...t.tight, ...(coat ? [coat] : [])]), mergeGeometries(t.skin)], true) : null, plain = !made && !both && (t.tight.length ? mergeGeometries([t.join(), ...t.tight]) : t.join());
     const from2 = l.parts.JACKET, m = l.extra = new THREE.SkinnedMesh(made || both || plain, whole?.old ? l.was : made || both ? l.kinds : l.cloth); m.name = 'WARDROBE'; m.castShadow = m.receiveShadow = true; m.frustumCulled = false;
-    m.position.copy(from2.position); m.quaternion.copy(from2.quaternion); m.scale.copy(from2.scale); m.bind(from2.skeleton, from2.bindMatrix); from2.parent.add(m); if (!whole?.old) outline(m);
-    if (whole?.navel) { t.list = []; t.skin = []; navel(t); const n = new THREE.SkinnedMesh(mergeGeometries(t.skin), l.kinds[1]); n.name = 'WARDROBE_navel'; n.frustumCulled = false; n.bind(from2.skeleton, from2.bindMatrix); m.add(n); }
+    m.position.copy(from2.position); m.quaternion.copy(from2.quaternion); m.scale.copy(from2.scale); const joints = l.figure.on ? l.figure.skeleton : from2.skeleton; m.bind(joints, from2.bindMatrix); from2.parent.add(m); if (!whole?.old) outline(m);
+    if (whole?.navel) { t.list = []; t.skin = []; navel(t); const n = new THREE.SkinnedMesh(mergeGeometries(t.skin), l.kinds[1]); n.name = 'WARDROBE_navel'; n.frustumCulled = false; n.bind(joints, from2.bindMatrix); m.add(n); }
   }
 }
 /** Gloves from Woollens: white fingers, or fluff at the wrist. */

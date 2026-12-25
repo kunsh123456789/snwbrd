@@ -5,11 +5,11 @@ import labB64 from '../../assets/models/lily_lab.glb?base64';
 import coat from '../../assets/models/lily_coat.json' with { type: 'json' };
 import { FIT } from './sewn.js';
 
-const M = 1e-4, THICK = 0.0032, CLEAR = 0.014, LEAVE = /^(HEAD|EARS|HAIR|BOARD)/, { smoothstep, clamp } = THREE.MathUtils;
+const M = 1e-4, THICK = 0.0032, CLEAR = 0.014, LEAVE = /^(HEAD|EARS|HAIR|BOARD)/, WORN = /^(COAT|GOGGLES)/, { smoothstep, clamp } = THREE.MathUtils;
 
 /**
- * What she wears in the lab, for outdoors: her top, shorts, socks and goggles off the model she is in there, and the coat as it
- * was cut (lab_coat.py), worn properly for once. In the lab her shoulders are wider and her head lower: each bit is
+ * What she wears in the lab, for outdoors: her goggles off the model she is in there, and the coat as it was cut (lab_coat.py), worn
+ * properly for once. What is under it is laid on her own body (summer.js: labday). In the lab her shoulders are wider and her head lower: each bit is
  * moved with the bones it hangs on to where they are out here.
  */
 export async function labClothes() {
@@ -20,7 +20,7 @@ export async function labClothes() {
   return { bits, sewn(skeleton) {
     if (made) return made.clone(); const names = skeleton.bones.map((b) => b.name), to = bones.map((n) => names.indexOf(n)), move = bones.map((_, i) => (to[i] < 0 ? new THREE.Matrix4() : skeleton.boneInverses[to[i]].clone().invert().multiply(inverse[i]))), v = new THREE.Vector3(), u = new THREE.Vector3(), s = new THREE.Vector3(), d = new THREE.Vector3();
     for (const { g, name } of bits) { const { position: p, normal: n, skinIndex: j, skinWeight: w } = g.attributes; for (let i = 0; i < p.count; i++) { s.set(0, 0, 0); d.set(0, 0, 0); for (let k = 0; k < 4; k++) { const x = w.getComponent(i, k), b = j.getComponent(i, k); if (x) { s.addScaledVector(v.fromBufferAttribute(p, i).applyMatrix4(move[b]), x); d.addScaledVector(u.fromBufferAttribute(n, i).transformDirection(move[b]), x); } j.setComponent(i, k, Math.max(0, to[b])); } if (name === 'GOGGLES') s.applyMatrix4(FIT); p.setXYZ(i, s.x, s.y, s.z); n.setXYZ(i, d.x, d.y, d.z); } }
-    made = mergeGeometries([mergeGeometries(bits.filter((b) => !b.skin).map((b) => b.g)), mergeGeometries(bits.filter((b) => b.skin).map((b) => b.g))], true); return made.clone();
+    made = mergeGeometries(bits.filter((b) => WORN.test(b.name)).map((b) => b.g)); return made.clone();
   } };
 }
 /** What the coat covers takes up less room. */

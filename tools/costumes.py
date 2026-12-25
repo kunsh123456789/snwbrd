@@ -19,13 +19,13 @@ def any_(*f): return lambda P: np.maximum.reduce([g(P) for g in f])
 def high(a, b): return lambda P: np.minimum(Y(P) - a, b - Y(P))
 def along(a, b): return lambda P: np.minimum(X(P) - a, b - X(P))                      # up her arms
 trunk = lambda P: .155 + .3 * np.clip(1.30 - Y(P), 0, .4) - X(P)
-sleeve = lambda P: np.minimum(X(P) - np.interp(Y(P), [1.24, 1.34, 1.45], [.150, .148, .138]), Y(P) - 1.17)
+sleeve = lambda P: np.minimum(X(P) - np.interp(Y(P), [1.27, 1.37, 1.48], [.150, .148, .138]), Y(P) - 1.20)
 frontal = lambda P: Z(P) + .012
 left, right = (lambda P: P[:, 0]), (lambda P: -P[:, 0])
 def line(pts): p = np.array(pts, float); return lambda v: np.interp(v, p[:, 0], p[:, 1])
 def under(pts): f = line(pts); return lambda P: f(X(P)) - Y(P)
-def round_leg(P): c = np.interp(Y(P), [.12, .5, .92], [.140, .114, .087]); return np.arctan2(X(P) - c, Z(P))    # 0 in front, + outside
-def round_arm(P): return np.arctan2(Z(P), Y(P) - np.interp(X(P), [.10, .16, .423, .685], [1.392, 1.384, 1.346, 1.318]))
+def round_leg(P): c = np.interp(Y(P), [.12, .5, .92], [.140, .114, .090]); return np.arctan2(X(P) - c, Z(P))    # 0 in front, + outside
+def round_arm(P): return np.arctan2(Z(P), Y(P) - np.interp(X(P), *ARM_LINE))
 legs_ = lambda a, b: both(high(a, b), lambda P: .3 - X(P))
 folds = lambda P, k=1: k * (.35 * np.sin(Y(P) * 95 + 3 * np.sin(round_leg(P) * 2)) + .4 * np.sin(round_leg(P) * 5 + Y(P) * 22) + .25 * np.sin(Y(P) * 47 - round_leg(P) * 3))
 creases = lambda P: .5 * np.sin(X(P) * 85 + 2.5 * np.sin(round_arm(P) * 2)) + .5 * np.sin(round_arm(P) * 4 + X(P) * 30)
@@ -90,20 +90,20 @@ def tidecaller(t):
     trousers(t, NAVY, .015, .22, 1.0, .0035); t.layer(both(lambda P: .335 - Y(P)), DEEP, lambda P: .006 + .012 * sm(.24, .32, Y(P))); t.layer(high(.300, .338), FUR, lambda P: .010 + .003 * np.sin(round_leg(P) * 14 + Y(P) * 190), only=[DEEP]); t.layer(high(.030, .056), HIDE, .001, only=[DEEP]); sole(t, HIDE, .026, .003)
     for y, k in ((.262, .012), (.215, -.012), (.168, .012)): t.hoop('leg', y, .0055, PALE, k, n=17)
     # the tunic, wrapped left over right
-    L = line([(-.12, 1.52), (-.080, 1.470), (-.050, 1.420), (-.012, 1.352), (.0, 1.352), (.030, 1.398), (.075, 1.472), (.12, 1.52)]); neck_ = lambda P: np.where(Z(P) > -.02, L(P[:, 0]), 1.492) - Y(P)
-    t.layer(both(neck_, any_(both(high(.96, 1.50), trunk), both(sleeve, lambda P: .285 - X(P)))), BLUE, lambda P: .0065 + .024 * sm(.18, .285, X(P)) * (1 - .25 * np.cos(round_arm(P))) + .002 * creases(P) * sm(.15, .22, X(P)), ease=14)
+    L = line([(-.12, 1.54), (-.080, 1.490), (-.050, 1.440), (-.012, 1.376), (.0, 1.376), (.030, 1.420), (.075, 1.492), (.12, 1.54)]); neck_ = lambda P: np.where(Z(P) > -.02, L(P[:, 0]), 1.503) - Y(P)
+    t.layer(both(neck_, any_(both(high(.98, 1.52), trunk), both(sleeve, lambda P: .285 - X(P)))), BLUE, lambda P: .0065 + .024 * sm(.18, .285, X(P)) * (1 - .25 * np.cos(round_arm(P))) + .002 * creases(P) * sm(.15, .22, X(P)), ease=14)
     ring = lambda x, r_: [(x, arm_mid(x) + math.cos(a) * r_ - .003, math.sin(a) * r_) for a in np.linspace(0, TAU, 29)]; hem(t, ring(.286, .073), .0075, FUR, holds, .8, .0); t.add(flip(tube(ring(.286, .073), .0075, 6, .8)), FUR)
     trim = lambda pts, off: t.lay([t.front(*p) for p in pts], .0135, FUR, off, .32, 34, 8)
-    trim([(-.078, 1.462), (-.050, 1.418), (-.022, 1.370), (.006, 1.325)], .001); trim([(.074, 1.466), (.044, 1.418), (.008, 1.362), (-.030, 1.305), (-.064, 1.240), (-.088, 1.170), (-.098, 1.100)], .003); t.lay([(.076, 1.470, .05), (.070, 1.492, -.02), (.045, 1.498, -.09), (0, 1.500, -.12), (-.045, 1.498, -.09), (-.070, 1.492, -.02), (-.080, 1.468, .05)], .0125, FUR, .002, .4, 26, 8)
-    t.layer(along(.452, .672), NAVY, .004); [t.layer(along(a, b), PALE, .003, only=[NAVY]) for a, b in ((.450, .472), (.650, .674))]
-    for x in (.51, .56, .61): t.hoop('arm', x, .0024, DEEP, .012, n=15)
+    trim([(-.078, 1.480), (-.050, 1.438), (-.022, 1.394), (.006, 1.350)], .001); trim([(.074, 1.484), (.044, 1.438), (.008, 1.386), (-.030, 1.325), (-.062, 1.255), (-.082, 1.185), (-.090, 1.120)], .003); t.lay([(.076, 1.486, .05), (.066, 1.502, -.02), (.044, 1.508, -.09), (0, 1.510, -.12), (-.044, 1.508, -.09), (-.066, 1.502, -.02), (-.080, 1.484, .05)], .0125, FUR, .002, .4, 26, 8)
+    t.layer(along(.480, .716), NAVY, .004); [t.layer(along(a, b), PALE, .003, only=[NAVY]) for a, b in ((.478, .500), (.694, .718))]
+    for x in (.545, .60, .65): t.hoop('arm', x, .0024, DEEP, .012, n=15)
     # two skirts that have hung: the lower one light, the upper slit and edged with fur
-    solid = (t.V, t.F); H = lambda P: swings(P, .66, 1.0, .88); r1 = hung(skirt(1.03, .47, .232, .34, 11, 52, .012, .075, 13, 1.0), solid, frames=34, mass=.25); lined(t, r1, MIST, H, PALE); t.add(tube(r1[-1], .0042, 6), PALE, H)
-    dip = lambda a: .035 * math.cos(a) ** 2 - .020; r2 = over(skirt(1.045, .625, .238, .42, 10, 52, .022, .040, 9, 1.0, dip), join(sheet(r1), solid), .011); lined(t, r2, NAVY, H, DEEP)
+    solid = (t.V, t.F); H = lambda P: swings(P, .66, 1.0, .88); r1 = hung(skirt(1.05, .49, .232, .34, 11, 52, .012, .075, 13, 1.0), solid, frames=34, mass=.25); lined(t, r1, MIST, H, PALE); t.add(tube(r1[-1], .0042, 6), PALE, H)
+    dip = lambda a: .035 * math.cos(a) ** 2 - .020; r2 = over(skirt(1.065, .645, .238, .42, 10, 52, .022, .040, 9, 1.0, dip), join(sheet(r1), solid), .011); lined(t, r2, NAVY, H, DEEP)
     fur = np.vstack([r2[1:, 0], r2[-1], r2[1:, -1][::-1]]); fur = curve(fur[::2], 150); t.add(tube(fur, .0105 * (1 + .17 * np.sin(np.arange(150) * 2.1) + .10 * np.sin(np.arange(150) * 3.7)), 7), FUR, H)
     # a wide belt of leather
-    t.layer(both(high(1.025, 1.128), trunk), HIDE, .012); [t.layer(both(high(a, b), trunk), GOLD, .002, only=[HIDE]) for a, b in ((1.027, 1.039), (1.114, 1.126))]; n = 22
-    sash = [[t.front(x, y, .004) for x in np.linspace(-w, w, 9)] for y, w in ((1.112, .034), (1.095, .044), (1.075, .047), (1.055, .044), (1.040, .034))]; t.add(sheet(sash[::-1]), NAVY, 'spine'); [t.lay([t.front(x, y0 + k * x) for x in np.linspace(-.046, .046, 7)], .0040, GOLD, .006, .8, 15) for y0, k in ((1.077, -.36), (1.074, .30))]; t.add(move(rot(cyl(.011, .010, 16, .003), x=math.pi / 2), *t.front(0, 1.0755, .009)), GOLD, 'spine')
+    t.layer(both(high(1.045, 1.148), trunk), HIDE, .012); [t.layer(both(high(a, b), trunk), GOLD, .002, only=[HIDE]) for a, b in ((1.047, 1.059), (1.134, 1.146))]; n = 22
+    sash = [[t.front(x, y, .004) for x in np.linspace(-w, w, 9)] for y, w in ((1.132, .034), (1.115, .044), (1.095, .047), (1.075, .044), (1.060, .034))]; t.add(sheet(sash[::-1]), NAVY, 'spine'); [t.lay([t.front(x, y0 + k * x) for x in np.linspace(-.046, .046, 7)], .0040, GOLD, .006, .8, 15) for y0, k in ((1.097, -.36), (1.094, .30))]; t.add(move(rot(cyl(.011, .010, 16, .003), x=math.pi / 2), *t.front(0, 1.0955, .009)), GOLD, 'spine')
     h = Hair(t, ['#54301e', '#492818', '#603a26'], .015, [(0, 1.790), (.35, 1.786), (.75, 1.768), (1.05, 1.735), (1.30, 1.690), (1.55, 1.672), (1.8, 1.662), (2.3, 1.640), (3.15, 1.620)])
     for s in (1, -1):                                                                                                            # parted, and swept back from her face
         for a0, a1, y1, a2, y2, w in ((.03, .42, 1.778, 1.05, 1.715, .023), (.04, .85, 1.795, 1.45, 1.705, .025), (.05, 1.2, 1.818, 2.0, 1.720, .026), (.05, 1.7, 1.826, 2.5, 1.730, .027)): h.lock([h.at(s * a0, 1.832, .008), h.at(s * lerp(a0, a1, .5), 1.826, .016), h.at(s * a1, y1, .018), h.at(s * lerp(a1, a2, .6), lerp(y1, y2, .6), .018), h.at(s * a2, y2, .018), h.at(s * min(3.0, a2 + .6), y2 - .045, .016), h.at(s * 3.0, 1.650, .020)], w, n=16, prof=(.35, .8, 1, 1, 1, .9, .6))
@@ -120,11 +120,11 @@ def tidecaller(t):
 @costume
 def bikini(t):
     RED, DEEP, SEA = '#cf2436', '#a01a2a', '#33b4b8'
-    inner, outer = line([(1.195, -.02), (1.240, .002), (1.30, .018), (1.425, .056)]), line([(1.195, .150), (1.27, .128), (1.34, .098), (1.425, .072)]); cup = both(frontal, high(1.200, 1.425), lambda P: outer(Y(P)) - X(P), lambda P: X(P) - inner(Y(P)))
-    t.layer(both(any_(cup, high(1.198, 1.224)), trunk), RED, .0042, fine=.007, ease=12)                                      # tied round her neck, and made to be surfed in
-    for s in (1, -1): t.lay([t.front(s * .064, 1.418), (s * .062, 1.455, .06), (s * .058, 1.490, .02), (s * .046, 1.505, -.05), (s * .012, 1.505, -.085)], .0048, RED, .002, .5, 20); t.lay([(s * .010, 1.505, -.085), (s * .026, 1.470, -.10), (s * .034, 1.415, -.12)], .0036, DEEP, .004, .5, 12)
-    t.add(move(size(ball(.0095, n=7), 1.3, .9, .8), *t.hit((0, 1.505, -.5), (0, 1.505, 0), .004)[0]), DEEP, 'neck')
-    t.layer(both(lambda P: .968 - Y(P), lambda P: Y(P) - np.where(frontal(P) > 0, .820 + .78 * np.clip(X(P) - .046, 0, .12), .800 + .62 * np.clip(X(P) - .062, 0, .12)), lambda P: .3 - X(P)), RED, .0042, fine=.007, ease=6); t.layer(high(.954, .969), DEEP, .001, only=[RED])
+    inner, outer = line([(1.215, -.02), (1.255, .002), (1.32, .014), (1.450, .052)]), line([(1.215, .150), (1.29, .134), (1.36, .106), (1.450, .070)]); cup = both(frontal, high(1.220, 1.450), lambda P: outer(Y(P)) - X(P), lambda P: X(P) - inner(Y(P)))
+    t.layer(both(any_(cup, high(1.216, 1.246)), trunk), RED, .0042, fine=.007, ease=12)                                      # tied round her neck, and made to be surfed in
+    for s in (1, -1): t.lay([t.front(s * .061, 1.442), (s * .058, 1.474, .06), (s * .054, 1.500, .02), (s * .044, 1.512, -.05), (s * .012, 1.512, -.085)], .0048, RED, .002, .5, 20); t.lay([(s * .010, 1.512, -.085), (s * .026, 1.480, -.10), (s * .034, 1.430, -.12)], .0036, DEEP, .004, .5, 12)
+    t.add(move(size(ball(.0095, n=7), 1.3, .9, .8), *t.hit((0, 1.512, -.5), (0, 1.512, 0), .004)[0]), DEEP, 'neck')
+    t.layer(both(lambda P: .990 - Y(P), lambda P: Y(P) - np.where(frontal(P) > 0, .848 + .62 * np.clip(X(P) - .046, 0, .14), .826 + .50 * np.clip(X(P) - .062, 0, .14)), lambda P: .3 - X(P)), RED, .0042, fine=.007, ease=6); t.layer(high(.976, .991), DEEP, .001, only=[RED])
     sole(t, RED, .018, .003)                                                                                                 # sandals
     for s in (1, -1): t.lay([(.143 + s * .040, .030, .035), (.143 + s * .030, .075, .070), (.143, .070, .118)], .0062, DEEP, .002, .45, 14, both=True)
     t.layer(both(left, high(.205, .240)), SEA, .007); t.add(tube([(.150, .222, -.055), (.175, .165, -.115), (.195, .110, -.110), (.185, .130, -.050)], .0050, 6, n=20), SEA, 'shin.L')      # the leash for the board
@@ -134,6 +134,10 @@ def bikini(t):
     for i, a in enumerate(np.linspace(1.25, TAU - 1.25, 18)): s, c = math.sin(a), math.cos(a); e = 1.225 + .045 * math.sin(i * 2.7); h.lock([h.at(a, 1.835, .008), h.at(a, 1.775, .021), h.at(a, 1.690, .029), (s * .130 + wave(i, 1), 1.575, c * .124 - .030), (s * .138 + wave(i, 2), 1.480, c * .112 - .052), (s * .134 + wave(i, 3), 1.390, c * .094 - .064), (s * .126 + wave(i, 4), 1.310, c * .082 - .068), (s * .118 + wave(i, 5), e, c * .076 - .078)], .031, long_, .38, 19, prof=(.55, .95, 1, 1.02, 1, .9, .62, .05))
     for s in (1, -1): h.lock([h.at(s * .55, 1.838, .008), h.at(s * 1.10, 1.775, .021), h.at(s * 1.18, 1.690, .026), h.at(s * 1.18, 1.625, .026), (s * .122, 1.510, .062), (s * .110, 1.430, .092), (s * .122, 1.350, .098), (s * .108, 1.285, .108)], .025, long_, .42, 19, prof=(.5, .9, 1, 1, .95, .85, .6, .04))
 
+@costume
+def bare(t):
+    """Just her, for what the game itself lays on her: src/wardrobe/summer.js."""
+
 BONES = ['hips', 'spine', 'chest', 'neck', 'head'] + [f'{b}.{s}' for s in 'LR' for b in ('shoulder', 'upper_arm', 'forearm', 'hand', 'fingers', 'tips', 'thumb', 'thigh', 'shin', 'foot')]
 def pack(t):
     t.slim(); V, N, C, B, S, F = t.done(BONES); kind = np.array([['cloth', 'skin', 'hair'].index(k) for _, k in t.colors])[C[F[:, 0]]]; order = np.argsort(kind, kind='stable'); F = F[order]
@@ -141,7 +145,7 @@ def pack(t):
     step = lambda a: np.diff(a, axis=0, prepend=a[:1] * 0); raw = b''.join(np.ascontiguousarray(a).astype(d).T.tobytes() for a, d in ((step(np.round(V * 15000).astype(int)), '<i2'), (step(F.reshape(-1, 1)), '<i2'), (np.round(N * 127), 'i1'), (C.reshape(-1, 1), 'u1'), (B, 'u1'), (np.round(S * 255), 'u1')))
     return {'count': len(V), 'colors': [c for c, _ in t.colors], 'groups': [int((kind == i).sum() * 3) for i in range(3)], 'data': base64.b64encode(zlib.compress(raw, 9)).decode()}
 if __name__ == '__main__':
-    path = os.path.join(MODELS, 'costumes.json'); want = sys.argv[1:] or list(SETS); old = json.load(open(path))['sets'] if os.path.exists(path) and sys.argv[1:] else {}
+    path = os.path.join(MODELS, 'costumes.json'); want = sys.argv[1:] or list(SETS); had = json.load(open(path))['sets'] if os.path.exists(path) else {}; old = {k: v for k, v in had.items() if sys.argv[1:] or k not in SETS}      # 'under' is not made here: her shape as it was, under her winter things
     for n in want:
         a = time.time(); t = Tailor(SKIN); SETS[n](t); old[n] = pack(t); print(n, old[n]['count'], 'points', sum(old[n]['groups']) // 3, 'triangles', round(time.time() - a, 1), 's', flush=True)
-    json.dump({'head': {'grow': GROW, 'sink': SINK, 'chin': CHIN}, 'bones': BONES, 'sets': old}, open(path, 'w'), separators=(',', ':'))
+    json.dump({'head': {'grow': GROW, 'sink': SINK, 'chin': CHIN}, 'arms': ARMS, 'bones': BONES, 'sets': old}, open(path, 'w'), separators=(',', ':'))
