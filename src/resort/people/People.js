@@ -31,6 +31,7 @@ export function placesIn(v) {
 export class People {
   /** `say(text, face)`: Lily answers. */
   constructor(scene, village, say) {
+    this.village = village;
     this.stroll = new Stroll(CAST, village.walls, placesIn(village), [0, 245]);
     Object.assign(this.stroll, { spots: village.cosy.spots, seats: village.cosy.seats, rink: village.cosy.rink }); this.stroll.settleAll();
     this.talk = new Talk(this.stroll, say);
@@ -160,6 +161,7 @@ export class People {
     if (what === 'ponder') { const move = Math.max(0, Math.sin(t * 0.45 + v.seed)) ** 8; arms([-0.22, -0.7, 0.62], [0.26 + 0.2 * move, 1 - 1.2 * move, 0.12 + 0.9 * move], [0.24, -0.9, 0.35], [-0.35, -0.12, 0.9]); nod(0.22); }
     if (what === 'sip') { const u = Math.sin(t * 0.42 + v.seed * 3), s = smoothstep(u, 0.72, 0.93); arms([-0.24, -0.88 + 0.12 * s, 0.4 + 0.12 * s], [0.12 + 0.24 * s, 0.05 + 1.05 * s, 1 - 0.55 * s], [0.24, -0.92, 0.3], [-0.2, -0.15, 1]); nod(-0.1 * s + 0.04); }
     if (what === 'throw') { const u = clamp01((t - (p.threw ?? -9)) / 0.5), w = t - (p.threw ?? -9) < 0.5 ? 1 : 0, h = Math.max(0, 1 - (t - (p.hit ?? -9)) / 0.7); this.aim(at, 'R', [-0.5, w ? 0.5 - 0.9 * u : -0.8, w ? -0.5 + 1.6 * u : 0.35], [-0.1, w ? 1 - 1.2 * u : 0.3, w ? -0.3 + 1.5 * u : 0.9], k, g); this.aim(at, 'L', [0.45, -0.75 + 1.1 * h, 0.4], [-0.1, 0.4 + 0.7 * h, 0.8], k, g); at.spine.quaternion.multiply(_q.setFromAxisAngle(_v.set(1, 0, 0), -0.3 * h * k)); }
+    if (what === 'dance') { const b = this.village?.beat ?? this.beat, a = (b ? b.count : t * 1.6) * Math.PI + v.seed * 3, u = Math.sin(a); arms([-0.45, -0.35 + 0.5 * u, 0.4], [0.2, 0.9 + 0.3 * u, 0.45], [0.45, -0.35 - 0.5 * u, 0.4], [-0.2, 0.9 - 0.3 * u, 0.45]); at.spine.quaternion.multiply(_q.setFromAxisAngle(_v.set(0, 0, 1), 0.14 * u * k)); g.position.y += 0.05 * Math.abs(u) * k; nod(0.1 * Math.cos(a * 2)); }
     if (what === 'wave') { const on = p.who.does === 'wave' ? smoothstep(slow, -0.1, 0.3) : 1; this.aim(at, 'R', [-0.75, 0.45, 0.25], [-0.25 + 0.45 * Math.sin(t * 7), 1, 0.15], k * on, g); }
     if (what === 'skate') { const w = p.who.rink; if (w.behind) arms([-0.25, -0.85, -0.45], [0.75, -0.35, -0.35], [0.25, -0.85, -0.45], [-0.75, -0.35, -0.35]); else { const b = w.wobble ? 0.5 * Math.sin(t * 5.1) : 0.12 * c; arms([-0.85, -0.35 + b, 0.15 + 0.2 * c], [-0.8, 0.0 + b, 0.3], [0.85, -0.35 - b, 0.15 - 0.2 * c], [0.8, 0.0 - b, 0.3]); } }
     if (v.gear) hang(v, what, t);

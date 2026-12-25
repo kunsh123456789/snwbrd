@@ -80,6 +80,17 @@ export const RIDING = {
       for (const s of side) { t.tube([[s * 0.075, 1.868, 0.030], [s * 0.128, 1.905, 0.030], [s * 0.158, 1.955, 0.022], [s * 0.150, 2.00, 0.012]], [0.024, 0.021, 0.013, 0.002], '#5d6f86', 'head', 8); t.ball(0.030, [s * 0.140, 1.775, -0.005], '#eef4f9', 'head', [0.6, 1.1, 1], 1).ball(0.018, [s * 0.152, 1.773, 0.010], '#a9c8de', 'head', [0.5, 1.1, 1], 1); }
     } },
 
+  // ---- it was lying on the throne (resort/build/Town.js): splinters of ice for a crown, and a cloak like a frozen fall
+  icequeen: { hair: '#eef3f8', deck: 'frost', gloves: q('#dff0fb'), boots: q('#4a78b8'), hood: () => q('#f4f9fd'),
+    jacket: (x, y, z) => (z > 0 && Math.abs(x) < 0.075 - Math.abs(y - 1.27) * 0.28 ? q('#f4f9fd') : y < 1.07 ? q('#dff0fb') : q('#6fb1e0')), sleeves: (x) => (Math.abs(x) > 0.55 ? q('#dff0fb') : q('#8cc4ea')), hips: () => q('#4a78b8'), legs: (x, y) => (y < 0.30 + 0.05 * Math.abs(Math.sin(x * 60)) ? q('#dff0fb') : q('#4a78b8')),
+    sew(t) {
+      const rows = [[1.475, 0.140, -0.110, 0.05], [1.38, 0.190, -0.160, 0.09], [1.24, 0.205, -0.188, 0.09], [1.06, 0.215, -0.194, 0.08], [0.88, 0.235, -0.205, 0.08], [0.66, 0.265, -0.225, 0.08]].map(([y, w, z, round], r) => Array.from({ length: 17 }, (_, i) => { const u = i / 8 - 1; return [u * w, y - (r === 5 ? 0.07 * (i % 2) : 0), z + round * u * u + 0.012 * Math.sin(u * 13) * Math.min(1, r / 3)]; }));
+      const way = (x, y) => { const c = smoothstep(y, 1.14, 1.30), h = 1 - smoothstep(y, 0.92, 1.10); return [['chest', c], ['spine', (1 - c) * (1 - h)], ['hips', (1 - c) * h]]; }; t.add(sheet(rows), (y) => (y < 0.80 ? q('#f4f9fd') : y < 1.05 ? q('#bfe0f4') : q('#8cc4ea')), way, 0.03).add(sheet(rows.map((l) => l.map(([x, y, z]) => [x, y, z + 0.006]).reverse())), '#4a78b8', way, 0.03);
+      ruff(t, '#ffffff', 0.036); cuffs(t, '#ffffff', 0.026); belt(t, 1.085, 0.015, '#e8f4fc'); const z = reach(t, 0, 1.085) + 0.016; t.add(new THREE.OctahedronGeometry(0.030).scale(0.8, 1.3, 0.4).translate(0, 1.085, z), '#3f8fd6', 'spine', 0);
+      for (const s of side) for (let i = 0; i < 3; i++) t.add(new THREE.ConeGeometry(0.020, 0.095 - i * 0.018, 5).rotateZ(-s * (0.55 + i * 0.4)).translate(s * (0.165 + i * 0.030), 1.49 - i * 0.022, 0.01 - i * 0.02), i % 2 ? '#bfe0f4' : '#ffffff', 'chest', 0.02);
+    },
+    crown(t) { for (let i = -5; i <= 5; i++) { const a = i * 0.27, h = 0.135 - 0.013 * Math.abs(i) - (i % 2 ? 0.035 : 0); t.add(new THREE.ConeGeometry(0.015, h, 5).rotateX(-0.10).translate(0, 1.806 + h / 2, 0.116).rotateY(a), i % 2 ? '#8cc4ea' : '#f4fbff', 'head', 0.02); } t.tube(Array.from({ length: 15 }, (_, i) => { const a = -1.5 + i * 0.2143; return [Math.sin(a) * 0.112, 1.808, Math.cos(a) * 0.118]; }), Array(15).fill(0.010), '#dff0fb', 'head', 6); t.add(new THREE.OctahedronGeometry(0.020).scale(0.8, 1.4, 0.5).translate(0, 1.822, 0.130), '#3f8fd6', 'head', 0); } },
+
   // ---- every run on the map. A wreath, a cup, and a cloak nobody asked for
   champion: { hair: null, deck: 'podium', gloves: WHITE, boots: q('#c9992e'), hood: () => WHITE,
     jacket: (x, y) => (Math.abs(y - 1.17 - 0.7 * Math.abs(x)) < 0.032 || y < 1.065 ? q('#e0ac34') : WHITE), sleeves: (x) => (Math.abs(x) > 0.56 || Math.abs(Math.abs(x) - 0.36) < 0.03 ? q('#e0ac34') : WHITE), hips: () => WHITE, legs: (x, y) => (Math.abs(x) > 0.185 || y < 0.20 ? q('#e0ac34') : WHITE),

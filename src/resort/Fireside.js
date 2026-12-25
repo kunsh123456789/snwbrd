@@ -17,7 +17,7 @@ export class Fireside {
   constructor(walker, places, ground) { Object.assign(this, { walker, places, ground, at: null, k: 0, up: false, t: 0 }); walker.perch = this; }
   get on() { return !!this.at; }
   /** The place she would take from where she stands, if there is one near. */
-  offer(p) { let best = null, least = REACH; for (const s of this.places) { const d = Math.hypot(s.x - p.x, s.z - p.z); if (d < least) { least = d; best = s; } } return best; }
+  offer(p) { let best = null, least = REACH; for (const s of this.places) { const d = Math.hypot((s.by ?? s).x - p.x, (s.by ?? s).z - p.z); if (d < least) { least = d; best = s; } } return best; }
 
   sit(place) {
     const w = this.walker; if (this.at || w.busy || w.air || w.seated) return; const p = w.position;
@@ -25,7 +25,7 @@ export class Fireside {
     if (w.pack) { w.group.parent.add(w.pack); const s = -place.side, x = place.x - place.along[0] * 0.95 * s, z = place.z - place.along[1] * 0.95 * s; this.stuck = { p: new THREE.Vector3(x - Math.sin(place.heading) * 0.12, 0, z - Math.cos(place.heading) * 0.12), q: new THREE.Quaternion().setFromEuler(_e.set(0, place.heading + 0.15, 0)).multiply(_q.setFromEuler(_e.set(-0.08, 0, Math.PI / 2 - 0.05))) }; this.stuck.p.y = this.ground(this.stuck.p.x, this.stuck.p.z) + 0.6; }
   }
   /** Up again, on the side of the fire. */
-  rise() { if (!this.at || this.up) return; this.up = true; const { x, z, heading } = this.at; this.from = { x: x + Math.sin(heading) * AWAY, z: z + Math.cos(heading) * AWAY, heading }; }
+  rise() { if (!this.at || this.up) return; this.up = true; const { x, z, heading, by } = this.at; this.from = by ? { ...by, heading } : { x: x + Math.sin(heading) * AWAY, z: z + Math.cos(heading) * AWAY, heading }; }
   /** Wherever she is off to, she is not sitting here any more. */
   stop() { if (!this.at) return; this.at = this.stuck = null; this.k = 0; this.up = false; if (this.walker.pack) this.walker.carry(); }
 

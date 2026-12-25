@@ -368,7 +368,12 @@ export class Village {
     for (const x of [-4, 4]) a.box([0.5, 4.8, 0.5], WOOD, { at: [x, 2.4, 0], vary: 0.1 }).box([0.9, 0.8, 0.9], STONE, { at: [x, 0.4, 0], vary: 0.14 }).box([0.18, 1.6, 0.18], WOOD, { at: [x * 0.86, 4.1, 0], rot: [0, 0, Math.sign(x) * -0.75] });
     a.box([9.6, 0.42, 0.42], WOOD, { at: [0, 4.75, 0], vary: 0.1 }).box([9.7, 0.26, 0.6], SNOW, { at: [0, 5.08, 0] });
     const arch = this.put(a, 0, 250, 0); this.block(0, 250, 0, 0.45, 0.45, 5, -4); this.block(0, 250, 0, 0.45, 0.45, 5, 4);
-    for (const r of [0, Math.PI]) { const s = board('MOUNTAIN RESORT', 5.6, 0.95, '#23262c', '#f4ecd9'); s.rotation.y = r; s.position.set(0, 3.95, r ? -0.14 : 0.14); arch.add(s); }
+    this.arch = arch; this.call('MOUNTAIN RESORT');
+  }
+  /** What the sign over the way in says, on both sides. */
+  call(name) {
+    if (this.named?.name === name) return; for (const s of this.named?.signs ?? []) s.removeFromParent();
+    this.named = { name, signs: [0, Math.PI].map((r) => { const s = board(name, 5.6, 0.95, '#23262c', '#f4ecd9'); s.rotation.y = r; s.position.set(0, 3.95, r ? -0.14 : 0.14); this.arch.add(s); return s; }) };
   }
 
   /** Where the run comes in: a finish arch, with netting to either side. */

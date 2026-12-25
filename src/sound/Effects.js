@@ -12,10 +12,10 @@ export class Effects {
   }
   get ready() { return !!this.sets && this.base.on && this.ctx.state === 'running'; }
   /** `rate`: 1 is as recorded, or for a 'note' one C. */
-  play({ name, gain = 0.5, rate = 1, pan = 0, delay = 0, hz }) {
+  play({ name, gain = 0.5, rate = 1, pan = 0, delay = 0, hz, long = 1 }) {
     if (!this.ready || this.live > 40 || gain < 0.004) return;
     const c = this.ctx, t = c.currentTime + delay, g = c.createGain(); let s, stop = 0;
-    if (name === 'bell') return this.bell(NOTE * rate, gain, t, pan);
+    if (name === 'bell') return this.bell(NOTE * rate, gain, t, pan, long);
     if (name === 'sub' || name === 'rise') {                                     // a thump felt more than heard, and a swoop up
       const up = name === 'rise', long = up ? 0.45 : 0.32, f = up ? 180 * rate : 150 * rate; s = c.createOscillator(); s.type = up ? 'triangle' : 'sine';
       s.frequency.setValueAtTime(f, t); s.frequency.exponentialRampToValueAtTime(up ? f * 6 : f * 0.28, t + long * (up ? 1 : 0.5));
@@ -38,9 +38,9 @@ export class Effects {
     this.live++; s.onended = () => { this.live--; }; s.start(t); if (stop) s.stop(stop);
   }
   /** A small bright bell: a few pure tones that are not quite in step, the high ones gone first. */
-  bell(f, gain, t, pan = 0) {
+  bell(f, gain, t, pan = 0, big = 1) {
     const c = this.ctx, out = c.createGain(); out.gain.value = gain; let end = out; if (pan) { const p = c.createStereoPanner(); p.pan.value = pan; end = out.connect(p); } end.connect(this.out);
-    for (const [k, loud, long] of [[1, 1, 0.9], [2, 0.45, 0.6], [3.01, 0.22, 0.32], [5.4, 0.16, 0.12]]) {
+    for (const [k, loud, for_] of [[1, 1, 0.9], [2, 0.45, 0.6], [3.01, 0.22, 0.32], [5.4, 0.16, 0.12]]) { const long = for_ * big;
       if (f * k > 12000) continue;
       const o = c.createOscillator(), g = c.createGain(); o.frequency.value = f * k; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(loud, t + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, t + long);
       o.connect(g).connect(out); o.start(t); o.stop(t + long + 0.02); if (k === 1) { this.live++; o.onended = () => { this.live--; out.disconnect(); }; }

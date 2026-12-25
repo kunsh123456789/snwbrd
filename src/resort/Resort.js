@@ -149,7 +149,7 @@ export class Resort {
 
   /** `where`: 'gate' to begin at the entrance, 'finish' after a run, 'lab' out of the basement door, 'scene' where the film leaves her. */
   enter(where = 'gate') {
-    this.fireside.stop(); this.talk?.stop();
+    this.climbOff(false); this.fireside.stop(); this.talk?.stop();
     this.goOut(); this.opening = null; document.body.classList.remove('opening');
     this.title = where === 'title';
     document.body.classList.toggle('at-title', this.title);
@@ -191,7 +191,18 @@ export class Resort {
     this.follow(0, true);
   }
 
-  leave() { this.fireside.stop(); this.onSoon = 0; this.his.stop(); this.his.mix = 0; this.cut = this.held = null; this.kneeling = false; this.talk?.stop(); this.goOut(); this.opening = null; document.body.classList.remove('opening'); this.active = this.title = false; this.glide = null; this.lamp = 0; this.walker.titling = false; this.walker.mood = null; this.walker.hideBoard(false); document.body.classList.remove('at-title'); this.walker.group.visible = false; this.show(false); }
+  /** Up onto something that goes by itself, to be carried along: `at()` is her seat, { position, heading }, `off()` where she gets down, `text` what it is called. */
+  climb(way) { if (this.aboard || this.room || this.walker.busy) return; this.fireside.stop(); this.his.stop(); this.his.mix = 0; this.aboard = way; const w = this.walker; w.sit(true); w.velocity.set(0, 0, 0); this.was = null; this.pitch = 0.16; this.yaw = w.heading + 1.4; this.distance = Math.max(this.distance, 4.6); this.near = null; this.marker.visible = false; }
+  /** And down again. */
+  climbOff(stay = true) { const a = this.aboard; if (!a) return; this.aboard = null; const w = this.walker; w.sit(false); if (stay) { const [x, z] = a.off(); w.place(x, this.groundAt(x, z + TERRACE.z).y, z + TERRACE.z, w.heading); } }
+  along(dt) {
+    const w = this.walker, { input, ui, aboard } = this, turn = this.look.take(); this.lift.update(dt); if (turn.x || turn.y) { this.yaw -= turn.x * 0.0055; this.pitch = clamp(this.pitch + turn.y * 0.004, -0.3, 1.1); this.dragged = 2.5; }
+    const at = aboard.at(), h = at.heading; w.position.copy(at.position); w.heading = h; w.velocity.set(0, 0, 0); w.mood = 'happy'; if (this.was !== null) this.yaw += turnTo(this.was, h); this.was = h; this.dragged -= dt; if (this.dragged < 0) this.yaw += turnTo(this.yaw, h + 1.4) * (1 - Math.exp(-0.8 * dt));
+    if (['KeyE', 'KeyQ', 'Space'].map((k) => input.consume(k)).some(Boolean) && !ui.fading) { w.mood = null; this.climbOff(); }
+    this.near = this.aboard ? { id: 'task', text: 'Hop off', go: () => { w.mood = null; this.climbOff(); } } : null; ui.offer(this.near?.text); ui.say(this.aboard ? aboard.text : ''); w.update(dt); this.follow(dt);
+  }
+
+  leave() { this.climbOff(false); this.fireside.stop(); this.onSoon = 0; this.his.stop(); this.his.mix = 0; this.cut = this.held = null; this.kneeling = false; this.talk?.stop(); this.goOut(); this.opening = null; document.body.classList.remove('opening'); this.active = this.title = false; this.glide = null; this.lamp = 0; this.walker.titling = false; this.walker.mood = null; this.walker.hideBoard(false); document.body.classList.remove('at-title'); this.walker.group.visible = false; this.show(false); }
 
   /** Off the board, wherever she has stopped. `heading` is where its leading end points. */
   hopOff(position, heading, yaw) {
@@ -262,7 +273,7 @@ export class Resort {
     const s = this.near;
     if (!s?.text) return this.people.talk.hurry();
     if (s.id === 'shop') return this.onShop(s.shop);
-    if (s.id === 'log') { this.fireside.sit(s.place); return this.onSit?.(); }
+    if (s.id === 'log') { this.fireside.sit(s.place); if (s.place.from) this.yaw = s.place.heading + s.place.from; /* seen from the front */ return this.onSit?.(s.place); }
     if (s.id === 'up') return this.fireside.rise();
     if (s.id === 'garage') return this.onGarage();
     if (s.id === 'find') return this.onFind(s);
@@ -336,6 +347,7 @@ export class Resort {
     this.village.update(dt, this.active, this.active ? { x: this.walker.position.x, z: this.walker.position.z - TERRACE.z } : this.riderAt?.()); this.gondola.update(dt);
     const w = this.walker, riding = this.mode === 'lift';
     if (!this.active) { this.lift.update(dt); return; }
+    if (this.aboard) return this.along(dt);
     if (this.title) {
       this.lift.update(dt);
       this.shot.update(dt); w.update(dt); this.shot.react(dt);
@@ -381,7 +393,7 @@ export class Resort {
         if (pad && Math.hypot(pad.axes[0], pad.axes[1]) > 0.2) { x = pad.axes[0]; z = -pad.axes[1]; }
         if (input.touch?.walk) { const s = input.touch.stick; x = s.x; z = -s.y; }
       }
-      const fire = this.fireside; if (fire.on) { if (x || z || input.consume('Space') || this.held || this.task?.talking) fire.rise(); x = z = 0; fire.update(dt); if (fire.on && this.dragged < 0.5) { const to = fire.at.heading, off = turnTo(to, this.yaw); this.yaw += turnTo(this.yaw, to + (off < 0 ? -1 : 1) * 1.15) * (1 - Math.exp(-1.6 * dt)); } }
+      const fire = this.fireside; if (fire.on) { if (x || z || input.consume('Space') || this.held || this.task?.talking) fire.rise(); x = z = 0; fire.update(dt); if (fire.on && this.dragged < 0.5) { const to = fire.at.heading, off = turnTo(to, this.yaw); this.yaw += turnTo(this.yaw, to + (off < 0 ? -1 : 1) * (fire.at.from ?? 1.15)) * (1 - Math.exp(-1.6 * dt)); } }
       if (this.kneeling) { x = z = 0; const to = Math.atan2(his.x - w.position.x, his.z - w.position.z); w.heading += turnTo(w.heading, to) * (1 - Math.exp(-6 * dt)); }
       if (opening) { x = 0; z = +(opening.t > 0.6); }
       if (w.busy) {
@@ -426,12 +438,12 @@ export class Resort {
       this.beside += ((other ? 1 : 0) - this.beside) * (1 - Math.exp(-4 * dt)); this.other = other ?? this.other;
       this.rooms.update(dt); this.gates(w.position); const top = this.atTop;
       this.near = this.room ? (this.out.at.distanceTo(w.position) < 1.7 ? this.out : this.clerk?.spot.at.distanceTo(w.position) < 1.5 ? this.clerk.spot : this.play?.at.distanceTo(w.position) < 1.45 ? this.play : undefined) : this.spots.filter((p) => p.at.distanceTo(w.position) < REACH).sort((p, q) => p.at.distanceTo(w.position) - q.at.distanceTo(w.position))[0];
-      const onRoof = !this.room && !top && !!this.yard.terrain.on; if (onRoof) this.near = undefined; // nobody opens a door from its roof
+      const onRoof = !this.room && !top && !!this.yard.terrain.on; if (onRoof) this.near = w.air ? undefined : this.yard.terrain.on.offer; // nobody opens a door from its roof
       const { talk } = this.people, gate = top && !this.near && nearest(w.position.x, w.position.z), person = !this.room && !top && !onRoof && !this.near?.text && !opening && talk.near(w.position.x, w.position.z - TERRACE.z);
       const task = !opening && !w.air && !(this.room && this.near) && this.task?.offer(w.position.x, w.position.z - TERRACE.z, this.room);
       if (task) this.near = { ...(this.room ? null : this.near), ...task }; else if (person) this.near = { ...this.near, id: 'person', text: person.who.id in TALK || person === talk.suitor ? 'Talk' : 'Say hello', person };
       if (gate && !task) this.near = { id: 'trail', gate, at: this.up(gate.x, gate.z), text: `Ride ${gate.run.name}` };
-      const seat = (!this.near?.text || (person && !task)) && !opening && !this.room && !top && !w.air && fire.offer(w.position); if (seat && !(this.near?.text && Math.hypot(person.x - w.position.x, person.z + TERRACE.z - w.position.z) < Math.hypot(seat.x - w.position.x, seat.z - w.position.z))) this.near = { id: 'log', place: seat, text: 'Sit by the fire' };
+      const seat = (!this.near?.text || (person && !task)) && !opening && !this.room && !top && !w.air && fire.offer(w.position); if (seat && !(this.near?.text && Math.hypot(person.x - w.position.x, person.z + TERRACE.z - w.position.z) < Math.hypot(seat.x - w.position.x, seat.z - w.position.z))) this.near = { id: 'log', place: seat, text: seat.text ?? 'Sit by the fire' };
       if (fire.on) this.near = { id: 'up', text: fire.up ? null : 'Get up' };
       ui.offer(can && !w.busy && this.near?.text);
       ui.say(this.task?.staged ? '' : this.held ? this.held : this.room ? this.room.name : this.near?.note ?? (this.fun?.() || null) ?? (top ? 'The summit: leave by any gate' : w.position.z < SEAM - 30 ? input.touch ? 'Put the board on and ride down' : 'Q: put the board on and ride down' : this.peeked || this.seenLab === false ? '' : input.touch ? 'Rest a finger on the right: look with his own eyes' : 'Hold Z or the right mouse button: look with his own eyes'));
@@ -452,7 +464,7 @@ export class Resort {
     this.eye.lerp(_v, snap || riding ? 1 : 1 - Math.exp(-14 * dt));
     const cp = Math.cos(this.pitch), dir = _v.set(-Math.sin(this.yaw) * cp, Math.sin(this.pitch), -Math.cos(this.yaw) * cp);
     let d = this.distance;
-    if (!riding) for (let k = 0.6; k < this.distance; k += 0.2) { _q.copy(this.eye).addScaledVector(dir, k); if (inside(_q.x, this.walker.walls === this.summit.walls ? _q.y : _q.y - TERRACE.y, _q.z, this.walker.walls)) { d = Math.max(0.6, k - 0.3); break; } }
+    if (!riding && !this.aboard) for (let k = 0.6; k < this.distance; k += 0.2) { _q.copy(this.eye).addScaledVector(dir, k); if (inside(_q.x, this.walker.walls === this.summit.walls ? _q.y : _q.y - TERRACE.y, _q.z, this.walker.walls)) { d = Math.max(0.6, k - 0.3); break; } }
     this.reach = snap || (d < this.reach && d < this.distance) ? d : this.reach + (d - this.reach) * (1 - Math.exp(-4 * dt)); // in at once, out slowly
     cam.position.copy(this.eye).addScaledVector(dir, this.reach);
     if (!riding) cam.position.y = Math.max(cam.position.y, this.groundAt(cam.position.x, cam.position.z).y + 0.45);

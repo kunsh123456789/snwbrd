@@ -13,8 +13,8 @@ export class Paths {
     this.walls = walls; this.free = new Uint8Array(NX * NZ);
     const open = new Uint8Array(NX * NZ).fill(1);
     const shut = (x, z, reach, solid) => { for (let j = Math.max(0, Math.ceil((z - reach - Z0) / CELL)); j < NZ && j * CELL + Z0 <= z + reach; j++) for (let i = Math.max(0, Math.ceil((x - reach + X) / CELL)); i < NX && i * CELL - X <= x + reach; i++) if (solid(i * CELL - X - x, j * CELL + Z0 - z)) open[j * NX + i] = 0; };
-    for (const w of walls.circles) shut(w.x, w.z, w.r + ROOM, (a, b) => Math.hypot(a, b) < w.r + ROOM);
-    for (const w of [...walls.boxes, ...(walls.keep ?? [])]) { const c = Math.cos(w.rot), s = Math.sin(w.rot); shut(w.x, w.z, Math.hypot(w.hw, w.hd) + ROOM * 1.5, (a, b) => Math.abs(a * c - b * s) < w.hw + ROOM && Math.abs(a * s + b * c) < w.hd + ROOM); }
+    for (const w of walls.circles) if (!w.moving) shut(w.x, w.z, w.r + ROOM, (a, b) => Math.hypot(a, b) < w.r + ROOM);
+    for (const w of [...walls.boxes, ...(walls.keep ?? [])]) { if (w.moving) continue; const c = Math.cos(w.rot), s = Math.sin(w.rot); shut(w.x, w.z, Math.hypot(w.hw, w.hd) + ROOM * 1.5, (a, b) => Math.abs(a * c - b * s) < w.hw + ROOM && Math.abs(a * s + b * c) < w.hd + ROOM); }
     const todo = [this.cell(...from)]; this.free[todo[0]] = 1; // only what can be walked to
     while (todo.length) { const c = todo.pop(), i = c % NX, j = (c - i) / NX; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const u = i + a, v = j + b, n = v * NX + u; if (u >= 0 && v >= 0 && u < NX && v < NZ && open[n] && !this.free[n]) { this.free[n] = 1; todo.push(n); } } }
     this.cost = new Float32Array(NX * NZ); this.back = new Int32Array(NX * NZ);
@@ -90,7 +90,7 @@ export class Stroll {
   }
 
   /** At the start: some are sitting already. */
-  settleAll() { this.people.forEach((p, i) => { const s = p.who.spot && this.spots[p.who.spot]; if (s) Object.assign(p, { x: s.x, z: s.z, heading: s.heading }); else if (i % 5 === 2 && !p.who.does && !p.who.route && !p.who.towed && !p.who.rink && p.who.id !== 'teal' && p.who.id !== 'mum' && this.settle(p)) { p.x = p.goal.x; p.z = p.goal.z; p.way = []; p.wait = 5; } }); }
+  settleAll() { this.people.forEach((p, i) => { const s = p.who.spot && this.spots[p.who.spot]; if (s) Object.assign(p, { x: s.x, z: s.z, heading: s.heading }); else if (i % 5 === 2 && !p.who.hidden && !p.who.does && !p.who.route && !p.who.towed && !p.who.rink && p.who.id !== 'teal' && p.who.id !== 'mum' && this.settle(p)) { p.x = p.goal.x; p.z = p.goal.z; p.way = []; p.wait = 5; } }); }
   /** Off to sit down somewhere: one of the free seats not too far from something they like. */
   settle(p) {
     const h = this.places[p.who.haunts[Math.floor(this.random() * p.who.haunts.length)]] ?? this.places.square, free = this.seats.filter((s) => !s.prop?.down && !this.people.some((o) => o.seat === s) && Math.hypot(s.x - h.x, s.z - h.z) < 34); if (!free.length) return false;
@@ -130,7 +130,7 @@ export class Stroll {
       if (p.seat && (p.seat.prop?.down || p.posted || p.follow || p.come || p.cross > this.time || p.at !== 'seat')) { if (p.sit) { p.x = p.sit.front.x; p.z = p.sit.front.z; p.wait = 3; } p.seat = p.sit = null; }
       if (p.seat && !p.sit && !p.way.length && p.wait > 0 && Math.hypot(p.x - p.seat.front.x, p.z - p.seat.front.z) < 0.7) { p.sit = p.seat; p.wait = 25 + 45 * this.random(); }
       p.low = (p.low ?? 0) + ((p.sit ? 1 : 0) - (p.low ?? 0)) * (1 - Math.exp(-5 * dt)); if (p.sit) p.high = p.sit.high;
-      p.habit = p.sit ? 'sip' : p.wait > 0 && p.speed < 0.15 && !p.hold && !p.posted ? p.who.does ?? (p.at?.startsWith('warm') ? 'warm' : null) : null;
+      p.habit = p.sit ? 'sip' : p.wait > 0 && p.speed < 0.15 && !p.hold && !p.posted ? p.who.does ?? (p.at?.startsWith('warm') ? 'warm' : p.at === 'stage' ? 'dance' : null) : null;
       if (p.sit) { const s = p.sit, k = 1 - Math.exp(-5 * dt); p.vx = p.vz = 0; p.x += (s.x - p.x) * k; p.z += (s.z - p.z) * k; p.speed = 0; p.heading += turn(p.heading, s.rot) * k; const ax = her ? her.x - p.x : 99, az = her ? her.z - p.z : 99; this.mind(p, her, Math.hypot(ax, az), ax, az, dt); if (!p.hold && (p.wait -= dt) <= 0) { if (plans-- > 0) { p.seat = null; this.leave(p); } else p.wait = 0.05; } continue; }
       const { x: x0, z: z0 } = p; let wx = 0, wz = 0, face = null;
       const dx = her ? her.x - p.x : 99, dz = her ? her.z - p.z : 99, far = Math.hypot(dx, dz), quick = her ? Math.hypot(her.vx, her.vz) : 0;
@@ -159,7 +159,7 @@ export class Stroll {
       p.x += p.vx * dt; p.z += p.vz * dt; this.keepOut(p);
       p.moved = Math.hypot(p.x - x0, p.z - z0);
       if (dt > 0) p.speed += (p.moved / dt - p.speed) * (1 - Math.exp(-10 * dt));
-      if (p.way.length && p.wait <= 0 && !p.hold && !p.follow) { p.stuck = p.speed < 0.25 ? p.stuck + dt : 0; if (p.stuck > 2 && plans-- > 0) { this.leave(p); /* never mind, then: somewhere else */ } }
+      if (p.way.length && p.wait <= 0 && !p.hold && !p.follow) { if (p.speed >= 0.25) p.stuck = p.tries = 0; else p.stuck += dt; if (p.stuck > 2 && plans-- > 0) { p.tries = (p.tries ?? 0) + 1; if (p.tries > 2) { p.tries = p.stuck = 0; p.way = []; p.chat = null; p.wait = 2; } else this.leave(p); /* never mind, then: somewhere else. And hemmed in, he waits */ } }
       // heads turn when Lily comes by
       const seen = far < 5.5 && Math.abs(turn(p.heading, Math.atan2(dx, dz))) < 1.75; p.glance = seen ? p.glance + dt : 0;
       const to = seen ? Math.atan2(dx, dz) : p.chat ? Math.atan2(p.chat.x - p.x, p.chat.z - p.z) : null, idle = p.wait > 0 && to === null ? 0.5 * Math.sin(this.time * 0.37 + p.pace * 40) * Math.sin(this.time * 0.13 + p.pace * 90) : 0;
