@@ -1084,3 +1084,4 @@ The four new ones have a hint and a line for when they are found; the other thre
 - **Spider-Gwen (summer)**: Even spiders get a day off. This one has *ice cream*. / Trainers with a swimsuit. It's a look. It's *my* look.
 - **Black Cat (summer)**: Cats hate water. So I'm only here for the towels. All of them. / Fur trim, in July. I suffer for my art.
 - **Magik (summer)**: Limbo is hot all year round. I dressed for *work*. / Mind the horns. And the shoulders. And me, really.
+- **Beach day** (comes with the summer bikini): Sunglasses up, towel down. The snow is just *very* cold sand. / Nobody talks to me until I've found my parasol.

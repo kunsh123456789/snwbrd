@@ -141,7 +141,7 @@ def hand():
     for z, l in ((.0345, .92), (.0117, 1.03), (-.0111, .96), (-.0335, .76)):
         a = K + np.array([-.012, .003, z]); b = a + np.array([.037, -.021, z * .10]) * l; c = b + np.array([.021, -.026, z * .02]) * l; e = c + np.array([.006, -.024, 0]) * l; parts.append(tube([a, b, c, e], [.0100, .0096, .0088, .0060], 10, n=11))
     parts.append(tube([W + np.array(q) * k for q in ((.015, -.010, .016), (.037, -.022, .038), (.063, -.040, .055), (.079, -.063, .061))], [.0180, .0150, .0118, .0070], 10, n=9)); return join(*parts)
-CHEST = 1      # how full her chest is, 1 to 10: 1 is slight, 10 as full as looks natural on her
+CHEST = 8      # how full her chest is, 1 to 10: 1 is slight, 10 as full as looks natural on her
 def body(tris=12500, chest=None):
     c = ((CHEST if chest is None else chest) - 1) / 9; bust = tube([(.066, 1.415 - .004 * c, .012 + .004 * c), (.061 + .002 * c, 1.350 - .004 * c, .026 + .016 * c), (.057 + .005 * c, 1.290 - .006 * c, .040 + .026 * c), (.056 + .005 * c, 1.262 - .008 * c, .034 + .022 * c)], [.040 + .004 * c, .062 + .010 * c, .074 + .012 * c, .058 + .012 * c], 18, n=9)
     parts = [loft([oval(0, y, cz, w, f, b, 40, 2.25) for y, cz, w, f, b in even(np.array([[y, *table(TORSO, y)] for y in np.linspace(TORSO[0][0], TORSO[-1][0], 44)]), 1)]), loft([oval(0, y, cz, w, f, b, 28, 2.05) for y, cz, w, f, b in NECK])]

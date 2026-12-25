@@ -20,7 +20,7 @@ export async function labClothes() {
   return { bits, sewn(skeleton) {
     if (made) return made.clone(); const names = skeleton.bones.map((b) => b.name), to = bones.map((n) => names.indexOf(n)), move = bones.map((_, i) => (to[i] < 0 ? new THREE.Matrix4() : skeleton.boneInverses[to[i]].clone().invert().multiply(inverse[i]))), v = new THREE.Vector3(), u = new THREE.Vector3(), s = new THREE.Vector3(), d = new THREE.Vector3();
     for (const { g, name } of bits) { const { position: p, normal: n, skinIndex: j, skinWeight: w } = g.attributes; for (let i = 0; i < p.count; i++) { s.set(0, 0, 0); d.set(0, 0, 0); for (let k = 0; k < 4; k++) { const x = w.getComponent(i, k), b = j.getComponent(i, k); if (x) { s.addScaledVector(v.fromBufferAttribute(p, i).applyMatrix4(move[b]), x); d.addScaledVector(u.fromBufferAttribute(n, i).transformDirection(move[b]), x); } j.setComponent(i, k, Math.max(0, to[b])); } if (name === 'GOGGLES') s.applyMatrix4(FIT); p.setXYZ(i, s.x, s.y, s.z); n.setXYZ(i, d.x, d.y, d.z); } }
-    made = mergeGeometries(bits.filter((b) => WORN.test(b.name)).map((b) => b.g)); return made.clone();
+    made = mergeGeometries(bits.filter((b) => WORN.test(b.name)).map((b) => b.g)); { const p = made.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i), z = p.getZ(i); if (y < 1.2 && z < 0) p.setZ(i, z - 0.045 * smoothstep(y, 0.62, 0.88) * (1 - smoothstep(y, 0.98, 1.18)) * smoothstep(-z, 0.02, 0.08)); } } // room for her behind return made.clone();
   } };
 }
 /** What the coat covers takes up less room. */

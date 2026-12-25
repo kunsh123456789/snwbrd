@@ -62,7 +62,7 @@ export function flesh(t, on, color = null, lift = 0) {
   const mid = (a, b) => { const u = a.f / (a.f - b.f), mix = (q, r) => q.map((x, k) => x + (r[k] - x) * u), near = u < 0.5 ? a : b; return { v: mix(a.v, b.v), n: mix(a.n, b.n), j: near.j, w: near.w }; }, put = (q) => { out.position.push(...q.v); out.normal.push(...q.n); out.color.push(...(c ? [c.r, c.g, c.b] : tone)); out.skinIndex.push(...q.j); out.skinWeight.push(...q.w); };
   const clip = (q) => { const poly = []; q.forEach((a, k) => { const b = q[(k + 1) % 3]; if (a.f > 0) poly.push(a); if (a.f > 0 !== b.f > 0) poly.push(mid(a, b)); }); for (let k = 2; k < poly.length; k++) [poly[0], poly[k - 1], poly[k]].forEach(put); };
   // near its edge the cloth is cut finer than she is made, or narrow straps come out in pieces. Which sides are halved is up to the side alone, so that its neighbour does the same
-  const halves = new Map(), half = (a, b) => { const l = Math.hypot(a.v[0] - b.v[0], a.v[1] - b.v[1], a.v[2] - b.v[2]); if (l < 0.007 || Math.min(Math.abs(a.f), Math.abs(b.f)) > l) return null; a.id ??= ++ids; b.id ??= ++ids; const key = a.id < b.id ? a.id * 1e6 + b.id : b.id * 1e6 + a.id; if (!halves.has(key)) { const e = (p_, r) => p_.map((x, k) => (x + r[k]) / 2), v = e(a.v, b.v), [p0, p1] = a.id < b.id ? [a, b] : [b, a]; halves.set(key, { v, n: e(a.n, b.n), ...blend(p0, p1), f: on(...v) }); } return halves.get(key); };
+  const halves = new Map(), half = (a, b) => { const l = Math.hypot(a.v[0] - b.v[0], a.v[1] - b.v[1], a.v[2] - b.v[2]); if (l < 0.008 || Math.min(Math.abs(a.f), Math.abs(b.f)) > l) return null; a.id ??= ++ids; b.id ??= ++ids; const key = a.id < b.id ? a.id * 1e6 + b.id : b.id * 1e6 + a.id; if (!halves.has(key)) { const e = (p_, r) => p_.map((x, k) => (x + r[k]) / 2), v = e(a.v, b.v), [p0, p1] = a.id < b.id ? [a, b] : [b, a]; halves.set(key, { v, n: e(a.n, b.n), ...blend(p0, p1), f: on(...v) }); } return halves.get(key); };
   const blend = (a, b) => { const all = new Map(); for (const q of [a, b]) q.j.forEach((x, k) => all.set(x, (all.get(x) ?? 0) + q.w[k] / 2)); const top = [...all].sort((x, y) => y[1] - x[1]).slice(0, 4), sum = top.reduce((x, y) => x + y[1], 0); while (top.length < 4) top.push([0, 0]); return { j: top.map((x) => x[0]), w: top.map((x) => x[1] / sum) }; };
   const fine = (q, deep) => {
     const [a, b, c] = q, h = deep ? [half(a, b), half(b, c), half(c, a)] : [], n = h.filter(Boolean).length; if (!n) { clip(q); return; }
@@ -72,7 +72,7 @@ export function flesh(t, on, color = null, lift = 0) {
   };
   for (let i = 0; i < g.index.count; i += 3) {
     const q = [0, 1, 2].map((k) => point(g.index.getX(i + k))); if (i < bare && (q[0].v[1] < 0.3 || q[0].v[1] > 1.432)) continue; // no sandals, and no strings round her neck
-    fine(q, t.figure === 'bare' ? 3 : 0);
+    fine(q, t.figure === 'bare' ? 2 : 0);
   }
   const G = new THREE.BufferGeometry(); for (const [k, a] of Object.entries(out)) G.setAttribute(k, k === 'skinIndex' ? new THREE.Uint16BufferAttribute(a, 4) : new THREE.Float32BufferAttribute(a, k === 'skinWeight' ? 4 : 3)); (c ? t.tight : t.skin).push(G); return t;
 }

@@ -3,7 +3,7 @@ import { EGGS } from './eggs.js';
 /** What is in Lily's closet. The first of every list is what she always wears. Colours are [id, name, colour]; null leaves hers as it is. */
 export const DYES = [['black', 'Black', null], ['white', 'White', '#e8e6e2'], ['cherry', 'Cherry', '#b3202c'], ['orange', 'Orange', '#d9651d'], ['butter', 'Butter', '#e6bf4b'], ['forest', 'Forest', '#2c6242'], ['ice', 'Ice', '#7fb9dc'], ['cobalt', 'Cobalt', '#2a4bb0'], ['lilac', 'Lilac', '#a585d6'], ['pink', 'Pink', '#e2648f']];
 /** Those that are found together with another: [that one, name]. */
-export const WITH = { tidewinter: ['tidecaller', 'Katara (winter)'], gwensummer: ['nightsilk', 'Spider-Gwen (summer)'], catsummer: ['felicia', 'Black Cat (summer)'], magiksummer: ['ember', 'Magik (summer)'] };
+export const WITH = { tidewinter: ['tidecaller', 'Katara (winter)'], gwensummer: ['nightsilk', 'Spider-Gwen (summer)'], catsummer: ['felicia', 'Black Cat (summer)'], magiksummer: ['ember', 'Magik (summer)'], beachday: ['bikini', 'Beach day'] };
 const named = (list, first) => [[list[0][0], first, list[0][2]], ...list.slice(1)];
 
 /** Each tab of the closet: the keys it sets, and what can be chosen for them. `view` is what the camera shows meanwhile. */
@@ -105,6 +105,7 @@ export const SAYS = {
   suit: [['Let\'s circle back to how good I look.', 'smug'], ['You\'re hired. The hours are terrible. The boss is gorgeous.', 'wink']],
   president: [['My first law: longer lifts. With you in them.', 'smug'], ['No comment. ...Fine, one comment. I look *electable*.', 'wink']],
   bikini: [['It\'s minus eight, and I regret nothing. Hurry up, though.', 'grimace'], ['Sandals, on a snowboard. Don\'t tell my professors.', 'smug']],
+  beachday: [['Sunglasses up, towel down. The snow is just *very* cold sand.', 'smug'], ['Nobody talks to me until I\'ve found my parasol.', 'wink']],
   phoenix: [['I died twice and came back with better hair.', 'smug'], ['Land it clean and I catch fire a bit. It\'s fine. It\'s *fine*.', 'joy']],
   psylocke: [['I can read your mind, piggy. It\'s mostly soup.', 'smug'], ['See a pink butterfly? Then we nearly hit something.', 'wink']],
   rogue: [['No touching. ...The *gloves*, piggy. They stay on for a reason.', 'smug'], ['That\'s two trees, sugar. I only hugged them.', 'wink']],
