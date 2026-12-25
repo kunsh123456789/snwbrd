@@ -92,7 +92,7 @@ export class Tailor {
   ball(r, at, color, hold = 'head', scale = [1, 1, 1], detail = 1) { return this.add(new THREE.IcosahedronGeometry(r, detail).scale(...scale).translate(...at), color, hold); }
   /** A tube through points, `r` thick at each. */
   tube(points, r, color, hold, sides = 7) {
-    const rows = points.map((p, i) => { const a = _a.fromArray(points[Math.max(0, i - 1)]), t = new THREE.Vector3().fromArray(points[Math.min(points.length - 1, i + 1)]).sub(a).normalize(), u = new THREE.Vector3(0.13, 0.2, 1).cross(t).normalize(), v = t.clone().cross(u), k = Array.isArray(r) ? r[i] : r; return Array.from({ length: sides }, (_, j) => new THREE.Vector3().fromArray(p).addScaledVector(u, k * Math.cos(j / sides * 6.2832)).addScaledVector(v, k * Math.sin(j / sides * 6.2832))); });
+    const rows = points.map((p, i) => { const a = _a.fromArray(points[Math.max(0, i - 1)]), t = new THREE.Vector3().fromArray(points[Math.min(points.length - 1, i + 1)]).sub(a).normalize(), u = new THREE.Vector3(0.13, 0.2, 1).cross(t).normalize(), v = u.clone().cross(t), k = Array.isArray(r) ? r[i] : r; return Array.from({ length: sides }, (_, j) => new THREE.Vector3().fromArray(p).addScaledVector(u, k * Math.cos(j / sides * 6.2832)).addScaledVector(v, k * Math.sin(j / sides * 6.2832))); });
     return this.add(skinOf(rows, true, true), color, hold);
   }
   /** Where the middle of her left leg is at a height, and which bones move it there. */

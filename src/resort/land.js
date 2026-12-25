@@ -35,6 +35,24 @@ export const HILL = { x: 90, z: 50, r: 31, high: 6 };
 export const PIPE = { x: 64, z0: 88, z1: 134, floor: 4.5, wall: 10, deck: 11.5, foot: 18, high: 3 };
 export const ROLLERS = [{ x: 47, z0: 138, z1: 183, half: 5, long: 9, high: 0.75 }, { x: 74, z0: -28, z1: 8, half: 6, long: 9, high: 0.7 }];
 
+/** The ice slide, once it has been paid for (build/plans.js): the middle of it from its top down, how high it begins, how wide the ice is and how far out the banks go. */
+export const SLIDE = { on: false, high: 4, half: 1.7, bank: 1.05, edge: 3, line: [], long: 0 };
+{ const at = [[-23, 141], [-23.2, 150], [-25.6, 156], [-26.5, 162], [-26, 168], [-29.5, 175], [-26.5, 182], [-27.5, 188], [-31, 193], [-33, 199]]; // rounded off between these
+  const cat = (a, b, c, d, t) => 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3), P = (i) => at[Math.min(at.length - 1, Math.max(0, i))];
+  for (let i = 0; i < at.length - 1; i++) for (let j = 0; j < 4; j++) SLIDE.line.push([0, 1].map((k) => cat(P(i - 1)[k], P(i)[k], P(i + 1)[k], P(i + 2)[k], j / 4))); SLIDE.line.push(at.at(-1));
+  let u = 0; SLIDE.line.forEach((p, i) => { if (i) u += Math.hypot(p[0] - SLIDE.line[i - 1][0], p[1] - SLIDE.line[i - 1][1]); p.push(u); }); SLIDE.long = u; }
+/** Metres down it and away from its middle, or null where it is not. */
+export function slideAt(x, z) {
+  if (!SLIDE.on || x < -42 || x > -14 || z < 126 || z > 203) return null; let best = 1e9, u = 0;
+  for (let i = 1; i < SLIDE.line.length; i++) { const [ax, az, au] = SLIDE.line[i - 1], [bx, bz, bu] = SLIDE.line[i], dx = bx - ax, dz = bz - az, k = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)), d = Math.hypot(x - ax - dx * k, z - az - dz * k); if (d < best) { best = d; u = au + (bu - au) * k; } }
+  return [u, best];
+}
+/** The snow heaped up for it. */
+export function heaped(x, z) {
+  const at = slideAt(x, z); if (!at) return 0; const [u, d] = at, t = u / SLIDE.long, h = SLIDE.high * (1 - step(0.04, 0.8, t)), out = 1.6 + 0.6 * h, end = 1 - step(0.86, 1, t); if (d > SLIDE.edge + out) return 0;
+  return (h + SLIDE.bank * step(SLIDE.half * 0.55, SLIDE.edge, d) * end) * (1 - step(SLIDE.edge, SLIDE.edge + out, d));
+}
+
 /** Metres along (from the foot) and across, for something that points along `rot`. */
 export function along(o, x, z) { const s = Math.sin(o.rot), c = Math.cos(o.rot), dx = x - o.x, dz = z - o.z; return [dx * s + dz * c, dx * c - dz * s]; }
 export const rise = (r, u) => r.high * clamp(u / r.run) ** 1.6;
@@ -47,7 +65,7 @@ export function bare(x, z) {
   { const d = Math.hypot(x - HILL.x, z - HILL.z) / HILL.r; if (d < 1) h = HILL.high * 0.5 * (1 + Math.cos(Math.PI * d)); }
   { const P = PIPE, d = Math.abs(x - P.x); if (d < P.foot && z > P.z0 && z < P.z1) { const k = d < P.floor ? 0 : d < P.wall ? ((d - P.floor) / (P.wall - P.floor)) ** 2 : 1 - step(P.deck, P.foot, d); h = Math.max(h, P.high * k * step(P.z0, P.z0 + 9, z) * (1 - step(P.z1 - 9, P.z1, z))); } }
   for (const r of ROLLERS) if (z > r.z0 && z < r.z1) { const v = Math.abs(x - r.x); if (v < r.half + 3) h = Math.max(h, r.high * 0.5 * (1 - Math.cos(((z - r.z0) / r.long) * 2 * Math.PI)) * (1 - step(r.half, r.half + 3, v))); }
-  return tiers(z) + h + rim(x, z);
+  return tiers(z) + h + heaped(x, z) + rim(x, z);
 }
 /** The ramp under x, z, if any: a little is added past the lip and the sides, so that a grid of half metres has the edge where it is drawn. */
 export function rampAt(x, z, more = 0) {
@@ -60,6 +78,7 @@ export function sheet(x, z) { const out = Math.max(Math.abs(x) - YARD.half, YARD
 /** Boards or a boost strip here: nothing of the snow shows, and the board runs on something hard. */
 export function decked(x, z) {
   if (rampAt(x, z, 0.3)) return true;
+  { const s = slideAt(x, z); if (s && s[1] < SLIDE.half + 0.3 && s[0] < SLIDE.long * 0.98) return true; }
   return BOOSTS.some((b) => { if (Math.abs(x - b.x) + Math.abs(z - b.z) > 6) return false; const [u, v] = along(b, x, z); return Math.abs(u) < PAD.hd + 0.3 && Math.abs(v) < PAD.hw + 0.3; });
 }
 export const world = (x, z) => TERRACE.y + land(x, z - TERRACE.z);

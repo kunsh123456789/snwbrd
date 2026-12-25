@@ -8,7 +8,7 @@ const blob = (g, mat, r, scale, at) => { const m = new THREE.Mesh(new THREE.Icos
 const cone = (g, mat, r, h, at, rot = [0, 0, 0], n = 5) => { const m = new THREE.Mesh(new THREE.ConeGeometry(r, h, n).applyMatrix4(_m.makeRotationFromEuler(_e.set(...rot)).setPosition(...at)), mat); m.castShadow = true; g.add(m); return m; };
 
 /** Four legs and a tail. `keg`: with a little barrel under the chin. */
-function hound({ coat, light, size, ear = 'up', keg = false, long = 1 }) {
+export function hound({ coat, light, size, ear = 'up', keg = false, long = 1 }) {
   const g = new THREE.Group(), body = new THREE.Group(), a = cloth(coat), b = cloth(light), ink = cloth('#17120f'), k = { g, body, legs: [] }; g.add(body);
   blob(body, a, 0.17, [0.95, 1, 1.95 * long], [0, 0.47, -0.02]); blob(body, b, 0.15, [0.9, 1.05, 1], [0, 0.45, 0.2 * long]);
   blob(body, a, 0.1, [0.95, 1.7, 1.15], [0, 0.55, 0.29 * long]);
@@ -47,8 +47,8 @@ export class Life {
   }
   trot(d, dt, her, t) {
     const o = d.o, side = Math.cos(o.heading), fore = Math.sin(o.heading), fond = her && Math.hypot(her.x - d.x, her.z - d.z) < 5 && Math.hypot(her.vx, her.vz) < 0.6 && Math.hypot(her.x - o.x, her.z - o.z) < 7, to = fond ? { x: her.x + (d.x - her.x) / Math.max(0.1, Math.hypot(d.x - her.x, d.z - her.z)) * 0.95, z: her.z + (d.z - her.z) / Math.max(0.1, Math.hypot(d.x - her.x, d.z - her.z)) * 0.95 } : { x: o.x + side * 0.85 + fore * 0.3, z: o.z - fore * 0.85 + side * 0.3 };
-    const dx = to.x - d.x, dz = to.z - d.z, far = Math.hypot(dx, dz); if (far > 14 && !fond) { d.x = to.x; d.z = to.z; }
-    const want = far > 0.3 ? Math.min(3.6, far * 2.2) : 0; d.speed += (want - d.speed) * (1 - Math.exp(-6 * dt)); if (far > 0.12) { d.heading += clamp(turn(d.heading, Math.atan2(dx, dz)) * 6, -7, 7) * dt; const s = Math.min(d.speed * dt, far); d.x += dx / far * s; d.z += dz / far * s; } else if (fond) d.heading += clamp(turn(d.heading, Math.atan2(her.x - d.x, her.z - d.z)) * 4, -4, 4) * dt; this.stroll.keepOut(Object.assign(d, { who: d.who ?? {} }));
+    const dx = to.x - d.x, dz = to.z - d.z, far = Math.hypot(dx, dz); if (far > (d.leash ?? 14) && !fond) { d.x = to.x; d.z = to.z; }
+    const want = far > 0.3 ? Math.min(d.fast ?? 3.6, far * 2.2) : 0; d.speed += (want - d.speed) * (1 - Math.exp(-6 * dt)); if (far > 0.12) { d.heading += clamp(turn(d.heading, Math.atan2(dx, dz)) * 6, -7, 7) * dt; const s = Math.min(d.speed * dt, far); d.x += dx / far * s; d.z += dz / far * s; } else if (fond) d.heading += clamp(turn(d.heading, Math.atan2(her.x - d.x, her.z - d.z)) * 4, -4, 4) * dt; this.stroll.keepOut(Object.assign(d, { who: d.who ?? {} }));
     d.phase += d.speed * dt * 5.5 / d.size; const go = clamp(d.speed / 0.8, 0, 1); d.still = d.speed < 0.15 ? (d.still ?? 0) + dt : 0; d.sit += ((d.still > 1.2 ? 1 : 0) - d.sit) * (1 - Math.exp(-5 * dt));
     d.g.position.set(d.x, land(d.x, d.z) + 0.02 * go * Math.abs(Math.sin(d.phase)), d.z); d.g.rotation.y = d.heading; d.body.rotation.x = -0.5 * d.sit; d.body.position.set(0, -0.09 * d.sit, 0); const drop = d.sit; // sitting: the back end goes down, the front legs stay up
     d.legs.forEach((l, i) => { l.rotation.x = 0.6 * go * Math.sin(d.phase + (i === 0 || i === 3 ? 0 : Math.PI)) + (i < 2 ? 0.5 : -0.95) * drop; }); d.tail.rotation.set(-0.5 + 0.3 * d.sit, 0.55 * Math.sin(t * (fond ? 17 : 7)) * (fond || d.still > 1 ? 1 : 0.4), 0); d.head.rotation.set((fond ? -0.35 : 0) + 0.42 * d.sit + 0.05 * Math.sin(t * 5), fond ? 0 : 0.4 * Math.sin(t * 0.5 + d.size * 9) * d.sit, fond ? 0.22 * Math.sin(t * 1.3) : 0);

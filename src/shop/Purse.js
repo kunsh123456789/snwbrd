@@ -10,11 +10,13 @@ export class Purse {
   get snack() { return this.p.snack ?? null; }
   /** Before the run itself is noted. */
   earn(points) { this.save.note({ earned: Math.round(this.earned + Math.max(0, points)) }); }
+  /** What it costs today: `deals` are the market's offers, { id: price }. */
+  price(id) { return this.deals?.[id] ?? good(id).price; }
   has(id) { return !!this.p.bought?.[id]; }
   /** 'have', 'eaten' (a snack is still at work), 'short' or null: why it cannot be bought now. */
-  why(id) { const g = good(id); const short = this.left < g.price ? 'short' : null; return g.kind === 'snack' ? (this.snack ? 'eaten' : short) : g.kind === 'bake' ? short : this.has(id) ? 'have' : this.left < g.price ? 'short' : null; }
+  why(id) { const g = good(id), price = this.price(id); const short = this.left < price ? 'short' : null; return g.kind === 'snack' ? (this.snack ? 'eaten' : short) : g.kind === 'bake' ? short : this.has(id) ? 'have' : short; }
   buy(id) {
-    if (this.why(id)) return false; const g = good(id), paid = { earned: this.earned, spent: (this.p.spent ?? 0) + g.price };
+    if (this.why(id)) return false; const g = good(id), paid = { earned: this.earned, spent: (this.p.spent ?? 0) + this.price(id) };
     this.save.note(g.kind === 'bake' ? paid : g.kind === 'snack' ? { ...paid, snack: id } : { ...paid, bought: { ...this.p.bought, [id]: 1 } }); return true;
   }
   /** For something that is not on a list: a print from the photo booth. */

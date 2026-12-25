@@ -75,6 +75,7 @@ export const SAYS = {
   harley: [['Hiya, puddin\'! ...I\'ve been waiting all week to say that.', 'joy'], ['It\'s a croquet mallet. I don\'t play croquet.', 'smug']],
   toph: [['I don\'t need to see you to know you\'re staring. I can feel it in my feet.', 'smug'], ['Rails are metal. I bend metal. You do the maths, piggy.', 'wink']],
   yeti: [['Rawr. No photos. ...Okay, one. My left side.', 'wink'], ['It\'s warm in here. There\'s room for two. Barely.', 'content']],
+  icequeen: [['Cold hands, cold crown, *very* warm underneath.', 'wink'], ['I decree that you look at me. ...You were ahead of the law. Good piggy.', 'smug']],
   champion: [['Every run on this mountain. Mine. I had it embroidered.', 'smug'], ['You may kiss the cup. *Only* the cup. For now.', 'wink']],
   aviator: [['This is your captain speaking. Hands inside the vehicle. For *now*.', 'wink'], ['Fur collar, warm leather. I\'ve never landed gently and I won\'t start today.', 'smug']],
   neon: [['I can\'t see a thing in this visor and I have never looked better.', 'joy'], ['It\'s called a bum bag. No, you may not check.', 'smug']],

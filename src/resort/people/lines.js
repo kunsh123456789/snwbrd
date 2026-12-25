@@ -1,3 +1,4 @@
+import { MOVED } from '../build/plans.js';
 import { MORE } from './chatter.js';
 
 /**
@@ -40,7 +41,7 @@ const FIRST = {
 };
 
 /** What each of them says, one after the other: these, then what stands in chatter.js. */
-export const TALK = Object.fromEntries([...new Set([...Object.keys(FIRST), ...Object.keys(MORE)])].map((id) => [id, [...(FIRST[id] ?? []), ...(MORE[id] ?? [])]]));
+export const TALK = { ...Object.fromEntries([...new Set([...Object.keys(FIRST), ...Object.keys(MORE)])].map((id) => [id, [...(FIRST[id] ?? []), ...(MORE[id] ?? [])]])), ...MOVED };
 
 /** Something is not right up there. Rare, and not at first. */
 export const HINTS = {
