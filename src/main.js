@@ -829,12 +829,12 @@ const animals = new Animals({ things: () => wild.terrain.things, on: (kind) => {
 const beyond = new Beyond({ rider, wild, progress: () => save.progress, note: (c) => save.note(c), many: () => (LITE.value ? 8 : 14), on: (what, a, b) => outThere[what](a, b) }), sitesView = new SitesView(gfx.scene), eventsView = new EventsView(gfx.scene, beyond);
 animals.herd = beyond.herd;
 const tell = (lines, chance = 1) => { if (!chatter.line && Math.random() < chance) lily(chatter.pick(lines)); }, dipped = { on: false }, outThere = {
-  land(kind, new_) { const l = LAND[kind]; trickHud.shout(l.name, 'praise', new_ ? 4 : 2, 2.2); fx.all(new_ ? chime.learnt() : chime.step()); if (new_) lily(l.say[0]); else tell(l.say.slice(1), 0.5); },
-  site(s, new_) { trickHud.shout(s.name, new_ ? 'praise' : 'small', new_ ? 4 : 2, 2); if (new_) { fx.all(chime.learnt()); toSay.push(SIGHTS[s.kind]); } if (s.kind === 'cave') hint('throat', 'Down the hole'); },
+  land(kind, new_) { const l = LAND[kind]; trickHud.shout(l.name, 'praise', new_ ? 4 : 2, 2.2); fx.all(new_ ? chime.learnt() : chime.step()); if (new_) sayAfter(l.say[0]); else tell(l.say.slice(1), 0.5); },
+  site(s, new_) { trickHud.shout(s.name, new_ ? 'praise' : 'small', new_ ? 4 : 2, 2); if (new_) { fx.all(chime.learnt()); sayAfter(SIGHTS[s.kind]); } if (s.kind === 'cave') hint('throat', 'Down the hole'); },
   find(f, p) { eventsView.hide(f, p); if (f) hint('find', 'Something is hidden here. Follow the light'); },
   found(f) {
     fx.all(chime.learnt()); sparks.ring(feet(), rider.state.velocity, 60, 10, GOLD); if (f.kind === 'outfit') { eggs.find(f.id); trickHud.shout(`New outfit: ${f.name}`, 'praise', 5, 3); } else if (f.kind === 'part') trickHud.shout(`New part: ${f.name}`, 'praise', 5, 3); else trickHud.shout(`Clue ${HIDDEN.filter((q) => q.kind === 'clue' && save.progress.finds?.[q.id]).length} of ${CLUES}: ${f.name}`, 'praise', 5, 3);
-    toSay.length = 0; lily(f.say); if (f.kind === 'clue' && HIDDEN.every((q) => q.kind !== 'clue' || save.progress.finds?.[q.id])) toSay.push(ALL_CLUES); if (f.kind === 'part') { deeds.had.add(f.id); deeds.after?.(); }
+    toSay.length = 0; sayAfter(f.say, 2.6); if (f.kind === 'clue' && HIDDEN.every((q) => q.kind !== 'clue' || save.progress.finds?.[q.id])) setTimeout(() => toSay.push(ALL_CLUES), 9000); if (f.kind === 'part') { deeds.had.add(f.id); deeds.after?.(); }
   },
   feat(what, n) { tricks.beyond(what, typeof n === 'number' && what === 'roof' ? n : 1); if (what === 'fallen' && !calmly.matches) linger(0.5, 0.4); },
   chase(what) {
@@ -855,6 +855,9 @@ const tell = (lines, chance = 1) => { if (!chatter.line && Math.random() < chanc
   best() { trickHud.shout('New record', 'fire', 5, 2.2); fx.all(ring.special()); sparks.ring(feet(), rider.state.velocity, 60, 10, GOLD); tell(FURTHER); }, passed() { fx.all(ring.near()); tell([PASSED]); },
   fell() { eventsView.plant(save.progress.mark, save.progress.fell); }, hear([name, gain, rate]) { fx.play({ name, gain, rate: rate * (0.85 + 0.3 * Math.random()) }); },
 };
+/** What she says once a big title is out of the way. */
+const after = []; const sayAfter = (line, t = 2.2) => { after.length = 0; after.push({ line, t }); };
+function afterwards(dt) { const a = after[0]; if (a && (a.t -= dt) <= 0) { after.length = 0; if (chatter.line) toSay.push(a.line); else lily(a.line); } }
 /** The avalanche is behind her, where nobody looks: snow comes in at the edges, the ground shakes, and it says how far off it is. */
 const slideEdge = document.createElement('div'); slideEdge.id = 'slide-edge'; slideEdge.setAttribute('aria-hidden', 'true'); document.body.append(slideEdge); slideEdge.append(document.createElement('b'));
 let rumble = 0; function slideFeel(dt, on) {
@@ -877,7 +880,7 @@ function terrainFeats(dt, s) {
 /** Outside the village. Before each step of the physics. */
 const roam = { along: 0, most: 0, told: 0, times: 0, near: [] };
 function wildRide(dt) {
-  const s = rider.state, p = s.position, v = s.velocity, fast = Math.hypot(v.x, v.z); riderView.lean = 0; wild.follow(p); wreck.step(dt, rider, wild.terrain.things); animals.update(dt, p, v); terrainFeats(dt, s); beyond.step(dt);
+  const s = rider.state, p = s.position, v = s.velocity, fast = Math.hypot(v.x, v.z); riderView.lean = 0; wild.follow(p); wreck.step(dt, rider, wild.terrain.things); animals.update(dt, p, v); terrainFeats(dt, s); beyond.step(dt); afterwards(dt);
   // Close to a tree is close to a tree, whichever way she goes: seen along her own way.
   roam.along += fast * dt; roam.near.length = 0;
   if (fast > 4) for (const t of wild.terrain.things) { const x = t.x - p.x, z = t.z - p.z, g = t.g ??= { kind: t.kind, size: t.size }; g.down = t.down; g.s = roam.along + (x * v.x + z * v.z) / fast; g.x = (x * v.z - z * v.x) / fast; roam.near.push(g); }
