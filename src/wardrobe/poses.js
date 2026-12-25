@@ -16,7 +16,7 @@ const TIP = { hand: 'fingers', foot: null }, clean = (n) => THREE.PropertyBindin
 export function solve(model, pose) {
   let skin; model.traverse((o) => { if (!skin && o.isSkinnedMesh) skin = o; });
   const bones = skin.skeleton.bones, bind = new Map(bones.map((b, i) => { const m = skin.skeleton.boneInverses[i].clone().invert(), at = new THREE.Vector3(), q = new THREE.Quaternion(); m.decompose(at, q, new THREE.Vector3()); return [b, { at, q }]; }));
-  const named = (o) => Object.fromEntries(Object.entries(o ?? {}).map(([n, v]) => [clean(n), v])), turn = named(pose.turn), aim = named(pose.aim), out = new Map(), moved = new Map(), world = new Map();
+  const named = (o) => Object.fromEntries(Object.entries(o ?? {}).map(([n, v]) => [clean(n), v])), turn = named(pose.turn), aim = named(pose.aim), twist = named(pose.twist), out = new Map(), moved = new Map(), world = new Map();
   for (const b of bones) { // parents come first
     const rest = bind.get(b); if (!rest) continue;
     const up = moved.get(b.parent) ?? new THREE.Quaternion(), by = up.clone();
@@ -25,6 +25,7 @@ export function solve(model, pose) {
       const stem = b.name.replace(/[LR]$/, ''), next = b.children.find((c) => c.isBone && (TIP[stem] ? c.name.startsWith(TIP[stem]) : true) && bind.has(c));
       const along = next ? bind.get(next).at.clone().sub(rest.at) : stem === 'foot' ? new THREE.Vector3(0, -0.35, 1) : rest.at.clone().sub(bind.get(b.parent).at);
       by.premultiply(_a.setFromUnitVectors(along.normalize().applyQuaternion(up), _v.set(...aim[b.name]).normalize()));
+      if (twist[b.name]) by.premultiply(_a.setFromAxisAngle(_v, twist[b.name])); // `twist`: and turned round the way it points
     }
     moved.set(b, by); const now = by.clone().multiply(rest.q); world.set(b, now);
     const over = world.get(b.parent); if (over && (aim[b.name] || /^(hips|spine|chest|neck|head|shoulder|upper_arm|forearm|hand|thigh|shin|foot)/.test(b.name))) out.set(b, over.clone().invert().multiply(now));

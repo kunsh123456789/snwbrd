@@ -48,6 +48,10 @@ export const STANCES = {
   glance: { on: [0.2, 0.2], still: true, mood: 'bored', hips: [0, 0.11, 0], turn: { hips: [0, 0.1, 0], spine: [0, 0.4, 0], chest: [0, 0.85, -0.04], neck: [0, 1.4, 0], head: [0.04, 1.95, 0.1] },
     aim: { 'thigh.L': [0.2, -0.1, 0.96], 'thigh.R': [-0.12, -0.1, 0.96], 'shin.L': [0.02, -0.98, -0.12], 'shin.R': [-0.02, -0.98, 0.1], 'foot.L': [0.1, -0.5, 0.86], 'foot.R': [-0.1, -0.5, 0.86],
       'upper_arm.L': [0.75, -0.62, -0.2], 'upper_arm.R': [0.15, -0.85, 0.5], 'forearm.L': [0.35, -0.75, 0.55], 'forearm.R': [0.45, 0.02, 0.9], 'hand.L': [0.3, -0.5, 0.8], 'hand.R': [0.4, -0.2, 0.9] } },
+  // eyes on the screen, one hand back over her own shoulder: elbow up in front, forearm folded over it, as far as an arm goes
+  shoulder: { on: [0.2, 0.2], still: true, mood: 'bored', hips: [0, 0.11, 0], turn: { hips: [0.02, 0, 0], spine: [0.02, -0.06, 0.02], chest: [0.02, -0.14, 0.05], neck: [0.06, -0.04, 0.02], head: [0.08, 0, 0.04] },
+    aim: { 'thigh.L': [0.16, -0.1, 0.96], 'thigh.R': [-0.16, -0.1, 0.96], 'shin.L': [0.02, -0.98, -0.12], 'shin.R': [-0.02, -0.98, 0.1], 'foot.L': [0.1, -0.5, 0.86], 'foot.R': [-0.1, -0.5, 0.86],
+      'upper_arm.L': [0.22, -0.9, 0.36], 'forearm.L': [-0.14, -0.08, 0.98], 'hand.L': [-0.05, -0.25, 0.96], 'upper_arm.R': [-0.62, 0.3, 0.72], 'forearm.R': [-0.02, 0.62, -0.78], 'hand.R': [0.02, 0.3, -0.95], 'fingers.R': [0.55, 0.82, -0.1], 'tips.R': [0.42, 0.2, 0.88] }, twist: { 'forearm.R': 1, 'hand.R': 1.04 } },
   // on the floor on a cushion, knees up, arms round them
   huddle: { on: [0.5, 0.5], hips: [0, 0.1, 0], turn: { hips: [0.1, 0, 0], spine: [0.32, 0, 0], chest: [0.42, 0, 0.02], neck: [0.2, 0, 0], head: [0.1, 0, 0.07] },
     aim: { 'thigh.L': [-0.06, 0.76, 0.64], 'thigh.R': [0.06, 0.76, 0.64], 'shin.L': [0.0, -0.94, 0.34], 'shin.R': [0.0, -0.94, 0.34], 'foot.L': [0.08, -0.35, 0.94], 'foot.R': [-0.08, -0.35, 0.94],

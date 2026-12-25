@@ -58,7 +58,7 @@ export class EndAct {
     if (name === 'slip') { sound.rec('clip', 0.5, 1.4, 0.55); sound.rec('metal', 0.35, 1.6, 0.95); }
     if (name === 'heard') this.glance('look');
     if (name === 'creep') { this.kind = null; lab.body.hands.group.visible = false; this.cuffs = 0; }
-    if (name === 'taser') { this.kind = 'taser'; this.glance('away'); sound.rec('cloth', 0.4, 1.4); }
+    if (name === 'taser') { this.kind = 'taser'; guide.staying.stance = 'shoulder'; sound.rec('cloth', 0.4, 1.4); }
     if (name === 'zap') { this.kind = 'zap'; this.shake = 1; glass.stay('zap'); [90, 97, 184].forEach((f) => sound.tone(f, f * 1.02, 0.8, 0.09, 'sawtooth')); sound.tone(3200, 2100, 0.7, 0.02, 'square'); sound.yell(2); }
     if (name === 'excited' || name === 'mmf') { c.skier.mmf(); if (name === 'excited') for (const d of [0.05, 0.25, 0.45, 0.65]) sound.rec('metal', 0.35, 0.9, d); }
     if (name === 'rattled') { c.skier.look = 0.9; c.skier.mmf(); for (const d of [0.05, 0.22, 0.4, 0.58, 0.75]) sound.rec('metal', 0.45, 0.85, d); }
@@ -87,7 +87,7 @@ export class EndAct {
     if (c.eyelet.visible) { const lit = Math.floor((this.beep += dt) / 0.42) % 2 === 0; if (lit !== this.was) { this.was = lit; c.eyelet.scale.setScalar(lit ? 1.7 : 0.7); c.eyelet.halo.visible = lit; c.eyelet.halo.scale.setScalar(this.name === 'out' ? 0.42 : 0.18); c.eyelet.material.color.set(lit ? '#ff3b2a' : '#4a0f0a'); if (lit) lab.sound.tone(1560, 1560, 0.07, 0.035, 'square'); } }
     if (this.lift !== null && this.lift !== undefined) { this.lift += dt; const v = ease(this.lift, 0.7, 1.5), h = c.cushion.userData.home; c.cushion.position.set(h.x + 0.5 * v, h.y + 1.5 * v * v, h.z + 0.4 * v); c.cushion.rotation.z = -0.5 * v; if (v >= 1) c.cushion.visible = false; } else c.cushion.rotation.z = 0;
     const dir = camera.getWorldDirection(V()), yaw = Math.atan2(-dir.x, -dir.z), eye = camera.position, near = (x, y, z) => V(x, y, -z).applyAxisAngle(UP, yaw).add(eye); this.eye = eye; this.yaw = yaw;
-    if (this.kind === 'part' || this.kind === 'sleeve') this.tug(dt, near, yaw, u); else if (this.kind === 'bound') this.bound(near, yaw); else if (this.kind === 'taser' || this.kind === 'zap') this.zapping(camera);
+    if (this.kind === 'part' || this.kind === 'sleeve') this.tug(dt, near, yaw, u); else if (this.kind === 'bound') this.bound(near, yaw);
   }
   /** One end each. */
   tug(dt, near, yaw, u = this.u ?? 0) {
@@ -110,10 +110,11 @@ export class EndAct {
     const [a, b] = wrists; m.links.forEach((o, i) => { const v = (i + 0.5) / m.links.length; o.visible = !steel && drop < 0.7; o.position.lerpVectors(a, b, 0.2 + 0.6 * v); o.position.y -= 0.042 + 0.045 * 4 * v * (1 - v) * (1 - pull) + drop; o.rotation.set(o.userData.turn, yaw, 0, 'YXZ'); });
     m.bar.visible = !!steel && drop < 0.7; if (steel) { m.bar.position.lerpVectors(a, b, 0.5); m.bar.position.y -= 0.002 + drop; m.bar.rotation.set(0, yaw, 0); m.bar.scale.x = a.distanceTo(b) * 0.62; }
   }
-  /** Over her shoulder, without looking. */
-  zapping(camera) {
-    const { lab, made: m, t } = this, { guide } = lab, g = guide.group, k = this.kind === 'zap' ? 1 : ease(t, 0.05, 0.5), at = g.localToWorld(V(-0.3, 0.98, -0.3)); guide.reach = { at, mix: k }; m.taser.visible = k > 0.35; if (!guide.hand) return;
-    guide.hand.updateWorldMatrix(true, false); const palm = guide.hand.getWorldPosition(V()), way = camera.position.clone().sub(palm).normalize(); m.taser.position.copy(palm).addScaledVector(way, 0.09).add(V(0, 0.035, 0)); m.taser.quaternion.setFromUnitVectors(V(0, 0, -1), way);
+  /** Over her shoulder, without looking: in her fist, once her arm is there (after LabGuide.update). */
+  held() {
+    if (!this.on || (this.kind !== 'taser' && this.kind !== 'zap')) return; const { lab, made: m, t } = this, hand = lab.guide.hand; if (!hand) return; m.taser.visible = this.kind === 'zap' || t > 0.12;
+    hand.updateWorldMatrix(true, false); const thumb = V().setFromMatrixColumn(hand.matrixWorld, 0).normalize().negate(), way = V().setFromMatrixColumn(hand.matrixWorld, 1).normalize(), palm = V().crossVectors(thumb, way);
+    m.taser.position.copy(hand.getWorldPosition(V())).addScaledVector(way, 0.08).addScaledVector(palm, 0.032).addScaledVector(thumb, 0.055).addScaledVector(way, 0.04); m.taser.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(V().crossVectors(thumb, way.clone().negate()), thumb, way.clone().negate()));
     const live = this.kind === 'zap' || t > 0.6, p = m.arc.geometry.attributes.position; m.arc.visible = live; m.spark.intensity = live ? 0.3 + 0.25 * Math.random() : 0; if (!live) return;
     if (Math.floor(t / 0.24) !== this.crack) { this.crack = Math.floor(t / 0.24); if (this.kind === 'taser') lab.sound.tone(2600, 1400, 0.05, 0.03, 'square'); }
     for (let i = 0; i < p.count; i += 2) { const n = i / p.count, j = () => (Math.random() - 0.5) * 0.016; p.setXYZ(i, lerp(-0.011, 0.011, n), 0.006 + j(), -0.104 + j()); p.setXYZ(i + 1, lerp(-0.011, 0.011, n + 2 / p.count), 0.006 + j(), -0.104 + j()); } p.needsUpdate = true;

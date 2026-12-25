@@ -888,7 +888,7 @@ export class Lab {
 
     if (this.slap.on) this.slap.update(dt); else if (this.tale) { this.quiet = 0; this.tale.update(dt); this.walkIn(dt); } else if (!this.show.on) this.stare(dt); this.show.update(dt); if (this.asking > 0 && (this.asking -= dt) <= 0) this.ask(false);
     this.scream.update(dt); this.body.update(dt, this.camera); this.endact.update(dt, this.camera, this.playing.game && this.playing.kind === 'mash' ? this.playing.game.u : undefined); this.desk.update(dt, this.camera); if (this.tale) { const m = this.playing.game; if (m && this.playing.kind === 'mash') this.desk.u = m.u; if (m && this.playing.kind === 'beat') this.desk.shine = m.shine; this.desk.note = m && (this.playing.kind === 'hold' || this.playing.kind === 'sneak') ? m : null; if (m && this.playing.kind === 'tap') this.desk.press(this.playing.part, m.u); this.dash = m && (this.playing.kind === 'run' || (this.playing.kind === 'sneak' && this.endact.on)) ? m.u : 0; if (m && this.playing.kind === 'still') { this.turned.x = this.turned.tx = 0.22 * m.x; this.roll = 0.16 * m.x; } else this.roll = 0; this.playing.update(dt); } if (this.buzzing > 0 && (this.buzzing -= dt) > 0 && (this.buzzed -= dt) <= 0) { this.buzzed = 0.42; this.sound.tone(92, 96, 0.34, 0.09, 'sawtooth'); this.sound.tone(184, 190, 0.34, 0.03, 'square'); } this.glass.update(dt); if (this.oil.update(dt, this.time)) this.sound.glass();
-    this.guide.update(dt);
+    this.guide.update(dt); this.endact.held();
     this.speak(dt);
     const face = this.screen(this.guide.headPoint(_w));
     this.ui.moveBubble(face, this.size, this.dressing || this.tuned ? 2 : this.line && this.now?.[3] ? -1 : face.x < 0 ? -1 : face.x > this.size.w ? 1 : 0);
