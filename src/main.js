@@ -47,8 +47,6 @@ import { SceneRenderer, VILLAGE_SUN } from './render/Scene.js';
 import { RiderView } from './render/RiderView.js';
 import { Things } from './render/Things.js';
 import { Operator } from './render/Operator.js';
-import { OwnHands } from './story/OwnHands.js';
-import { WhoIsWho } from './hud/WhoIsWho.js';
 import { aimOf, rushOf } from './render/speed.js';
 import { Smash, BREAKS } from './sim/Smash.js';
 import { Bop, feel } from './hud/Bop.js';
@@ -333,7 +331,7 @@ function trickNews(what, v, m) {
   switch (what) {
     case 'sketchy': flair.sketchy(riderView, place.fx.spray); snaps.drop(); deeds.did('falls'); sketchy = spoilt = true; score.fell(); riderView.anim?.play('Wobble'); shake(0.16); break;
     case 'touch': fx.all(thump(v.hard)); shake(0.03 + 0.17 * v.hard); place.fx.spray.slam(v.hard); if (v.hard > 0.55 && v.clean) linger(0.05 + 0.05 * v.hard, 0.3); break; // every landing, trick or none
-    case 'landed': { if (score.on && place === hill) light.landed(score.time, { points: tricks.total, perfect: !!tricks.perfect, names: v.items.filter((i) => !i.bonus).map((i) => i.name) }); const big = flair.landed({ n, points: tricks.total, perfect: tricks.perfect, wild: v.items.some((i) => i.kind === 'wild'), kind: flair.kind, calm: calmly.matches }, riderView, place.fx.spray); if (big > 0.3 || n >= 4) own.cheer(); if (big > 0.45 && !calmly.matches) { cam.punch = Math.max(cam.punch, big); shake(0.05 + 0.08 * big); } }
+    case 'landed': { if (score.on && place === hill) light.landed(score.time, { points: tricks.total, perfect: !!tricks.perfect, names: v.items.filter((i) => !i.bonus).map((i) => i.name) }); const big = flair.landed({ n, points: tricks.total, perfect: tricks.perfect, wild: v.items.some((i) => i.kind === 'wild'), kind: flair.kind, calm: calmly.matches }, riderView, place.fx.spray); if (big > 0.45 && !calmly.matches) { cam.punch = Math.max(cam.punch, big); shake(0.05 + 0.08 * big); } }
       if (snaps.landed(tricks.total)) { fx.play({ name: 'click', gain: 0.5, rate: 1.5 }); trickHud.shout('Photo taken', 'small', 1, 1); } fx.all(stomp(v)); gfx.night.flare(0.25 + 0.12 * n); if (n >= 5 || v.items.some((i) => i.kind === 'wild')) linger(0.16, 0.3); break;
     case 'perfect': deeds.did('perfect'); fx.all(ring.perfect(v)); trickHud.shout(v > 1 ? `Perfect × ${v}` : 'Perfect', '', 2, 1); for (const k of [1, 0.6]) sparks.ring(feet(), s.velocity, 44 + 8 * Math.min(5, v), (8 + Math.min(5, v)) * k, GOLD); sparks.burst(feet(), s.velocity, 22 + 6 * Math.min(5, v), 6, GOLD, { size: 0.13, span: 0.6 }); linger(0.2, 0.2); break;
     case 'soon': fx.all(ring.soon()); sparks.burst(feet(), s.velocity, 10, 2.2, GOLD, { keep: 1, size: 0.09, span: 0.35 }); if (timed < 3 && lessons++ < 5) trickHud.shout('Let go!', 'small', 1, 0.5); break; // only until he has the hang of it
@@ -450,7 +448,7 @@ function fingers(dt) {
 const questList = new Quests(null, { onFold: (open) => save.set('todo', open) }); // goes under the map as soon as there is one
 const setting = {
   mouse: (v) => { look.speed = v; }, picture: (v) => gfx.setPicture(v), phone: (v) => { gfx.setLite(isTouch && v); menu.refresh(); }, sound: (v) => { lab?.setSound(v); finale.sound.on = v; snowSound.set(v); },
-  hands: () => {}, volume: (v) => { music.set(v); jukebox.set(v); snowSound.blast(v); }, name: (v) => naming.set(v), painted: (v) => painted.set(v),
+  volume: (v) => { music.set(v); jukebox.set(v); snowSound.blast(v); }, name: (v) => naming.set(v), painted: (v) => painted.set(v),
   todo: (v) => questList.fold(v), steer: (v) => { touch.wanted = v === 'tilt'; if (v === 'tilt' && !loading.on) askTilt(); else tiltNote(); }, tilt: (v) => { touch.tilt.strength = v; }, folded: (v) => lab?.ui.fold(v), records: (v) => jukebox.shelf.recall(v), bop: (v) => { bop.on = v; }, muffle: (v) => { aloft.on = v; },
   front: (v) => { frontShot.enabled = v; },
   bumps: (v) => { wild.bumps.on = yard.bumps.on = bumps.on = v; }, weather: (v) => { gfx.weather.choose(v); blow(0); }, sky: (v) => { if (v) gfx.weather.hold(v); else gfx.weather.let(); }, sus: (v) => { story.sussy = v; if (!v) { owed = null; stamp.stop(); stamp.show(0); if (errands.on) errands.stop(); } lab?.ui.setJobs(story.jobs); }, ghost: (v) => { haunt.on = v; resort.ui.haunt(v); }, print: (v) => stamp.set(v), camera: (v) => { hold.steady = v === 'steady' || calmly.matches; },
@@ -1131,7 +1129,6 @@ const chatter = new Chatter((text) => naming.say(text)), chatterBox = new Chatte
 resort.talk = new LiftTalk({ camera: gfx.camera, scene: gfx.scene, walker: resort.walker, chatter, fx, still: () => calmly.matches });
 resort.say = (text, face) => chatter.say(text, face);
 /** The side missions out here. */
-const own = new OwnHands(gfx.scene), whoIs = new WhoIsWho(), _head = new THREE.Vector3();
 const carry = new Carry(gfx.scene), errands = resort.task = new Errands({ resort, carry, chatter, fx, look, onDone: (id) => { story.tell(id, ''); if (id === 'garage') { story.reach(10); resort.ui.fade(downTheRoad); } }, shout: (text, glad) => { trickHud.shout(text, glad ? 'praise' : 'fail', 2, 2.2); if (glad) fx.all(chime.learnt()); },
   ride: (x, z) => { const g = resort.groundAt(x, z), p = new THREE.Vector3(x, g.y, z), n = g.normal.clone(); if (resort.active) resort.leave(); else tricks.bank(); resort.onBoard(p, 0, n, 0, 0, 0); } });
 errands.marked = () => stamp.prints > 0; errands.calm = () => calmly.matches;
@@ -1146,16 +1143,6 @@ function errand(dt) {
   errands.place = riderView.group.position; errands.update(dt, foot ? resort.walker.position : errands.place, foot ? null : rider.state.velocity, foot && (!resort.room || errands.inside) && !resort.ui.fading);
   if (carry.own && (lab?.active || resort.title || intro.on || finale.on || (!foot && score.on) || (foot && resort.mode === 'lift'))) carry.clear();
   carry.see(dt, gfx.camera, (errands.on || carry.own) && (clear || errands.shows) && (foot || errands.on), calmly.matches);
-  whoseEyes(dt);
-}
-/** The camera is him, not her: his own hands are in the picture wherever he follows her and they are free, and the first time it is said in so many words. */
-function whoseEyes(dt) {
-  const foot = resort.active, w = resort.walker, s = rider.state, busy = resort.title || resort.opening || finale.on || results.on || toyRace.on || parlour.on || photo.on || stamp.on || lying.now || resort.fitting || resort.ui.fading;
-  const follows = !busy && (foot ? resort.mode !== 'lift' && !resort.talk.on && !resort.clerk && !resort.held && !resort.kneeling && !resort.fireside.on && !errands.staged && !errands.talking : !intro.filming && !tow.held && !tow.mix && cam.frontMix < 0.05 && !tube.at);
-  const v = foot ? Math.hypot(w.velocity.x, w.velocity.z) : s.speed;
-  own.see(dt, gfx.camera, follows && save.settings.hands && !carry.group.visible, { speed: v, foot: foot ? w.phase : null, turn: foot ? 0 : s.lean, flying: !foot && !s.grounded, calm: calmly.matches });
-  if (!save.progress.whoIs && follows && !errands.on && !whoIs.on && (foot ? !resort.room : intro.on || s.grounded)) { whoIs.start(); save.note({ whoIs: true }); own.study(); if (!intro.on) chatter.say('Me in front. You behind me, with my things. Any questions, piggy? No? Good.', 'smug'); }
-  if (whoIs.on) whoIs.update(dt, (foot ? w.group : riderView.group).getObjectByName('head').getWorldPosition(_head), gfx.camera, follows);
 }
 /** The shops: the counter opens beside the stall, and what is bought goes where it belongs. */
 const seller = (id) => (resort.clerk ? resort.clerk.p : resort.people.stroll.people.find((q) => q.who.spot === id)), bag = {}; // `bag`: which of her lines is next
@@ -1403,7 +1390,6 @@ const loop = new Loop({
     if (intro.on && input.consume('KeyX')) skipSlope();
     if (intro.on) finale.await(frameTime, riderView.group.position.z);
     if (!finale.on) finale.machine.update(Math.min(frameTime, 0.05), resort.active || riderView.group.position.z > 500);
-    intro.meet = whoIs.on || !save.progress.whoIs;
     intro.update(frameTime, resort.active ? resort.walker.position.z > SEAM : place === yard, !resort.active);
     if (resort.active && !finale.on) { const w = resort.walker, v = Math.hypot(w.velocity.x, w.velocity.z), free = !resort.title && !resort.opening && resort.mode !== 'lift'; film(frameTime, { speed: v, foot: free ? w.phase : 0, still: !free, indoors: !!resort.room }, free ? 0.75 * resort.beside : 0, w.position); }
     if (finale.on) film(0, { still: true });
@@ -1478,4 +1464,4 @@ Promise.all([within(seen(4), 25000), within(music.fetched, 8000)]).then(() => lo
 
 // Handy for poking at the sim from the browser console.
 gfx.night.on = () => { if (!resort.title && !intro.on && !finale.on && !lab?.active && !chatter.line && !errands.talking && boast <= 0) { lily(chatter.pick(WISHES)); boast = 20; } };
-window.snwbrd = { own, whoIs, frontShot, road, downTheRoad, partIds: ALL, yeti, sighting, snowfight, parlour, arcade, flight, replay, light, watchBest, moods, nightRide, flair, riding, standOn, roofRide, linger, touch, questList, pocket, lilyTime, openTime, bop, aloft, wreckList: () => obstacles.list, ipod, wreck, wrecks, snaps, toyRace, cookieBox, sledge, photo, openPhoto, purse, shopBox, deeds, dial, bolted, trail, toSummit, offBy, gateOf, aboard, hero, birds, lanterns, eggs, postcard, swim, animals, animalsView, feat, rockets, errands, carry, startErrand, goto: (id) => { const r = RUNS.find((o) => o.id === id); newHill(r.seed, r); riding(true); reset(); }, loading, tube, balls, icicles, slide, gaps, wildsView, headlamp, wildView, roam, wild, ghosts, ghostView, haunt, aloft, pipe, lips, groomer, ridesView, tow, bridge, banks, SCENES, LIFTS, quests, gaze, orders, dodge, stamp, lying, fullMap, openMap, whereTo, owe: (why) => { owed = why; spared = -1; }, pump, snowmen, partView, minimap, shaken, shed, story, park, things, terrain, parkView, sparks, loop, music, jukebox, fx, heard, score, results, snowSound, villageSound, save, closet, wardrobe, finale, intro, firstSlope, menu, toTitle, gfx, cam, hold, physics, slope, snowMap, bumps, terrain, newHill, resort, toVillage, RUNS, input, look, chatter, get place() { return place === wild ? 'wild' : place === yard ? 'yard' : 'hill'; }, yard, hill, hopOff, rider, riderView, reset, tricks, trickHud, MOVES, camera: gfx.camera, get lab() { return lab; } };
+window.snwbrd = { frontShot, road, downTheRoad, partIds: ALL, yeti, sighting, snowfight, parlour, arcade, flight, replay, light, watchBest, moods, nightRide, flair, riding, standOn, roofRide, linger, touch, questList, pocket, lilyTime, openTime, bop, aloft, wreckList: () => obstacles.list, ipod, wreck, wrecks, snaps, toyRace, cookieBox, sledge, photo, openPhoto, purse, shopBox, deeds, dial, bolted, trail, toSummit, offBy, gateOf, aboard, hero, birds, lanterns, eggs, postcard, swim, animals, animalsView, feat, rockets, errands, carry, startErrand, goto: (id) => { const r = RUNS.find((o) => o.id === id); newHill(r.seed, r); riding(true); reset(); }, loading, tube, balls, icicles, slide, gaps, wildsView, headlamp, wildView, roam, wild, ghosts, ghostView, haunt, aloft, pipe, lips, groomer, ridesView, tow, bridge, banks, SCENES, LIFTS, quests, gaze, orders, dodge, stamp, lying, fullMap, openMap, whereTo, owe: (why) => { owed = why; spared = -1; }, pump, snowmen, partView, minimap, shaken, shed, story, park, things, terrain, parkView, sparks, loop, music, jukebox, fx, heard, score, results, snowSound, villageSound, save, closet, wardrobe, finale, intro, firstSlope, menu, toTitle, gfx, cam, hold, physics, slope, snowMap, bumps, terrain, newHill, resort, toVillage, RUNS, input, look, chatter, get place() { return place === wild ? 'wild' : place === yard ? 'yard' : 'hill'; }, yard, hill, hopOff, rider, riderView, reset, tricks, trickHud, MOVES, camera: gfx.camera, get lab() { return lab; } };

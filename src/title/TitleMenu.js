@@ -59,7 +59,6 @@ export class TitleMenu {
     (this.marks ??= []).push(() => { if (document.activeElement !== mine) mine.value = save.settings.name ?? ''; }); mine.value = save.settings.name ?? '';
     choice('Weather', 'weather', [['auto', 'Auto'], ['sunset', 'Sunset'], ['dusk', 'Dusk'], ['snow', 'Snow'], ['night', 'Night'], ['day', 'Day']]);
     choice('Camera', 'camera', [['held', 'Handheld'], ['steady', 'Steady']]);
-    choice('Your hands', 'hands', [[true, 'Show'], [false, 'Hide']]);
     choice('Front view on long combos', 'front', [[true, 'On'], [false, 'Off']]);
     choice('Sussy', 'sus', [[true, 'On'], [false, 'Off']]); // the boot in the face, and the side missions
     choice('Her boot print', 'print', [['full', 'Full'], ['faint', 'Faint']]);
