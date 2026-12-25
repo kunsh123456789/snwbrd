@@ -9,7 +9,7 @@
 #photo.bare :is(.bar, .keys), #photo.done :is(.bar, .keys) { display: none; }
 #photo button { min-height: 36px; padding: 6px 12px; border: 0; background: #452d35; color: #fff; font: inherit; font-size: 13px; cursor: pointer; clip-path: polygon(3px 0, 100% 3px, calc(100% - 2px) calc(100% - 2px), 0 100%); white-space: nowrap; }
 #photo button:hover { background: #63434d; } #photo :is(button, input):focus-visible { outline: 3px solid #ffb45e; outline-offset: -4px; }
-#photo button[aria-pressed="true"], #photo button.main { background: #ff7a2a; color: #23151a; font-weight: 800; } #photo button.main:hover { background: #ff9a55; }
+#photo button[aria-pressed="true"], #photo button.main { background: #ff7a2a; color: #23151a; font-weight: 800; } #photo button.main:hover { background: #ff9a55; } #photo button:disabled { opacity: .4; cursor: default; }
 #photo .top { display: flex; justify-content: space-between; gap: 6px 16px; }
 #photo .tabs, #photo .top .acts { display: flex; gap: 4px; }
 #photo .tabs button { background: none; font-weight: 800; } #photo .tabs button[aria-pressed="true"] { background: #f8f1ea; color: #23151a; }

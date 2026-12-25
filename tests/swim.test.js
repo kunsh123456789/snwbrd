@@ -36,4 +36,6 @@ check('something by chance is never what has not been earned', Array.from({ leng
 check('it comes with the bikini, and is a costume like the others', WITH.swim[0] === 'bikini' && COSTUMES.swim.body && COSTUMES.swim.fits);
 check('an old save gets something to wear', [...SWIM_KEYS].every((k) => tidyLook({ jacket: 'x' })[k] === USUAL[k] && USUAL[k] !== undefined));
 check('dressing her by chance leaves the swimwear as it comes', [...SWIM_KEYS].every((k) => anyLook()[k] === USUAL[k]));
+{ const { sewn } = await import('../src/wardrobe/sewn.js'), g = sewn('feet', () => 0), p = g.attributes.position, c = g.attributes.color, skin = c.getX(0); let low = 9, high = 0, nails = 0; const at = new Set(); for (let i = 0; i < p.count; i++) { low = Math.min(low, p.getY(i)); high = Math.max(high, p.getY(i)); if (Math.abs(c.getX(i) - skin) > 0.01 && ++nails && p.getX(i) > 0) at.add([0.118, 0.138, 0.1525, 0.165, 0.175].findIndex((x) => Math.abs(x - p.getX(i)) < 0.0055)); }
+  check('her feet stand on the floor and reach her legs, with a nail on each of five toes', low > 0 && low < 0.005 && Math.abs(high - 0.159) < 0.0015 && nails > 200 && [0, 1, 2, 3, 4].every((i) => at.has(i)), `${low.toFixed(4)} ${high.toFixed(4)} ${nails}`); }
 console.log(failed ? `${failed} FAILED` : 'all passed'); process.exit(failed ? 1 : 0);

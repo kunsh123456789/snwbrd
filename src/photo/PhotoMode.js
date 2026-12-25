@@ -2,6 +2,7 @@ import './photo.css';
 import * as THREE from 'three';
 import { PhotoCamera } from './PhotoCamera.js';
 import { FRAMES, drawFrame, sizeOf } from './frames.js';
+import { POSES, Statue } from '../wardrobe/poses.js';
 import { LOOKS, FILMS, lookOf } from '../render/looks.js';
 
 const el = (tag, cls, parent, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; parent?.append(e); return e; };
@@ -22,7 +23,7 @@ export class PhotoMode {
     this.over = el('canvas', 'over', root); this.over.setAttribute('aria-hidden', 'true'); this.flash = el('div', 'flash', root);
     this.hint = el('p', 'keys', root, 'Drag to turn, scroll to come closer, WASD to move, Q and E for down and up. H hides all this.');
     const bar = this.bar = el('div', 'bar', root), top = el('div', 'top', bar), tabs = el('div', 'tabs', top); this.pages = {}; this.tabs = {}; this.marks = [];
-    for (const [id, name] of [['look', 'Colours'], ['light', 'Light'], ['lens', 'Lens'], ['her', 'Lily'], ['frame', 'Frame']]) { this.tabs[id] = button(tabs, name, () => this.show(id)); this.pages[id] = el('div', 'page', bar); }
+    for (const [id, name] of [['look', 'Colours'], ['light', 'Light'], ['lens', 'Lens'], ['her', 'Lily'], ['pose', 'Poses'], ['frame', 'Frame']]) { this.tabs[id] = button(tabs, name, () => this.show(id)); this.pages[id] = el('div', 'page', bar); }
     const acts = el('div', 'acts', top); this.takeButton = button(acts, 'Take picture', () => this.take(), 'main'); button(acts, 'Start over', () => this.reset()); button(acts, 'Done', () => this.close());
 
     const chips = (page, all, get, set) => { const list = Object.entries(all).map(([id, name]) => { const b = button(this.pages[page], name, () => { set(id); this.changed(); }); b.key = id; return b; }); const mark = () => list.forEach((b) => b.setAttribute('aria-pressed', b.key === get())); this.marks.push(mark); return list; };
@@ -30,6 +31,8 @@ export class PhotoMode {
     chips('light', { own: 'As it is', ...LIGHTS }, () => this.lit, (id) => { if (id === this.lit) return; this.lit = id; this.light(id === 'own' ? null : id); this.stale = 14; });
     this.faces = chips('her', { own: 'As she was', ...FACE_NAMES }, () => this.mug, (id) => { this.mug = id; });
     const at = this.atMe = button(this.pages.her, 'Look at the camera', () => { this.eyes = !this.eyes; this.changed(); }, 'wide'); this.marks.push(() => at.setAttribute('aria-pressed', this.eyes));
+    this.poses = chips('pose', Object.fromEntries(POSES.map((p) => [p.id, p.id === 'own' ? 'As she was' : p.name])), () => this.pose, (id) => { this.stand(id); });
+    const turn = this.other = button(this.pages.pose, 'The other way', () => { this.stand(this.pose, !this.far); this.changed(); }, 'wide'); this.marks.push(() => { turn.setAttribute('aria-pressed', this.far); turn.disabled = !POSES.find((p) => p.id === this.pose)?.also; });
     chips('frame', FRAMES, () => this.frame, (id) => { this.frame = id; });
     const slider = (name, min, max, step, get, set) => { const l = el('label', null, this.pages.lens), i = (el('span', null, l, name), el('input', null, l)); Object.assign(i, { type: 'range', min, max, step }); i.addEventListener('input', () => { set(+i.value); this.changed(false); }); this.marks.push(() => { i.value = get(); }); };
     slider('Zoom', -80, -16, 1, () => -this.cam.fov, (v) => this.cam.lens(-v)); // to the right is closer
@@ -66,17 +69,23 @@ export class PhotoMode {
     if (['Escape', 'KeyU'].includes(e.code)) this.close(); else if (['Enter', 'Space'].includes(e.code)) this.take(); else if (e.code === 'KeyH') this.root.classList.toggle('bare'); else this.keys.add(e.code);
   }
 
-  /** `her`: { face, head, chest, spot, velocity }; `room`: what the camera has to mind there; `rush`: how fast it looked; `caption`: for the postcard. */
+  /** Into a pose. `far`: the other end of it, for the ones that move. */
+  stand(id, far = false) {
+    this.pose = id; this.far = far; if (!this.statue) return; this.statue.hold(id, far); this.was.head?.copy(this.her.head.quaternion);
+    this.her.spot.copy(id === 'own' || !this.her.chest ? this.was.spot : this.her.chest.getWorldPosition(_a)); this.cam.follow(this.her.spot);
+  }
+
+  /** `her`: { face, head, chest, spot, model, whole }, `whole` when she is on her feet and free to stand as she likes; `room`: what the camera has to mind there; `rush`: how fast it looked; `caption`: for the postcard. */
   open({ her, room, caption, own }) {
-    const { post } = this.gfx; this.on = true; Object.assign(this, { her, caption, own }); this.was = { fine: post.fine, focus: post.focus.value.clone(), rush: post.rush.value, id: post.grade.id, much: post.grade.much, face: her.face?.material.map, head: her.head?.quaternion.clone() };
+    const { post } = this.gfx; this.on = true; Object.assign(this, { her, caption, own }); this.was = { fine: post.fine, focus: post.focus.value.clone(), rush: post.rush.value, id: post.grade.id, much: post.grade.much, face: her.face?.material.map, head: her.head?.quaternion.clone(), spot: her.spot.clone() }; this.statue = her.model ? new Statue(her.model, her.whole) : null;
     this.root.hidden = false; this.root.classList.remove('bare'); document.body.classList.add('photographing'); this.keys.clear(); post.fine = true;
-    for (const b of this.faces) b.hidden = !her.face || (b.key !== 'own' && !her.face.maps[b.key]); this.tabs.her.hidden = !her.face && !her.head; this.tabs.light.hidden = !own.outside; this.atMe.hidden = !her.head;
+    for (const b of this.faces) b.hidden = !her.face || (b.key !== 'own' && !her.face.maps[b.key]); this.tabs.her.hidden = !her.face && !her.head; this.tabs.pose.hidden = !this.statue; for (const b of this.poses) b.hidden = !this.statue?.all.some((p) => p.id === b.key); this.tabs.light.hidden = !own.outside; this.atMe.hidden = !her.head;
     this.cam.start(her.spot, room); this.reset(); this.show(this.tabs[this.tab].hidden ? 'look' : this.tab); this.saver = this.findSaver(); this.saver.then((s) => { this.canSave = s; });
   }
-  reset() { this.look = 'own'; this.mug = 'own'; this.eyes = false; this.frame = 'none'; this.blur = 0.5; this.rush = 0; if (this.lit && this.lit !== 'own') this.light(null); this.lit = 'own'; this.cam.reset(); this.stale = 14; this.changed(); }
+  reset() { this.stand('own'); this.look = 'own'; this.mug = 'own'; this.eyes = false; this.frame = 'none'; this.blur = 0.5; this.rush = 0; if (this.lit && this.lit !== 'own') this.light(null); this.lit = 'own'; this.cam.reset(); this.stale = 14; this.changed(); }
   close() {
     if (!this.on) return; const { post } = this.gfx, w = this.was; if (this.lit !== 'own') this.light(null); this.lit = 'own';
-    if (this.her.face && w.face) this.her.face.material.map = w.face; if (w.head) this.her.head.quaternion.copy(w.head);
+    if (this.her.face && w.face) this.her.face.material.map = w.face; this.stand('own'); this.statue = null;
     post.fine = w.fine; post.focus.value.copy(w.focus); post.rush.value = w.rush; post.grade.set(w.id, w.much); post.grade.update(1, true); this.cam.stop(); this.again(); this.on = false;
     this.root.hidden = true; document.body.classList.remove('photographing'); document.activeElement?.blur(); this.sound('close'); this.onClose();
   }
@@ -89,7 +98,7 @@ export class PhotoMode {
   /** Her face, her eyes on him or not, and the colours. */
   apply() {
     const { her, gfx: { post, camera } } = this, { grade } = post;
-    if (her.face) { const map = this.mug === 'own' ? this.was.face : her.face.maps[this.mug]; if (map && her.face.material.map !== map) her.face.material.map = map; }
+    if (her.face) { const map = this.mug === 'own' ? this.her.face.maps[this.statue && POSES.find((p) => p.id === this.pose)?.mood] ?? this.was.face : her.face.maps[this.mug]; if (map && her.face.material.map !== map) her.face.material.map = map; }
     if (her.head) { her.head.quaternion.copy(this.was.head); if (this.eyes) this.turnTo(camera.position); }
     if (this.look === 'own') grade.set(this.was.id, this.was.much); else grade.set(this.look, 1); grade.update(1, true); this.own.haze([...grade.haze]);
     post.focus.value.set(Math.max(0.3, _a.copy(her.spot).applyMatrix4(camera.matrixWorldInverse).z * -1), this.blur); post.rush.value = this.rush; this.own.aim();

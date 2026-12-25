@@ -30,6 +30,8 @@ export class PhotoCamera {
     const d = this._d.subVectors(this.aim, this.spot), r = d.length(); if (r > ROAM) this.aim.copy(this.spot).addScaledVector(d, ROAM / r);
     this.place();
   }
+  /** The middle of her is somewhere else now: he goes on looking at the same side of it. */
+  follow(at) { this.aim.add(this._d.subVectors(at, this.spot)); this.spot.copy(at); this.place(); }
   lens(fov) { this.fov = clamp(fov, 14, 95); this.place(); }
   tilt(rad) { this.roll = clamp(rad, -0.7, 0.7); this.place(); }
 

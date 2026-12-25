@@ -134,6 +134,8 @@ const board = () => { const b = new LabBoard(); return { b, at: (id) => b.socket
   const at = (b) => b.getWorldPosition(new THREE.Vector3()), t1 = at(shin).sub(at(thigh)), t2 = at(foot).sub(at(shin));
   check('a limb points where the pose says', near(t1.z, 0.4, 1e-6) && near(t2.x, 0.4, 1e-6) && near(at(hips).y, 0.2, 1e-6), `${t1.toArray().map((v) => v.toFixed(2))} ${t2.toArray().map((v) => v.toFixed(2))}`);
   const p = new Poser(mesh), own = thigh.quaternion.clone(), step = (id, n) => { for (let i = 0; i < n; i++) { thigh.quaternion.copy(own); p.update(1 / 60, id); } }; step('zen', 1); const first = thigh.quaternion.angleTo(own); step('zen', 120); const there = thigh.quaternion.angleTo(own); step('own', 240);
+  { const { Statue } = await import('../src/wardrobe/poses.js'), all = [root, hips, thigh, shin, foot], was = all.map((b) => [b.position.clone(), b.quaternion.clone()]), same = () => all.every((b, i) => b.position.distanceTo(was[i][0]) < 1e-9 && b.quaternion.angleTo(was[i][1]) < 1e-6);
+    const s = new Statue(mesh); s.hold('zen'); const low = !same(); s.hold('disco', true); s.hold('zen'); s.undo(); check('a pose for a picture is all undone after it', low && same()); const ride = new Statue(mesh, false); ride.hold('boss'); check('on her board her legs stay where they are', same() && ride.all.length > 10 && !ride.all.some((p) => ['zen', 'hero', 'jump', 'shred'].includes(p.id)) && s.all.length === POSES.length); ride.hold('zen'); check('and she cannot sit down on it', same()); }
   check('she eases into a pose and out of it again', first < there * 0.5 && there > 0.3 && thigh.quaternion.angleTo(own) < 1e-6 && p.k === 0, `${first.toFixed(2)} ${there.toFixed(2)}`);
 }
 { // waxing: every stretch has to be rubbed, wherever he starts

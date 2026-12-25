@@ -567,7 +567,7 @@ function openPhoto() {
   const spot = new THREE.Vector3(p.x, p.y + 1, p.z); bone('chest')?.getWorldPosition(spot);
   photo.hidden = [waypoint.beam, partView.beam, partView.mark, forces.group].filter((o) => o?.visible); for (const o of photo.hidden) o.visible = false;
   photo.open({
-    her: { face: foot ? w.face : riderView.face, head: bone('head'), chest: bone('chest'), spot },
+    her: { face: foot ? w.face : riderView.face, head: bone('head'), chest: bone('chest'), spot, model, whole: foot && !(w.seated || w.perch?.on || w.shot || w.part || w.titling || w.air) },
     room: { far: resort.room ? 5 : 9, ground: foot ? (x, z) => resort.groundAt(x, z).y : (x, z) => { const q = _shot.set(x, p.y, z); return p.y - place.bumps.above(q, rider.state.snow); }, blocked: foot || place === yard ? (x, y, z) => inside(x, walls === resort.summit.walls ? y : y - TERRACE.y, z, walls) : null },
     own: { outside: !resort.room, haze: (h) => { gfx.weather.haze = h; }, aim: () => aimOf(gfx.camera, v, gfx.post.aim.value) },
     caption: foot ? (resort.room ? resort.room.name : resort.atTop ? 'The summit' : 'The village') : place === hill ? `${run?.name ?? 'Random hill'}${kmh > 4 ? `, ${kmh} km/h` : ''}` : place === wild ? (aboard() ? 'The summit' : 'Off the map') : 'The village',

@@ -7,7 +7,7 @@ let failed = 0;
 const check = (name, ok, note = '') => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${note ? `  (${note})` : ''}`); if (!ok) failed++; };
 const data = JSON.parse(readFileSync('assets/models/costumes.json', 'utf8')), names = [...new Set(Object.values(OUTFITS).filter((o) => o.made).flatMap((o) => [o.made({})]))], bone = (n) => data.bones.indexOf(n) + 3;
 
-check('every modelled costume is there, and her own shape: under her winter things and by itself', [...names, 'under', 'bare'].every(has) && Object.keys(data.sets).length === names.length + 2, names.join(' '));
+check('every modelled costume is there, and her own shape: under her winter things and by itself, and her feet', [...names, 'under', 'bare', 'feet'].every(has) && Object.keys(data.sets).length === names.length + 3, names.join(' '));
 const bad = [], heavy = [];
 for (const n of names) {
   const g = sewn(n, bone), p = g.attributes.position, w = g.attributes.skinWeight, j = g.attributes.skinIndex, i = g.index; let ok = p.count > 5000, low = 9, high = 0, wide = 0; g.computeBoundingBox(); low = g.boundingBox.min.y; high = g.boundingBox.max.y; wide = g.boundingBox.max.x;
