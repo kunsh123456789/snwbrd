@@ -6,7 +6,6 @@
 #closet.posing .rows { min-height: min(330px, 46vh); }
 #closet .rows > .poses { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 #closet .poses button { min-height: 74px; font-size: 14px; }
-#closet .poses button:disabled { opacity: .45; cursor: default; }
 #closet .rows { flex: 1; min-height: 268px; overflow: auto; margin: 0 -8px; padding: 4px 8px 12px; }
 #closet .rows p { flex: 0 0 100%; margin: 14px 0 0; font-weight: 700; }
 #closet .rows p span { margin-left: 8px; font-weight: 400; }

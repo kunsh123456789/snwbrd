@@ -63,7 +63,6 @@ export const SAYS = {
   Hair: [['Careful with the hair. That\'s a national treasure.', 'smug'], ['...Okay, wow. Good job[, @]!', 'joy'], ['New hair, same perfect.', 'smug']],
   Board: [['Now THAT is a board.', 'joy'], ['It matches my personality. Fast.', 'smug']],
   Costumes: [['This isn\'t dress-up. It\'s *field research*.', 'smug'], ['Don\'t get ideas. ...What ideas did you get?', 'wink']],
-  Poses: [['Hold still? *Me*? ...Fine. For you.', 'smug'], ['I\'m saving the good ones. You\'ll know when.', 'wink']],
   pig: [['Now we match. Except I look good.', 'smug']],
   magik: [['Queen of Limbo. The horns stay on. Everything else is a conversation.', 'wink'], ['Big sword. I know how to use it. Do you?', 'smug']],
   gwenpool: [['Wait. Who\'s been moving me with the arrow keys?', 'joy'], ['I can see the edge of the panel from here. Hi, piggy.', 'wink']],

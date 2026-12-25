@@ -1,3 +1,4 @@
+import { POSES } from '../wardrobe/poses.js';
 import * as THREE from 'three';
 import { Weather } from '../render/Weather.js';
 import './lab.css';
@@ -258,7 +259,7 @@ export class Lab {
     if (this.dressing || this.slap.on || this.tale) return;
     this.pan.go(AREAS.findIndex((a) => a.id === 'closet')); this.arrive();
     const d = this.dressing = { view: 'all', turn: 0, y: null, far: null, fingers: new Map(), stare: new Stare() }; this.close = null; this.closet.dress(true); this.sound.rec('whoosh', 0.2, 0.7);
-    this.onDress({ onView: (view) => { d.view = view; d.turn = 0; d.y = d.far = null; }, onPose: (pose) => { this.closet.pose = pose; d.turn = 0; }, onClose: () => { this.dressing = null; this.closet.dress(false); } });
+    this.onDress({ onView: (view) => { d.view = view; d.turn = 0; d.y = d.far = null; }, onPose: (pose) => { const eye = this.camera.aspect < 1 && POSES.find((p) => p.id === pose)?.eye; this.closet.pose = pose; d.turn = 0; if (eye) { d.y = eye; d.far = VIEWS.all[1]; d.led = true; } else if (d.led) { d.y = d.far = null; d.led = false; } }, onClose: () => { this.dressing = null; this.closet.dress(false); } });
   }
   /** How tall what the closet's camera sees is, that far from her. */
   tallAt(far) { return 2 * Math.tan(THREE.MathUtils.degToRad(20)) * far * (this.camera.aspect < 1 ? 1.6 : 1); }

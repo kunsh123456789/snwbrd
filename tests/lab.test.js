@@ -121,16 +121,20 @@ const board = () => { const b = new LabBoard(); return { b, at: (id) => b.socket
   check('each thing in the lab has a line, and each line a thing', ids.length > 25 && ids.every((i) => SAY.THINGS[i]?.length) && Object.keys(SAY.THINGS).every((i) => ids.includes(i)) && AREAS.every((a, i) => i === BENCH || SAY.VISIT[a.id]), `${ids.length} things`);
 }
 { // where Lily goes, and how she sits there
-  const { readFileSync, readdirSync } = await import('node:fs'), { STANCES } = await import('../src/lab/stances.js'), { POSES, SLOTS, solve, strike } = await import('../src/wardrobe/poses.js'), THREE = await import('three');
+  const { readFileSync, readdirSync } = await import('node:fs'), { STANCES } = await import('../src/lab/stances.js'), { POSES, Poser, solve, strike } = await import('../src/wardrobe/poses.js'), THREE = await import('three');
   const used = readdirSync(new URL('../src/lab/bays/', import.meta.url)).map((f) => readFileSync(new URL(`../src/lab/bays/${f}`, import.meta.url), 'utf8')).join('');
   check('every room asks for a stance there is', ['bed', 'carpet', 'chair', 'tub', 'stir', 'round', 'lounge', 'warming', 'bopping'].every((s) => STANCES[s] && used.includes(`'${s}'`)));
-  check('the poses tab has room for more', POSES.length >= 1 && SLOTS > POSES.length);
+  check('there are plenty of poses, each with its own name, face and lines', POSES.length >= 18 && new Set(POSES.map((p) => p.id)).size === POSES.length && new Set(POSES.map((p) => p.name)).size === POSES.length && POSES.every((p) => p.say?.length >= 2 && (p.id === 'own' ? !p.aim : p.aim && p.hips && p.mood)), `${POSES.length} poses`);
+  check('the ones that move say how fast, and the same limbs at both ends', POSES.every((p) => !p.also === !p.beat && Object.keys(p.also?.aim ?? {}).every((k) => p.aim[k]) && Object.values({ ...p.aim, ...p.also?.aim }).every((v) => Math.hypot(...v) > 0.1)));
+  { const story = readFileSync(new URL('../docs/STORY.md', import.meta.url), 'utf8'), said = POSES.flatMap((p) => p.say.map(([t]) => t)); check('what she says in each is in the story, and said once', new Set(said).size === said.length && said.every((t) => story.includes(t)), said.find((t) => !story.includes(t))); }
   // a skeleton of a few bones: an aimed limb points where it is told, whatever its parents do
   const bone = (n, p, x, y, z) => { const b = new THREE.Bone(); b.name = n; b.position.set(x, y, z); p?.add(b); return b; }, root = bone('root', null, 0, 0, 0), hips = bone('hips', root, 0, 0.9, 0), thigh = bone('thighL', hips, 0.1, 0, 0), shin = bone('shinL', thigh, 0, -0.4, 0), foot = bone('footL', shin, 0, -0.4, 0);
   root.updateWorldMatrix(true, true); const mesh = new THREE.SkinnedMesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial()); mesh.add(root); mesh.bind(new THREE.Skeleton([root, hips, thigh, shin, foot]));
   strike(solve(mesh, { hips: [0, 0.2, 0], turn: { hips: [0.4, 0.3, 0] }, aim: { 'thigh.L': [0, 0, 1], 'shin.L': [1, 0, 0] } })); mesh.updateWorldMatrix(true, true);
   const at = (b) => b.getWorldPosition(new THREE.Vector3()), t1 = at(shin).sub(at(thigh)), t2 = at(foot).sub(at(shin));
   check('a limb points where the pose says', near(t1.z, 0.4, 1e-6) && near(t2.x, 0.4, 1e-6) && near(at(hips).y, 0.2, 1e-6), `${t1.toArray().map((v) => v.toFixed(2))} ${t2.toArray().map((v) => v.toFixed(2))}`);
+  const p = new Poser(mesh), own = thigh.quaternion.clone(), step = (id, n) => { for (let i = 0; i < n; i++) { thigh.quaternion.copy(own); p.update(1 / 60, id); } }; step('zen', 1); const first = thigh.quaternion.angleTo(own); step('zen', 120); const there = thigh.quaternion.angleTo(own); step('own', 240);
+  check('she eases into a pose and out of it again', first < there * 0.5 && there > 0.3 && thigh.quaternion.angleTo(own) < 1e-6 && p.k === 0, `${first.toFixed(2)} ${there.toFixed(2)}`);
 }
 { // waxing: every stretch has to be rubbed, wherever he starts
   const { Wax } = await import('../src/lab/Wax.js'), w = new Wax(); w.rub(0.7, 0.4); check('a rub counts where it was', w.cells[1] > 0.3 && w.cells.slice(4).every((c) => !c) && !w.done, w.cells.map((c) => c.toFixed(1)));

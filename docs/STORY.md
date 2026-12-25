@@ -1201,3 +1201,25 @@ As soon as it is picked, all of them once before one comes again. The ones marke
 - **Black bikini** (more): Black goes with everything. Black goes with *trouble*. / Turn the lights off. No, the *lift* lights. What did you think I meant? / Slimming. Not that I asked, and not that you'd dare.
 - **Denim shorts** (more): Daisy who? These are *Lily* shorts. (clean) / They shrank in the wash. *Best* accident of my life. Yours too. / Zip it, piggy. ...Your *mouth*.
 - **Beach day** (more): Somebody has to do my back. The parasol volunteered. / Fan me. Slower. That's it. You've found your calling. / No running, no diving, no *gawping*. Read the sign.
+
+### What she says in each pose
+In the closet's Poses tab. The ones marked (clean) are also said with Sussy off.
+
+- **Her own**: Hold still? *Me*? ...Fine. For you. (clean) / Just me. No refunds. (clean) / Finally. I was *stuck* like that. (clean)
+- **Boss**: Whose lab is it? Say it. *Louder*. / This is my "you're late" pose. You see it a lot. (clean) / Yes, boss. That's your line. Off you go.
+- **Wave**: Hi! Hello! Down here! ...I'll stop when you wave back. (clean) / You're waving at a screen, piggy. ...*Keep going*. / My arm's getting tired. My arm. *You'd* know.
+- **Hooray**: We *did* it! I don't know what! *Woo*! (clean) / That's the noise I make when you leave on time. / Ten out of ten. For *me*. You got a six. (clean)
+- **Flex**: Tickets to the gun show. You're in the cheap seats. (clean) / Feel that. ...The *air*. Of confidence. Hands down. / I open all my own jars, piggy. And *yours*. (clean)
+- **Thumbs up**: Good job. Whatever it was. I wasn't looking. (clean) / Thumbs up. Don't ask where it's been. / That's one thumb. You have to *earn* the other.
+- **Not amused**: I'm not angry. I'm *disappointed*. ...No, I'm angry. (clean) / Go on. Explain the scorch mark. I've got all day. (clean) / Beg. It won't work. I just like it.
+- **Not my fault**: It was like that when I got here. (clean) / Oops. Was that *yours*? (clean) / I can't help it if you like being told off.
+- **Hmm**: I'm thinking. It's when you *don't* press the button. (clean) / Penny for them? Cheap. They're *filthy*. / What if we put a rocket on it. ...That's it. That's the thought. (clean)
+- **Yes, chef**: Lily, reporting for duty. Whose? *Nobody's*. (clean) / At ease, piggy. You're all... *stiff*. / Permission to come aboard? It's *my* board.
+- **Dab**: Nobody can stop me. Several people have *tried*. (clean) / It's back. I brought it back. You're *welcome*. (clean) / I'm not sneezing. ...I'm a *bit* sneezing. (clean)
+- **Big heart**: It's for the *mountain*. ...Fine. You can have a corner. (clean) / Tell anyone about this and I'll wax your eyebrows. (clean) / Aww. Look at your face. You've gone all *pink*.
+- **Disco**: Saturday night. It's Tuesday. I don't *care*. (clean) / Up there! Down there! Eyes up *here*! / I learnt this off Santa. Don't ask what he learnt off me.
+- **Blow a kiss**: Catch. ...You *dropped* it. Unbelievable. (clean) / That was for the person *behind* you. / Mwah. That's your bonus. It's taxed.
+- **Shred**: Imagine the board. And the wind. And you, *behind* me. (clean) / Knees bent, bum down. That's *technique*, piggy. / *Pssshhhh*. That's the powder. I do my own noises. (clean)
+- **Hero landing**: My knee. My *knee*. Worth it. (clean) / The rug had a family. (clean) / On my knees? For a *landing*. Don't get ideas.
+- **Zen**: Ommm. ...I can hear you breathing. *Stop*. (clean) / My mind is empty. Finally we have something in common. (clean) / I'm one with the snow. The snow says you owe me lunch. (clean)
+- **Star jump**: One! Two! ...What comes after two? (clean) / This is my warm-up. I do *one*. Then cake. (clean) / Join in! Or stand there. You're *good* at standing there. (clean)

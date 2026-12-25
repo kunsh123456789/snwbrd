@@ -2,7 +2,7 @@ import { TABS, USUAL, tidyLook, SAYS, anyLook, SECRET, LOCKED, UNDER, WITH, WOOL
 import { LINES } from './swimlines.js';
 import { EGGS } from './eggs.js';
 import { soldAt } from '../shop/goods.js';
-import { POSES, SLOTS } from './poses.js';
+import { POSES } from './poses.js';
 import { deckIcon } from './deck.js';
 import { SETS, SWIM_KEYS, anySwim, toEarn } from './swimsets.js';
 import './closet.css';
@@ -36,7 +36,7 @@ export class Closet {
   close() { if (!this.on) return; this.on = false; document.activeElement?.blur(); document.body.classList.remove('at-closet', 'closet-moved'); this.root.classList.remove('on'); this.speak('done'); this.onClose?.(); }
   show(i) { this.tab = i; this.tabs.forEach((b, n) => b.setAttribute('aria-selected', n === i)); { const b = this.tabs[i], row = b.parentElement; row.scrollLeft = b.offsetLeft - row.offsetLeft - (row.clientWidth - b.offsetWidth) / 2; } this.fill(); this.onView?.(TABS[i].view); }
   /** What there is to say about it, now. */
-  lines(about) { return [...(SAYS[about] ?? []), ...(LINES[about] ?? [])].filter((l) => !l[2] || this.sussy()); }
+  lines(about) { return [...(SAYS[about] ?? []), ...(LINES[about] ?? POSES.find((p) => `pose.${p.id}` === about)?.say ?? [])].filter((l) => !l[2] || this.sussy()); }
   /** A word about it: all of them once before one comes again, and never the same twice running. */
   speak(about) {
     const all = this.lines(about); if (!all.length) return; let left = (this.bag[about] ?? []).filter((l) => all.includes(l)); if (!left.length) left = all.filter((l) => l !== this.last[about] || all.length < 2);
@@ -60,12 +60,12 @@ export class Closet {
     this.look = tidyLook({ ...this.look, ...change }); this.onLook(this.look); this.fill();
     if (about || this.chatty-- <= 0) { this.speak(about ?? later); this.chatty = 3; }
   }
-  /** The poses there are, then empty places for the ones to come. */
+  /** The poses there are (poses.js). */
   poses() {
     const set = el('div', 'poses', this.rows); set.setAttribute('role', 'group'); set.setAttribute('aria-label', 'Poses');
-    for (let i = 0; i < Math.max(SLOTS, POSES.length); i++) {
-      const p = POSES[i], b = button(set, p?.name ?? 'Soon', () => { this.pose = p.id; this.onPose?.(p.id); this.speak('Poses'); this.fill(); });
-      if (p) { b.dataset.id = `pose.${p.id}`; b.setAttribute('aria-pressed', this.pose === p.id); } else b.disabled = true;
+    for (let i = 0; i < POSES.length; i++) {
+      const p = POSES[i], b = button(set, p.name, () => { this.pose = p.id; this.onPose?.(p.id); this.speak(`pose.${p.id}`); this.fill(); });
+      b.dataset.id = `pose.${p.id}`; b.setAttribute('aria-pressed', this.pose === p.id);
     }
   }
   fill() {
