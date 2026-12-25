@@ -17,7 +17,7 @@ export class Paths {
     for (const w of [...walls.boxes, ...(walls.keep ?? [])]) { if (w.moving) continue; const c = Math.cos(w.rot), s = Math.sin(w.rot); shut(w.x, w.z, Math.hypot(w.hw, w.hd) + ROOM * 1.5, (a, b) => Math.abs(a * c - b * s) < w.hw + ROOM && Math.abs(a * s + b * c) < w.hd + ROOM); }
     const todo = [this.cell(...from)]; this.free[todo[0]] = 1; // only what can be walked to
     while (todo.length) { const c = todo.pop(), i = c % NX, j = (c - i) / NX; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const u = i + a, v = j + b, n = v * NX + u; if (u >= 0 && v >= 0 && u < NX && v < NZ && open[n] && !this.free[n]) { this.free[n] = 1; todo.push(n); } } }
-    this.cost = new Float32Array(NX * NZ); this.back = new Int32Array(NX * NZ);
+    this.cost = new Float32Array(NX * NZ); this.back = new Int32Array(NX * NZ); this.done = new Uint8Array(NX * NZ);
   }
   cell(x, z) { return clamp(Math.round((z - Z0) / CELL), 0, NZ - 1) * NX + clamp(Math.round((x + X) / CELL), 0, NX - 1); }
   at(c) { return { x: (c % NX) * CELL - X, z: Math.floor(c / NX) * CELL + Z0 }; }
@@ -32,16 +32,16 @@ export class Paths {
   /** Corners to walk to, one after the other. Empty if there is no way. */
   find(from, to) {
     if (this.free[this.cell(to.x, to.z)] && this.clear(from, to)) return [{ x: to.x, z: to.z }]; // straight there
-    const a = this.near(from.x, from.z), b = this.near(to.x, to.z), { cost, back, free } = this, goal = this.at(b), heap = [];
-    cost.fill(Infinity); cost[a] = 0; back[a] = -1;
+    const a = this.near(from.x, from.z), b = this.near(to.x, to.z), { cost, back, free, done } = this, goal = this.at(b), heap = [];
+    cost.fill(Infinity); done.fill(0); cost[a] = 0; back[a] = -1;
     const push = (f, c) => { let i = heap.push([f, c]) - 1; while (i) { const p = (i - 1) >> 1; if (heap[p][0] <= f) break; heap[i] = heap[p]; i = p; } heap[i] = [f, c]; };
     const pop = () => { const top = heap[0], end = heap.pop(); if (heap.length) { let i = 0; for (;;) { let k = 2 * i + 1; if (k >= heap.length) break; if (k + 1 < heap.length && heap[k + 1][0] < heap[k][0]) k++; if (heap[k][0] >= end[0]) break; heap[i] = heap[k]; i = k; } heap[i] = end; } return top; };
     push(0, a);
     while (heap.length) {
-      const c = pop()[1]; if (c === b) break;
+      const c = pop()[1]; if (c === b) break; if (done[c]) continue; done[c] = 1; // each place once: gone over again and again, a narrow way took seconds
       const i = c % NX, j = (c - i) / NX;
       for (let v = -1; v <= 1; v++) for (let u = -1; u <= 1; u++) {
-        const x = i + u, y = j + v, n = y * NX + x; if ((!u && !v) || x < 0 || y < 0 || x >= NX || y >= NZ || !free[n] || (u && v && (!free[c + u] || !free[c + v * NX]))) continue;
+        const x = i + u, y = j + v, n = y * NX + x; if ((!u && !v) || x < 0 || y < 0 || x >= NX || y >= NZ || !free[n] || done[n] || (u && v && (!free[c + u] || !free[c + v * NX]))) continue;
         const g = cost[c] + (u && v ? 1.414 : 1); if (g >= cost[n]) continue;
         cost[n] = g; back[n] = c; push(g + 1.6 * Math.hypot(goal.x - (x * CELL - X), goal.z - (y * CELL + Z0)) / CELL, n); // leaning towards the goal: not the very shortest way, but found much sooner
       }

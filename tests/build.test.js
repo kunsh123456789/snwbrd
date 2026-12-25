@@ -80,6 +80,7 @@ const all = PLANS.map((p) => p.id), EVERYTHING = { built: all };
   const doors = w.village.doors.filter((d) => !reach(d.x, d.z, 0.9)); check('and still to every door', !doors.length, doors.map((d) => d.id ?? `${d.x}, ${d.z}`).join('; '));
   const seats = w.resort.fireside.places.filter((s) => !reach(s.by.x, s.by.z - TERRACE.z, 0.5)); check('and to every seat', w.resort.fireside.places.length === 4 && !seats.length, `${seats.length}`);
   const lost = Object.entries(w.stroll.places).filter(([, p]) => !reach(p.x, p.z, p.r + 0.6)); check('and so can everybody else', !lost.length, lost.map(([n]) => n).join());
+  { let worst = 0, no = 0, from = ''; for (const p of w.stroll.people.filter((q) => q.z > -9000)) for (const k in w.stroll.places) { const g = w.stroll.stand(k), a = performance.now(), l = w.stroll.paths.find(p, g); const d = performance.now() - a; if (d > worst) { worst = d; from = `${p.who.id} to ${k}`; } if (!l.length) no++; } check('anybody finds the way to anywhere, and soon', !no && worst < 400, `${worst.toFixed(0)} ms at most, ${from}`); }
   const kids = w.stroll.people.filter((p) => CHILDREN.includes(p.who.id) && p.who.haunts?.includes('spring')); check('no children at the hot spring', !kids.length && w.stroll.people.some((p) => p.who.haunts?.includes('spring')));
 
   let deep = 0, stuck = 0; const time = Date.now(); for (let i = 0; i < 900; i++) { t.update(0.1); w.stroll.update(0.1, null); } const ms = (Date.now() - time) / 900;
