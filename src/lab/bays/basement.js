@@ -3,6 +3,7 @@ import { Kit, picture, rnd } from './Kit.js';
 import { Kit as Plain } from '../Kit.js';
 import * as F from '../../resort/rooms/furniture.js';
 import { Bay, HAND } from './Bay.js';
+import { ninth } from '../../story/old.js';
 
 const { WOOD, DARK, PLANK, IRON, CREAM, RED, TEAL, GOLD, STEEL } = F, ORANGE = '#d9693a', PINK = '#e2648f', CONCRETE = '#6a6870', INKY = '#1b1a22', M = { mat: 'metal' };
 export const DEEP = -6.2;                              // how far below the lab its floor is
@@ -65,6 +66,12 @@ export function basement(x) {
   for (const q of [-1, 1]) for (const z of [-5.2, -1.4]) k.box([0.36, HIGH, 0.36], '#5a5861', { at: [q * (HALF - 0.3), HIGH / 2, z], vary: 0.05 }).box([0.5, 0.16, 0.5], '#4c4a52', { at: [q * (HALF - 0.3), 0.08, z] });
   for (const [y, z, c] of [[HIGH - 0.35, FAR + 0.3, '#b36a3c'], [HIGH - 0.52, FAR + 0.24, '#7d858d']]) k.pipe([[-HALF, y, z], [HALF, y, z]], 0.055, c, M); k.pipe([[-3.55, HIGH - 0.35, FAR + 0.3], [-3.55, 0, FAR + 0.3]], 0.055, '#b36a3c', M).torus(0.13, 0.02, RED, { at: [-3.55, 1.5, FAR + 0.42], sides: 14, ...M });
 
+  // the side of it that is cut away: only there for somebody who looks at it from the back wall
+  { const q = new Kit(), z = 4.4; q.box([W + 0.4, HIGH, 0.1], '#38333a', { at: [0, HIGH / 2, z + 0.06] }).box([W + 0.4, 0.1, 2.4], '#2b2527', { at: [0, HIGH + 0.05, 3.4] }); bricks(W, (s, y, w) => q.box([w, 0.265, 0.1], '#7a4f45', { at: [s, y, z], vary: 0.13 }));
+    for (const s of [-1, 1]) q.box([0.1, HIGH, 2.4], '#38333a', { at: [s * (HALF + 0.08), HIGH / 2, 3.4] }); q.pipe([[-HALF, 2.9, z - 0.14], [HALF, 2.9, z - 0.14]], 0.06, '#7d858d', M).pipe([[4.2, 2.9, z - 0.14], [4.2, 0, z - 0.14]], 0.06, '#7d858d', M);
+    q.box([1.1, 1.9, 0.5], '#5a5861', { at: [-2.4, 0.95, z - 0.32] }).box([0.02, 1.8, 0.02], IRON, { at: [-2.4, 0.95, z - 0.58] }); for (const [u, s, y] of [[3, 0.7, 0], [3.8, 0.55, 0], [3.1, 0.5, 0.7], [-0.6, 0.6, 0]]) q.box([s, s, s], '#b28a58', { at: [u, y + s / 2, z - 0.5], rot: [0, u, 0] });
+    b.behind = new THREE.Group(); b.behind.add(q.build({ cast: false })); b.behind.visible = false; b.group.add(b.behind); }
+
   // the way down, for people who use stairs
   b.put(F.stairs(1.2, 13, 0.25), -HALF + 0.7, 0, -0.9);
 
@@ -94,9 +101,9 @@ export function basement(x) {
   b.put(F.stool(RED, 0.62), 4.45, 0, FAR + 1.45); b.put(F.stool(TEAL, 0.62), HALF - 1.55, 0, -4.1); k.cyl(0.16, 0.13, 0.3, '#d8cdb8', { at: [2.78, 0.15, FAR + 0.45] }); for (let i = 0; i < 9; i++) k.cyl(0.03, 0.03, 0.008, GOLD, { at: [2.7 + rnd(0, 0.16), 0.3 + rnd(0, 0.03), FAR + 0.38 + rnd(0, 0.14)], rot: [rnd(-0.6, 0.6), 0, rnd(-0.6, 0.6)], ...M });
 
   // the skier
-  const gx = 0.15, gz = FAR + 0.27, he = skier(); b.hang(he.g, gx, 0, gz); let mmf = 9;
+  const gx = 0.15, gz = FAR + 0.27, he = skier(); b.hang(he.g, gx, 0, gz); let mmf = 9; he.look = 0; he.sees = 0; he.mmf = () => { mmf = 0; }; b.skier = he; // `look`: which way his head is turned, for a scene
   b.ticks.push((t, dt) => {
-    mmf += dt; const w = Math.max(0, 1 - mmf / 1.5), up = w * Math.sin(mmf * 26); he.top.rotation.set(0.05 * Math.sin(t * 1.3) + 0.1 * w, 0.22 * Math.sin(t * 0.55) + 0.3 * up, 0.05 * Math.sin(t * 0.8)); he.g.rotation.z = 0.025 * up; he.g.position.y = 0.02 * Math.abs(up);
+    mmf += dt; const w = Math.max(0, 1 - mmf / 1.5), up = w * Math.sin(mmf * 26); he.sees += (he.look - he.sees) * (1 - Math.exp(-5 * dt)); he.top.rotation.set(0.05 * Math.sin(t * 1.3) + 0.1 * w, he.sees + 0.22 * Math.sin(t * 0.55) * (he.look ? 0.3 : 1) + 0.3 * up, 0.05 * Math.sin(t * 0.8)); he.g.rotation.z = 0.025 * up; he.g.position.y = 0.02 * Math.abs(up);
     const blink = t % 3.7 < 0.13 ? 0.15 : 1, side = 0.018 * Math.sin(t * 0.55 + 0.6); he.pupils.forEach((p, i) => { p.position.x = (i ? 1 : -1) * 0.065 + side; p.scale.y = blink; }); he.brows.forEach((q, i) => { q.position.y = 0.258 + 0.02 * w; q.rotation.z = (i ? -1 : 1) * (0.35 + 0.3 * w); });
   });
   const sign = (w, h, u, y, z, r, paint) => { const p = picture(Math.round(w * 420), Math.round(h * 420), w, h, paint); p.rotation.z = r; return b.hang(p, u, y, z); };
@@ -104,7 +111,16 @@ export function basement(x) {
   sign(1.3, 0.62, gx + 0.02, 2.72, wall + 0.05, -0.02, (c, w, h) => { c.fillStyle = '#f4e9cf'; c.fillRect(0, 0, w, h); line(c, 'DAY 12', 78, w, 70, '#b8372b'); line(c, 'still says skiing', 150, w, 52); line(c, 'is better', 212, w, 52); });
   sign(0.62, 0.42, gx - 1.38, 2.12, wall + 0.05, 0.05, (c, w, h) => { c.fillStyle = '#bfe3e0'; c.fillRect(0, 0, w, h); line(c, 'days since', 48, w, 36); line(c, 'he escaped:', 90, w, 36); line(c, '2', 154, w, 62, '#b8372b'); });
   for (let i = 0; i < 12; i++) k.box([i % 5 === 4 ? 0.36 : 0.02, i % 5 === 4 ? 0.02 : 0.2, 0.012], '#efe8dc', { at: [gx + 1.05 + (i % 5 === 4 ? 0.105 : (i % 5) * 0.07) + Math.floor(i / 5) * 0.42, 1.8, wall + 0.05], rot: [0, 0, i % 5 === 4 ? 0.4 : 0.04 * (i % 3 - 1)] });
-  F.skisUp(k, gx - 1.35, FAR + 0.32, RED, 1.45); k.cyl(0.1, 0.07, 0.12, '#f4ecd9', { at: [gx + 0.62, 0.06, gz + 0.35] }).cyl(0.09, 0.09, 0.01, '#e3b95a', { at: [gx + 0.62, 0.12, gz + 0.35] }).cyl(0.035, 0.035, 0.3, '#8fe0dc', { at: [gx + 0.95, 0.15, gz + 0.2] }).box([0.5, 0.08, 0.36], '#e79aa9', { skin: 'cloth', at: [gx - 0.68, 0.05, gz + 0.3], rot: [0, 0.2, 0] }); // noodles, water, a cushion
+  F.skisUp(k, gx - 1.35, FAR + 0.32, RED, 1.45); k.cyl(0.1, 0.07, 0.12, '#f4ecd9', { at: [gx + 0.62, 0.06, gz + 0.35] }).cyl(0.09, 0.09, 0.01, '#e3b95a', { at: [gx + 0.62, 0.12, gz + 0.35] }).cyl(0.035, 0.035, 0.3, '#8fe0dc', { at: [gx + 0.95, 0.15, gz + 0.2] }); // noodles, water
+  { const c = new Kit(); c.box([0.5, 0.08, 0.36], '#e79aa9', { skin: 'cloth', soft: 0.03 }); b.cushion = b.hang(c.build(), gx - 0.02, 0.05, gz + 0.62, 0.2); b.cushion.userData.home = b.cushion.position.clone(); } // his cushion
+
+  // where she works when nobody is supposed to know: a desk, a screen with a mountain on it, a stool
+  const dx = 1.8, dz = -3.85; b.put(F.stool(ORANGE, 0.5), dx, 0, dz - 0.55);
+  k.box([1.5, 0.05, 0.62], PLANK, { skin: 'wood', at: [dx, 0.735, dz] }); for (const s of [-1, 1]) for (const v of [-0.24, 0.24]) k.box([0.06, 0.71, 0.06], WOOD, { at: [dx + s * 0.68, 0.355, dz + v] });
+  k.box([0.66, 0.44, 0.07], INKY, { at: [dx, 1.09, dz + 0.17] }).box([0.07, 0.14, 0.05], INKY, { at: [dx, 0.83, dz + 0.19] }).box([0.28, 0.015, 0.18], INKY, { at: [dx, 0.768, dz + 0.17] }).box([0.42, 0.018, 0.14], '#d8cdb8', { at: [dx, 0.769, dz - 0.14] }).box([0.4, 0.008, 0.12], '#8b8579', { at: [dx, 0.779, dz - 0.14] }); F.cup(k, dx - 0.55, 0.76, dz + 0.02, RED);
+  { const cv = document.createElement('canvas'); cv.width = 96; cv.height = 64; const q = cv.getContext('2d'), map = new THREE.CanvasTexture(cv); map.colorSpace = THREE.SRGBColorSpace; map.magFilter = THREE.NearestFilter; map.generateMipmaps = false; map.minFilter = THREE.LinearFilter; const m = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.38), new THREE.MeshBasicMaterial({ map })); b.hang(m, dx, 1.09, dz + 0.133, Math.PI); let last = -1;
+    b.ticks.push((t) => { const f = Math.floor(t * 6); if (f === last) return; last = f; px(q, '#08161a', 0, 0, 96, 64); q.strokeStyle = '#3fae9a'; q.lineWidth = 1; for (let i = 0; i < 5; i++) { q.beginPath(); q.moveTo(6 + i * 7, 58); q.lineTo(30 + i * 4, 30 + i * 4); q.lineTo(46, 12 + i * 8); q.lineTo(66 - i * 3, 34 + i * 4); q.lineTo(90 - i * 7, 58); q.stroke(); } const u = (t * 0.6) % 1; q.strokeStyle = `rgba(255,120,70,${1 - u})`; q.beginPath(); q.arc(46, 14, 2 + 16 * u, 0, 7); q.stroke(); px(q, '#ff7846', 45, 13, 3, 3); map.needsUpdate = true; }); }
+  b.desk = new THREE.Vector3(dx + 0.52, 0.8, dz - 0.05); b.ninth = b.hang(ninth(), b.desk.x, b.desk.y, b.desk.z, 2.6); b.ninth.visible = false; b.eyelet = new THREE.Mesh(new THREE.SphereGeometry(0.007, 12, 8), new THREE.MeshBasicMaterial({ color: '#ff3b2a', toneMapped: false })); b.eyelet.position.set(0, 0.043, 0.015); b.eyelet.visible = false; b.ninth.add(b.eyelet); { const cv = document.createElement('canvas'); cv.width = cv.height = 64; const q = cv.getContext('2d'), g = q.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,90,60,1)'); g.addColorStop(0.3, 'rgba(255,40,25,.45)'); g.addColorStop(1, 'rgba(255,30,20,0)'); q.fillStyle = g; q.fillRect(0, 0, 64, 64); b.eyelet.halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })); b.eyelet.add(b.eyelet.halo); } b.glowAt(dx, 1.15, dz - 0.35, 0x7fe0d0, 1.6, 2.4);
 
   // what basements are for: a washer, a shelf of things to deal with one day, boxes
   const ux = -5.95, uz = FAR + 0.5; k.box([0.7, 0.92, 0.66], '#dfe3e4', { at: [ux, 0.47, uz], vary: 0.02 }).torus(0.21, 0.035, STEEL, { at: [ux, 0.45, uz + 0.34], sides: 20, ...M }).box([0.62, 0.1, 0.02], '#b9c4c8', { at: [ux, 0.84, uz + 0.335] }).box([0.05, 0.03, 0.02], '#8fe08a', { at: [ux + 0.22, 0.84, uz + 0.345], mat: 'glow' });
@@ -120,7 +136,7 @@ export function basement(x) {
   const big = b.lamp(0.4, 3.4, 0.6, 0, -3.6, 120, 0xffdfae, 1.15); big.distance = 16; big.shadow.camera.far = 16;
   b.glowAt(4.6, 1.9, FAR + 1.7, 0xff5fa8, 9, 6); b.glowAt(HALF - 1.7, 1.6, -3.6, 0x7a8cff, 5, 5); b.glowAt(lx + 0.2, 1.8, lz + 0.2, 0xffb45e, 7, 5.5); b.glowAt(gx, 2.6, gz + 1.5, 0xffe2b4, 6, 4.5); b.glowAt(0, HIGH + 1.2, NEAR + 1.6, 0xffc98a, 3, 5);
 
-  b.glowAt(0, 2.9, 1.4, 0xffd9a8, 5, 7);
+  b.fill = b.glowAt(0, 2.9, 1.4, 0xffd9a8, 5, 7); b.fill.userData.home = b.fill.position.clone();
 
   b.arena = new THREE.Box3(new THREE.Vector3(x - 4.2, DEEP, -3), new THREE.Vector3(x + 5, DEEP + HIGH, 2.2)); // the empty floor, for later
   b.item('skier', 'A skier', [gx, 1.1, gz], [1.6, 2.2, 0.6], () => { mmf = 0; [190, 235, 170, 215].forEach((f, i) => b.sound?.tone(f, f * 0.82, 0.16, 0.07, 'sawtooth', i * 0.2)); });

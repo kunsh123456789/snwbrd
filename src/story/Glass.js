@@ -16,6 +16,8 @@ export class Glass {
   }
   /** The lights are out, but for a candle; or something down there shines pink. Until `clear`. */
   stay(what) { this.show(what, Infinity); }
+  /** His eyes come open again. */
+  wake() { this.show('waking', 1.8); }
   update(dt) { if (this.left > 0 && (this.left -= dt) <= 0) this.root.className = ''; }
   clear() { this.left = 0; this.root.className = ''; }
 }

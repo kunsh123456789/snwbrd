@@ -162,21 +162,37 @@ The first time he really disobeys her, and the first time he is without her. It 
 
 ## From Act 1 to Act 2
 
-*Decided:* the confrontation, the choking, waking tied up by the skier, the escape and the taser, the metal restraints, "please just listen", her backstory, both skier jokes, and that he stays for all of it. *Suggested:* the details, and steps 9 to 11.
+*Decided:* all of it.
 
 1. The ninth part on her table. The door opens: "I looked for you for an *hour*." Then she sees it. She looks angry, then confused. "...Who told you to look for that?"
-2. You fight back: mash the buttons, nearly win. She chokes you. "We both know I'm stronger, [name]." You, passing out: "...yes, mommy." Black.
-3. You wake cuffed next to the skier, who faces the wall. She is at a computer: "Wait, I'll explain."
-4. The cushion joke, then the safe word joke (below).
-5. The cuffs are not locked. You creep up behind her while she talks.
+   - A "What does it do?" "It makes people stop asking."
+   - B "You said eight." "I said eight because you'd go and get *eight*."
+2. You both grab the part, and you mash the buttons to hold on. When you have nearly won: "Let go, piggy. I'm not *playing*." Then her sleeve, and the room going dark, nothing more graphic than that. "We both know I'm stronger, [name]." You, passing out: "...yes, mommy." Black.
+3. You wake cuffed next to the skier. She is at a computer. The jokes under "Knockout and basement", with the cushion and the safe word last. "Wait, I'll explain."
+4. She has been through your bag. You showed her everything: "You showed me all of it. You *idiot*. You trusted me." You hid something: "You hid this. ...Good. I'd have lied about it."
+5. The cuffs are not locked. You creep up behind her. If she hears you: "The floor creaks, piggy. I *built* it to."
 6. She raises one hand without turning round, and tases you. "Don't even think about it."
 7. You wake in metal restraints. "You don't get the fluffy ones. Those are a *privilege*."
-8. She takes his cushion and sits down. "Please just listen." The assistant, the yeti, the signal, "the people who paid for it". No jokes in her story.
+8. She takes his cushion and sits down. "Please just listen." No jokes in her story:
+   - "There was one before you. Robin."
+   - "Robin was better than you. Never did as I said, either."
+   - "They paid me for a snow machine. Eight parts. Then they sent a ninth, and said don't ask."
+   - "I didn't ask. Robin did."
+   - "It sends out a signal. It calls something down off that mountain. I thought it was a *bear*."
+   - "Robin found out what it was for, and ran straight up there to stop it. In *my* spare gloves."
+   - "I looked for nine days."
+   - "So I took the part out, threw it down the road, and told everybody there were eight."
+   - A "Why didn't you tell me?" "Because you'd have gone up there too. You did. In the *dark*."
+   - B "Did you hurt Robin?" "...No. I just didn't stop them. That's worse."
+   - "An hour, piggy. I thought I'd done it *again*."
 9. A long silence. The skier, very quietly: "...Mmf." Lily: "Thank you. That means a lot."
 10. She unlocks you. "You can leave. I won't stop you. That was me asking. I don't do that." The skier rattles his cuffs. "Not you."
-11. The ninth part starts to blink. Something huge moves outside. The lights go out. "Mmf?"
+    - A "I'm staying." "...Okay. *Okay.* Don't look at my face."
+    - B Walk to the door, stop, and come back. "You forgot your bag. ...You didn't forget your bag."
+11. The ninth part starts to blink. "That's not me. I'm not *doing* that." Something huge moves outside. The lights go out. "Mmf?" Black. End of Act 1.
+12. The next time she lifts her boot for a stamp she stops, and puts it down again. Once.
 
-Why she did it (*suggested*): the last assistant who found out ran straight up the mountain and never came back.
+The assistant before you was Robin. Lily does not mention the old woman: whose grandmother she is stays secret until Act 2.
 
 ## Act 2: the yeti
 

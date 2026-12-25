@@ -31,19 +31,21 @@ export class Stamp {
     window.addEventListener('resize', () => this.draw());
   }
   get on() { return this.t >= 0; }
+  /** Her boot comes up, stays there, and goes down again. Nothing is said about it. */
+  spare() { if (this.on) return; this.t = 0; this.spared = true; }
   /** How far down his eyes are, 0 to 1. */
-  get low() { return this.on && this.t < UP ? 1 : 0; }
+  get low() { if (this.spared) return this.on && this.t < 4.6 ? 1 : 0; return this.on && this.t < UP ? 1 : 0; }
   /** `wanted`: he has been asking for it. */
   start(wanted = false) { if (this.on) return; this.t = 0; this.after = this.prints + 1 >= MOST ? LINES.full : wanted && this.prints ? LINES.wanted : LINES.wear; this.say(LINES.down); }
   /** What her leg does: `up` her knee, `out` the boot towards his face, both 0 to 1. */
-  get leg() { const { t } = this; if (t < 0) return { up: 0, out: 0 }; return { up: ramp(t, LIFTS, AIMS) * (1 - ramp(t, CLEAR, CLEAR + 0.55)), out: -0.12 * ramp(t, AIMS, COMES - 0.04) * (1 - ramp(t, COMES - 0.04, COMES)) + ramp(t, COMES - 0.09, COMES + 0.03) * (1 - ramp(t, LEAVES + 0.1, CLEAR + 0.2)) }; }
+  get leg() { const { t } = this; if (t < 0) return { up: 0, out: 0 }; if (this.spared) return { up: ramp(t, LIFTS, AIMS) * (1 - ramp(t, 2.9, 3.9)), out: 0 }; return { up: ramp(t, LIFTS, AIMS) * (1 - ramp(t, CLEAR, CLEAR + 0.55)), out: -0.12 * ramp(t, AIMS, COMES - 0.04) * (1 - ramp(t, COMES - 0.04, COMES)) + ramp(t, COMES - 0.09, COMES + 0.03) * (1 - ramp(t, LEAVES + 0.1, CLEAR + 0.2)) }; }
   /** How hard his head is knocked back, 0 to 1. */
   get knock() { const u = this.t - HITS; if (u < 0 || this.still()) return 0; return 0.55 * exp(-5 * u) * min(1, u / 0.04) * Math.cos(9 * u) + (this.t > GRINDS && this.t < LEAVES ? 0.05 * sin(13 * u) : 0); }
   /** Off again, whatever it was doing. */
-  stop() { this.t = -1; this.root.classList.remove('kick'); this.boot.style.opacity = this.dark.style.opacity = 0; }
+  stop() { this.t = -1; this.spared = false; this.root.classList.remove('kick'); this.boot.style.opacity = this.dark.style.opacity = 0; }
   /** Gives 'hit' on the frame it lands. */
   update(dt) {
-    if (!this.on) return null; const was = this.t, t = this.t += dt, past = (at) => was < at && t >= at, calm = this.still(), { boot, dark } = this;
+    if (this.on && this.spared) { if ((this.t += dt) > 5) this.stop(); return null; } if (!this.on) return null; const was = this.t, t = this.t += dt, past = (at) => was < at && t >= at, calm = this.still(), { boot, dark } = this;
     this.root.classList.toggle('kick', t > COMES && t < CLEAR);
     if (calm) { boot.style.opacity = ramp(t, COMES, HITS) * (1 - ramp(t, LEAVES, CLEAR)); boot.style.transform = 'translate(-50%, -50%) rotate(-7deg)'; }
     else if (t < COMES || t > CLEAR) boot.style.opacity = 0;

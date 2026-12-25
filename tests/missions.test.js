@@ -19,6 +19,9 @@ for (const m of MISSIONS) {
     check(`way ${i + 1} to the end`, end !== null && h.at === null && !h.did, `${(n / 60).toFixed(0)} s`);
   }
 }
+{ // both of them have hold of the ninth part
+  const tug = new Mash({ how: 'tug' }), lose = new Mash({ how: 'lose' }); let n = 0; while (!tug.update(1 / 60) && n++ < 1500) if (n % 12 === 0) tug.hit(); check('he nearly has it, mashing', n < 600, `${(n / 60).toFixed(1)} s`); const idle = new Mash({ how: 'tug' }); n = 0; while (!idle.update(1 / 60) && n++ < 3000); check('and it goes on without', n < 1500, `${(n / 60).toFixed(1)} s`); n = 0; while (!lose.update(1 / 60) && n++ < 3000) if (n % 5 === 0) lose.hit(); check('and she always wins', n < 1500, `${(n / 60).toFixed(1)} s`);
+}
 { const run = (how, rate) => { const g = new Mash({ how }); let t = 0, top = 0, r = null; while (!(r = g.update(1 / 60)) && t < 60) { t += 1 / 60; if (rate && Math.floor(t * rate) !== Math.floor((t - 1 / 60) * rate)) g.hit(); top = Math.max(top, g.u); } return { t, r, top }; };
   const lazy = run('try', 0), keen = run('try', 7), mad = run('try', 16), limp = run('limp', 9), cheat = run('cheat', 9); check('he always loses', [lazy, keen, mad, limp, cheat].every((x) => x.r === 'lost' && x.t < 15), [lazy, keen, mad, limp, cheat].map((x) => `${x.t.toFixed(1)} s`).join(', ')); check('but it takes her longer if he tries, and he nearly has her', keen.t > lazy.t + 2 && keen.top > 0.4 && lazy.top < 0.05, keen.top.toFixed(2)); }
 { const play = (f) => { const g = new Says({}, Math.random); let r = null, n = 0; while (!(r = g.update(1 / 60)) && n++ < 9000) if (g.now && g.left < g.long - 0.5) f(g, g.now); return r; }, other = (w) => (w === 'up' ? 'down' : 'up'); let ok = true, bad = true, reb = true;
