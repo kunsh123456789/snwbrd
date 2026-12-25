@@ -3,6 +3,7 @@ import { SWIM_ROWS, BEACH_ROWS, SET_ROW, SETS, EARN, SWIM_KEYS, HUES, toEarn, pi
 import { SWIM } from '../src/wardrobe/swim.js';
 import { TABS, USUAL, SAYS, WITH, tidyLook, anyLook } from '../src/wardrobe/styles.js';
 import { COSTUMES } from '../src/wardrobe/costumes.js';
+import { LINES } from '../src/wardrobe/swimlines.js';
 import { DECKS } from '../src/wardrobe/deck.js';
 import { Deeds } from '../src/lab/deeds.js';
 
@@ -21,6 +22,10 @@ check('a set says something about everything, and all of it is there', sets.ever
 check('each has a board of its own', sets.every(([, s]) => DECKS[s.deck]) && new Set(sets.map(([, s]) => s.deck)).size === 10 && sets.every(([id, s]) => SWIM.swim.deck({ swimset: id }) === s.deck) && !!DECKS[SWIM.swim.deck({ swimset: 'own' })]);
 const story = readFileSync(new URL('../docs/STORY.md', import.meta.url), 'utf8');
 { const l = ['swim', 'earn', 'Swimwear', 'Beach', ...sets.map(([id]) => id)], bad = l.filter((k) => !(SAYS[k]?.length >= 2) || !SAYS[k].every(([t]) => story.includes(t))); check('she has two things to say about each, and they are in the story', !bad.length, bad.join(' ')); }
+
+{ const said = Object.values(LINES).flat(), keys = Object.keys(LINES), known = new Set([...rows.flatMap((r) => ids(r).map((id) => `${r.key}.${id}`)), ...Object.keys(SETS), ...Object.keys(COSTUMES), 'colour', 'swim']), older = new Set(Object.values(SAYS).flat().map(([t]) => t));
+  const bare = rows.filter((r) => r.options && !['swimset'].includes(r.key)).flatMap((r) => ids(r).map((id) => `${r.key}.${id}`)).filter((k) => !LINES[k]);
+  check('every piece has something of its own to be said about it', !bare.length, bare.join(' ')); check('each line belongs to something, is there once, has a face, and is in the story', keys.every((k) => known.has(k)) && new Set(said.map(([t]) => t)).size === said.length && said.every(([t, f]) => !older.has(t) && f && story.includes(t)), `${said.length} lines`); }
 
 check('what has to be earned is there to choose', Object.keys(EARN).every((it) => { const [k, id] = it.split('.'); return ids(row(k)).includes(id) && pieceName(it); }));
 check('the first of everything needs nothing', rows.every((r) => !toEarn(r.key, ids(r)[0], none)));

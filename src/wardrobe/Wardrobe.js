@@ -10,6 +10,7 @@ import { navel, reach, with_ } from './body.js';
 import { Loose } from './loose.js';
 import { locks, plan } from './hair.js';
 import { Wings } from './wings.js';
+import { SWIM } from './swim.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 const { clamp, smoothstep, lerp } = THREE.MathUtils;
@@ -32,6 +33,8 @@ export function collar(mesh) {
   }
   g.setAttribute('skinIndex', new THREE.BufferAttribute(bones, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(much, 4));
 }
+/** Only what is higher up than y. */
+function above(g, y) { if (g.index) g = g.toNonIndexed(); const p = g.attributes.position, keep = []; for (let i = 0; i < p.count; i += 3) if (Math.max(p.getY(i), p.getY(i + 1), p.getY(i + 2)) > y) keep.push(i, i + 1, i + 2); g.setIndex(keep); return g.toNonIndexed(); }
 const FOLLOWS = 0.95, CHIN = 1.6; // how high her chin is, in the model her hair was measured on
 
 /** Dresses every Lily there is: on foot, on the board, and (her hair) in the lab. Nothing of hers is lost: the usual look puts it all back. */
@@ -161,6 +164,16 @@ export class Wardrobe {
     g.setAttribute('position', p);
   }
 
+  /** In the lab, with her coat off: her bare arms and back and a sporty swim top, over the shorts she has on (`on`), or her T-shirt again. Sewn by the tailor of another of her. */
+  under(model, on) {
+    const l = this.lilies.find((o) => o.model === model), t = this.lilies.find((o) => o.tailor)?.tailor; if (!l || (on && !t)) return false;
+    if (on && !l.top) {
+      const { list, tight, skin, figure } = t; Object.assign(t, { list: [], tight: [], skin: [], figure: 'bare' }); SWIM.swim.sew(t, { ...USUAL, swimtop: 'sporty', swimlow: 'classic', swimprint: 'plain', swimmain: 'teal', swimtrim: 'white', swimedge: 'thin', swimband: 'none', swimankle: 'none', swimover: 'none', swimfeet: 'bare' });
+      const cloth = above(mergeGeometries([...(t.list.length ? [t.join()] : []), ...t.tight]), 1.012), hers = above(mergeGeometries(t.skin), 1.008), kinds = this.lilies.find((o) => o.tailor).kinds; Object.assign(t, { list, tight, skin, figure });
+      l.figure = new Figure(l.parts.TOP.skeleton); const m = l.top = new THREE.SkinnedMesh(mergeGeometries([cloth, hers], true), kinds); m.name = 'UNDER'; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.bind(l.figure.skeleton, l.parts.TOP.bindMatrix); l.parts.TOP.parent.add(m); outline(m);
+    }
+    if (!l.top) return false; for (const n of ['TOP', 'TOP_shoulders', 'TOP_sleeves', 'SKIN_chest', 'CUFFS', 'GLOVES']) this.show(l, n, !on); l.top.visible = on; if (l.top.ink) l.top.ink.visible = on && painted.on.value > 0.5; l.figure.wear(on); return true;
+  }
   /** The things that aren't cut from her own clothes: other trousers, hats, a scarf. One mesh on her skeleton. */
   sew(l, legs, whole = null) {
     const look = this.look, k = whole ? { hat: 'none', extra: 'none', gloves: 'none', ...whole.wear } : look, t = l.tailor, hc = (whole ? k.hatdye : colorOf('hatdye', k)) ?? '#24242a', sc = (whole ? k.extradye : colorOf('extradye', k)) ?? '#24242a'; t.list = []; t.tight = []; t.skin = []; t.seed = 11; t.springs = this.springs(whole);

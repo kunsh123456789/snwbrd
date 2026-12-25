@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Kit, aside, rnd } from '../lab/Kit.js';
 import { GRIPS, facing } from './Hands.js';
+import { Cream, CREAMS } from './Cream.js';
 
 const { smoothstep: ease, lerp } = THREE.MathUtils, V = (x, y, z) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), FULL = 64;
 const TOP = 0.74, MID = [0.08, 0.6];                  // of the little table: how high, and where its middle is in the room (x, z)
@@ -9,20 +10,20 @@ const PEN = { curl: [0.75, 0.85, 0.5], spread: 0.01, thumb: [0.35, 0.3, 0.45] },
 
 const FLOOR = ['table', 'back', 'fly', 'cup', 'sheet', 'loose', 'seat', 'cover', 'wand', 'drawers', 'ear', 'walkers', 'coats', 'hat', 'feather', 'mine', 'arms', 'poster'], BARE = ['rest', 'tug', 'fly', 'rub', 'again', 'loo', 'scrub', 'drawers', 'open2', 'open3', 'close3', 'voice', 'grandma', 'works', 'button', 'poster', 'clap']; // what does not stand on the table, and what needs none
 const MARKS = { two: '2', four: '4', nine: '9' }, SPOT = { low: [0, 0], left: [-0.13, 0], hard: [0, 0] };
-/** The little table of the side missions, what stands on it, and his hands at it. `act(name)`: wrestle, paper, sign, jar, coin, pour, boots, polish, spit, lick; rest, tug, fly, rub, again; review, mark1 to mark3; bell, ring, pen1, pen2, hide; mug, two, four, nine; candle, cold, blanket, wrap; loo, scrub; drawers, open2, open3, close3; voice, grandma, works, button; rack, feather, sneeze; text, buzz, got, hers; chair, gentle, firm, divorce, turbo, thrown; poster, clap; badge, wear, throw, more; or null: all gone. */
+/** The little table of the side missions, what stands on it, and his hands at it. `act(name)`: wrestle, paper, sign, jar, coin, pour, boots, polish, spit, lick; rest, tug, fly, rub, again; review, mark1 to mark3; bell, ring, pen1, pen2, hide; mug, two, four, nine; candle, cold, blanket, wrap; loo, scrub; drawers, open2, open3, close3; voice, grandma, works, button; rack, feather, sneeze; text, buzz, got, hers; chair, gentle, firm, divorce, turbo, thrown; poster, clap; badge, wear, throw, more; the sunscreen (Cream.js); or null: all gone. */
 export class Desk {
   constructor(sound, hands) {
     Object.assign(this, { sound, hands, name: null, t: 0, x: 0, u: 0, coins: 0, signed: 0, shine: 0, on: false }); this.group = new THREE.Group(); this.group.visible = false; // `u`: the arm wrestling, 1 his way
-    this.things = aside(() => ({ table: table(), jar: jar(), paper: paper(), boots: boots(), rag: rag(), pen: pen(), back: back(), form: form(), bell: bell(), pens: pens(), mug: mug(), card: card(), fly: fly(), cup: cup(), sheet: sheet(), loose: loose(), seat: seat(), candle: candle(), blanket: blanket(), cover: cover(), wand: wand(), drawers: drawers(), ear: ear(), walkers: walkers(), coats: coats(), hat: hat(), feather: feather(), mine: mine(), hers: hers(), arms: arms(), box: box(), poster: poster(), badge: badge(), tray: tray() })); for (const [n, o] of Object.entries(this.things)) { o.position.set(MID[0] - (n === 'jar' ? 0.21 : n === 'bell' ? 0.2 : n === 'card' ? -0.2 : 0), FLOOR.includes(n) ? 0 : TOP, MID[1]); o.visible = false; this.group.add(o); }
-    this.falling = []; this.loose = Array.from({ length: 18 }, () => { const m = new THREE.Mesh(COIN, GOLD); m.visible = false; this.group.add(m); return m; });
+    this.things = aside(() => ({ table: table(), jar: jar(), paper: paper(), boots: boots(), rag: rag(), pen: pen(), back: back(), form: form(), bell: bell(), pens: pens(), mug: mug(), card: card(), fly: fly(), cup: cup(), sheet: sheet(), loose: loose(), seat: seat(), candle: candle(), blanket: blanket(), cover: cover(), wand: wand(), drawers: drawers(), ear: ear(), walkers: walkers(), coats: coats(), hat: hat(), feather: feather(), mine: mine(), hers: hers(), arms: arms(), box: box(), poster: poster(), badge: badge(), tray: tray(), bottle: bottle() })); for (const [n, o] of Object.entries(this.things)) { o.position.set(MID[0] - (n === 'jar' ? 0.21 : n === 'bell' ? 0.2 : n === 'card' ? -0.2 : 0), FLOOR.includes(n) ? 0 : TOP, MID[1]); o.visible = false; this.group.add(o); }
+    this.cream = new Cream(this); this.falling = []; this.loose = Array.from({ length: 18 }, () => { const m = new THREE.Mesh(COIN, GOLD); m.visible = false; this.group.add(m); return m; });
   }
   enter(scene, x) { this.x = x; this.group.position.x = x; scene.add(this.group); this.scene = scene; }
-  leave() { this.act(null); this.rattle = 0; this.group.visible = false; for (const o of Object.values(this.things)) o.visible = false; this.on = false; this.group.removeFromParent(); if (this.guide) this.guide.reach = null; }
+  leave() { this.act(null); this.cream.clear(); this.rattle = 0; this.group.visible = false; for (const o of Object.values(this.things)) o.visible = false; this.on = false; this.group.removeFromParent(); if (this.guide) this.guide.reach = null; }
   act(name) {
     const T = this.things; this.was = this.name; this.name = name; this.t = 0; if (this.guide) this.guide.reach = null;
-    if (name === null) { this.hands.group.visible = false; if (this.on) { this.on = false; this.gone = 0; } return; }
+    if (name === null) { this.cream.act(null); this.cream.clear(false); this.hands.group.visible = false; if (this.on) { this.on = false; this.gone = 0; } return; }
     this.gone = undefined; if (!this.on) { this.on = true; this.up = 0; this.group.visible = true; for (const o of Object.values(T)) o.visible = false; this.part = null; this.got = this.hung = 0; this.pull2 = this.pull3 = 0; this.out2 = this.out3 = false; this.walk = null; this.thrown = false; this.rattle = this.shaken = 0; this.wrong = {}; T.table.visible = !BARE.includes(name); if (T.table.visible) this.sound.rec('wood', 0.6, 0.8, 0.22); this.sound.rec('thud', 0.4, 0.9, 0.24); }
-    this.more(name, T); if (name === 'rack' && this.was !== 'feather') this.hatted = false; this.third(name, T); this.fourth(name, T);
+    this.cream.act(name); this.more(name, T); if (name === 'rack' && this.was !== 'feather') this.hatted = false; this.third(name, T); this.fourth(name, T);
     this.hands.scene = this.scene; this.scene?.add(this.hands.group);
     if (name === 'wrestle') { this.u = 0; this.other = false; this.sound.rec('cloth', 0.4, 1, 0.5); this.sound.rec('slap', 0.35, 0.8, 0.75); }
     if (name === 'paper') { T.paper.visible = T.pen.visible = true; this.write(0); this.sound.rec('paper', 0.5, 1, 0.35); }
@@ -107,7 +108,7 @@ export class Desk {
     T.hat.visible = !!this.hatted && !(this.thrown && this.t > 0.7); T.hat.position.set(e.x - this.x, e.y + 0.055 + (this.thrown ? 1.2 * this.t : 0), e.z - 0.12); T.feather.position.set(e.x - this.x + 0.02 + 0.03 * Math.sin(this.t * 3), e.y - 0.03 + 0.01 * Math.sin(this.t * 5), e.z - 0.34); T.feather.rotation.z = 0.5 + 0.3 * Math.sin(this.t * 3);
   }
   /** His hands on the back of the chair, or on her shoulders: `u` is how far he is with it. */
-  press(part, u) { this.part = part ?? 'pull'; this.pull = u; }
+  press(part, u) { this.part = part ?? 'pull'; this.pull = u; this.cream.u = u; }
   marks(n) { const p = this.things.form.userData; if (n === p.n) return; p.n = n; review(p.c, n); if (p.map) p.map.needsUpdate = true; }
   mark(s) { const p = this.things.card.userData; score(p.c, s); if (p.map) p.map.needsUpdate = true; }
   /** Both at once: [where, turned how, elbow] of each, in the room. */
@@ -145,6 +146,7 @@ export class Desk {
     if (kind === 'hold') { if (how === 'voice') { const f = 170 + 330 * y; this.sound.tone(f, f * 1.03, 0.16, 0.075, 'sawtooth'); this.sound.tone(f * 2.02, f * 2, 0.15, 0.03, 'triangle'); } else this.sound.rec('snow', 0.06 + 0.1 * y, 0.5 + 0.3 * y); return; }
     if (kind === 'still' && how === 'coat') { this.hung++; this.sound.rec('cloth', 0.7, 0.7 + 0.1 * this.hung); this.sound.rec('thud', 0.35, 1.2); return; } if (kind === 'still' && how === 'hat') { this.hatted = true; this.sound.rec('cloth', 0.6, 1.2); return; }
     if (kind === 'sneak') { if (how === 'turn') this.sound.rec('cloth', 0.35, 1.2); if (how === 'seen') { this.sound.rec('slap', 0.7, 1); this.sound.tone(240, 130, 0.25, 0.09, 'square'); } return; } if (kind === 'still' && how === 'jolt') { this.sound.rec('metal', 0.6, 0.8); this.sound.rec('thud', 0.5, 0.9); return; }
+    if (CREAMS.includes(this.name) && (kind === 'tap' || kind === 'beat')) { this.cream.tap(); return; }
     if (this.name === 'clap' && (kind === 'tap' || kind === 'beat')) { this.rubbed = 0; this.sound.rec('slap', 0.5, 1.25 + 0.2 * Math.random()); return; }
     if (kind === 'tap') { this.rubbed = this.kick = 0; this.sound.rec('cloth', how === 'pull' || how === 'hard' ? 0.5 : 0.3, 0.9 + 0.3 * Math.random()); if (how === 'pull') this.sound.rec('scrape', 0.25, 1.4); }
     if (kind === 'run') { this.sound.rec(how === 'trip' ? 'thud' : 'wood', 0.5, how === 'trip' ? 1 : 0.75 + 0.15 * Math.random()); }
@@ -160,7 +162,7 @@ export class Desk {
     if (!this.group.visible) return; this.t += dt; const { t, name, things: T } = this;
     if (this.gone !== undefined) { this.gone += dt; const k = ease(this.gone, 0, 0.45); this.group.position.y = -1.1 * k; if (k >= 1) { this.group.visible = false; this.gone = undefined; this.group.position.y = 0; } return; }
     this.up = Math.min(1, this.up + dt / 0.3); this.group.position.y = -0.9 * (1 - ease(this.up, 0, 1)); this.pour(dt); if (this.upper) this.upper.visible = name === 'wrestle';
-    if (name === 'wrestle') this.arms(dt, camera); else if (name === 'sign') this.pen(camera); else if (['polish', 'spit'].includes(name)) this.rub(dt, camera); else if (name === 'coin' && t < 1.1) this.drop(camera); else if (name === 'tug' || name === 'fly') this.pulling(dt, camera); else if (name === 'rub' || name === 'again') this.rubbing(dt, camera); else if (name === 'cold') this.rubHands(dt, camera); else if (name === 'wrap') this.wrapped(camera); else if (name === 'loo' || name === 'scrub') this.scrubbing(dt, camera); else if (T.drawers.visible) this.pulled(dt, camera); else if (T.ear.visible) this.listening(dt, camera); else if (T.coats.visible) this.racked(dt, camera); else if (name === 'text' || name === 'buzz' || name === 'got') this.texting(dt, camera); else if (T.arms.visible) this.shaking(dt, camera); else if (name === 'clap') this.clapping(dt, camera); else if (name === 'wear' || (name === 'throw' && t < 1.8)) this.badged(camera); else if ((name === 'hide' && t < 1.25) || (['pen1', 'pen2'].includes(name) && t < 1.5)) this.bring(camera); else this.hands.group.visible = false;
+    if (CREAMS.includes(name)) { if (!this.cream.update(dt, camera, facing, { point: POINT, soft: SOFT })) this.hands.group.visible = false; } else if (name === 'wrestle') this.arms(dt, camera); else if (name === 'sign') this.pen(camera); else if (['polish', 'spit'].includes(name)) this.rub(dt, camera); else if (name === 'coin' && t < 1.1) this.drop(camera); else if (name === 'tug' || name === 'fly') this.pulling(dt, camera); else if (name === 'rub' || name === 'again') this.rubbing(dt, camera); else if (name === 'cold') this.rubHands(dt, camera); else if (name === 'wrap') this.wrapped(camera); else if (name === 'loo' || name === 'scrub') this.scrubbing(dt, camera); else if (T.drawers.visible) this.pulled(dt, camera); else if (T.ear.visible) this.listening(dt, camera); else if (T.coats.visible) this.racked(dt, camera); else if (name === 'text' || name === 'buzz' || name === 'got') this.texting(dt, camera); else if (T.arms.visible) this.shaking(dt, camera); else if (name === 'clap') this.clapping(dt, camera); else if (name === 'wear' || (name === 'throw' && t < 1.8)) this.badged(camera); else if ((name === 'hide' && t < 1.25) || (['pen1', 'pen2'].includes(name) && t < 1.5)) this.bring(camera); else this.hands.group.visible = false;
     if (name === 'more') T.tray.position.y = TOP + 0.5 * (1 - ease(t, 0.05, 0.42)) + 0.02 * Math.exp(-9 * Math.max(0, t - 0.42)) * Math.abs(Math.sin(24 * Math.max(0, t - 0.42))); if (name === 'badge') { T.badge.position.set(MID[0], TOP + 0.006, MID[1] + 0.06); T.badge.rotation.set(0, 0, 0); }
     if (name === 'rest') this.trouble(dt, camera); if (name === 'ring') { const a = Math.exp(-4 * t); T.bell.rotation.z = 0.35 * a * Math.sin(t * 38); }
     if (name === 'lick' && t > 1.55 && !this.stuck) { this.stuck = true; this.sound.rec('crack', 0.4, 1.9); this.sound.rec('snow', 0.4, 1.6); }
@@ -195,9 +197,16 @@ export class Desk {
 }
 /** From his elbow on the table back to his shoulder. */
 function upper(material, into) { const g = new THREE.Group(); for (const o of [new THREE.CylinderGeometry(0.062, 0.049, 0.9, 16).translate(0, 0.45, 0), new THREE.SphereGeometry(0.05, 16, 12)]) { const m = new THREE.Mesh(o, material); m.castShadow = m.receiveShadow = true; g.add(m); } into.add(g); return g; }
+const POINT = { curl: [0.12, 0.2, 0.15], spread: 0.02, thumb: [0.3, 0.3, 0.4] }, SOFT = { curl: [0.12, 0.14, 0.1], spread: 0.07, thumb: [0.05, 0.6, 0.15] };
 const BACK = 0.95, KNEAD = { curl: [0.45, 0.4, 0.25], spread: 0.05, thumb: [0.1, 0.45, 0.2] }, HOLD = { curl: [0.5, 0.55, 0.4], spread: 0.03, thumb: [0.15, 0.5, 0.3] };
 const COIN = new THREE.CylinderGeometry(0.0165, 0.0165, 0.004, 14), GOLD = new THREE.MeshStandardMaterial({ color: '#e8b13a', roughness: 0.35, metalness: 0.5, emissive: '#3a2404' });
 
+/** The sunscreen: a squeezy one, on its cap, with a label she has written herself. */
+function bottle() {
+  const g = new THREE.Group(), k = new Kit(); k.cyl(0.026, 0.03, 0.035, '#f4f1ea', { at: [0, 0.018, 0], sides: 22 }).cyl(0.046, 0.036, 0.1, '#f28a1e', { at: [0, 0.085, 0], sides: 26 }).cyl(0.044, 0.046, 0.045, '#f28a1e', { at: [0, 0.157, 0], sides: 26 }).box([0.09, 0.008, 0.012], '#d8740f', { at: [0, 0.182, 0] }); g.add(k.build());
+  const c = page(256, 200, (x) => { x.fillStyle = '#fff3c9'; x.fillRect(0, 0, 256, 200); x.fillStyle = '#d9480f'; x.textAlign = 'center'; x.font = '800 92px "Patrick Hand", "Comic Sans MS", cursive'; x.fillText('50', 128, 92, 220); x.font = '800 42px "Patrick Hand", "Comic Sans MS", cursive'; x.fillText('LILY\'S. HANDS', 128, 140, 230); x.fillText('OFF. (ON?)', 128, 184, 230); });
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(0.0468, 0.0415, 0.078, 16, 1, true, -0.85, 1.7), new THREE.MeshStandardMaterial({ map: c.map, roughness: 0.8 })); m.position.y = 0.1; g.add(m); g.rotation.y = 0.15; return g;
+}
 function table() {
   const k = new Kit(); for (let i = 0; i < 4; i++) k.box([0.84, 0.032, 0.128], ['#5d3d27', '#533522', '#66442c', '#583a25'][i], { at: [0, TOP - 0.016, -0.2 + i * 0.1325], vary: 0.03 });
   k.box([0.72, 0.56, 0.02], '#533522', { at: [0, TOP - 0.31, 0.2], vary: 0.02 }).box([0.78, 0.05, 0.03], '#452c1c', { at: [0, TOP - 0.058, -0.21] }).box([0.78, 0.05, 0.03], '#452c1c', { at: [0, TOP - 0.058, 0.21] }); for (const x of [-1, 1]) for (const z of [-1, 1]) k.box([0.045, TOP - 0.03, 0.045], '#452c1c', { at: [x * 0.36, (TOP - 0.03) / 2, z * 0.2], rot: [0, 0, x * -0.03] }); k.cyl(0.03, 0.03, 0.43, '#454b54', { at: [0, 0.215, -0.66], mat: 'metal' }).cyl(0.17, 0.19, 0.03, '#454b54', { at: [0, 0.015, -0.66], sides: 20, mat: 'metal' }).cyl(0.18, 0.18, 0.06, '#8d3f37', { at: [0, 0.42, -0.66], sides: 22 }); return k.build(); // and a stool for her

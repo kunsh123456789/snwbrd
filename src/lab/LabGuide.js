@@ -46,7 +46,7 @@ export class LabGuide {
       if (o.name === 'TOP') this.skin = o;
       if (o.material.name === 'SHEET_face') this.face = new RiderFace(o.material);
     });
-    figure(model);
+    figure(model); this.model = model;
     this.group.add(model);
     this.head = model.getObjectByName('head'); this.palm = model.getObjectByName('handR') ?? model.getObjectByName('hand.R');
     this.mixer = new THREE.AnimationMixer(model);

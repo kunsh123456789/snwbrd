@@ -505,7 +505,7 @@ function pressed(item) {
   const got = eggs.press(item); return got && { n: got.n, line: got.found ? EGGS[got.id].found : null };
 }
 const purse = new Purse(save), snaps = new Snaps({ open: signedIn.then((a) => a?.ghosts ?? null), onNews: () => atHome() }); snaps.join();
-const closet = new Closet({ look: tidyLook(save.settings.look), say: (text, face) => lab?.aside([text, face, 'Talk']), bought: (it) => purse.has(it), done: (what) => deeds.count(what), found: (id) => (id === 'gwenpool' ? !!save.progress.secret : eggs.has(id)), onLook: (l) => { dressed(l); wardrobe.wear(l); save.set('look', l); } });
+const closet = new Closet({ look: tidyLook(save.settings.look), say: (text, face) => lab?.aside([text, face, 'Talk']), sussy: () => story.sussy !== false, bought: (it) => purse.has(it), done: (what) => deeds.count(what), found: (id) => (id === 'gwenpool' ? !!save.progress.secret : eggs.has(id)), onLook: (l) => { dressed(l); wardrobe.wear(l); save.set('look', l); } });
 wardrobe.fetchOld = oldSelf; wardrobe.fetchLab = labClothes; wardrobe.wear(save.settings.look);
 /** What she wears for good, after trying things on, or with another board. */
 function asSaved() { wardrobe.wear(save.settings.look); }

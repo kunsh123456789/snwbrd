@@ -5,7 +5,7 @@
  * the closet until then, `found` what she says when it happens: [words, face, clip].
  */
 /** How many machines there are in the basement, roofs to land on, and side missions: tests/famous.test.js keeps count. */
-const MACHINES = 4, ROOFS = 23, MISSIONS = 29;
+const MACHINES = 4, ROOFS = 23, MISSIONS = 30;
 export const EGGS = {
   nightsilk: { name: 'Spider-Gwen', quiz: 'spider', hint: ['White hood, pink thread. Ask the spider on my wall. She\'ll have a question for you.', 'wink'], found: ['Five for five! You *nerd*. Come here. No, first the closet. I\'ve got a hood, goggles and a secret.', 'joy', 'Flip'] },
   ember: { name: 'Magik', each: ['fire', 'candles', 'firewood'], need: 3, hint: ['She rules a place that\'s mostly on fire. Wake up everything in here that burns. There are three.', 'smug'], found: ['Fire, candles, firewood. You just called *Magik*, piggy. She\'s in my closet. Four horns. Mind your eyes.', 'smug', 'Flip'] },
