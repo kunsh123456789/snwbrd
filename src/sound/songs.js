@@ -18,7 +18,7 @@ export const SONGS = [
     ['You\'ve been below every tree on this mountain. Head first, mostly.', 'smug', 'Point'],
     ['Lie down under it and look up. It\'s nice. I\'ll shove over.', 'content', 'Think'],
   ] },
-  { id: 'home', name: 'Bring me home 4 Christmas', by: 'your record', level: 0.54, url: new URL('../../assets/audio/jukebox/bring-me-home.mp3', import.meta.url).href, hers: [
+  { id: 'home', name: 'Bring me home 4 Christmas', by: 'your record', level: 0.54, url: new URL('../../assets/audio/jukebox/bring-me-home.mp3', import.meta.url).href, cover: new URL('../../assets/covers/home.jpg', import.meta.url).href, hers: [
     ['Bring me home for Christmas? I\'m house-trained. Mostly.', 'smug', 'Talk'],
     ['Whose home, though? You live here. I\'ve moved your toothbrush.', 'smug', 'Think'],
     ['I come with a toolbox and three warnings. Think it over.', 'wink', 'Talk'],

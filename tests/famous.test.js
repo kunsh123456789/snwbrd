@@ -14,7 +14,7 @@ import { readFileSync } from 'node:fs';
 let failed = 0;
 const check = (name, ok, note = '') => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${note ? `  (${note})` : ''}`); if (!ok) failed++; };
 const suits = Object.keys(SUMMERS).filter((id) => id !== 'labday'), ids = [...Object.keys(FAMOUS), ...suits.filter((id) => EGGS[id])], main = readFileSync('src/main.js', 'utf8'), story = readFileSync('docs/STORY.md', 'utf8');
-check('eighteen of them, eleven for the summer, and two for Christmas', Object.keys(FAMOUS).length === 18 && suits.length === 13);
+check('eighteen of them, eleven for the summer, and three for Christmas', Object.keys(FAMOUS).length === 18 && suits.length === 14);
 check('a summer suit is found by itself, or comes with the winter one', suits.every((id) => !!EGGS[id] !== !!EGGS[WITH[id]?.[0]] && SAYS[id]?.length === 2 && DECKS[COSTUMES[id].deck]));
 check('what she says in those is written down too', suits.every((id) => SAYS[id].every((l) => story.replaceAll('*', '').includes(l[0].replaceAll('*', '')))));
 { const bad = ids.filter((id) => !EGGS[id]?.deed || !COSTUMES[id] || SAYS[id]?.length !== 2 || !DECKS[COSTUMES[id].deck]); check('each has a way to be found, a board and two things to say', !bad.length, bad.join()); }

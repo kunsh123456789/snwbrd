@@ -478,6 +478,7 @@ const setting = {
 const sway = gfx.before = (dt) => wardrobe.trail(Math.min(dt ?? 0, 0.05) * (resort.active || lab?.active ? 1 : loop.rate), { calm: calmly.matches, air: resort.active ? !!resort.walker.air : !rider.state.grounded, beat: bop.much > 0.01 && !calmly.matches ? bop.much * throb(bop.count).down : 0 });
 const aloft = new Aloft(), bop = new Bop(), _right = new THREE.Vector3(); // the firs and the screen, to the beat
 jukebox.shelf.onChange = () => { save.set('records', jukebox.shelf.kept); const n = jukebox.shelf.queue.length; if (n > deeds.count('queued')) deeds.did('queued', n); };
+jukebox.onPlayed = (s) => { if (s.id === 'home') deeds.did('homeplays'); };
 const menu = new TitleMenu({
   story: { chapters: CHAPTERS, scenes: [...LIFTS, ...SCENES], now: () => story.state.at, told: (id) => story.told(id), free: () => !intro.on && !finale.on, onJump: (n) => { story.jump(n); waxed(); lie(); lying.rebuild(); stamp.show(0); }, onPlay: (scene) => playScene(scene) },
   bag: () => FINDS.filter((f) => story.state.bag[f.id]).map((f) => [f.name, story.state.bag[f.id] === 'hidden' ? 'Lily doesn\'t know' : 'Lily has it']),

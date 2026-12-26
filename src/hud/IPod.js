@@ -28,7 +28,8 @@ export class IPod {
     Object.assign(this, { box, volume, onVolume, bop, onBop, muffle, onMuffle, onPress, onClose, calm, on: false, tab: 'queue', rows: [] });
     const root = this.root = el('section', null, document.body); root.id = 'ipod'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', 'Lily\'s iPod'); root.inert = true;
     const body = el('div', 'body', root), screen = el('div', 'screen', body), top = el('p', 'top', screen); this.state = el('span', null, top); this.place = el('span', null, top);
-    this.name = el('b', null, screen); this.name.setAttribute('role', 'status'); this.bars = el('div', 'bars', screen); this.bars.setAttribute('aria-hidden', 'true'); for (let i = 0; i < BARS; i++) el('i', null, this.bars);
+    const now = el('div', 'now', screen); this.art = button(now, undefined, () => this.do(() => this.grow(!root.classList.contains('grown'))), 'art'); this.pic = el('img', null, this.art); this.pic.alt = ''; this.art.hidden = true; const words = el('div', null, now);
+    this.name = el('b', null, words); this.name.setAttribute('role', 'status'); this.bars = el('div', 'bars', words); this.bars.setAttribute('aria-hidden', 'true'); for (let i = 0; i < BARS; i++) el('i', null, this.bars);
     const range = (parent, label, go) => { const r = el('input', null, parent); r.type = 'range'; r.min = 0; r.max = 1000; r.setAttribute('aria-label', label); r.addEventListener('input', () => go(r.value / 1000)); return r; };
     const line = el('div', 'line', screen); this.at = el('span', null, line, '0:00'); this.seek = range(line, 'Place in the song', (u) => { this.pulled = 0.4; box.seek(u); }); this.end = el('span', null, line, '0:00');
     const vol = el('div', 'line', screen), v = el('span', 'sign', vol); draw(v, 'loud'); this.vol = range(vol, 'Volume', (u) => this.loud(u)); this.level = el('span', null, vol);
@@ -54,6 +55,7 @@ export class IPod {
   do(f) { this.onPress(); f(); }
   key(e) {
     if (!this.on || e.ctrlKey || e.metaKey || e.altKey) return; const stop = () => { e.stopImmediatePropagation(); e.preventDefault(); };
+    if (e.code === 'Escape' && this.root.classList.contains('grown')) { stop(); this.grow(false); return; }
     if (e.code === 'KeyH' || e.code === 'Escape') { stop(); if (!e.repeat) this.close(false); return; }        // H is still down when it opens, and repeats
     const t = e.target.closest?.('input, .grip'), way = { ArrowLeft: -1, ArrowRight: 1 }[e.code], loud = { ArrowUp: 1, ArrowDown: -1 }[e.code]; if (t) return;
     if (way) { stop(); if (!e.repeat) this.do(() => (way > 0 ? this.skip() : this.box.step(-1))); } else if (loud) { stop(); this.loud(this.volume() + loud * 0.05); } else if (e.code === 'Space' && !e.target.closest?.('button')) { stop(); if (!e.repeat) this.do(() => this.box.flip()); }
@@ -69,6 +71,8 @@ export class IPod {
     window.addEventListener('pointermove', go); window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end);
   }
 
+  /** The cover of what is on, as big as the iPod is wide, or small again. */
+  grow(big) { this.root.classList.toggle('grown', big); call(this.art, big ? 'Make the cover small again' : 'See the whole cover'); this.art.setAttribute('aria-expanded', big); }
   show(tab) { this.tab = tab; this.fill(); this.list.scrollTop = 0; }
   count() {
     const { queue, favs } = this.box.shelf; this.tabs.forEach((b, i) => { const [id, name] = TABS[i], n = { queue, favs }[id]?.length; b.textContent = name; if (n) el('sup', null, b, String(n)); b.setAttribute('aria-selected', id === this.tab); });
@@ -81,7 +85,7 @@ export class IPod {
     this.rows = ids.map((id, n) => {
       const s = box.songs[shelf.ids.indexOf(id)], li = el('li', null, list), r = { id, li }, sign = (what, name, label, go) => { const b = icon(li, name, label, () => this.do(go), what); b.dataset.do = what; return b; };
       if (q) { r.grip = sign('grip', 'grip', `Move ${s.name}: drag it, or the up and down keys`, () => {}); dragging(this, r); }
-      r.b = button(li, undefined, () => this.do(() => { box.now(id); this.fill(); }), 'row'); r.b.dataset.do = 'row'; el('i', null, r.b, String(n + 1)); el('b', null, r.b, s.name);
+      r.b = button(li, undefined, () => this.do(() => { box.now(id); this.fill(); }), 'row'); r.b.dataset.do = 'row'; el('i', null, r.b, String(n + 1)); el('b', null, r.b, s.name); if (s.cover) { const c = el('img', null, r.b); c.src = s.cover; c.alt = ''; }
       if (q) sign('out', 'out', `Take ${s.name} out of the queue`, () => { box.drop(id); this.fill(); });
       else { sign('soon', 'soon', `Play ${s.name} next`, () => { box.later(id, true); this.count(); }); r.add = sign('add', 'add', '', () => { if (shelf.queue.includes(id)) box.drop(id); else box.later(id); this.count(); }); }
       return r;
@@ -90,11 +94,12 @@ export class IPod {
   }
 
   open() { if (this.on) return; this.on = true; this.root.inert = false; this.show(this.box.shelf.queue.length ? 'queue' : 'all'); this.root.classList.add('on'); document.body.classList.add('at-ipod'); this.go.focus({ preventScroll: true }); this.update(0); this.rows.find((r) => r.id === this.box.song?.id)?.li.scrollIntoView({ block: 'center' }); }
-  close(click = false) { if (!this.on) return; this.drop?.(true); this.on = false; this.root.inert = true; document.activeElement?.blur(); this.root.classList.remove('on'); document.body.classList.remove('at-ipod'); this.onClose(click); }
+  close(click = false) { if (!this.on) return; this.grow(false); this.drop?.(true); this.on = false; this.root.inert = true; document.activeElement?.blur(); this.root.classList.remove('on'); document.body.classList.remove('at-ipod'); this.onClose(click); }
 
   update(dt) {
     if (!this.on) return; const b = this.box, s = b.song, { queue, favs, loop } = b.shelf, put = (e, t) => { if (e.textContent !== t) e.textContent = t; }, n = s ? queue.indexOf(s.id) : -1, v = this.volume();
     put(this.state, b.broken ? 'Won\'t play here' : b.heard ? 'Now playing' : s ? 'Paused' : 'Hello, piggy'); put(this.place, n >= 0 ? `${n + 1} of ${queue.length}` : ''); put(this.name, s ? s.name : 'Pick a song');
+    if (this.shown !== s?.cover) { this.shown = s?.cover; this.art.hidden = !this.shown; this.grow(false); if (this.shown) this.pic.src = this.shown; }
     draw(this.go, b.heard ? 'pause' : 'play'); call(this.go, b.heard ? 'Pause' : 'Play'); press(this.loop, loop); press(this.like, !!s && favs.includes(s.id)); this.like.disabled = !s; this.off.hidden = !b.worn;
     put(this.at, clock(b.time)); put(this.end, clock(b.long)); if ((this.pulled = Math.max(0, (this.pulled ?? 0) - dt)) === 0) this.seek.value = b.long ? 1000 * b.time / b.long : 0; this.seek.style.setProperty('--u', `${this.seek.value / 10}%`);
     press(this.dull, this.muffle()); press(this.bopping, this.bop()); this.bopping.hidden = this.calm(); // with less motion asked for nothing bops
