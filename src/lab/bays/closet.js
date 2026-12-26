@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { Kit, picture } from './Kit.js';
 import { Bay, BACK, HAND } from './Bay.js';
 import { Poser, POSES } from '../../wardrobe/poses.js';
+import { Stand } from '../../wardrobe/Stand.js';
 import { Walker } from '../../resort/Walker.js';
 import * as F from '../../resort/rooms/furniture.js';
 import { poster, toy, ledge } from './fandom.js';
@@ -45,6 +46,7 @@ export function closet(x) {
   const sign = picture(300, 120, 0.46, 0.184, (c, W, H) => { c.fillStyle = '#f6efdc'; c.fillRect(0, 0, W, H); c.fillStyle = '#a8324a'; c.textAlign = 'center'; c.font = `bold 38px ${HAND}`; c.fillText('NO PEEKING', W / 2, 52); c.font = `24px ${HAND}`; c.fillText('(ok, a bit)', W / 2, 92); });
   sign.rotation.z = 0.04; b.hang(sign, hx - 0.02, 1.62, FRONT + 0.07);
   const her = b.her = new Walker(b.group, { boxes: [], circles: [] }); her.place(hx, 0, hz, 0.25); her.group.visible = false;
+  const stand = b.stand = new Stand(b.group, hx, -0.12); // what he takes off the rail to look at, before she puts it on
 
   // a stool with the outfit that did not make it
   const sx = 0.02, sz = -1.45; b.put(F.stool(PINK, 0.46), sx, 0, sz); for (const [i, c] of [BLACK, '#5a83b5', RED].entries()) k.add(new THREE.SphereGeometry(0.5, 9, 6), c, { at: [sx + 0.03 * Math.sin(i * 2), 0.52 + i * 0.05, sz], rot: [0.1, i, 0.1], scale: [0.4 - i * 0.04, 0.12, 0.34], vary: 0.07 }); k.box([0.1, 0.34, 0.03], BLACK, { at: [sx + 0.17, 0.38, sz + 0.06], rot: [0, 0.4, 0.12] });
@@ -68,13 +70,14 @@ export function closet(x) {
 
   let open = 0; const calm = matchMedia('(prefers-reduced-motion: reduce)').matches; b.dressed = false; b.pose = null;
   b.ticks.push((t, dt) => {
-    const was = open; open += ((b.dressed ? 1 : 0) - open) * (1 - Math.exp(-6 * dt)); if (Math.abs(open - (b.dressed ? 1 : 0)) < 0.002) open = b.dressed ? 1 : 0;
+    const out = b.dressed && !b.item3d ? 1 : 0, was = open; open += (out - open) * (1 - Math.exp(-6 * dt)); if (Math.abs(open - out) < 0.002) open = out;
     for (const { s, m } of halves) { m.scale.x = 1 - 0.84 * open; m.rotation.z = s * 0.04 * Math.sin(Math.PI * open); }
     sign.position.x = hx - 0.02 - (SIDE - 0.1) * open; sign.scale.x = 1 - 0.6 * open;
     her.mood = POSES.find((o) => o.id === b.pose)?.mood ?? null; her.group.visible = open > 0.01; if (her.group.visible) { her.update(dt); if (her.mixer) { (b.poser ??= new Poser(her.group, calm)).update(dt, b.pose); } }
     if (b.dressed || open !== was) lamp.shadow.needsUpdate = true;
   });
-  b.dress = (on) => { b.dressed = on; b.pose = null; if (on) { her.place(hx, 0, hz, 0.25); her.still = 0; } };
+  b.show = (item) => { b.item3d = item; if (item) stand.show(item.key, item.look); else stand.hide(); };
+  b.dress = (on) => { b.dressed = on; if (on) stand.ready(); b.show(null); b.pose = null; if (on) { her.place(hx, 0, hz, 0.25); her.still = 0; } };
 
   b.item('curtain', 'Get changed', [hx, 1.1, FRONT], [2 * SIDE, 2.2, 0.16], () => b.onDress());
   b.item('rail', 'Lily\'s clothes', [rx, 1.3, rz], [2.1, 0.95, 0.6], () => b.onDress());

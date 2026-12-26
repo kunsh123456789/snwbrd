@@ -42,8 +42,9 @@
   #closet .tabs button { flex: none; padding: 0 16px; }
 }
 /* still at Woollens, in the village */
-#closet .styles .unpaid { padding-block: 5px; opacity: .7; cursor: default; }
-#closet .styles .unpaid:hover { transform: none; }
+#closet .styles .unpaid { padding-block: 5px; opacity: .7; }
+#closet .styles .unpaid:disabled { cursor: default; }
+#closet .styles .unpaid:disabled:hover { transform: none; }
 #closet .styles .goal { padding-block: 5px; }
 #closet :is(.unpaid, .goal) small { display: block; margin-top: 2px; font: 12px/1.2 "Trebuchet MS", sans-serif; letter-spacing: 0; }
 /* until the camera has been moved once */
@@ -51,3 +52,12 @@
 .at-closet:not(.closet-moved) #closet-tip { display: block; }
 @media (max-aspect-ratio: 1/1) { #closet-tip { bottom: calc(54vh + 8px); right: 50%; translate: 50% 0; width: max-content; max-width: calc(100vw - 32px); box-sizing: border-box; } }
 #closet .styles .deck.goal { flex-basis: 100%; }
+/* something is on the stand to be looked at: what it is called, and whether she puts it on */
+#closet [hidden] { display: none !important; }
+#closet .looking-at { margin: 10px 0 0; font: 500 18px/1.25 Unbounded, "Arial Black", sans-serif; }
+#closet .looking-at small { display: block; margin-top: 4px; font: 14px/1.35 "Trebuchet MS", sans-serif; }
+#closet .acts .main:disabled { opacity: .45; cursor: default; transform: none; }
+#closet .styles .looking::before { background: linear-gradient(var(--tint) 0 0) center / calc(100% - 7px) calc(100% - 8px) no-repeat var(--ink); }
+#closet .styles .looking { color: inherit; }
+#closet.trying .rows { min-height: 0; }
+#closet.trying :is(.looking-at, .acts) { flex: none; }

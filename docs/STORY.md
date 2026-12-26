@@ -1299,6 +1299,19 @@ As soon as it is picked, all of them once before one comes again. The ones marke
 - **More for her legs: knee pads**: Safety first. Showing off *second*. Close second. (clean) / Test them? No. ...Okay, one knee slide. (clean)
 - **More for her legs: plasters**: You should see the tree. (clean) / It doesn't hurt. It's for *drama*. (clean)
 
+### While he looks at something on the stand
+
+In the closet anything can be turned round on a stand before she wears it. She waits behind the curtain (in the game).
+
+- Take your time. I'm only standing behind a curtain in the *cold*.
+- Turn it round. The back matters. Ask my board.
+- No peeking. Look at the *thing*, piggy.
+- It's on a stand. I'd look better in it than the stand does.
+- Are you reading the *label*? Who raised you? Well done.
+- Well? Is it me? It's all me, but is it *me*?
+- You break it, you wear it.
+- I can hear you thinking from in here.
+
 ### What she says in each pose
 In the closet's Poses tab. The ones marked (clean) are also said with Sussy off.
 

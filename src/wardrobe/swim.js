@@ -154,6 +154,8 @@ function crown(t, look) {
   t.box([0.018, 0.007, 0.007], [0, y + 0.004, z + 0.007], frame, 'head');
 }
 
+/** Each by itself, for the stand in her closet. */
+export const PIECES = { top, bottom, over, bands, feet };
 export const SWIM = {
   swim: { body: true, fits: true, under: 'tuck', deck: (look) => SETS[look.swimset]?.deck ?? 'surf',
     sew(t, look) { bare(t); top(t, look); bottom(t, look); navel(t); over(t, look); bands(t, look); feet(t, look); }, crown },
