@@ -1,3 +1,4 @@
+import { FACE_NAMES } from '../render/feelings.js';
 import './photo.css';
 import * as THREE from 'three';
 import { PhotoCamera } from './PhotoCamera.js';
@@ -8,7 +9,6 @@ import { LOOKS, FILMS, lookOf } from '../render/looks.js';
 
 const el = (tag, cls, parent, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; parent?.append(e); return e; };
 const button = (parent, text, go, cls) => { const b = el('button', cls, parent, text); b.type = 'button'; b.addEventListener('click', () => go(b)); return b; };
-const FACE_NAMES = { neutral: 'Plain', content: 'Content', happy: 'Happy', joy: 'Joy', wink: 'Wink', smug: 'Smug', whoa: 'Whoa', focus: 'Focused', bored: 'Bored', eyeroll: 'Eye roll', angry: 'Angry', grimace: 'Ouch' };
 const LIGHTS = { sunset: 'Sunset', dusk: 'Dusk', night: 'Night', snow: 'Snow', day: 'Day' };
 const TURN = 1.25;                                      // rad she can turn her head from where her shoulders face
 const _q = new THREE.Quaternion(), _w = new THREE.Quaternion(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), Z = new THREE.Vector3(0, 0, 1);

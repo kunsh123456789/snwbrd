@@ -1,3 +1,4 @@
+import { faceFor } from '../render/feelings.js';
 /** What Lily says at the top of the screen while you play. Bossy and a bit annoyed, but she likes you. No story in here. */
 export const IDLE = [
   'Chop chop, piggy!',
@@ -134,7 +135,7 @@ export class Chatter {
     }
   }
   /** The face she pulls about it, if any. */
-  get face() { return this.line ? this.line.face : this.gaze > NOTICES ? 'smug' : null; }
+  get face() { return this.line ? faceFor(this.line.face, this.line.text) : this.gaze > NOTICES ? 'smug' : null; }
 
   update(dt) {
     this.idle += dt; this.next -= dt;

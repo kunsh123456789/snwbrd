@@ -11,7 +11,7 @@ const button = (parent, text, click, cls) => { const b = el('button', cls, paren
 
 /** The words of the title screen: the game's name, the buttons, and the sheets behind Settings and Restart. */
 export class TitleMenu {
-  constructor({ bag, save, onPlay, onFirst, onRestart, onSetting, onRandomHill, onSurf, onResume, onAgain, onLeave, onSkip, onUnwear, onTitle, onPhoto, onPod, moves = null, story = null }) {
+  constructor({ bag, medals, save, onPlay, onFirst, onRestart, onSetting, onRandomHill, onSurf, onResume, onAgain, onLeave, onSkip, onUnwear, onTitle, onPhoto, onPod, moves = null, story = null }) {
     this.save = save;
     const root = this.root = el('div', null, document.body); root.id = 'title';
     el('h1', 'float', root, 'snwbrd');
@@ -22,6 +22,7 @@ export class TitleMenu {
     const nav = this.nav = el('nav', 'float', root); nav.setAttribute('aria-label', 'Menu');
     button(nav, 'Play', onPlay, 'play');
     this.settingsButton = button(nav, 'Settings', () => this.open(this.settings));
+    button(nav, 'Achievements', () => this.open(this.medals));
     this.restartButton = button(nav, 'Restart', () => { if (save.begun) this.open(this.sure); else onRestart(); });
 
     this.marks = [];
@@ -35,6 +36,7 @@ export class TitleMenu {
     this.podButton = leaving('iPod', onPod);
     this.earButton = leaving('Take off headphones', onUnwear);
     this.bagButton = button(pause, 'The bag', () => this.open(this.bag));
+    button(pause, 'Achievements', () => this.open(this.medals));
     button(pause, 'Tricks', () => this.open(this.tricks));
     button(pause, 'Settings', () => this.open(this.settings));
     leaving('Title screen', onTitle);
@@ -97,6 +99,8 @@ export class TitleMenu {
     const b = this.bag = this.sheet('The bag'), rows = el('div', null, b); this.marks.push(() => { const all = bag(); this.bagButton.hidden = !all.length; rows.replaceChildren(); for (const [name, how] of all) { const r = el('div', 'row', rows); el('span', null, r, name); el('span', null, r, how).style.opacity = 0.65; } });
     button(el('div', 'acts', b), 'Done', () => this.close(), 'main');
 
+    const won = this.medals = this.sheet('Achievements'); won.classList.add('wide', 'tall'); const all = el('div', 'medals', won); won.fill = () => medals?.(all); button(el('div', 'acts', won), 'Done', () => this.close(), 'main');
+
     if (story) this.storySheet(story);
     this.refresh();
 
@@ -137,7 +141,7 @@ export class TitleMenu {
     i.addEventListener('keydown', (e) => e.stopPropagation());
     return i;
   }
-  open(sheet) { this.back = document.activeElement; this.sheetOpen = sheet; sheet.classList.add('on'); this.root.classList.add('busy'); (sheet.querySelector('.first') ?? sheet.querySelector('.main')).focus({ preventScroll: true }); }
+  open(sheet) { sheet.fill?.(); this.back = document.activeElement; this.sheetOpen = sheet; sheet.classList.add('on'); this.root.classList.add('busy'); (sheet.querySelector('.first') ?? sheet.querySelector('.main')).focus({ preventScroll: true }); }
   close() { if (!this.sheetOpen) return; this.sheetOpen.classList.remove('on'); this.sheetOpen = null; this.root.classList.remove('busy'); this.back?.focus?.({ preventScroll: true }); }
   refresh() { for (const m of this.marks) m(); }
   slide(x, y) { this.root.style.setProperty('--px', x.toFixed(3)); this.root.style.setProperty('--py', y.toFixed(3)); }

@@ -1358,6 +1358,66 @@ In the closet's Poses tab. The ones marked (clean) are also said with Sussy off.
 - **My own boots**: Left. Right. Both there. Good *meeting*. (clean) / New laces. *Somebody* should have said something. (clean)
 - **Just got in**: I ran. There was a *goose*. We won't discuss the goose. (clean) / What? Why are you looking at me? What did you *press*? (clean)
 
+## Achievements
+
+A card at the top left when one is done, with her face and a word from her (`src/hud/medalList.js`).
+
+- **Baby's first run**: He made it down. I'll alert the *papers*.
+- **King of the hill**: Every single run. Who *are* you? Do I know you?
+- **Not a scratch**: My knees send their regards.
+- **Spotless**: Ten. I've run out of things to *tease* you about.
+- **Need for tweed**: My eyebrows are still up there somewhere.
+- **Please slow down**: I saw my *whole* life. I looked great in it.
+- **Fluffy**: There's snow in places I can't name.
+- **Boo to you too**: You beat yourself. Someone had to.
+- **Night shift**: It's past my bedtime. And yours, piggy.
+- **Where even are we**: I steered by smell. Don't ask what *smell*.
+- **Show-off**: Yes, I noticed. No, I won't clap.
+- **Bigger show-off**: A hundred. All *mine*, technically.
+- **Clinically showing off**: A thousand tricks. Go outside. Oh. You are.
+- **Dizzy yet?**: Which one of you said that?
+- **Chef's kiss**: Soft as butter. I'm the *butter*.
+- **Butter fingers**: Fifty. I'd marry those landings.
+- **Off the rails**: Technically *on* them. Let me have this.
+- **Metal head**: I can taste metal. Is that normal?
+- **Sideways is a way**: Snow everywhere. *You're* shovelling.
+- **Frequent flyer**: No snacks on this flight. One star.
+- **Air traffic control**: A goose looked at me. We had a *moment*.
+- **Combo meal**: Would you like *fries* with that?
+- **Gravity works**: Congratulations. The bar was on the *floor*, and so are we.
+- **Snow angel**: Twenty-five. I'm billing you for the *bruises*.
+- **Personal space**: That tree owes me *dinner*.
+- **Tree hugger, almost**: You flirt with everything that has *bark*.
+- **We'll pay for that**: By *we* I mean you.
+- **Carrot collector**: They were looking at me *funny*.
+- **Rock bottom**: Between a rock and a hard girl.
+- **Bullseye**: Right in the pension.
+- **War hero**: Tell the children what we did here.
+- **Cold plunge**: People *pay* for this. People are idiots.
+- **This little piggy**: Look, piggy, it's your rich *cousin*.
+- **Bringing home the bacon**: Ten pigs. Eleven with you.
+- **Out of bounds**: The rope was more of a *suggestion*.
+- **Send a postcard**: Are we nearly there? Where's *there*?
+- **Tourist**: Take my picture. No, get the *mountain* out of the way.
+- **Mind your head**: It echoes. I said something *rude* and it agreed.
+- **Tall, dark and hairy**: He's shy. He's huge. He's wearing *nothing*.
+- **Santa practice**: Down the chimney next. You first.
+- **One of the herd**: I've never felt so *included*.
+- **Hair ruined**: An *hour* on this hair. An hour.
+- **Toasty**: Budge up. My turn on the warm side.
+- **Errand boy**: And who asked so *nicely*? Me. That's who.
+- **Playing dress-up**: Ten outfits. I'm the *best* doll you've ever had.
+- **Walk-in wardrobe**: You know my closet better than *I* do. Cute. Worrying.
+- **Hidden talents**: You do like *finding* my clothes.
+- **Retail therapy**: Spent it all on me? *Correct*.
+- **Mad scientist**: It's alive! It's also *uninsured*.
+- **Beginner's luck**: The machine's broken. *You're* broken.
+- **Medal of dishonour**: Grandmas cried. *Beautiful* work.
+- **Aux cord privileges**: Skip my song and I skip *you*.
+- **Bite me**: Don't start with the *legs*, you animal.
+- **Pull a face**: It'll stay like that if the wind changes.
+- **Nothing left to do**: That's all of them. I'm not crying. It's the *altitude*.
+
 ## More to do on the way down (`src/moves/lines.js`)
 
 What Lily says with each lesson, before and after:

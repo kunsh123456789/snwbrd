@@ -53,6 +53,9 @@ import { Things } from './render/Things.js';
 import { Operator } from './render/Operator.js';
 import { aimOf, rushOf } from './render/speed.js';
 import { Smash, BREAKS } from './sim/Smash.js';
+import { Medals } from './hud/Medals.js';
+import { MEDALS } from './hud/medalList.js';
+import { portrait } from './render/RiderFace.js';
 import { Bop, feel, pose as throb } from './hud/Bop.js';
 import { Smashed } from './render/Smashed.js';
 import { CameraRig } from './render/CameraRig.js';
@@ -349,14 +352,14 @@ function trickNews(what, v, m) {
   extras?.news(what, v, m);
   const s = rider.state, n = tricks.combo?.items.length ?? 0;
   switch (what) {
-    case 'sketchy': flair.sketchy(riderView, place.fx.spray); snaps.drop(); deeds.did('falls'); sketchy = spoilt = true; score.fell(); riderView.anim?.play('Wobble'); shake(0.16); break;
+    case 'sketchy': riderView.face?.react('fell'); flair.sketchy(riderView, place.fx.spray); snaps.drop(); deeds.did('falls'); sketchy = spoilt = true; score.fell(); riderView.anim?.play('Wobble'); shake(0.16); break;
     case 'touch': fx.all(thump(v.hard)); shake(0.03 + 0.17 * v.hard); place.fx.spray.slam(v.hard); if (v.hard > 0.55 && v.clean) linger(0.05 + 0.05 * v.hard, 0.3); break; // every landing, trick or none
     case 'landed': { if (score.on && place === hill) light.landed(score.time, { points: tricks.total, perfect: !!tricks.perfect, names: v.items.filter((i) => !i.bonus).map((i) => i.name) }); const big = flair.landed({ n, points: tricks.total, perfect: tricks.perfect, wild: v.items.some((i) => i.kind === 'wild'), kind: flair.kind, calm: calmly.matches }, riderView, place.fx.spray); if (big > 0.45 && !calmly.matches) { cam.punch = Math.max(cam.punch, big); shake(0.05 + 0.08 * big); } }
       if (snaps.landed(tricks.total)) { fx.play({ name: 'click', gain: 0.5, rate: 1.5 }); trickHud.shout('Photo taken', 'small', 1, 1); } fx.all(stomp(v)); gfx.night.flare(0.25 + 0.12 * n); if (n >= 5 || v.items.some((i) => i.kind === 'wild')) linger(0.16, 0.3); break;
-    case 'perfect': deeds.did('perfect'); wardrobe.flare(); if (wearing().bite) { sparks.burst(feet().setY(feet().y + 0.9), s.velocity, 34, 9, wearing().bite, { size: 0.10, span: 0.45 }); fx.play({ name: 'buzz', gain: 0.3 }); } fx.all(ring.perfect(v)); trickHud.shout(v > 1 ? `Perfect × ${v}` : 'Perfect', '', 2, 1); for (const k of [1, 0.6]) sparks.ring(feet(), s.velocity, 44 + 8 * Math.min(5, v), (8 + Math.min(5, v)) * k, GOLD); sparks.burst(feet(), s.velocity, 22 + 6 * Math.min(5, v), 6, GOLD, { size: 0.13, span: 0.6 }); linger(0.2, 0.2); break;
+    case 'perfect': riderView.face?.react('perfect'); deeds.did('perfect'); wardrobe.flare(); if (wearing().bite) { sparks.burst(feet().setY(feet().y + 0.9), s.velocity, 34, 9, wearing().bite, { size: 0.10, span: 0.45 }); fx.play({ name: 'buzz', gain: 0.3 }); } fx.all(ring.perfect(v)); trickHud.shout(v > 1 ? `Perfect × ${v}` : 'Perfect', '', 2, 1); for (const k of [1, 0.6]) sparks.ring(feet(), s.velocity, 44 + 8 * Math.min(5, v), (8 + Math.min(5, v)) * k, GOLD); sparks.burst(feet(), s.velocity, 22 + 6 * Math.min(5, v), 6, GOLD, { size: 0.13, span: 0.6 }); linger(0.2, 0.2); break;
     case 'soon': fx.all(ring.soon()); sparks.burst(feet(), s.velocity, 10, 2.2, GOLD, { keep: 1, size: 0.09, span: 0.35 }); if (timed < 3 && lessons++ < 5) trickHud.shout('Let go!', 'small', 1, 0.5); break; // only until he has the hang of it
     case 'let': fx.all(ring.let(v < LATE)); break;
-    case 'late': timed++; fx.all(ring.late(v.k, v.last)); if (v.last || !v.perfect) trickHud.shout(v.last ? 'Last second' : 'Late release', v.last ? 'praise' : 'small', 2, 1); sparks.burst(feet(), s.velocity, 14 + 20 * v.k, 5, GOLD, { size: 0.12, span: 0.5 }); if (v.last) { linger(0.14, 0.3); brag(LAST_SECOND, 0.5); } break;
+    case 'late': timed++; fx.all(ring.late(v.k, v.last)); if (v.last || !v.perfect) trickHud.shout(v.last ? 'Last second' : 'Late release', v.last ? 'praise' : 'small', 2, 1); sparks.burst(feet(), s.velocity, 14 + 20 * v.k, 5, GOLD, { size: 0.12, span: 0.5 }); if (v.last) { riderView.face?.react('last'); linger(0.14, 0.3); brag(LAST_SECOND, 0.5); } break;
     case 'done': if (v.kind !== 'grab') { fx.all(ring.done(n - 1)); if (v.kind !== 'whirl') sparks.burst(feet(), s.velocity, 8, 2.4, SNOWY, { keep: 1, size: 0.09, span: 0.4 }); } break;
     case 'round': if (v.more || (v.move.count ?? 1) > 1) fx.all(ring.round(n - 1, Math.round(v.turn))); break;
     case 'again': trickHud.shout(v.item.label.split(' ')[0], 'small', 1, 0.7); break;
@@ -379,23 +382,23 @@ function trickNews(what, v, m) {
     }
     case 'folded': fx.play({ name: 'wood', gain: 0.6, rate: 0.7 }); shake(0.1); hint('fold', 'The board folded. A stiff one holds'); break;
     case 'near': {
-      const { k, n, needle } = v, word = needle ? 'Squeezed through' : k > 0.72 ? 'Paper thin' : 'Close shave';
+      const { k, n, needle } = v, word = needle ? 'Squeezed through' : k > 0.72 ? 'Paper thin' : 'Close shave'; riderView.face?.react(needle ? 'needle' : 'near');
       trickHud.shout(n > 1 ? `${word} × ${n}` : word, needle ? 'praise' : 'small', needle ? 3 : 2, 0.8); linger(0.08 + 0.1 * k, 0.5 - 0.15 * k); if (needle) fx.all(ring.special());
       if (n === 5) lily(SHAVED_FIVE); else brag(SHAVED, 0.4); break;
     }
     case 'pump': fx.all(ring.done(v)); if (v > 2) trickHud.shout(`× ${v}`, 'small', 1, 0.6); if (!calmly.matches) cam.kick = Math.max(cam.kick, Math.min(0.8, 0.25 + 0.09 * v)); place.fx.spray.burst(riderView.group, s, 3 + v); break;
-    case 'smashed': fx.all(ring.done(Math.min(8, v))); trickHud.shout(v > 1 ? `Smashed × ${v}` : { tree: 'Timber', snag: 'Timber', rock: 'Rock smashed', split: 'Rock smashed', tower: 'Clang' }[m] ?? 'Smashed', v > 2 ? 'praise' : 'small', 3, 1); if (m === 'tree' || m === 'rock') brag(SMASHED, 0.5); break;
+    case 'smashed': riderView.face?.react('smashed'); fx.all(ring.done(Math.min(8, v))); trickHud.shout(v > 1 ? `Smashed × ${v}` : { tree: 'Timber', snag: 'Timber', rock: 'Rock smashed', split: 'Rock smashed', tower: 'Clang' }[m] ?? 'Smashed', v > 2 ? 'praise' : 'small', 3, 1); if (m === 'tree' || m === 'rock') brag(SMASHED, 0.5); break;
     case 'pins': fx.all(ring.near()); break;
-    case 'strike': if (orders.bowled(true)) obeyed(); fx.all(ring.special()); trickHud.shout('Strike', 'praise', 4, 1.6); sparks.ring(feet(), s.velocity, 60, 10, SNOWY); linger(0.3, 0.35); if (!calmly.matches) cam.kick = 1; if (v === 10) lily(BOWLED[0]); break;
-    case 'pig': deeds.did('pigs'); if (!intro.on) score.gotPig(v); fx.all(ring.pig()); trickHud.shout('Golden pig', 'fire', 4, 1.8); linger(0.5, 0.35); brag(PIGGED); break;
-    case 'hot': fx.all(ring.hot()); trickHud.shout('On fire', 'fire', 3, 1.3); sparks.ring(feet(), s.velocity, 60, 9, EMBER); if (!calmly.matches) cam.kick = 1; brag(ON_FIRE, 0.7); break;
-    case 'wild': linger(0.35, 0.55); break;
+    case 'strike': riderView.face?.react('strike'); if (orders.bowled(true)) obeyed(); fx.all(ring.special()); trickHud.shout('Strike', 'praise', 4, 1.6); sparks.ring(feet(), s.velocity, 60, 10, SNOWY); linger(0.3, 0.35); if (!calmly.matches) cam.kick = 1; if (v === 10) lily(BOWLED[0]); break;
+    case 'pig': riderView.face?.react('pig'); deeds.did('pigs'); if (!intro.on) score.gotPig(v); fx.all(ring.pig()); trickHud.shout('Golden pig', 'fire', 4, 1.8); linger(0.5, 0.35); brag(PIGGED); break;
+    case 'hot': riderView.face?.react('hot'); fx.all(ring.hot()); trickHud.shout('On fire', 'fire', 3, 1.3); sparks.ring(feet(), s.velocity, 60, 9, EMBER); if (!calmly.matches) cam.kick = 1; brag(ON_FIRE, 0.7); break;
+    case 'wild': riderView.face?.react('wild'); linger(0.35, 0.55); break;
     case 'burst': fx.all(shove(v)); if (!calmly.matches) cam.kick = Math.max(cam.kick, Math.min(1, 0.3 + v / 6)); place.fx.spray.burst(riderView.group, s, 1.5 + v); break;
     case 'empty': fx.all(chime.empty()); break;
     case 'banked': {
       if (!v.sketchy) { deeds.did('tricks', v.items.filter((i) => !i.bonus).length); if (v.items.some((i) => /^\d+$/.test(i.label) && +i.label >= 540)) deeds.did('spun'); }
       score.banked(v); const better = orders.banked(v); if (better) { score.points += v.score; tricks.score += v.score; } if (tricks.snack?.worth) { const more = Math.round(v.score * (tricks.snack.worth - 1)); score.points += more; tricks.score += more; } living?.banked(v.score);
-      const top = trickHud.banked(v); if (top) save.note({ best: v.score });
+      const top = trickHud.banked(v); if (top) { save.note({ best: v.score }); if (v.score > 3000) riderView.face?.react('best'); }
       fx.all(banked(v, top));
       if (better) { trickHud.shout('Double points', 'fire', 4, 1.6); fx.all(ring.special()); lily(SAID.meant); boast = 6; }
       const wild = v.items.some((i) => Object.values(MOVES.WILD).some((m) => m.name === i.name));
@@ -484,7 +487,7 @@ jukebox.onPlayed = (s) => { if (s.id === 'home') deeds.did('homeplays'); };
 const menu = new TitleMenu({
   story: { chapters: CHAPTERS, scenes: [...LIFTS, ...SCENES], now: () => story.state.at, told: (id) => story.told(id), free: () => !intro.on && !finale.on, onJump: (n) => { story.jump(n); waxed(); lie(); lying.rebuild(); stamp.show(0); }, onPlay: (scene) => playScene(scene) },
   bag: () => FINDS.filter((f) => story.state.bag[f.id]).map((f) => [f.name, story.state.bag[f.id] === 'hidden' ? 'Lily doesn\'t know' : 'Lily has it']),
-  save, onPlay: play, onFirst: () => first(), onSetting: (key, v) => { setting[key](v); if (key === 'weather') save.set('sky', null); still = 3; },
+  medals: (box) => medals.fill(box), save, onPlay: play, onFirst: () => first(), onSetting: (key, v) => { setting[key](v); if (key === 'weather') save.set('sky', null); still = 3; },
   onRestart: () => { save.restart(); snaps.clear(); lying.rebuild(); stamp.show(0); resort.seenLab = false; town.look(); living.quit(); resort.rooms.forget('HOME'); living.look(); deeds.look(); bolted(); lab?.startOver(); first(); },
   onResume: (click) => { input.down.clear(); input.pressed.clear(); look.take(); finale.sound.ctx?.resume(); window.focus(); if (click && hadMouse) look.lock(); },
   onAgain: () => reset(), onLeave: () => resort.ui.travel(() => toVillage('finish')), onSkip: () => skipSlope(), onUnwear: () => jukebox.wear(false), onTitle: () => toTitle(), onPhoto: () => openPhoto(), onPod: () => openPod(), moves: { all: LESSONS, lessons: () => extras?.lessons, points: () => purse.earned + tricks.score, may: () => !resort.active && !lab?.active && !resort.title && moving() && (place === wild || (place === hill && slope.distanceAlong(rider.state.position) < 440)), onLearn: (l) => { extras.lessons.stop(); extras.lessons.want = l.id; extras.lessons.tired = false; extras.lessons.t = 99; } },
@@ -514,7 +517,7 @@ function pressed(item) {
   const got = eggs.press(item); return got && { n: got.n, line: got.found ? EGGS[got.id].found : null };
 }
 const purse = new Purse(save), snaps = new Snaps({ open: signedIn.then((a) => a?.ghosts ?? null), onNews: () => atHome() }); snaps.join();
-const closet = new Closet({ look: tidyLook(save.settings.look), say: (text, face) => lab?.aside([text, face, 'Talk']), sussy: () => story.sussy !== false, bought: (it) => purse.has(it), done: (what) => deeds.count(what), found: (id) => (id === 'gwenpool' ? !!save.progress.secret : eggs.has(id)), onLook: (l) => { dressed(l); wardrobe.wear(l); save.set('look', l); } });
+const closet = new Closet({ look: tidyLook(save.settings.look), say: (text, face) => lab?.aside([text, face, 'Talk']), sussy: () => story.sussy !== false, bought: (it) => purse.has(it), done: (what) => deeds.count(what), did: (what, n) => deeds.did(what, n), found: (id) => (id === 'gwenpool' ? !!save.progress.secret : eggs.has(id)), onLook: (l) => { dressed(l); wardrobe.wear(l); save.set('look', l); } });
 wardrobe.fetchOld = oldSelf; wardrobe.fetchLab = labClothes; wardrobe.wear(save.settings.look);
 /** What she wears for good, after trying things on, or with another board. */
 function asSaved() { wardrobe.wear(save.settings.look); }
@@ -713,7 +716,9 @@ function playScene(scene) {
 const waxed = () => { const c = save.progress.board?.choice ?? {}, t = story.tools; rider.wax = t.wax && c.wax === 1; rider.teeth = (t.edges || story.state.kept === undefined) && c.edges === 1; rider.flex = t.flex || story.state.kept === undefined ? c.flex ?? 1 : 1; rider.stance = t.stance ? c.stance ?? 1 : 1; rider.weight = t.weight ? c.weight ?? 1 : 1; rider.shape = t.shape ? c.shape ?? 0 : 0; headlamp.on = !!t.lamp && c.lamp === 1; };
 /** The parts from the lab, on the board she rides and carries: their weight, what they do, and how they look. */
 const jobsDone = () => deeds.did('missions', jobs((id) => story.told(id)).filter((j) => j.done).length);
-const deeds = new Deeds(save, (id) => { dial.earned(PARTS[id].name); lab?.locks(); }); deeds.goals = [...Object.values(EGGS).map((e) => e.deed), ...Object.values(EARN)].filter(Boolean); deeds.after = earnedOutfits; cutOut = pieces();
+const deeds = new Deeds(save, (id) => { dial.earned(PARTS[id].name); lab?.locks(); }); deeds.goals = [...Object.values(EGGS).map((e) => e.deed), ...Object.values(EARN)].filter(Boolean); deeds.goals.push(...MEDALS.filter((m) => typeof m.what === 'string').map((m) => [m.what, m.n])); deeds.after = earnedOutfits; cutOut = pieces();
+/** Achievements: hud/medalList.js. Known here from the start, looked for once a second. */
+const medals = new Medals({ deeds, pay: (n) => purse.earn(n), face: portrait, on: (m) => { fx.all([...chime.learnt(), { name: 'bell', gain: 0.1, rate: 1 + 0.25 * m.tier, delay: 0.18 }]); if (m.tier > 2) fx.all(ring.special()); } });
 /** What is on the saved board, by name. */
 const worn = () => (save.progress.board?.parts ?? []).map(([i]) => ALL[i]).filter(Boolean);
 function bolted() { const b = save.progress.board, can = (id) => deeds.has(id); rider.gear.fit(b, can); wreck.any = rider.gear.dozer; wreck.early = rider.gear.horned; riderView.fit(b, can); resort.walker.fit(b, can); if (ghostView.made) dressGhost(); if (rider.gear.horned && !deeds.count('horned')) deeds.did('horned'); }
@@ -1462,10 +1467,10 @@ save.join(signedIn, () => {
   resort.seenLab = save.progress.seenLab; trickHud.best = Math.max(trickHud.best, save.progress.best);
   if (!closet.on) { closet.look = tidyLook(save.settings.look); asSaved(); }
   if (!intro.on && !finale.on) finale.settle();
-  town.look(); resort.rooms.forget('HOME'); living.look(); deeds.look(worn()); cutOut = pieces(); if (lab && !lab.active) lab.restore(save.progress.board); bolted();
+  town.look(); resort.rooms.forget('HOME'); living.look(); deeds.look(worn()); medals.check(true); cutOut = pieces(); if (lab && !lab.active) lab.restore(save.progress.board); bolted();
   menu.refresh(); still = 3; askGhost();
 });
-deeds.look(worn()); bolted();
+deeds.look(worn()); medals.check(true); bolted();
 window.addEventListener('pagehide', () => save.send());
 toVillage('title'); town.look();
 
@@ -1557,7 +1562,7 @@ const loop = new Loop({
     chat(Math.min(frameTime, 0.1)); herAndHim(Math.min(frameTime, 0.1)); if (!lab?.active && !menu.paused) { town.update(Math.min(frameTime, 0.1)); living.update(Math.min(frameTime, 0.1)); } if ((clapping -= frameTime) > 0 && !resort.room) villageSound.clap(Math.min(1, clapping / 2)); lying.update(frameTime);
     if (trickHud.update(frameTime, tricks, !resort.active && !lab?.active && !finale.on && !intro.filming, rider.state.speed, breaking()) && (ticking -= frameTime) <= 0) { ticking = 0.055; fx.play({ name: 'tick', gain: 0.1, rate: 1.5 }); }
     mapOut(Math.min(frameTime, 0.1)); gateCard();
-    if (dial.tell(frameTime, !lab?.active && !resort.title && !resort.opening && !intro.on && !finale.on)) fx.all(chime.learnt());
+    if (dial.tell(frameTime, !lab?.active && !resort.title && !resort.opening && !intro.on && !finale.on)) fx.all(chime.learnt()); if (!menu.paused) medals.update(frameTime, !resort.title && !resort.opening && !intro.on && !finale.on && !resort.ui.fading && !closet.trial);
     boast -= frameTime; slow = Math.max(0, slow - frameTime); loop.rate += ((slow > 0 ? slowTo : 1) - loop.rate) * (1 - Math.exp(-(slow > 0 ? 40 : 9) * frameTime)); if (loop.rate > 0.995) loop.rate = 1;
     if (!resort.active && !lab?.active && (tricks.busy || !rider.state.grounded)) for (const k of ['KeyP', 'KeyE']) input.consume(k); // a finger beside the trick keys must not end the run. Q is remembered until she is down
     if (intro.on) for (const k of ['KeyP', 'KeyN']) input.consume(k); // the first slope ends at its foot, or with X: not in the lab before the machine has blown up, nor on another hill

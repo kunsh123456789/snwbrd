@@ -1,3 +1,4 @@
+import { faceFor } from '../render/feelings.js';
 import { POSES } from '../wardrobe/poses.js';
 import * as THREE from 'three';
 import { Weather } from '../render/Weather.js';
@@ -262,7 +263,7 @@ export class Lab {
     if (this.dressing || this.slap.on || this.tale) return;
     this.pan.go(AREAS.findIndex((a) => a.id === 'closet')); this.arrive();
     const d = this.dressing = { view: 'all', turn: 0, y: null, far: null, fingers: new Map(), stare: new Stare(), toes: new Toes() }; this.close = null; this.closet.dress(true); this.sound.rec('whoosh', 0.2, 0.7);
-    this.onDress({ onItem: (item) => this.inspect(item), onFeet: () => this.kneel(), onView: (view) => { d.view = view; d.turn = 0; d.y = d.far = null; d.foot = null; if (view === 'toes') this.kneel(); }, onPose: (pose) => { const eye = this.camera.aspect < 1 && POSES.find((p) => p.id === pose)?.eye; this.closet.pose = pose; d.turn = POSES.find((p) => p.id === pose)?.face ?? 0; if (eye) { d.y = eye; d.far = VIEWS.all[1]; d.led = true; } else if (d.led) { d.y = d.far = null; d.led = false; } }, onClose: () => { this.dressing = null; this.closet.dress(false); } });
+    this.onDress({ onItem: (item) => this.inspect(item), onFeet: () => this.kneel(), onView: (view) => { d.view = view; d.turn = 0; d.y = d.far = null; d.foot = null; if (view === 'toes') this.kneel(); }, onPose: (pose) => { const eye = this.camera.aspect < 1 && POSES.find((p) => p.id === pose)?.eye; this.closet.pose = pose; d.turn = POSES.find((p) => p.id === pose)?.face ?? 0; if (eye) { d.y = eye; d.far = VIEWS.all[1]; d.led = true; } else if (d.led) { d.y = d.far = null; d.led = false; } }, onFace: (face) => { this.closet.face = face; d.view = 'head'; d.y = d.far = null; }, onWorn: () => { this.closet.glad = 1.8; }, onClose: () => { this.dressing = null; this.closet.dress(false); } });
   }
   /** Something on the stand in front of the curtain, to be turned round before she wears it; null: put away again. */
   inspect(item) {
@@ -601,7 +602,7 @@ export class Lab {
     const [text, mood = 'content', body = 'Talk'] = l;
     this.now = l;
     this.line = { text: this.call(text.replace(/\*/g, '')), shown: 0, wait: 0 };
-    this.ui.setWho(l[3]); if (!l[3]) { this.guide.mood = mood; this.guide.play(body); } // somebody else, out of sight
+    this.ui.setWho(l[3]); if (!l[3]) { this.guide.mood = faceFor(mood, text); this.guide.play(body); } // somebody else, out of sight
     this.ui.setMore(this.queue.length > 0);
   }
 

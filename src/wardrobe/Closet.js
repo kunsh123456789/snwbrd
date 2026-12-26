@@ -4,6 +4,7 @@ import { FURRY } from './furlines.js';
 import { EGGS } from './eggs.js';
 import { soldAt } from '../shop/goods.js';
 import { POSES } from './poses.js';
+import { FACE_NAMES } from '../render/feelings.js';
 import { LENT } from './goddess.js';
 import { LEGWEAR } from './legs.js';
 import { COSTUMES } from './costumes.js';
@@ -19,8 +20,9 @@ const button = (parent, text, click, cls) => { const b = el('button', cls, paren
 /** Lily's closet: tabs of things to wear. She puts them on as you pick them. */
 export class Closet {
   /** `onLook(look)` when something is picked, `say(text, face)` for what she thinks of it, `onView(name)` for what to show. */
-  constructor({ look, onLook, say, sussy = () => true, found = () => true, bought = () => true, done = () => 0 }) {
+  constructor({ look, onLook, say, sussy = () => true, found = () => true, bought = () => true, done = () => 0, did = () => {} }) {
     this.sussy = sussy; this.bag = {};                     // whether she may be cheeky: sussy(); what she has not said yet about each
+    this.did = did; this.mugs = new Set();                 // somebody counts what she has worn: did('worn'); the faces she has been asked for
     this.done = done;                                      // how often something has been done out there: done('rails')
     this.bought = bought;                                  // whether something from Woollens has been: bought('hat.pig')
     this.found = found;                                    // whether a hidden one has been: found(id)
@@ -39,7 +41,7 @@ export class Closet {
     const tip = el('p', null, document.body, matchMedia('(hover: hover)').matches ? 'Scroll to zoom in. Drag to turn, and to go up and down.' : 'Pinch to zoom in. Drag to turn, and to go up and down.'); tip.id = 'closet-tip';
     this.tab = 0;
   }
-  open({ onView, onClose, onPose, onFeet, onItem } = {}) { this.on = true; this.onItem = onItem; this.trial = null; this.onFeet = onFeet; this.onPose = onPose; this.pose = POSES[0].id; this.onView = onView; this.onClose = onClose; document.body.classList.add('at-closet'); this.root.classList.add('on'); this.chatty = 0; this.show(0); this.tabs[0].focus({ preventScroll: true }); }
+  open({ onView, onClose, onPose, onFeet, onItem, onFace, onWorn } = {}) { this.on = true; this.onFace = onFace; this.onWorn = onWorn; this.face = null; this.onItem = onItem; this.trial = null; this.onFeet = onFeet; this.onPose = onPose; this.pose = POSES[0].id; this.onView = onView; this.onClose = onClose; document.body.classList.add('at-closet'); this.root.classList.add('on'); this.chatty = 0; this.show(0); this.tabs[0].focus({ preventScroll: true }); }
   close() { if (!this.on) return; this.drop(); this.on = false; document.activeElement?.blur(); document.body.classList.remove('at-closet', 'closet-moved'); this.root.classList.remove('on'); this.speak('done'); this.onClose?.(); }
   show(i) { this.drop(); this.tab = i; if (!TABS[i].poses && POSES.find((p) => p.id === this.pose)?.floor) { this.pose = POSES[0].id; this.onPose?.(this.pose); } /* up again to try things on */ this.tabs.forEach((b, n) => b.setAttribute('aria-selected', n === i)); { const b = this.tabs[i], row = b.parentElement; row.scrollLeft = b.offsetLeft - row.offsetLeft - (row.clientWidth - b.offsetWidth) / 2; } this.fill(); this.onView?.(TABS[i].view); }
   /** Something is taken off the rail and put on the stand, to be looked at from all sides. A second time: she puts it on. */
@@ -56,7 +58,7 @@ export class Closet {
   drop() { if (!this.trial) return; this.trial = null; this.onItem?.(null); }
   back() { this.drop(); this.fill(); this.focusOn(); }
   /** Out from behind the curtain with it on. */
-  wear() { const t = this.trial; if (!t || this.why(t.r, t.id)) return; this.drop(); this.onView?.(t.r.view ?? TABS[this.tab].view); this.extra = t.with; this.pick(t.r, t.id); this.extra = null; this.focusOn(`${t.r.key}.${t.id}`); }
+  wear() { const t = this.trial; if (!t || this.why(t.r, t.id)) return; this.drop(); this.onView?.(t.r.view ?? TABS[this.tab].view); this.extra = t.with; this.pick(t.r, t.id); this.extra = null; this.onWorn?.(); this.did('worn', 1); this.focusOn(`${t.r.key}.${t.id}`); }
   focusOn(id) { (id && this.rows.querySelector(`[data-id="${id}"]`) || this.tabs[this.tab]).focus({ preventScroll: true }); }
   /** She puts it on, or takes it off. */
   pick(r, id) { if (SWIM_KEYS.has(r.key)) this.swim(r.key, id); else if (r.view) this.fur(r, id); else this.set(id === 'santa' ? { hat: id, hatdye: 'cherry' } : { [r.key]: id }, r.key === 'mask' ? 'mask' : id !== 'none' && (r.key === 'costume' || id === 'piggy' || id === 'pig' || id === 'santa') ? id : undefined); }
@@ -107,11 +109,16 @@ export class Closet {
       b.dataset.id = `pose.${p.id}`; b.setAttribute('aria-pressed', this.pose === p.id);
     }
   }
+  /** And the faces to go with them (render/feelings.js). */
+  mug() {
+    const set = el('div', 'styles', this.rows); set.setAttribute('role', 'group'); set.setAttribute('aria-label', 'Face'); el('p', null, set, 'Face');
+    for (const [id, name] of [[null, 'As it comes'], ...Object.entries(FACE_NAMES)]) { const b = button(set, name, () => { this.face = id; if (id) { this.mugs.add(id); this.did('mugs', this.mugs.size); } this.onFace?.(id); this.fill(); }); b.dataset.id = `face.${id}`; b.setAttribute('aria-pressed', this.face === id); }
+  }
   fill() {
     const was = document.activeElement?.dataset?.id; this.rows.replaceChildren();
     this.root.classList.toggle('posing', !!TABS[this.tab].poses); const t = this.trial, look = this.tried;
     { const why = t ? this.why(t.r, t.id) : ''; this.root.classList.toggle('trying', !!t); this.trying.hidden = !t; this.acts.hidden = !!t; this.card.hidden = !t; this.card.textContent = t ? nameOf(t.r.key, t.id) : ''; if (why) el('small', null, this.card, why); this.yes.disabled = !!why; }
-    if (TABS[this.tab].poses) this.poses();
+    if (TABS[this.tab].poses) { this.mug(); this.poses(); }
     if (TABS[this.tab].swim && this.shut('swim')) el('p', 'first', this.rows, `The maker comes with the ${EGGS.bikini.name.toLowerCase()}. ${this.goal('bikini')}`);
     for (const r of TABS[this.tab].rows) {
       if (r.when && !r.when(look)) continue;

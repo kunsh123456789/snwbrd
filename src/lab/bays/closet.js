@@ -73,11 +73,11 @@ export function closet(x) {
     const out = b.dressed && !b.item3d ? 1 : 0, was = open; open += (out - open) * (1 - Math.exp(-6 * dt)); if (Math.abs(open - out) < 0.002) open = out;
     for (const { s, m } of halves) { m.scale.x = 1 - 0.84 * open; m.rotation.z = s * 0.04 * Math.sin(Math.PI * open); }
     sign.position.x = hx - 0.02 - (SIDE - 0.1) * open; sign.scale.x = 1 - 0.6 * open;
-    her.mood = POSES.find((o) => o.id === b.pose)?.mood ?? null; her.group.visible = open > 0.01; if (her.group.visible) { her.update(dt); if (her.mixer) { (b.poser ??= new Poser(her.group, calm)).update(dt, b.pose); } }
+    if (b.glad > 0) b.glad -= dt; her.mood = b.face ?? (b.glad > 0 ? 'sparkle' : POSES.find((o) => o.id === b.pose)?.mood ?? null); her.group.visible = open > 0.01; if (her.group.visible) { her.update(dt); if (her.mixer) { (b.poser ??= new Poser(her.group, calm)).update(dt, b.pose); } }
     if (b.dressed || open !== was) lamp.shadow.needsUpdate = true;
   });
   b.show = (item) => { b.item3d = item; if (item) stand.show(item.key, item.look); else stand.hide(); };
-  b.dress = (on) => { b.dressed = on; if (on) stand.ready(); b.show(null); b.pose = null; if (on) { her.place(hx, 0, hz, 0.25); her.still = 0; } };
+  b.dress = (on) => { b.dressed = on; if (on) stand.ready(); b.show(null); b.pose = b.face = null; b.glad = 0; if (on) { her.place(hx, 0, hz, 0.25); her.still = 0; } };
 
   b.item('curtain', 'Get changed', [hx, 1.1, FRONT], [2 * SIDE, 2.2, 0.16], () => b.onDress());
   b.item('rail', 'Lily\'s clothes', [rx, 1.3, rz], [2.1, 0.95, 0.6], () => b.onDress());

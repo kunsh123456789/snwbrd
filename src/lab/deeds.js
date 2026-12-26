@@ -33,7 +33,7 @@ export const EARNED = {
 };
 /** Not earned but bought, at the used parts in the village (shop/goods.js). */
 export const SOLD = new Set(['party', 'whoopee', 'rusty', 'trolley']);
-const MOST = new Set(['fast', 'air', 'far', 'queued', 'felled', 'rooftops', 'missions']);          // of these the best counts, of the others all together
+const MOST = new Set(['fast', 'air', 'far', 'queued', 'felled', 'rooftops', 'missions', 'mugs']);          // of these the best counts, of the others all together
 
 const CLUE = new Set(FINDS.filter((f) => f.kind === 'clue').map((f) => f.id));
 /** What is known from elsewhere in the save, so that nobody has to do again what they have done. */
@@ -50,7 +50,7 @@ export class Deeds {
     this.had = new Set([...Object.keys(EARNED), ...SOLD].filter((id) => this.has(id)));
   }
   bought(id) { return !!this.save.progress.bought?.[id]; }
-  count(what) { return Math.max(this.counts[what] ?? 0, known(this.save.progress)[what] ?? 0) + (MOST.has(what) ? 0 : this.pending[what] ?? 0); }
+  count(what) { if (what === 'parts') return Object.keys(EARNED).filter((id) => this.has(id)).length; return Math.max(this.counts[what] ?? 0, known(this.save.progress)[what] ?? 0) + (MOST.has(what) ? 0 : this.pending[what] ?? 0); }
   has(id) { if (SOLD.has(id)) return this.bought(id) || !!this.counts.kept?.[id]; const e = EARNED[id]; return !e || !!this.counts.kept?.[id] || this.count(e.what) >= e.n; }
   /** Earned, and not looked at yet. */
   fresh(id) { return (!!EARNED[id] || SOLD.has(id)) && this.has(id) && !this.counts.seen?.[id] && !this.counts.kept?.[id]; }
@@ -74,6 +74,6 @@ export class Deeds {
 /** Two counts of the same game: nobody loses anything. */
 export function together(a, b) {
   if (!a || !b) return a ?? b ?? null; const out = {};
-  for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) out[k] = k === 'kept' || k === 'seen' ? { ...b[k], ...a[k] } : Math.max(a[k] ?? 0, b[k] ?? 0);
+  for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) out[k] = k === 'kept' || k === 'seen' || k === 'medals' ? { ...b[k], ...a[k] } : Math.max(a[k] ?? 0, b[k] ?? 0);
   return out;
 }

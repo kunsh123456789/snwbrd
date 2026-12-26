@@ -1,0 +1,27 @@
+/* An achievement: a crooked card that slides in at the top left, over a coloured one. The map makes room for it */
+:where(#medal) { --metal: #e08a4c; } #medal { position: fixed; left: 14px; top: 14px; z-index: 6; isolation: isolate; box-sizing: border-box; display: grid; grid-template-columns: 78px 1fr; gap: 14px; align-items: center; width: min(336px, calc(100vw - 28px)); padding: 12px 24px 14px 12px; color: #fff; font: 500 12px/1.35 Unbounded, "Arial Black", sans-serif; letter-spacing: -.03em; pointer-events: none; visibility: hidden; transform: translateX(calc(-100% - 40px)) rotate(-4deg); transition: transform .3s cubic-bezier(.5, 0, .9, .5), visibility 0s .3s; }
+:is(#medal, .medals li)[data-tier="2"] { --metal: #c9d6e6; } :is(#medal, .medals li)[data-tier="3"] { --metal: #ffd23c; }
+#medal.on { visibility: visible; transform: none; transition: transform .45s cubic-bezier(.2, 1.5, .4, 1); }
+#medal::before, #medal::after { content: ""; position: absolute; inset: 0; }
+#medal::before { z-index: -1; background: #23151a; clip-path: polygon(6px 0, 100% 7px, calc(100% - 9px) 100%, 0 calc(100% - 6px)); }
+#medal::after { z-index: -2; background: var(--metal); translate: 7px 6px; clip-path: polygon(0 5px, 100% 0, calc(100% - 4px) calc(100% - 4px), 12px 100%); }
+:where(#medal, .medals li) i { display: block; width: 78px; height: 78px; background: #d3a084 center 84% / 112% auto no-repeat; image-rendering: pixelated; clip-path: polygon(6% 0, 100% 7%, 93% 100%, 0 92%); }
+#medal .top { display: flex; justify-content: space-between; gap: 10px; margin: 0 0 3px; font-size: 11px; color: var(--metal); } #medal em { font-style: normal; font-variant-numeric: tabular-nums; }
+#medal b { display: block; font-weight: 800; font-size: 17px; line-height: 1.15; letter-spacing: -.045em; text-wrap: balance; } #medal .how { display: block; margin-top: 4px; }
+#medal q, .medals q { display: block; quotes: none; margin-top: 5px; font: italic 13px/1.35 "Trebuchet MS", "Gill Sans", sans-serif; letter-spacing: 0; } #medal q { color: #f3d9c6; } #medal q[hidden] { display: none; }
+#minimap { transition: translate .35s cubic-bezier(.3, 1.2, .5, 1); } .medal-up #minimap { translate: 0 var(--medal, 120px); }
+:is(.at-title, .opening, .in-movie, .paused) #medal { visibility: hidden; }
+@media (max-width: 700px) { .medal-up #minimap { translate: 0 calc(var(--medal, 120px) - 40px); } }
+@media (max-width: 700px), (max-height: 560px) { #medal { grid-template-columns: 60px 1fr; gap: 11px; width: min(320px, calc(100vw - 28px)); padding: 9px 20px 11px 9px; font-size: 11px; } #medal i { width: 60px; height: 60px; } #medal b { font-size: 15px; } #medal q { font-size: 12px; margin-top: 3px; } }
+@media (prefers-reduced-motion: reduce) { #medal, #medal.on { transition: none; } #minimap { transition: none; } }
+/* all of them, in the menu */
+.medals .sum { margin: 0 0 6px !important; font: 800 17px/1.3 Unbounded, "Arial Black", sans-serif !important; letter-spacing: -.03em; }
+.medals h3 { margin: 22px 0 8px; font: 800 15px/1.3 Unbounded, "Arial Black", sans-serif; letter-spacing: -.03em; }
+.medals ul { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+:where(.medals li) { --metal: #e08a4c; } .medals li { display: grid; grid-template-columns: 58px 1fr auto; gap: 14px; align-items: center; font: 15px/1.35 "Trebuchet MS", "Gill Sans", sans-serif; }
+.medals li i { width: 58px; height: 58px; } .medals li:not(.has) i { display: grid; place-items: center; background: var(--tint); font: 800 22px/1 Unbounded, "Arial Black", sans-serif; opacity: .8; }
+.medals li.has i { box-shadow: inset 0 -7px 0 var(--metal); }
+.medals b { display: block; font: 700 14px/1.25 Unbounded, "Arial Black", sans-serif; letter-spacing: -.03em; } .medals span { display: block; } .medals q { margin-top: 2px; }
+.medals small { font: 500 11px/1.3 Unbounded, "Arial Black", sans-serif; letter-spacing: -.02em; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; } .medals li.has small { padding: 4px 9px 5px; background: var(--metal); clip-path: polygon(3px 0, 100% 8%, calc(100% - 3px) 100%, 0 92%); }
+.medals u { display: block; height: 6px; margin-top: 6px; background: linear-gradient(var(--ink) 0 0) 0 0 / calc(100% * var(--k)) 100% no-repeat var(--tint); }
+@media (max-width: 520px) { .medals li { grid-template-columns: 48px 1fr; } .medals li i { width: 48px; height: 48px; } .medals small { grid-column: 2; justify-self: start; text-align: left; margin-top: -4px; } }
