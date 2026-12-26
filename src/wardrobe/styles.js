@@ -142,6 +142,7 @@ export const SAYS = {
   magiksummer: [['Limbo is hot all year round. I dressed for *work*.', 'smug'], ['Mind the horns. And the shoulders. And me, really.', 'wink']],
   gingerbread: [['Sugar, spice, and a *very* sharp board. That\'s the recipe.', 'smug'], ['Watch the curls. They come round corners after I do.', 'joy']],
   santalily: [['I came down your chimney. You\'re *welcome*.', 'wink'], ['Everybody gets snow this year. I\'ve wrapped the whole mountain.', 'joy']],
+  homexmas: [['This is my album face. I\'m thinking about *nothing*. It took forty shots.', 'smug'], ['Leather says bad girl. Dots say Christmas. I contain a lot, piggy.', 'wink']],
   retro: [['Ew. I needed that glow up.', 'grimace'], ['Ew. I needed that glow up. You used to do this to me with one *button*.', 'eyeroll']],
   santa: [['Ho ho ho. That\'s three things you can call me.', 'wink'], ['You can sit on *my* lap this year. Tell me what you want.', 'smug'], ['I checked the list. You\'re naughty. Good.', 'wink']],
   dinosaur: [['Rawr. ...That\'s all I\'ve got. Rawr.', 'joy'], ['I\'ve got a *tail*. Mind your cocoa. Ten out of ten.', 'happy']],

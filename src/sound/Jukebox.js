@@ -71,7 +71,8 @@ export class Jukebox {
   /** Out of the lab, where there is only what is in the headphones. */
   outside() { const { queue } = this.shelf; if (!this.worn || !queue.length) return; this.from = 'queue'; if (this.playing && !queue.includes(this.song.id)) this.step(1); }
   /** This part is over: on to the next one, or the whole song again, or another. */
-  over() { if (this.song.parts[this.part + 1]) { this.load(this.part + 1); this.start(); } else if (this.shelf.loop) { this.load(0); this.start(); } else this.step(1); }
+  /** A song has come to its end by itself: `onPlayed(song)`, looped or not. */
+  over() { if (!this.song.parts[this.part + 1]) this.onPlayed?.(this.song); if (this.song.parts[this.part + 1]) { this.load(this.part + 1); this.start(); } else if (this.shelf.loop) { this.load(0); this.start(); } else this.step(1); }
   /** The next one, or the one before; going back early in a song, or late: from its start. */
   step(way) {
     if (way < 0 && this.time > 4) return this.seek(0); const { queue, banned } = this.shelf, on = this.song?.id, { lead } = this; this.lead = null;

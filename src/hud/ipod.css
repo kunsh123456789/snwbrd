@@ -6,7 +6,13 @@
 #ipod.on .body, #ipod.on .shelf { translate: none; }
 #ipod .screen { box-sizing: border-box; padding: 10px 13px 9px; border-radius: 9px; background: linear-gradient(170deg, #e4efe6, #cfe0d6); box-shadow: 0 0 0 5px var(--ink), inset 0 2px 5px rgba(35, 21, 26, .3); font: 14px/1.3 "Trebuchet MS", "Gill Sans", sans-serif; }
 #ipod .screen .top { display: flex; justify-content: space-between; margin: 0 0 5px; font-size: 13px; }
-#ipod .screen > b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; height: 2.4em; font: 800 17px/1.2 Unbounded, "Arial Black", sans-serif; letter-spacing: -.035em; overflow-wrap: anywhere; }
+#ipod .now { display: flex; gap: 11px; } #ipod .now > div { flex: 1; min-width: 0; }
+/* the record sleeve, for songs that have one. Pressed, it is as big as the iPod is wide */
+#ipod .art { flex: none; align-self: flex-start; width: 86px; height: 86px; padding: 0; border: 0; background: none; box-shadow: 0 0 0 2px var(--ink); cursor: zoom-in; } #ipod .art img { display: block; width: 100%; height: 100%; object-fit: cover; }
+#ipod .art:focus-visible { outline: 3px solid #c8410c; outline-offset: 2px; }
+#ipod.grown .art { position: absolute; z-index: 3; left: 12px; top: 12px; width: calc(100% - 24px); height: auto; aspect-ratio: 1; box-shadow: 0 0 0 5px var(--ink), 0 14px 30px rgba(20, 8, 12, .5); cursor: zoom-out; }
+#ipod .screen b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; height: 2.4em; font: 800 17px/1.2 Unbounded, "Arial Black", sans-serif; letter-spacing: -.035em; overflow-wrap: anywhere; }
+#ipod .art:not([hidden]) + div b { -webkit-line-clamp: 3; height: 3.6em; font-size: 15px; } #ipod .art:not([hidden]) + div .bars { height: 24px; }
 #ipod .bars { display: flex; align-items: flex-end; gap: 4px; height: 38px; margin: 6px 0 4px; }
 #ipod .bars i { flex: 1; height: 100%; background: var(--ink); scale: 1 .06; transform-origin: 50% 100%; }
 #ipod .line { display: grid; grid-template-columns: 32px 1fr 34px; align-items: center; gap: 7px; font-size: 13px; font-variant-numeric: tabular-nums; }
@@ -45,6 +51,7 @@
 #ipod li.held { z-index: 2; background: #f8f1ea; box-shadow: 0 5px 14px rgba(35, 21, 26, .35); }
 #ipod .shelf .row { flex: 1; min-width: 0; min-height: 46px; display: flex; align-items: center; gap: 10px; padding: 4px 6px; text-align: left; } #ipod .shelf .row::before { background: none; } #ipod .shelf .row:hover { transform: translateX(3px); }
 #ipod .row i { flex: none; width: 21px; font: 13px/1 "Trebuchet MS", "Gill Sans", sans-serif; text-align: right; color: #75625f; } #ipod .row b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+#ipod .row img { flex: none; width: 34px; height: 34px; margin-left: auto; box-shadow: 0 0 0 1.5px #23151a; }
 #ipod .playing .row :is(b, i) { color: #b03a0c; font-weight: 800; }
 #ipod .shelf .icon { flex: none; display: grid; place-items: center; width: 40px; height: 44px; padding: 0; } #ipod .shelf .icon::before { background: none; } #ipod .shelf .icon svg { width: 20px; height: 20px; fill: currentColor; }
 #ipod .shelf .icon:hover { color: #b03a0c; } #ipod .shelf .icon[aria-pressed="true"] { color: #c8410c; }
@@ -57,7 +64,7 @@
 /* upright: the wheel beside the screen, the list under both */
 @media (max-aspect-ratio: 1/1) and (max-width: 760px) {
   #ipod { flex-direction: column; justify-content: flex-start; align-items: stretch; gap: 12px; padding: 12px; }
-  #ipod .body { display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px 12px 14px 16px; border-radius: 24px; rotate: none; } #ipod .screen { flex: 1; min-width: 0; padding-inline: 9px; } #ipod .screen > b { font-size: 15px; } #ipod .wheel { flex: none; width: 164px; height: 164px; margin: 0; }
+  #ipod .body { display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px 12px 14px 16px; border-radius: 24px; rotate: none; } #ipod .screen { flex: 1; min-width: 0; padding-inline: 9px; } #ipod .screen b { font-size: 15px; } #ipod .now { gap: 8px; } #ipod .art:not([hidden]) + div b { font-size: 12px; } #ipod .art { width: 64px; height: 64px; } #ipod.grown .art { left: 0; right: 0; margin: auto; width: min(100%, 78vh); } #ipod .wheel { flex: none; width: 164px; height: 164px; margin: 0; }
   #ipod .wheel button { width: 48px; height: 48px; } #ipod .wheel .up, #ipod .wheel .low { left: 58px; } #ipod .wheel .left, #ipod .wheel .right { top: 58px; } #ipod .wheel .mid { inset: 48px; width: 68px; height: 68px; } #ipod .tape { display: none; }
   #ipod .line { grid-template-columns: 27px 1fr 29px; gap: 4px; font-size: 12px; } #ipod .shelf { flex: 1; min-height: 0; height: auto; padding: 18px 14px 16px; }
 }

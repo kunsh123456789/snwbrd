@@ -103,11 +103,28 @@ const jeans = (t, { hem = 0.792, color = '#6d96c6', dark = '#4d77aa', pale = '#d
   seam([[0, 0.982], [0, 0.930], [0, 0.885]]); seam([[0.018, 0.982], [0.019, 0.930], [0.010, 0.900], [0, 0.888]], '#d99a4a', 0.0012); for (const s of side) { seam([[s * 0.070, 0.982], [s * 0.082, 0.952], [s * 0.112, 0.932], [s * 0.140, 0.930]]); seam([[s * 0.040, 0.950, -1], [s * 0.040, 0.892, -1], [s * 0.075, 0.876, -1], [s * 0.110, 0.892, -1], [s * 0.110, 0.950, -1], [s * 0.040, 0.950, -1]], '#d99a4a', 0.0014); for (const [x, f] of [[0.095, 1], [0.060, -1]]) t.box([0.009, 0.034, 0.006], [s * x, 0.996, f > 0 ? front(t, s * x, 0.996) + 0.0125 : back(t, s * x, 0.996) - 0.0125], dark, 'hips'); }
   t.ball(0.0075, [0, 0.997, front(t, 0, 0.997) + 0.012], '#c9a052', 'hips', [1, 1, 0.5], 1);
 };
-/** A dress from her waist down: close at the top, and out over her hips. `hem`: how low it comes. Returns how the edge of it hangs. */
-const gown = (t, color, { hem = 0.80, wide = 0.262, deep = 0.222, pleats = 22, wave = 0.04, trim = null, fold = null } = {}) => {
-  const body = with_(t, 'BODY'), hold = (x, y, z) => { if (y > 1.05) return body(x, y, z); const k = (1 - THREE.MathUtils.smoothstep(y, 0.80, 1.05)) * 0.66, s = THREE.MathUtils.smoothstep(x, -0.09, 0.09); return [['hips', 1 - k], ['thigh.L', k * s], ['thigh.R', k * (1 - s)]]; }, rows = (d) => [[1.145, 0.096, 0.076, 0.012], [1.095, 0.099, 0.075, 0.013], [1.045, 0.134, 0.100, -0.002], [0.985, 0.188, 0.152, -0.024], [0.90, 0.218, 0.180, -0.026], [(hem + 0.90) / 2, (wide + 0.212) / 2 + 0.004, (deep + 0.172) / 2 + 0.004, -0.014], [hem, wide, deep, -0.010]].flatMap((r, i, all) => (trim && i === all.length - 1 ? [0.030, 0.0285].map((h) => { const k = h / (all[i - 1][0] - hem); return r.map((v, n) => v + (all[i - 1][n] - v) * k); }).concat([r]) : [r])).map(([y, w, e, z]) => [y, w - d, e - d, z]);
+/** A dress from her waist down: close at the top, and out over her hips. `hem`: how low it comes, `lap`: it stays over her legs when she sits down. Returns how the edge of it hangs. */
+const gown = (t, color, { hem = 0.80, wide = 0.262, deep = 0.222, pleats = 22, wave = 0.04, trim = null, fold = null, lap = false } = {}) => {
+  const body = with_(t, 'BODY'), hold = (x, y, z) => { if (y > 1.05) return body(x, y, z); const k = (1 - THREE.MathUtils.smoothstep(y, lap ? 0.86 : 0.80, 1.05)) * (lap ? 0.62 + 0.35 * THREE.MathUtils.smoothstep(z, -0.08, 0.08) : 0.66), s = THREE.MathUtils.smoothstep(x, -0.09, 0.09); return [['hips', 1 - k], ['thigh.L', k * s], ['thigh.R', k * (1 - s)]]; }, rows = (d) => [[1.145, 0.096, 0.076, 0.012], [1.095, 0.099, 0.075, 0.013], [1.045, 0.134, 0.100, -0.002], [0.985, 0.188, 0.152, -0.024], [0.90, 0.218, 0.180, -0.026], [(hem + 0.90) / 2, (wide + 0.212) / 2 + 0.004, (deep + 0.172) / 2 + 0.004, -0.014], [hem, wide, deep, -0.010]].flatMap((r, i, all) => (trim && i === all.length - 1 ? [0.030, 0.0285].map((h) => { const k = h / (all[i - 1][0] - hem); return r.map((v, n) => v + (all[i - 1][n] - v) * k); }).concat([r]) : [r])).map(([y, w, e, z]) => [y, w - d, e - d, z]);
   let turn = 0; const cloth_ = (y) => q(trim && y < hem + 0.0275 ? trim : fold && turn++ % 4 < 1 ? fold : color);
-  t.round(rows(0), (y) => cloth_(y), hold, { sides: pleats, wave }); t.round(rows(0.006).reverse(), () => q(color).multiplyScalar(0.55), hold, { sides: pleats, wave }); return { hold, edge: (n, out_ = 0.002) => ring(n, (a) => [Math.sin(a) * (wide + out_), hem + 0.003, -0.010 + Math.cos(a) * (deep + out_)]) };
+  t.round(rows(0), (y) => cloth_(y), hold, { sides: pleats, wave }); t.round(rows(0.006).reverse(), () => q(color).multiplyScalar(0.55), hold, { sides: pleats, wave }); const at = (a, y, off) => { const l = rows(0), i = Math.min(l.length - 1, Math.max(1, l.findIndex(([h]) => h <= y))), u = (l[i - 1][0] - y) / (l[i - 1][0] - l[i][0]), j = ((a / 6.2832) * pleats % pleats + pleats) % pleats, f = Math.floor(j), p = (n, m) => { const [h, w, e, z] = l[n], b = (m % pleats) / pleats * 6.2832, k = 1 + wave * n / l.length * (m % 2 ? 1 : -1); return [Math.sin(b) * (w * k + off), h, z + Math.cos(b) * (e * k + off)]; }, mix = (q1, q2, k) => q1.map((v, n) => v + (q2[n] - v) * k); return mix(mix(p(i - 1, f), p(i - 1, f + 1), j - f), mix(p(i, f), p(i, f + 1), j - f), u); };
+  return { hold, at, low: hem, high: 1.03, edge: (n, out_ = 0.002) => ring(n, (a) => [Math.sin(a) * (wide + out_), hem + 0.003, -0.010 + Math.cos(a) * (deep + out_)]) };
+};
+/** A Santa hat, over to one side. `full`: how thick the fur is round it. */
+const santaHat = (t, RED = '#c01f30', FUR = '#f7f3ec', full = 0.021) => {
+  const tip = ([x, y, z]) => { const v = new THREE.Vector3(x, y - 1.80, z).applyEuler(new THREE.Euler(-0.20, 0, -0.10)); return [v.x, v.y + 1.802, v.z]; };
+  t.tube([[0, 1.790, -0.004], [0.002, 1.830, -0.010], [0.010, 1.872, -0.018], [0.038, 1.908, -0.030], [0.088, 1.916, -0.044], [0.134, 1.880, -0.054], [0.160, 1.815, -0.056], [0.172, 1.745, -0.052]].map(tip), [0.122, 0.121, 0.106, 0.082, 0.060, 0.045, 0.032, 0.014], RED, 'head', 14); t.ball(0.033, tip([0.175, 1.716, -0.050]), FUR, 'head', [1, 1, 1], 2);
+  for (const h of [0, 0.022]) fur(t, ring(26, (a) => tip([Math.sin(a) * 0.119, 1.784 + h, -0.004 + Math.cos(a) * 0.126])), full, 'head', FUR);
+};
+/** Red up and down the front of her, wherever the top is. */
+const vest_stripes = (t, color, wide = 0.0235) => cloth(t, (x, y, z) => { const u = Math.abs(x) / wide; return Math.min(y - 1.095, (y > 1.33 ? 0.158 : 0.30) - Math.abs(x), (z > -0.02 ? 1.425 : 1.440) + 0.42 * Math.max(0, Math.abs(x) - 0.055) - y, y < 1.33 ? 0.150 - Math.abs(x) : 1, wide * (0.27 - Math.abs(u - Math.round(u)))); }, color, 0.0068, 0.0058);
+/** Big dots on a `gown`, lying in its folds. */
+const spots = (t, { at, hold, low, high }, color, r = 0.0165, gap = 0.058) => {
+  const v = new THREE.Vector3(); let row = 0;
+  for (let y = low + 0.026; y < high; y += gap * 0.80, row++) { const wide = at(Math.PI / 2, y, 0)[0], n = Math.round((Math.PI * 2 * wide) / gap); for (let i = 0; i < n; i++) {
+    const a = ((i + (row % 2) / 2) / n) * Math.PI * 2, rows = [0, 0.5, 1].map((k) => Array.from({ length: 15 }, (_, j) => { const b = (j / 14) * Math.PI * 2; return at(a + (Math.cos(b) * r * k) / wide, y + Math.sin(b) * r * k * 0.94, 0.0028); }));
+    t.add(sheet(rows), color, hold(...v.set(...at(a, y, 0)).toArray()), 0);
+  } }
 };
 /** For the swimwear maker (swim.js). */
 export const SEW = { BRIEF, LIFT, UP, armLine, along, back, bare, brief, cuff, cup, front, gown, halter, jeans, legAt, loops, out, raw, sandals, shod, shoes, side, sole, strap, up };
@@ -278,9 +295,39 @@ export const SUMMERS = {
       gloves(t, RED, 0.375); for (const s of side) rope(ring(12, (a) => [s * out(0.372), armLine(out(0.372)) + 0.043 * Math.cos(a), 0.043 * Math.sin(a)]), 0.018, bone('upper_arm', s));
       boots(t, RED, (x, y, z) => 0.215 + 0.12 * Math.abs(z + 0.012)); sole(t, BLACK, 0.024, 0.0085); raw(t, (x, y) => 0.006 - Math.abs(y - 0.150), '#8f1524', 0.0110, 0.0098);
     },
-    crown(t) {
-      const RED = '#c01f30', FUR = '#f7f3ec', tip = ([x, y, z]) => { const v = new THREE.Vector3(x, y - 1.80, z).applyEuler(new THREE.Euler(-0.20, 0, -0.10)); return [v.x, v.y + 1.802, v.z]; };
-      t.tube([[0, 1.790, -0.004], [0.002, 1.830, -0.010], [0.010, 1.872, -0.018], [0.038, 1.908, -0.030], [0.088, 1.916, -0.044], [0.134, 1.880, -0.054], [0.160, 1.815, -0.056], [0.172, 1.745, -0.052]].map(tip), [0.122, 0.121, 0.106, 0.082, 0.060, 0.045, 0.032, 0.014], RED, 'head', 14); t.ball(0.033, tip([0.175, 1.716, -0.050]), FUR, 'head', [1, 1, 1], 2);
-      for (const h of [0, 0.022]) fur(t, ring(26, (a) => tip([Math.sin(a) * 0.119, 1.784 + h, -0.004 + Math.cos(a) * 0.126])), 0.021, 'head', FUR);
-    } },
+    crown(t) { santaHat(t); } },
+
+  // ---- off the front of a record. She has played it ten times, and so have you
+  homexmas: { ...SUMMER, hair: '#33201b', deck: 'candyvinyl',
+    sew(t) {
+      const RED = '#c8202f', WHITE = '#f6f1ea', HIDE = '#211d1e', EDGE = '#352f31', DARK = '#141213', ZIP = '#c9ced6', hold = with_(t, 'BODY'); bare(t);
+      // a top like a stick of rock
+      vest(t, WHITE, 1.03, { wide: 0.158 }); vest_stripes(t, RED);
+      // shorts, and a skirt that goes out, with dots on it as big as coins
+      cloth(t, (x, y) => Math.min(1.10 - y, y - 0.775, 0.25 - Math.abs(x)), WHITE, LIFT); const skirt = gown(t, WHITE, { hem: 0.770, wide: 0.292, deep: 0.250, pleats: 26, wave: 0.045, lap: true }); spots(t, skirt, RED);
+      // the jacket: black leather, never once done up
+      const LOW = 1.128, open = (y) => 0.060 + 0.10 * Math.max(0, y - LOW), cut = (x, y, z) => (z > 0 ? Math.abs(x) - open(y) : 1), throat = (x, z) => Math.hypot(x, z + 0.018) - 0.079, torso = (x, y, z) => Math.min(y - LOW, y > 1.42 ? throat(x, z) : 1, 1.520 - y, 0.30 - Math.abs(x), cut(x, y, z));
+      raw(t, torso, HIDE, 0.0175, 0.0090); raw(t, (x, y) => Math.min(Math.abs(x) - 0.150, out(0.690) - Math.abs(x), y - 1.20), HIDE, 0.0145, 0.0080);
+      const FLAP = [[1.225, 0.004], [1.268, 0.026], [1.312, 0.047], [1.352, 0.064], [1.392, 0.083], [1.404, 0.058], [1.436, 0.050], [1.462, 0.034]]; // lapels: how wide at which height, out to a point
+      raw(t, (x, y, z) => (Math.abs(x) > 0.25 ? -1 : Math.min(0.0025 - Math.abs(y - LOW - 0.040), cut(x, y, z))), DARK, 0.0186, 0.0176);
+      const seam = (pts, r, c, lift = 0.0205) => t.tube(pts.map(([x, y, f = 1]) => [x, y, f > 0 ? front(t, x, y) + lift : back(t, x, y) - lift]), pts.map(() => r), c, hold(...pts[0].slice(0, 2), 0), 5);
+      for (const s of side) {
+        seam(Array.from({ length: 6 }, (_, i) => { const y = LOW + 0.004 + i * 0.022; return [s * (open(y) + 0.004), y]; }), 0.0038, ZIP); // teeth down both edges
+        const lap = FLAP.map(([y, w]) => [0, 0.5, 1].map((k) => { const x = open(y) - 0.006 + w * k; return [s * x, y, front(t, s * x, y) + 0.024 + 0.010 * Math.sin(k * 2.2)]; })); t.add(sheet(lap.map((r) => (s > 0 ? r : r.toReversed()))), EDGE, hold(s * 0.09, 1.36, 0.1), 0.06);
+        t.tube(lap.slice(0, 5).map((r) => r[2]), lap.slice(0, 5).map(() => 0.0034), ZIP, hold(s * 0.09, 1.36, 0.1), 5);
+        seam([[s * 0.092, 1.176], [s * 0.118, 1.214]], 0.0036, ZIP); t.ball(0.0060, [s * 0.092, 1.172, front(t, s * 0.092, 1.172) + 0.022], ZIP, 'chest', [0.8, 1.5, 0.6], 1);
+        t.ball(0.0056, [s * 0.116, 1.392, front(t, s * 0.116, 1.392) + 0.029], ZIP, 'chest', [1, 1, 0.6], 1);
+        raw(t, (x, y, z) => (y < 1.40 ? -1 : Math.min(0.017 - Math.abs(z + 0.006), x * s - 0.112, 0.196 - x * s)), EDGE, 0.0215, 0.0170);
+        t.tube([[s * out(0.600), armLine(out(0.600)) - 0.030, 0.036], [s * out(0.676), armLine(out(0.676)) - 0.024, 0.034]], [0.0032, 0.0032], ZIP, bone('forearm', s), 5);
+        band(t, 0.682, DARK, 0.0400, 0.0062, s);
+      }
+      seam([[0.098, 1.330], [0.140, 1.352]], 0.0036, ZIP);
+      // its collar, and a belt nobody has ever done up either
+      raw(t, (x, y, z) => Math.min(y - 1.42, 1.520 - y, throat(x, z), 0.030 - throat(x, z), 0.030 - z), EDGE, 0.0250, 0.0180);
+      raw(t, (x, y, z) => (Math.abs(x) > 0.25 ? -1 : Math.min(0.0125 - Math.abs(y - LOW - 0.014), cut(x, y, z))), EDGE, 0.0215, 0.0180);
+      for (const s of side) { const x = s * 0.074, y = LOW + 0.014, z = front(t, x, y) + 0.026; if (s > 0) { t.box([0.030, 0.034, 0.006], [x, y, z], ZIP, 'chest'); t.box([0.018, 0.020, 0.008], [x, y, z], DARK, 'chest'); } else t.tube([[x, y, z - 0.002], [x + 0.010, y - 0.045, z + 0.012], [x + 0.004, y - 0.085, z + 0.020]], [0.009, 0.010, 0.008], EDGE, 'chest', 4); }
+      // and boots
+      boots(t, HIDE, (x, y, z) => 0.190 + 0.10 * Math.abs(z + 0.012)); sole(t, DARK, 0.026, 0.0095); if (!t.unshod) { raw(t, (x, y) => 0.0085 - Math.abs(y - 0.142), EDGE, 0.0135, 0.0100); for (const s of side) t.box([0.008, 0.024, 0.022], [s * (legAt(t, 0.142).x + 0.056), 0.142, -0.004], ZIP, bone('shin', s)); }
+    },
+    crown(t) { santaHat(t, '#c8202f', '#f9f5ee', 0.026); } },
 };

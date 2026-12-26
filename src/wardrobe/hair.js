@@ -125,6 +125,7 @@ export const DO = {
   gingerbread: { style: 'two', curl: 4.6, fringe: 'swept', long: 0.62, thick: 1.0, wide: 0.075, high: true, sides: 0.10, band: '#2f7f4f' },
   goddess: { style: 'plait', over: 1, fringe: 'curtain', sides: 0.24, long: 0.46, fat: 0.034, band: '#e0aa38' },
   santalily: { style: 'long', fringe: 'swept', long: 0.58, sides: 0.30, wavy: 1.9, thick: 1.15, stripe: '#f0d078', sideColor: '#f0d078' },
+  homexmas: { style: 'long', fringe: 'curtain', long: 0.52, sides: 0.24, wavy: 2.6, thick: 1.15 },
   mononoke: { style: 'hidden', fringe: 'curtain', sides: 0.19 }, labday: { style: 'pony', fringe: 'swept', long: 0.38, sides: 0.20 },
   phoenix: { style: 'long', fringe: 'swept', long: 0.52, sides: 0.30, thick: 1.2, wavy: 1.2 }, psylocke: { style: 'long', fringe: 'blunt', long: 0.58, sides: 0.34, sideColor: '#8a3f9c' }, rogue: { style: 'long', fringe: 'swept', long: 0.46, sides: 0.28, wavy: 1.6, thick: 1.15, streak: { color: '#f4f0ea' }, sideColor: '#f1ede6' },
   sue: { style: 'long', fringe: 'swept', long: 0.38, sides: 0.22 }, gwensummer: { style: 'bob', fringe: 'swept', long: 0.17 }, catsummer: { style: 'long', fringe: 'swept', long: 0.54, sides: 0.32, thick: 1.15, wavy: 1.1 }, magiksummer: { style: 'long', fringe: 'blunt', long: 0.50, sides: 0.36 }, beachday: { style: 'long', fringe: 'curtain', long: 0.50, sides: 0.30, wavy: 1.5, streak: { color: '#2f4390', at: (a) => a > 0.9 } },

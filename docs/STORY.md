@@ -216,6 +216,12 @@ The assistant before you was Robin. Lily does not mention the old woman: whose g
 - A boss who is nice to her, and gives her everything she wants to hear.
 - The person on the inside is the missing assistant.
 
+## After Act 3: the teleporter and surfing (decided)
+
+*Decided:* once all three acts are told, Lily builds a teleporter. It goes to a summer sea, and that is what the summer outfits have been for: **surfing mode**.
+
+There is an early test of the surfing itself (`src/surf`), from Settings on the title screen. Nothing of the story is in it yet, and she says nothing in it. How the teleporter comes about, what she says, and what there is to do there are still open.
+
 ## Jokes (decided)
 
 ### Lab
@@ -1083,6 +1089,7 @@ The four new ones have a hint and a line for when they are found; the other thre
 - **Rogue** (Smash 5 rocks): She doesn't go round things, sugar. Not trees. *Rocks*. Go through five of them. Fast. / Five rocks, and they came off worse. *Rogue* is in my closet, sugar. Mind the gloves. / No touching. ...The *gloves*, piggy. They stay on for a reason. / That's two trees, sugar. I only hugged them.
 - **Invisible Woman** (Finish a run in the fog): Nobody's seen her. Finish a run in the fog, where nobody sees *you* either. My weather clock does fog. / I couldn't see a thing, and you still got me down. *Invisible Woman* is in my closet. You'll have to look closely. / I could be invisible right now. But then who would you look at? / Force field, no trousers. I packed for *half* the emergencies.
 - **Gingerbread Lily** (Decorate a gingerbread Lily at the Gingerbread stall): She's sweet, she's spicy, and she isn't *baked* yet. The gingerbread stall lets you do the icing. Do me justice. / You iced me! And now it's *spreading*. *Gingerbread Lily* is in my closet, and there's a Santa one behind her. Two giant curls, candy cane boots. Merry Christmas, piggy. Don't bite. / Sugar, spice, and a *very* sharp board. That's the recipe. / Watch the curls. They come round corners after I do.
+- **Home 4 Christmas** (Play "Bring me home 4 Christmas" to the end 10 times): That's what I wore for the record sleeve. It's on my iPod: *Bring me home 4 Christmas*. Play it to the end. Ten times. I'm counting. / Ten times. *Ten*. Fine, you can have it. *Home 4 Christmas* is in my closet: the jacket, the dots, the hat. The carpet was rented.
 - **Spider-Gwen (summer)**: Even spiders get a day off. This one has *ice cream*. / Trainers with a swimsuit. It's a look. It's *my* look.
 - **Black Cat (summer)**: Cats hate water. So I'm only here for the towels. All of them. / Fur trim, in July. I suffer for my art.
 - **Magik (summer)**: Limbo is hot all year round. I dressed for *work*. / Mind the horns. And the shoulders. And me, really.
@@ -1091,6 +1098,7 @@ The four new ones have a hint and a line for when they are found; the other thre
 - **Black bikini** (comes with the summer bikini): It's black, so it's *formal*. / Midnight swim. Bring a towel. Bring *two*. One's for the board.
 - **Denim shorts** (come with the summer bikini): Four pockets and not one of them holds a phone. / I cut these myself. You can tell. It's called *fashion*.
 - **Santa Lily** (comes with Gingerbread Lily): I came down your chimney. You're *welcome*. / Everybody gets snow this year. I've wrapped the whole mountain.
+- **Home 4 Christmas** (on): This is my album face. I'm thinking about *nothing*. It took forty shots. / Leather says bad girl. Dots say Christmas. I contain a lot, piggy.
 - **Greek goddess** (hers from the start; brings a gold wreath and arm bands): Kneel. ...Or sit. Or bring snacks. Goddesses are *flexible*. / Goddess of Snow, Wax and Being Right. The temple shuts at six.
 
 ### The swimwear maker
