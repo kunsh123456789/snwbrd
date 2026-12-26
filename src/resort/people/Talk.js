@@ -27,7 +27,7 @@ export class Talk {
   /** The nearest person she could talk to, if she is close enough. */
   near(x, z) {
     if (this.busy) return null;
-    let best = null, d = REACH; for (const p of this.stroll.people) { const q = Math.hypot(p.x - x, p.z - z); if (q < d) { d = q; best = p; } }
+    let best = null, d = REACH; for (const p of this.stroll.people) { if (p.out) continue; const q = Math.hypot(p.x - x, p.z - z); if (q < d) { d = q; best = p; } }
     return best;
   }
   /** What this one has to say now. */
@@ -107,22 +107,22 @@ export class Talk {
     this.time += dt; this.gap -= dt; this.pause -= dt;
     const far = (p) => Math.hypot(p.x - her.x, p.z - her.z), speed = Math.hypot(her.vx, her.vz);
     if (this.now) {
-      this.lost = 0; if (far(this.now.p) > (this.now.loud ? EARSHOT : LEFT)) this.end();
+      if (this.now.p.out) return this.end(); this.lost = 0; if (far(this.now.p) > (this.now.loud ? EARSHOT : LEFT)) this.end();
       else if ((this.now.wait -= dt) <= 0) this.next();
       return;
     }
-    if (speed > 6) { const p = this.stroll.people.find((o) => far(o) < 1.9 && (o.x - her.x) * her.vx + (o.z - her.z) * her.vz > 0); if (p) return this.react(p, 'sprint'); }
+    if (speed > 6) { const p = this.stroll.people.find((o) => !o.out && far(o) < 1.9 && (o.x - her.x) * her.vx + (o.z - her.z) * her.vz > 0); if (p) return this.react(p, 'sprint'); }
     if (!free) return;
     if (this.stroll.people.some((o) => o.cross > this.stroll.time && far(o) < 8)) return;
     if (this.court(dt, her, far, speed)) return;
     if (this.gap > 0 || speed > 5) return;
-    const p = this.stroll.people.find((o) => o !== this.suitor && far(o) < HEARS && this.time > (o.next ?? 0));
+    const p = this.stroll.people.find((o) => o !== this.suitor && !o.out && far(o) < HEARS && this.time > (o.next ?? 0));
     if (p) { p.next = this.time + p.quiet + 45; const l = this.choose(p); if (l) this.begin(p, l, true); else { this.wave(p); p.next += 40; this.gap = 5; } }
   }
   /** He sees her standing about, comes over, and tries. Returns true while he is on his way. */
   court(dt, her, far, speed) {
     const p = this.suitor; if (!p || this.tries >= TRIES.length) return false;
-    if (!p.come) { if (this.pause > 0 || far(p) > 70 || speed > 2.6) return false; p.come = { t: 0, plan: 0 }; }
+    if (p.out) return false; if (!p.come) { if (this.pause > 0 || far(p) > 70 || speed > 2.6) return false; p.come = { t: 0, plan: 0 }; }
     const c = p.come, d = far(p); c.t += dt;
     if (c.t > 60 || d > 80) { p.come = null; this.pause = 30; this.stroll.leave(p); return false; }
     if (d < 1.75) { this.pause = between(this.random, 45, 70); p.way = []; this.begin(p, this.choose(p), true); return true; }

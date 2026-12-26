@@ -43,6 +43,7 @@ export class Walker {
     this.lean = this.pitch = 0;                         // rad, into a turn and into speeding up
     this.air = null;                                    // off the ground: { name, up } with `up` in m/s
     this.over = null;                                   // moves her body on top of all that: { undo(), pose() } (src/story/Stomp.js)
+    this.fist = null;                                   // and for a punch (Punch.js)
     this.perch = null;                                  // the same, for sitting by the fire (Fireside.js)
     this.landed = 9;                                    // s since she came down
     this.asked = 0;                                     // s for which a press of jump is still good
@@ -264,7 +265,7 @@ export class Walker {
       else if (n === 'Stand' && this.w.Stand < 0.02) a.time = 0;                                                  // she has to stand a while before she sighs
       a.setEffectiveTimeScale(n === 'Stand' || n === 'Rest' || n === 'Sit' || n === 'Title' ? 1 : 0);
     }
-    this.perch?.undo(); this.clean?.forEach((q, i) => this.loose[i].quaternion.copy(q)); this.over?.undo(); this.mixer.update(dt); wardrobe.shape(); // the mixer only writes what changes
+    this.fist?.undo(); this.perch?.undo(); this.clean?.forEach((q, i) => this.loose[i].quaternion.copy(q)); this.over?.undo(); this.mixer.update(dt); wardrobe.shape(); // the mixer only writes what changes
     const g = this.glance, turned = this.turned ??= { yaw: 0, pitch: 0 }, slow = 1 - Math.exp(-5 * dt); turned.yaw += ((g?.yaw ?? 0) - turned.yaw) * slow; turned.pitch += ((g?.pitch ?? 0) - turned.pitch) * slow; // `glance`: she looks aside, over whatever she is doing
     if (this.head && Math.abs(turned.yaw) > 0.01) for (const [bone, share] of [[this.chest, 0.2]]) {
       bone.parent.updateWorldMatrix(true, false); bone.parent.getWorldQuaternion(_q); _r.setFromAxisAngle(UP, turned.yaw * share);
@@ -272,7 +273,7 @@ export class Walker {
       this.head.parent.updateWorldMatrix(true, false); this.head.parent.getWorldQuaternion(_q).invert(); // and her head all the way, whatever it was doing
       this.head.quaternion.slerp(_q.multiply(_r.setFromEuler(_e.set(turned.pitch, this.heading + turned.yaw, 0, 'YXZ'))), 0.9 * Math.min(1, Math.abs(turned.yaw) * 2));
     }
-    this.group.updateWorldMatrix(true, true); this.sway(dt); this.perch?.pose(); this.over?.pose();
+    this.group.updateWorldMatrix(true, true); this.sway(dt); this.perch?.pose(); this.over?.pose(); this.fist?.pose();
     if (this.shot) this.poseBoard();
     flutter(dt, this.velocity); this.hair.update(dt, this.velocity);
     const f = this.face;

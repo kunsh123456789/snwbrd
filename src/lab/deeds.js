@@ -33,7 +33,7 @@ export const EARNED = {
 };
 /** Not earned but bought, at the used parts in the village (shop/goods.js). */
 export const SOLD = new Set(['party', 'whoopee', 'rusty', 'trolley']);
-const MOST = new Set(['fast', 'air', 'far', 'queued', 'felled', 'rooftops', 'missions', 'mugs']);          // of these the best counts, of the others all together
+const MOST = new Set(['fast', 'air', 'far', 'queued', 'felled', 'rooftops', 'missions', 'mugs', 'skittles']);          // of these the best counts, of the others all together
 
 const CLUE = new Set(FINDS.filter((f) => f.kind === 'clue').map((f) => f.id));
 /** What is known from elsewhere in the save, so that nobody has to do again what they have done. */

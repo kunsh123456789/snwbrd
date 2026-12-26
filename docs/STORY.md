@@ -993,6 +993,56 @@ He takes it for something filthy, and is ready at once. It never is.
 - "Now you're *it*!"
 - "Mum! She started it!"
 
+**Punching, first**
+- "Hi! ...Sorry. That's how I *wave*."
+- "That scarf was *asking* for it."
+
+**Punching, a big one**
+- "And *stay* in orbit!"
+- "Did you see the *air* on that one?"
+- "Uppercut. Works on yetis, too. Probably."
+
+**Punching, three at once**
+- "*Strike!* Set them up again."
+- "One punch. Do the maths, piggy."
+
+**Punching, a child (it is a high five)**
+- "I don't hit children. I *recruit* them."
+- "High five! See? I'm lovely."
+
+**Punching, one of the grandparents**
+- "Respect your elders? I sent them *up*."
+- "They bounce! Did you know they *bounce*?"
+
+**Punched (villagers, once they are up again)**
+- "What was *that* for?!"
+- "I only came for the soup!"
+- "My tooth! ...No, that's a sweet."
+- "I saw my chalet from up there."
+- "Do you hit *everybody* you like?"
+- "That's going in my review."
+- "I had that coming. Not from *you*, though."
+- "Right. Which one of you three did that?"
+- "My chiropractor thanks you."
+
+**Punched (villagers behind a counter)**
+- "Prices just went up."
+- "We have a *bell* for that."
+- "I'm still open, by the way."
+- "Not in front of the stock!"
+
+**High five (children)**
+- "High five!"
+- "Up high! Now down low!"
+- "Again! *Harder*!"
+- "You're the coolest!"
+
+**Punched (the grandparents, once they are up again)**
+- "I boxed for the *valley*, girl."
+- "Is that all you have, dear?"
+- "My hip! ...Oh. It's *better*."
+- "Again! Nobody throws me like that."
+
 **Spider legs, first crawl**
 - "Yes! Crawl, my pretty! ...I mean the *legs*. You can crawl later."
 
@@ -1392,6 +1442,8 @@ A card at the top left when one is done, with her face and a word from her (`src
 - **Carrot collector**: They were looking at me *funny*.
 - **Rock bottom**: Between a rock and a hard girl.
 - **Bullseye**: Right in the pension.
+- **Village menace**: They'll *miss* me when I'm gone. I won't miss.
+- **Strike**: Line them up. I'll get my *other* hand.
 - **War hero**: Tell the children what we did here.
 - **Cold plunge**: People *pay* for this. People are idiots.
 - **This little piggy**: Look, piggy, it's your rich *cousin*.

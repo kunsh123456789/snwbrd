@@ -161,6 +161,7 @@ import { PRIZE } from './parlour/games.js';
 import { sideOf } from './parlour/tables.js';
 import { PARLOUR } from './parlour/lines.js';
 import { SnowFight, FIGHT } from './resort/SnowFight.js';
+import { Fist, OLD, PUNCH, Punch } from './resort/Punch.js';
 import { land as resortLand } from './resort/land.js';
 import { Sighting } from './sim/Sighting.js';
 import { FrontShot } from './render/FrontShot.js';
@@ -469,7 +470,7 @@ function fingers(dt) {
   if (toyRace.on) return touch.update(dt, { mode: 'race', buttons: [['KeyE', 'Leave'], ['Space', 'Wind', true]] });
   if (!resort.active) return touch.update(dt, { mode: 'ride', pause, air: !rider.state.grounded && !rider.grind?.on, buttons: tow.held ? [['KeyG', 'Let go']] : [...(extras && moving() ? extras.buttons() : []), ...(roped() && rider.state.grounded && !tricks.combo ? [['KeyG', 'Tow rope']] : [])].slice(0, 3) });
   if (resort.mode === 'lift' || resort.talk?.on || errands.talking) return touch.update(dt, { mode: 'look', pause });
-  touch.update(dt, { mode: 'walk', pause, eyes: true, buttons: [...(resort.room ? [] : [['KeyQ', 'Board'], ...(canToss() ? [['KeyF', 'Snowball']] : [])]), ['Space', 'Jump', true]] });
+  touch.update(dt, { mode: 'walk', pause, eyes: true, buttons: [...(resort.room ? [] : [['KeyQ', 'Board'], ...(canToss() ? [['KeyF', 'Snowball'], ['KeyJ', 'Punch']] : [])]), ['Space', 'Jump', true]] });
 }
 const questList = new Quests(null, { onFold: (open) => save.set('todo', open) }); // goes under the map as soon as there is one
 const setting = {
@@ -1396,12 +1397,29 @@ const snowfight = new SnowFight({ group: resort.people.group, stroll: resort.peo
   if (what === 'ouch') { const w = resort.walker; w.velocity.x += v.x * 0.12; w.velocity.z += v.z * 0.12; fx.play({ name: 'slap', gain: 0.25, rate: 1.2 }); damp = 0.9; if (!calmly.matches) { cam.kick = Math.max(cam.kick, 0.2); } if (!chatter.line && !(bag.cold > resort.village.time)) { bag.cold = resort.village.time + 14; lily(FIGHT.hit[(bag.ouch = (bag.ouch ?? -1) + 1) % FIGHT.hit.length]); } }
 } }), _toss = new THREE.Vector3(), _flake = new THREE.Vector3(); let damp = 0, tossed = null;
 const canToss = () => resort.active && resort.mode === 'foot' && !resort.room && !resort.atTop && !resort.held && !resort.fireside.on && !resort.walker.busy && !errands.on && !stamp.on && !lying.now && !resort.talk.on && resort.walker.position.z > SEAM;
-resort.fun = () => snowfight.note || (canToss() && !deeds.count('snowed') && resort.peeked && !touch.on ? 'F: throw a snowball at somebody' : '');
+resort.fun = () => snowfight.note || (canToss() && !deeds.count('snowed') && resort.peeked && !touch.on ? 'F: throw a snowball at somebody' : canToss() && !deeds.count('punched') && deeds.count('snowed') && !touch.on ? 'Click or J: punch somebody' : '');
 function toss(dt, foot) {
   const w = resort.walker, can = foot && canToss(), hit = input.consume('KeyF'); if ((damp -= dt) > 0) w.mood = 'whoa'; else if (damp > -dt) w.mood = null;
   if (hit && can && tossed === null && !w.air) { tossed = 0; w.toss = 0; const yaw = resort.his.on ? resort.his.yaw : resort.yaw; if (Math.hypot(w.velocity.x, w.velocity.z) < 0.6) w.heading = yaw; }
   if (tossed !== null && (tossed += dt) > 0.19) { tossed = null; if (can) { const yaw = resort.his.on ? resort.his.yaw : resort.yaw, s = Math.sin(yaw), c = Math.cos(yaw), p = w.position; snowfight.last = -9; snowfight.throw({ x: p.x + 0.35 * s - 0.2 * c, y: p.y - TERRACE.y + 1.55, z: p.z - TERRACE.z + 0.35 * c + 0.2 * s }, yaw); } }
   const p = w.position; snowfight.update(Math.min(dt, 0.05), can ? { x: p.x, y: p.y - TERRACE.y, z: p.z - TERRACE.z, vx: w.velocity.x, vz: w.velocity.z } : null);
+}
+/** Her fists: the left mouse button or J, or the button on a phone. */
+const punching = new Punch({ group: resort.people.group, stroll: resort.people.stroll, on: (what, x, y, z, v) => {
+  const w = resort.walker, at = _toss.set(x, y + TERRACE.y, z + TERRACE.z), k = Math.max(0, 1 - at.distanceTo(gfx.camera.position) / 34) ** 2, kick = (n) => { if (!calmly.matches) cam.kick = Math.max(cam.kick, n); };
+  const say = (all, every) => { if (chatter.line || bag.fist > resort.village.time) return; bag.fist = resort.village.time + every; bag.fists = (bag.fists ?? -1) + 1; lily(all[bag.fists % all.length]); }, puff = (n, up) => { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, o = 0.4 + Math.random() * 1.8; yard.fx.spray.spawn(at, _flake.set(Math.sin(a) * o, 0.4 + Math.random() * up, Math.cos(a) * o), 0.05 + 0.07 * Math.random(), 0.5 + 0.3 * Math.random()); } };
+  if (what === 'swing') return fx.play({ name: 'whoosh', gain: v.big ? 0.5 : 0.35, rate: v.big ? 1.3 : 1.7 });
+  if (what === 'land') { if (k > 0.01) { fx.play({ name: v.wall ? 'thud' : 'snow', gain: 0.7 * k * v.hard, rate: 0.8 + 0.2 * Math.random() }); if (!v.wall) puff(Math.round(8 + 20 * v.hard), 2.4); } return; }
+  if (what === 'up') { if (!CHILDREN.includes(v.p.who.id) && Math.random() < 0.4) snowfight.join(v.p, 1.2); return; }
+  if (what === 'five') { fx.play({ name: 'slap', gain: 0.4, rate: 1.4 }); deeds.did('fives'); return say(PUNCH.five, 12); }
+  if (what === 'bowl') { fx.all([{ name: 'thud', gain: 0.5 * k }, { name: 'wood', gain: 0.4 * k, rate: 1.3 }]); deeds.did('punched'); deeds.did('skittles', v.n); if (v.n >= 3) { bag.fist = 0; say(PUNCH.skittles, 12); } return; }
+  const big = !!v.big; fx.all([{ name: 'thud', gain: big ? 0.9 : 0.6, rate: big ? 0.8 : 1.15 }, { name: 'slap', gain: big ? 0.6 : 0.4, rate: big ? 0.85 : 1.1 }, ...(big ? [{ name: 'boom', gain: 0.28, rate: 1.8 }] : [])]); kick(big ? 0.55 : 0.25); puff(big ? 14 : 6, 1.6); deeds.did('punched');
+  if (!deeds.count('skittles')) deeds.did('skittles', 1); if (!bag.punched) { bag.punched = 1; say(PUNCH.first, 9); } else if (OLD.includes(v.p.who.id)) say(PUNCH.old, 12); else if (big && what === 'big') say(PUNCH.big, 16);
+} }), herFist = new Fist(resort.walker, punching);
+function punch(dt, foot) {
+  const w = resort.walker, can = foot && canToss() && !(resort.people.talk.now?.kept), hit = [input.consume('KeyJ'), !touch.on && !resort.his.on && input.consume('Mouse0')].some(Boolean), p = w.position, her = can ? { x: p.x, z: p.z - TERRACE.z, vx: w.velocity.x, vz: w.velocity.z, air: !!w.air } : null, going = Math.hypot(w.velocity.x, w.velocity.z) > 0.6, yaw = her && !punching.aim(her, going ? w.heading : resort.yaw) && punching.aim(her, w.heading) ? w.heading : going ? w.heading : resort.yaw; // where you look, or else where she does
+  const s = punching.swing; if (hit && can && tossed === null) punching.throw(her, yaw); punching.update(Math.min(dt, 0.05), her, yaw);
+  const now = punching.swing; if (now && now !== s) { w.heading = now.to; const d = now.p ? Math.hypot(now.p.x - her.x, now.p.z - her.z) : 0, v = now.p ? Math.max(0, Math.min(7, (d - 0.85) * 9)) : 1.2; if (Math.hypot(w.velocity.x, w.velocity.z) < v) { w.velocity.x = Math.sin(now.to) * v; w.velocity.z = Math.cos(now.to) * v; } }
 }
 const herBoot = new Stomp(resort.walker, stamp, () => resort.his.eye());
 resort.people.life.on = (what, x, z, rate = 1) => { // the dogs, the birds, and a snowball that hits
@@ -1412,6 +1430,7 @@ resort.people.talk.printed = () => stamp.prints > 0; stamp.show(story.state.prin
 /** On foot in the village, once a frame. */
 function herAndHim(dt) {
   const w = resort.walker, foot = resort.active && resort.mode === 'foot' && !resort.title && !resort.opening && !resort.room && !lab?.active && !resort.ui.fading && !resort.ui.choosing && !results.on && !finale.on && !toyRace.on && !cookieBox.on;
+  if (resort.active && !resort.room) punch(dt, foot); else if (resort.people.stroll.people.some((p) => p.out || p.bop)) punching.update(Math.min(dt, 0.05), null);
   if (resort.active && !resort.room) toss(dt, foot); else if (snowfight.fighters.size) snowfight.update(dt, null);
   if (stamp.wear(dt) === 'gone') story.put({ prints: 0 });
   if (!foot) { stamp.stop(); resort.his.knock = 0; resort.kneeling = false; gaze.rest(); if (!resort.talk.on) w.glance = null; if (lying.now) { lying.now = resort.held = null; bagBox.show(null); } return; }

@@ -43,6 +43,8 @@ export const GROUPS = [
     M('snowmen', 'Carrot collector', 'snowmen', 25, 2, 'Knock over 25 snowmen', 'fierce', 'They were looking at me *funny*.'),
     M('rocks', 'Rock bottom', 'rocks', 5, 2, 'Smash 5 rocks', 'proud', 'Between a rock and a hard girl.'),
     M('ball', 'Bullseye', 'snowed', 10, 1, 'Hit 10 people with snowballs', 'tongue', 'Right in the pension.'),
+    M('punch', 'Village menace', 'punched', 25, 2, 'Punch 25 people in the village', 'fierce', 'They\'ll *miss* me when I\'m gone. I won\'t miss.'),
+    M('skittles', 'Strike', 'skittles', 3, 2, 'Knock over 3 people with one punch', 'joy', 'Line them up. I\'ll get my *other* hand.'),
     M('war', 'War hero', 'fights', 3, 2, 'Win 3 snowball fights', 'fierce', 'Tell the children what we did here.'),
     M('dunk', 'Cold plunge', 'dunks', 1, 1, 'Fall through the ice on a lake', 'cold', 'People *pay* for this. People are idiots.', { dark: true }),
     M('pig', 'This little piggy', 'pigs', 1, 1, 'Catch a golden pig', 'hearts', 'Look, piggy, it\'s your rich *cousin*.'),

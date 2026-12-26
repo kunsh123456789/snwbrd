@@ -26,7 +26,7 @@ export class SnowFight {
   }
   get on_() { return this.fighters.size > 0; }
   /** Those who can be hit. */
-  get crowd() { return this.stroll.people.filter((p) => !p.away && !p.posted && !p.racing && !p.spot && !p.towed); }
+  get crowd() { return this.stroll.people.filter((p) => !p.away && !p.posted && !p.racing && !p.spot && !p.towed && !p.out); }
   /** From her hand at `h` = { x, y, z }, the way he looks. True if there was one ready. */
   throw(h, yaw, pitch = 0) {
     if (this.time - this.last < EVERY) return false; this.last = this.time; let best = null, least = Infinity;
@@ -58,7 +58,7 @@ export class SnowFight {
   }
   join(p, wait) { this.fighters.set(p, { left: 2 + Math.floor(this.random() * 2), next: wait + 0.7 * this.random(), up: 0, mine: !p.hold }); }
   fight(p, f, dt, her) {
-    if (!her || p.away || p.posted) return this.leave(p); const dx = her.x - p.x, dz = her.z - p.z, d = Math.hypot(dx, dz); if (d > FAR || (f.left <= 0 && (f.rest = (f.rest ?? 1.2) - dt) < 0)) return this.leave(p);
+    if (!her || p.away || p.posted || p.out) return this.leave(p); const dx = her.x - p.x, dz = her.z - p.z, d = Math.hypot(dx, dz); if (d > FAR || (f.left <= 0 && (f.rest = (f.rest ?? 1.2) - dt) < 0)) return this.leave(p);
     p.wait = Math.max(p.wait ?? 0, 1); p.way = []; p.heading += Math.max(-6, Math.min(6, turn(p.heading, Math.atan2(dx, dz)) * 7)) * dt; p.doing = 'throw'; if (f.left <= 0) return;
     if ((f.next -= dt) <= 0 && !f.thrown) { f.thrown = true; p.threw = this.stroll.time; } if (f.thrown && f.next < -0.26) { f.thrown = false; f.left--; f.next = 1.1 + 1.1 * this.random(); const s = p.who.size ?? 1, h = p.heading; this.lob({ x: p.x + 0.4 * Math.sin(h) - 0.2 * Math.cos(h), y: land(p.x, p.z) + 1.55 * s, z: p.z + 0.4 * Math.cos(h) + 0.2 * Math.sin(h) }, { ...her, vx: her.vx * 0.55, vz: her.vz * 0.55 }, p, 0.7 * this.random() * Math.min(1.5, d / 8)); this.on('throw', p.x, 1.4, p.z); this.calm = Math.min(this.calm, QUIET - 3); }
   }

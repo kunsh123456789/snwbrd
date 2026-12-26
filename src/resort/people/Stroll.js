@@ -125,6 +125,7 @@ export class Stroll {
     for (const p of this.people) {
       if (p.spot) { p.talking = !!p.saying && p.saying.shown < p.saying.text.length; p.mood = p.talking ? 'talk' : p.hold ? 'smile' : 'calm'; continue; } // in a room: People.inside
       if (p.led) { p.sit = p.seat = p.chat = null; p.low = 0; p.habit = null; p.turnBy *= Math.exp(-5 * dt); p.talking = !!p.saying && p.saying.shown < p.saying.text.length; p.mood = p.talking ? 'talk' : 'smile'; continue; } // behind her with a lantern: resort/live/events.js
+      if (p.out) { p.sit = p.seat = p.chat = null; p.low = 0; p.habit = null; p.speed = 0; p.vx = p.vz = 0; p.turnBy *= Math.exp(-5 * dt); p.talking = false; p.mood = p.out.phase === 'fly' ? 'shout' : p.out.phase === 'down' ? 'blink' : 'cross'; continue; } // she has punched them: resort/Punch.js
       if (p.racing) { p.sit = p.seat = p.chat = null; p.low = 0; p.habit = null; p.speed = 0; p.turnBy *= Math.exp(-5 * dt); p.talking = false; p.mood = 'smile'; continue; } // on her skis: resort/errands-bet.js
       if (this.special(p, her, dt)) continue;
       if (p.follow) this.heel(p, her, dt);
@@ -189,7 +190,7 @@ export class Stroll {
   part() {
     const all = this.people;
     for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
-      const a = all[i], b = all[j], dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz); if (d >= EVERY || (a.sit && b.sit)) continue;
+      const a = all[i], b = all[j], dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz); if (d >= EVERY || (a.sit && b.sit) || a.out || b.out) continue;
       const k = (EVERY - d) / 2, ux = d > 1e-3 ? dx / d : Math.cos(i), uz = d > 1e-3 ? dz / d : Math.sin(i);
       const A = a.sit || a.who.spot || a.who.rink || a.who.towed ? 0 : 1, B = b.sit || b.who.spot || b.who.rink || b.who.towed ? 0 : 1; if (a.who.towed === b.who.id || b.who.towed === a.who.id) continue; const n = A && B ? 1 : 2; a.x -= ux * k * A * n; a.z -= uz * k * A * n; b.x += ux * k * B * n; b.z += uz * k * B * n; this.keepOut(a); this.keepOut(b);
     }
@@ -197,7 +198,7 @@ export class Stroll {
   /** Lily bumps into people rather than walking through them; both give way. Returns whom she ran into, if anyone. */
   bump(p, r = 0.3) {
     let hit = null;
-    for (const o of this.people) { const dx = p.x - o.x, dz = p.z - o.z, d = Math.hypot(dx, dz), need = r + GIRTH; if (d >= need) continue; hit = o; const k = need - d, ux = d > 1e-3 ? dx / d : 1, uz = d > 1e-3 ? dz / d : 0; const still = o.sit || o.who.spot; if (!still) { o.x -= ux * k * 0.6; o.z -= uz * k * 0.6; this.keepOut(o); } p.x += ux * k * (still ? 1 : 0.4); p.z += uz * k * (still ? 1 : 0.4); }
+    for (const o of this.people) { if (o.out) continue; const dx = p.x - o.x, dz = p.z - o.z, d = Math.hypot(dx, dz), need = r + GIRTH; if (d >= need) continue; hit = o; const k = need - d, ux = d > 1e-3 ? dx / d : 1, uz = d > 1e-3 ? dz / d : 0; const still = o.sit || o.who.spot; if (!still) { o.x -= ux * k * 0.6; o.z -= uz * k * 0.6; this.keepOut(o); } p.x += ux * k * (still ? 1 : 0.4); p.z += uz * k * (still ? 1 : 0.4); }
     return hit;
   }
 }

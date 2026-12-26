@@ -106,6 +106,8 @@ export class People {
   pose(v, dt) {
     const { p, g, at, walk, rest } = v, { who } = p, t = this.stroll.time;
     const s = p.spot ?? p, flat = p.flat ?? 0; g.position.set(s.x, (p.spot ? 0 : land(p.x, p.z)) + (p.up ?? 0) + 0.14 * flat - (p.low ?? 0) * (0.9 * who.size - (p.high ?? 0.45) - 0.1 * who.size) + (who.rink ? 0.17 : 0), s.z); g.rotation.order = 'YXZ'; g.rotation.y = p.heading; g.rotation.x = -1.5 * flat; g.rotation.z = -(p.lean ?? 0); if (p.doing === 'ski') { g.position.y -= 0.13 * (v.act ?? 0); if (!p.up) g.rotation.x = Math.atan(land(p.x, p.z) - land(p.x + Math.sin(p.heading), p.z + Math.cos(p.heading))); } // flat on his back
+    if (p.out) { const o = p.out, c = 0.9 * who.size, back = c * Math.sin(o.a); g.position.x += back * Math.sin(p.heading); g.position.z += back * Math.cos(p.heading); g.position.y += o.y - c * Math.cos(o.a); g.rotation.x = -o.a; } // head over heels, about the middle
+    if (p.bop) { const b = p.bop, a = b.k * Math.exp(-2.4 * b.t) * Math.sin(Math.min(b.t * 9, Math.PI / 2 + (b.t - 0.1745) * 8)); g.rotation.x += a * Math.cos(b.a); g.rotation.z -= a * Math.sin(b.a); } // like something with a weight in its foot
     v.go += (smoothstep(p.speed, 0.08, 0.6) - v.go) * (1 - Math.exp(-9 * dt)); v.phase = (v.phase + (p.speed * dt) / (STEP * who.size)) % 1;
     walk.setEffectiveWeight(v.go); rest.setEffectiveWeight(1 - v.go); walk.time = v.phase * walk.getClip().duration;
     for (const b of v.moved) b.quaternion.copy(b.userData.clean); // the mixer only writes what has changed: take our own additions off first
@@ -124,7 +126,7 @@ export class People {
     const sign = p.sign?.until > t ? p.sign.what : null; v.sign = (v.sign ?? 0) + ((sign ? 1 : 0) - (v.sign ?? 0)) * (1 - Math.exp(-9 * dt)); if (sign) v.signed = sign; // no, yes, or a good laugh, without a word
     if (v.sign > 0.02) { if (v.signed === 'wave') { g.updateWorldMatrix(true, true); this.aim(at, 'R', [-0.72, 0.4, 0.3], [-0.2 + 0.45 * Math.sin(t * 9), 1, 0.2], v.sign, g); } else if (v.signed === 'no') at.head.quaternion.multiply(_q.setFromAxisAngle(UP, 0.5 * v.sign * Math.sin(t * 11))); else { const n = v.signed === 'yes' ? 0.2 + 0.24 * Math.sin(t * 9) : -0.3 + 0.07 * Math.sin(t * 24); at.head.quaternion.multiply(_q.setFromAxisAngle(_v.set(1, 0, 0), n * v.sign)); if (v.signed === 'laugh') at.spine.quaternion.multiply(_q.setFromAxisAngle(_v, (-0.1 + 0.03 * Math.sin(t * 24)) * v.sign)); } }
     if ((p.low ?? 0) > 0.02 || p.habit === 'skate') this.legs(v, t);
-    this.antics(v, dt, t);
+    this.antics(v, dt, t); if (p.out) this.sprawl(v, t);
     v.fury += ((p.cross > t ? 1 : 0) - v.fury) * (1 - Math.exp(-7 * dt));
     if (v.fury > 0.02) { // a fist shaken at her, or both arms thrown up at the state of it
       g.updateWorldMatrix(true, true); const a = Math.sin(t * 15 + v.seed), b = Math.sin(t * 3.1 + v.seed);
@@ -139,6 +141,12 @@ export class People {
     v.blink -= dt; if (v.blink < 0) v.blink = 2 + Math.random() * 4;
     const look = v.blink < 0.13 ? 'blink' : p.mood === 'talk' ? (Math.sin(t * 17 + v.seed) + 0.6 * Math.sin(t * 29) > 0 ? 'talk' : 'calm') : p.mood === 'cross' && p.talking ? (Math.sin(t * 17 + v.seed) + 0.6 * Math.sin(t * 29) > 0 ? 'shout' : 'cross') : p.mood;
     v.map.offset.x = LOOKS.indexOf(look) / LOOKS.length;
+  }
+  /** In the air, arms and legs everywhere; then flat out; then up again. */
+  sprawl(v, t) {
+    const { p, g, at } = v, o = p.out, fly = o.phase === 'fly', k = fly ? Math.min(1, o.t * 9) : o.phase === 'up' ? Math.max(0, 1 - o.t / 0.6) : 1, w = fly ? 1 : 0, a = Math.sin(t * 19 + v.seed) * w, b = Math.cos(t * 17 + v.seed) * w; g.updateWorldMatrix(true, true);
+    this.aim(at, 'R', [-0.9, 0.3 + 0.5 * a, 0.25 * w + 0.3 * b], [-0.6, 0.7 + 0.5 * b, 0.35 * w], k, g); this.aim(at, 'L', [0.9, 0.3 - 0.5 * b, 0.25 * w + 0.3 * a], [0.6, 0.7 - 0.5 * a, 0.35 * w], k, g);
+    this.point(at, [['thighL', 'shinL', [0.35, -1, 0.5 * w + 0.5 * a]], ['shinL', 'footL', [0.2, -1, -0.3 * w + 0.3 * a]]], k, g); this.point(at, [['thighR', 'shinR', [-0.35, -1, 0.5 * w - 0.5 * a]], ['shinR', 'footR', [-0.2, -1, -0.3 * w - 0.3 * a]]], k, g);
   }
   /** Legs folded, on a seat or a sledge, or gliding over the ice. */
   legs(v, t) {
