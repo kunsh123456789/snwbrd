@@ -216,6 +216,12 @@ The assistant before you was Robin. Lily does not mention the old woman: whose g
 - A boss who is nice to her, and gives her everything she wants to hear.
 - The person on the inside is the missing assistant.
 
+## After Act 3: the teleporter and surfing (decided)
+
+*Decided:* once all three acts are told, Lily builds a teleporter. It goes to a summer sea, and that is what the summer outfits have been for: **surfing mode**.
+
+There is an early test of the surfing itself (`src/surf`), from Settings on the title screen. Nothing of the story is in it yet, and she says nothing in it. How the teleporter comes about, what she says, and what there is to do there are still open.
+
 ## Jokes (decided)
 
 ### Lab
