@@ -85,7 +85,7 @@ export class IPod {
     this.rows = ids.map((id, n) => {
       const s = box.songs[shelf.ids.indexOf(id)], li = el('li', null, list), r = { id, li }, sign = (what, name, label, go) => { const b = icon(li, name, label, () => this.do(go), what); b.dataset.do = what; return b; };
       if (q) { r.grip = sign('grip', 'grip', `Move ${s.name}: drag it, or the up and down keys`, () => {}); dragging(this, r); }
-      r.b = button(li, undefined, () => this.do(() => { box.now(id); this.fill(); }), 'row'); r.b.dataset.do = 'row'; el('i', null, r.b, String(n + 1)); el('b', null, r.b, s.name); if (s.cover) { const c = el('img', null, r.b); c.src = s.cover; c.alt = ''; }
+      r.b = button(li, undefined, () => this.do(() => { box.now(id); this.fill(); }), 'row'); r.b.dataset.do = 'row'; el('i', null, r.b, String(n + 1)); el('b', null, r.b, s.name); if (s.cover) { const c = el('img', null, r.b); c.loading = 'lazy'; c.alt = ''; c.src = s.cover; }
       if (q) sign('out', 'out', `Take ${s.name} out of the queue`, () => { box.drop(id); this.fill(); });
       else { sign('soon', 'soon', `Play ${s.name} next`, () => { box.later(id, true); this.count(); }); r.add = sign('add', 'add', '', () => { if (shelf.queue.includes(id)) box.drop(id); else box.later(id); this.count(); }); }
       return r;
