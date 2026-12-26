@@ -56,6 +56,12 @@ const R = 0.34, v = new Village(new THREE.Scene()), W = v.walls;
   }
   check('she never walks into a wall, tree or post', worst < 0.05, `deepest ${Math.max(0, worst * 100).toFixed(1)} cm`);
 }
+{ // Lily's lab: a house of its own, with room at its door and nothing in it that breaks when it moves
+  const { LAB, labRoof } = await import('../src/resort/labhouse.js'), h = v.labhouse, p = { x: v.labDoor[0], z: v.labDoor[1] }, far = Math.hypot(p.x - LAB.x, p.z - LAB.z); pushOut(p, W, R);
+  check('she can stand at the door of the lab', Math.hypot(p.x - v.labDoor[0], p.z - v.labDoor[1]) < 0.01 && far < 8, `${far.toFixed(1)} m from its middle`);
+  let ok = true; for (let t = 0; t < 60; t += 0.37) { h.update(t, t / 60); ok &&= [h.dome, h.dish].every((g) => Number.isFinite(g.rotation.y)) && h.bubbles.every((q) => q.b.position.y > 1 && q.b.position.y < 1.1 + q.h && q.b.scale.x > 0); } h.group.traverse((o) => { if (o.geometry) ok &&= o.geometry.attributes.position.array.every(Number.isFinite); });
+  check('its dome, dish, sparks and bubbles are sound', ok); check('its roof can be ridden', v.roofs.some((r) => r.name === labRoof(0, 0, 0).name));
+}
 { // the lift
   const l = new Lift(new THREE.Scene()), o = new THREE.Object3D(), last = new THREE.Vector3();
   let jump = 0, low = 99;

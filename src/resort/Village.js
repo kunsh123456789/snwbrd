@@ -4,6 +4,7 @@ import { Christmas } from './Christmas.js';
 import { flames } from '../render/flames.js';
 import { Fumes } from '../render/Fumes.js';
 import { garage, GARAGE, DOOR } from './garage.js';
+import { CHIMNEY, LAB, LabHouse, SOLID, labRoof } from './labhouse.js';
 import { Kit, aside, picture, rnd } from './Kit.js';
 import { Forest } from '../render/Trees.js';
 import { snowMaterial } from './snow.js';
@@ -191,7 +192,7 @@ export class Village {
       { const [X, Z] = this.out(x, z); this.roofs.push({ x: X, z: Z, y: this.oy, rot: L.rot, name: 'THE LODGE', hw: 5.25 + 1.6, hd: 6.2, k: 0.56, top: 2.5 + 5.25 * 0.56, wall: 2.5 }); } for (const u of [-6, 6]) this.round(...Village.from(x, z, L.rot, u, 6.65), 0.6);
     }
     { const s = board('THE LODGE', 4.2, 0.85, '#4a2f22', '#f4ecd9'), [x, z] = Village.from(L.x, L.z, L.rot, 13.4, 19), k = new Kit(); k.box([0.4, 5, 0.4], BEAM, { at: [-2.4, 2.5, 0] }).box([5, 0.28, 0.28], BEAM, { at: [-0.1, 4.6, 0] }).box([5.1, 0.16, 0.4], SNOW, { at: [-0.1, 4.82, 0] }); for (const u of [-1.6, 1.6]) k.pipe([[u, 4.5, 0], [u, 4.1, 0]], 0.025, IRON); const p = this.put(k, x, z, L.rot); s.position.set(0, 3.7, 0.02); p.add(s); this.round(...Village.from(x, z, L.rot, -2.4, 0), 0.3); }
-    if (true) { // basement entrance: a low stone hut over the stairs down
+    if (true) { // the lodge's own cellar: a low stone hut over the stairs down
       const k = new Kit(), u = -11.7, v = 16.2;
       for (const s of [-1, 1]) k.box([0.4, 1.9, 2.6], STONE, { at: [s * 1.25, 0.95, 0], vary: 0.14 });
       k.box([2.9, 0.4, 0.4], STONE, { at: [0, 2.05, 1.15], vary: 0.1 }).box([3.3, 0.16, 3.2], DARK, { at: [0, 2.32, 0], rot: [0.12, 0, 0] }).box([3.4, 0.34, 3.3], SNOW, { at: [0, 2.56, 0], rot: [0.12, 0, 0] });
@@ -200,8 +201,7 @@ export class Village {
       for (let i = 0; i < 3; i++) for (const s of [-1, 1]) k.box([0.94, 0.09, 0.03], '#174f51', { at: [s * 0.51, 0.35 + i * 0.55, 1.08] });
       k.cyl(0.11, 0.15, 0.24, IRON, { at: [0, 2.0, 1.45], sides: 8 }).ball(0.09, GLOW, { at: [0, 1.86, 1.45], mat: 'glow' });
       const [x, z] = Village.from(L.x, L.z, L.rot, u, v), g = this.put(k, x, z, L.rot, [1.6, 1.35, 2.6]);
-      const s = board('BASEMENT  ·  STAFF ONLY', 2.2, 0.34, '#d9b24a', '#23262c'); s.position.set(0, 2.05, 1.38); g.add(s);
-      this.labRot = L.rot; this.labDoor = this.out(...Village.from(L.x, L.z, L.rot, u, v + 2.4));
+      const s = board('LODGE CELLAR  ·  POTATOES', 2.2, 0.34, '#d9b24a', '#23262c'); s.position.set(0, 2.05, 1.38); g.add(s);
     }
   }
 
@@ -401,6 +401,7 @@ export class Village {
     for (const z of [g - 4, g + 4]) k.box([0.3, 2.6, 0.3], DARK, { at: [x0 - 0.6, y + 1.3, z] });
     this.group.add(k.build()); });
     aside(() => this.put(garage(), GARAGE.x, GARAGE.z, 0, [GARAGE.w / 2, GARAGE.d / 2, 3.2])); this.garageAt = [DOOR.x, DOOR.z + 0.6];
+    aside(() => this.lab());
     const s = board('CLOSED  ·  RESORT BOUNDARY', 4.6, 0.62, '#e9c04a', '#23262c'); s.rotation.y = Math.PI / 2; s.position.set(x0 - 0.5, y + 2.15, g); this.group.add(s);
     this.gate = [x0 + 1, g];
     const lift = [STATION.x, STATION.z - TERRACE.z];
@@ -440,7 +441,7 @@ export class Village {
 
   /** Lamps along the ways, each at the height of the snow there. */
   lamps() {
-    const k = new Kit(), at = [[-6, -36], [22, -40], [46, -36], [66, -38], [-46, -35], [-9, 10], [10, 12], [-9, 88], [11, 92], [-9, 108], [11, 110], [-22, 58], [-24, 30], [-60, 62], [-86, 58], [30, 66], [48, 34], [-9, 128], [12, 134], [-5, 149.5], [5.3, 160.5], [-5.3, 172.5], [5.5, 146], [-28, 150], [-56, 148], [-30, 166], [40, 160], [62, 146], [-9, 182], [9, 184], [-9, 214], [10, 216], [-8, 236], [9, 238], [-30, 240], [34, 240], [-66, 226], [68, 224], [-100, 0], [100, -8], [104, 90], [-104, 100], [104, 184], [-104, 184]];
+    const k = new Kit(), at = [[-6, -36], [22, -40], [46, -36], [66, -38], [-46, -35], [-9, 10], [8.6, 5.2], [-9, 88], [11, 92], [-9, 108], [11, 110], [-22, 58], [-24, 30], [-60, 62], [-86, 58], [30, 66], [48, 34], [-9, 128], [12, 134], [-5, 149.5], [5.3, 160.5], [-5.3, 172.5], [5.5, 146], [-28, 150], [-56, 148], [-30, 166], [40, 160], [62, 146], [-9, 182], [9, 184], [-9, 214], [10, 216], [-8, 236], [9, 238], [-30, 240], [34, 240], [-66, 226], [68, 224], [-100, 0], [100, -8], [104, 90], [-104, 100], [104, 184], [-104, 184]];
     for (const [x, z] of at) { lamp(k, x, land(x, z), z); this.round(x, z, 0.16); }
     this.group.add(k.build());
   }
@@ -514,6 +515,12 @@ export class Village {
     this.forest.set([...spots.map(([x, z, s], i) => { o.position.set(x, (beyond(x, z) ? ground(x, z + TERRACE.z) - TERRACE.y : sheet(x, z)) - 0.05, z); o.rotation.y = i * 2.4; o.scale.setScalar(s); o.updateMatrix(); if (!beyond(x, z)) { this.round(x, z, 0.4 * s); const c = this.walls.circles.at(-1); c.tree = { size: s, walls: [c] }; } else this.outside.push({ x, z: z + TERRACE.z, size: s }); return o.matrix.clone(); }), (() => { const [x, z, y, s] = this.tall; o.position.set(x, y + 0.2, z); o.rotation.y = 1; o.scale.setScalar(s); o.updateMatrix(); return o.matrix.clone(); })()]);
   }
 
+  /** Lily's lab. It smokes, and its roof can be ridden, like any other. */
+  lab() {
+    const { x, z, rot } = LAB, [X, Z] = this.out(x, z), y = this.oy ?? land(X, Z); this.labhouse = new LabHouse(); this.put(this.labhouse.group, x, z, rot); for (const [hw, hd, h, u, v] of SOLID) this.block(x, z, rot, hw, hd, h, u, v);
+    const roof = labRoof(X, y, Z), [a, h, b] = CHIMNEY, [p, q] = off(roof, a, b); this.roofs.push(roof); this.walls.boxes.push({ x: p, z: q, hw: 0.45, hd: 0.45, rot, h: h - roof.wall - 0.2, y: y + roof.wall }); this.chimneys.push(new THREE.Vector3(p, y + h + 0.3, q));
+    this.labRot = rot; this.labDoor = this.out(...Village.from(x, z, rot, LAB.door, LAB.d / 2 + 1.9));
+  }
   /** From the chimneys, all leaning with the same wind. */
   smoke() { this.fumes = new Fumes(this.chimneys.length * 10); this.group.add(this.fumes.object); }
 
@@ -525,7 +532,7 @@ export class Village {
     if (!near) return;
     this.flames.set(t, 1 + 0.1 * Math.sin(t * 7.3) + 0.06 * Math.sin(t * 13.1));
     for (const [i, f] of this.flags.entries()) { const p = f.geometry.attributes.position; for (let j = 0; j < p.count; j++) p.setZ(j, 0.22 * p.getX(j) * Math.sin(t * 3.1 + i - p.getX(j) * 4)); p.needsUpdate = true; f.geometry.computeVertexNormals(); }
-    this.cosy.update(t, her); this.fumes.begin();
+    this.labhouse.update(t, this.night ?? 0); this.cosy.update(t, her); this.fumes.begin();
     this.chimneys.forEach((at, i) => { for (let j = 0; j < 10; j++) { const u = (t * 0.075 + (j + i * 0.37) / 10) % 1, own = (i * 0.37 + j * 0.618) % 1; this.fumes.put(at.x - 3.6 * u ** 1.6 + 0.25 * u * Math.sin(t * 0.6 + j), at.y + 0.1 + 6 * u ** 0.85, at.z - 1.6 * u, 0.38 + 2.0 * u, 0.62 * Math.min(1, u * 9) * (1 - u) ** 1.25, u, own, 0.80, 0.77, 0.78); } });
     this.fumes.end();
   }

@@ -147,7 +147,7 @@ export class Resort {
     this.lastPhase = Math.floor(w.phase * 2);
   }
 
-  /** `where`: 'gate' to begin at the entrance, 'finish' after a run, 'lab' out of the basement door, 'scene' where the film leaves her. */
+  /** `where`: 'gate' to begin at the entrance, 'finish' after a run, 'lab' out of her door, 'scene' where the film leaves her. */
   enter(where = 'gate') {
     this.climbOff(false); this.fireside.stop(); this.talk?.stop();
     this.goOut(); this.opening = null; document.body.classList.remove('opening');
@@ -165,7 +165,7 @@ export class Resort {
       const h = Math.atan2(-34, -31), y = this.groundAt(43, -10).y; this.walker.walls = this.summit.walls; this.walker.place(43, y, -10, h); this.walker.velocity.set(Math.sin(h) * 2.4, 0, Math.cos(h) * 2.4); this.yaw = h; this.pitch = 0.12; this.distance = 4.2; this.dragged = 0;
       this.input.pressed.clear(); this.follow(1, true); return;
     }
-    const L = this.village.lodgeAt.rot, [x, z, h] = where === 'finish' ? [0, -61, 0] : where === 'lab' ? [this.spots[0].at.x + Math.sin(L) * 2.4, this.spots[0].at.z - TERRACE.z + Math.cos(L) * 2.4, L] : where === 'lift' ? [this.village.liftSpot[0] - 2, this.village.liftSpot[1] - 0.9, -1.9] : where === 'scene' ? [0, -45, 0] : [0, 254, Math.PI];
+    const L = this.village.labRot, [x, z, h] = where === 'finish' ? [0, -61, 0] : where === 'lab' ? [this.spots[0].at.x + Math.sin(L) * 2.4, this.spots[0].at.z - TERRACE.z + Math.cos(L) * 2.4, L] : where === 'lift' ? [this.village.liftSpot[0] - 2, this.village.liftSpot[1] - 0.9, -1.9] : where === 'scene' ? [0, -45, 0] : [0, 254, Math.PI];
     this.walker.place(x, TERRACE.y + land(x, z), z + TERRACE.z, h);
     if (where !== 'finish' && where !== 'scene') this.yaw = where === 'lab' ? h : Math.PI; else this.yaw = 0;
     this.pitch = 0.14; this.distance = 3.6;
@@ -291,7 +291,7 @@ export class Resort {
     else { this.look.free(); this.ui.choose(true, this.aim); }
   }
   /** Where the camera goes into the lab, and comes out of it: close before its door. */
-  atLab() { const [x, z] = this.village.labDoor, L = this.village.labRot, y = this.groundAt(x, z + TERRACE.z).y + 1.25, at = new THREE.Vector3(x + Math.sin(L) * 0.9, y, z + TERRACE.z + Math.cos(L) * 0.9); return poseOf(at, new THREE.Vector3(x - Math.sin(L) * 4, y - 0.1, z + TERRACE.z - Math.cos(L) * 4)); }
+  atLab() { const [x, z] = this.village.labDoor, L = this.village.labRot, y = this.groundAt(x, z + TERRACE.z).y + 1.9, at = new THREE.Vector3(x + Math.sin(L) * 0.9, y, z + TERRACE.z + Math.cos(L) * 0.9); return poseOf(at, new THREE.Vector3(x - Math.sin(L) * 4, y - 0.1, z + TERRACE.z - Math.cos(L) * 4)); }
   /** Up on the summit, with the hill under it that belongs there. */
   isUp(x, z) { return !!this.wild && this.summit.home.visible && !this.room && onTop(x, z); }
   get atTop() { const p = this.walker.position; return this.active && this.mode === 'foot' && !this.title && this.isUp(p.x, p.z); }
