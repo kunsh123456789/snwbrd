@@ -1,0 +1,20 @@
+/* On the wave there is only her speed, her points and what she has just done */
+.on-surf :is(#minimap, #waypoint, #tricks, #pocket, #off-board, #gear, #ghost, #new-part, #stamp, #run-card, #gate-card, #bubbles, #headphones, #hud, .help, #chatter, #extras, #resort) { display: none !important; }
+#surf { display: none; pointer-events: none; color: #fff; font-family: Unbounded, "Arial Black", sans-serif; }
+.on-surf:not(.paused, .at-title) #surf { display: block; }
+#surf p { margin: 0; }
+#surf :is(.speed, .tally, .tip) { position: fixed; left: 50%; translate: -50% 0; isolation: isolate; white-space: nowrap; }
+#surf :is(.speed, .tally, .tip)::before { content: ""; position: absolute; z-index: -1; inset: 0; background: #0d4a57; clip-path: polygon(7px 0, 100% 7px, calc(100% - 6px) 100%, 0 calc(100% - 5px)); }
+#surf .speed { top: 14px; padding: 7px 22px 10px; font: 500 13px/1 Unbounded, "Arial Black", sans-serif; }
+#surf b { font-weight: 800; letter-spacing: -.045em; font-variant-numeric: tabular-nums; }
+#surf .speed b { display: inline-block; min-width: 2ch; margin-right: 6px; font-size: 34px; text-align: right; }
+#surf .tally { bottom: 14px; min-width: 150px; padding: 6px 28px 10px; text-align: center; }
+#surf .tally b { font-size: 36px; line-height: 1.05; }
+#surf .tally span { font-size: 14px; }
+#surf .move { position: fixed; left: 0; right: 0; bottom: 84px; text-align: center; font: 800 26px/1.15 Unbounded, "Arial Black", sans-serif; letter-spacing: -.04em; text-shadow: 0 2px 0 #0d4a57, 0 0 14px #0d4a57aa; opacity: 0; transform: translateY(8px); transition: opacity .16s, transform .16s; }
+#surf .move small { display: block; font: 500 15px/1.4 Unbounded, "Arial Black", sans-serif; letter-spacing: 0; color: #ffe08a; }
+#surf .move.on { opacity: 1; transform: none; }
+#surf .tip { top: 84px; padding: 10px 22px 12px; font: 600 15px/1.5 var(--text, system-ui, sans-serif); white-space: normal; width: max-content; max-width: min(620px, calc(100vw - 32px)); box-sizing: border-box; text-align: center; opacity: 0; transition: opacity .3s; }
+#surf .tip.on { opacity: 1; }
+@media (max-height: 460px) { #surf .speed { top: 8px; padding: 4px 16px 7px; } #surf .speed b { font-size: 24px; } #surf .tally { bottom: 8px; padding: 3px 20px 6px; } #surf .tally b { font-size: 26px; } #surf .move { bottom: 58px; font-size: 20px; } #surf .tip { top: 52px; padding: 6px 16px 8px; font-size: 12px; } }
+@media (prefers-reduced-motion: reduce) { #surf .move { transition: opacity .16s; transform: none; } }

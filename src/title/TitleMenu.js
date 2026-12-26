@@ -11,7 +11,7 @@ const button = (parent, text, click, cls) => { const b = el('button', cls, paren
 
 /** The words of the title screen: the game's name, the buttons, and the sheets behind Settings and Restart. */
 export class TitleMenu {
-  constructor({ bag, save, onPlay, onFirst, onRestart, onSetting, onRandomHill, onResume, onAgain, onLeave, onSkip, onUnwear, onTitle, onPhoto, onPod, moves = null, story = null }) {
+  constructor({ bag, save, onPlay, onFirst, onRestart, onSetting, onRandomHill, onSurf, onResume, onAgain, onLeave, onSkip, onUnwear, onTitle, onPhoto, onPod, moves = null, story = null }) {
     this.save = save;
     const root = this.root = el('div', null, document.body); root.id = 'title';
     el('h1', 'float', root, 'snwbrd');
@@ -75,6 +75,8 @@ export class TitleMenu {
     }
     const practise = row('Practise on a random hill'); practise.classList.add('only-title');
     button(practise, 'Ride', () => { this.close(); onRandomHill(); });
+    const waves = row('Surfing (early test)'); waves.classList.add('only-title');
+    button(waves, 'Surf', () => { this.close(); onSurf(); });
     const first = row('First slope and lessons'); first.classList.add('only-title');
     button(first, 'Ride again', () => { this.close(); onFirst(); });
     this.marks.push(() => { first.hidden = !save.progress.introDone; }); // until then Play goes there
