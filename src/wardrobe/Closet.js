@@ -4,6 +4,9 @@ import { FURRY } from './furlines.js';
 import { EGGS } from './eggs.js';
 import { soldAt } from '../shop/goods.js';
 import { POSES } from './poses.js';
+import { LENT } from './goddess.js';
+import { LEGWEAR } from './legs.js';
+import { COSTUMES } from './costumes.js';
 import { deckIcon } from './deck.js';
 import { SETS, SWIM_KEYS, anySwim, toEarn } from './swimsets.js';
 import './closet.css';
@@ -35,7 +38,7 @@ export class Closet {
   }
   open({ onView, onClose, onPose, onFeet } = {}) { this.on = true; this.onFeet = onFeet; this.onPose = onPose; this.pose = POSES[0].id; this.onView = onView; this.onClose = onClose; document.body.classList.add('at-closet'); this.root.classList.add('on'); this.chatty = 0; this.show(0); this.tabs[0].focus({ preventScroll: true }); }
   close() { if (!this.on) return; this.on = false; document.activeElement?.blur(); document.body.classList.remove('at-closet', 'closet-moved'); this.root.classList.remove('on'); this.speak('done'); this.onClose?.(); }
-  show(i) { this.tab = i; this.tabs.forEach((b, n) => b.setAttribute('aria-selected', n === i)); { const b = this.tabs[i], row = b.parentElement; row.scrollLeft = b.offsetLeft - row.offsetLeft - (row.clientWidth - b.offsetWidth) / 2; } this.fill(); this.onView?.(TABS[i].view); }
+  show(i) { this.tab = i; if (!TABS[i].poses && POSES.find((p) => p.id === this.pose)?.floor) { this.pose = POSES[0].id; this.onPose?.(this.pose); } /* up again to try things on */ this.tabs.forEach((b, n) => b.setAttribute('aria-selected', n === i)); { const b = this.tabs[i], row = b.parentElement; row.scrollLeft = b.offsetLeft - row.offsetLeft - (row.clientWidth - b.offsetWidth) / 2; } this.fill(); this.onView?.(TABS[i].view); }
   /** What there is to say about it, now. */
   lines(about) { return [...(SAYS[about] ?? []), ...(LINES[about] ?? POSES.find((p) => `pose.${p.id}` === about)?.say ?? [])].filter((l) => !l[2] || this.sussy()); }
   /** A word about it: all of them once before one comes again, and never the same twice running. */
@@ -58,16 +61,21 @@ export class Closet {
   set(change, about, later = TABS[this.tab].name) {
     if (this.shut(change.costume)) return change.costume === SECRET ? this.speak('locked') : this.say(...EGGS[WITH[change.costume]?.[0] ?? change.costume].hint);
     if (!Object.keys(change).some((k) => UNDER.has(k))) change = { ...change, costume: 'none' };
+    const was = LENT[this.look.costume], now = LENT[change.costume]; if ('costume' in change && was !== now) change = { ...Object.fromEntries([...Object.entries(was ?? {}).filter(([k, v]) => this.look[k] === v && USUAL[k] === 'none').map(([k]) => [k, 'none']), ...(now && now.wreath && this.look.wreath === 'none' ? Object.entries(now) : [])]), ...change }; // what comes with a costume goes with it again
     this.look = tidyLook({ ...this.look, ...change }); this.onLook(this.look); this.fill();
     if (about || this.chatty-- <= 0) { this.speak(about ?? later); this.chatty = 3; }
   }
   /** Ears or a tail: he is shown what he has picked. */
-  fur(r, id) { this.onView?.(r.view); this.set({ [r.key]: id }, `${r.key}.${id}`); }
+  fur(r, id) {
+    this.onView?.(r.view); const l = this.look, bare = r.key === 'toenails', shows = bare || (LEGWEAR.includes(r.key) && id !== 'none'), swim = shows && !COSTUMES[l.costume]?.body ? { costume: this.shut('swim') ? 'goddess' : 'swim' } : null, off = bare && (swim?.costume === 'swim' || l.costume === 'swim') && l.swimfeet === 'trainers' ? { swimfeet: 'bare' } : null; // nobody sees them in trousers and boots
+    const about = `${r.key}.${id}`; this.set({ ...swim, ...off, [r.key]: id }, this.lines(about).length ? about : bare ? `${r.key}.any` : undefined);
+  }
   /** The poses there are (poses.js). */
   poses() {
     const set = el('div', 'poses', this.rows); set.setAttribute('role', 'group'); set.setAttribute('aria-label', 'Poses');
-    for (let i = 0; i < POSES.length; i++) {
-      const p = POSES[i], b = button(set, p.name, () => { this.pose = p.id; this.onPose?.(p.id); this.speak(`pose.${p.id}`); this.fill(); });
+    for (const p of POSES) {
+      if (p.lab && !set.querySelector('p')) el('p', null, set, 'Around the lab');
+      const b = button(set, p.name, () => { this.pose = p.id; this.onPose?.(p.id); this.speak(`pose.${p.id}`); this.fill(); });
       b.dataset.id = `pose.${p.id}`; b.setAttribute('aria-pressed', this.pose === p.id);
     }
   }
@@ -87,7 +95,7 @@ export class Closet {
         if (r.key === 'costume' && this.shut(id) && this.goal(id)) { b.classList.add('goal'); el('small', null, b, this.goal(id)); }
         b.dataset.id = `${r.key}.${id}`; b.setAttribute('aria-pressed', on);
         if (r.key === 'board' || (r.key === 'swimset' && SETS[id])) { b.classList.add('deck'); const i = el('i'), art = deckIcon(SETS[r.key === 'swimset' && id]?.deck ?? id); if (art) i.style.backgroundImage = `url(${art})`; b.prepend(i); }
-        if (r.dyes) { b.style.setProperty('--c', color ?? (r.key === 'hair' ? '#4a2c1c' : '#24242a')); b.title = text; b.setAttribute('aria-label', text); if (on) el('span', null, name, text); }
+        if (r.dyes) { b.style.setProperty('--c', color ?? (r.key === 'hair' ? '#4a2c1c' : r.key === 'toenails' ? '#e2ab98' : '#24242a')); b.title = text; b.setAttribute('aria-label', text); if (on) el('span', null, name, text); }
       }
     }
     if (this.onFeet && !TABS[this.tab].poses) { const set = el('div', 'styles', this.rows); button(set, 'Her feet, close up', () => this.onFeet()).dataset.id = 'feet.close'; }

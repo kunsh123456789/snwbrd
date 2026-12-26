@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { STANCES } from '../lab/stances.js';
+import { Props } from './props.js';
 
 /**
  * Poses, written the way a sketch shows them, in her own space: +x is her left, +y up, +z the way she faces.
@@ -49,6 +51,33 @@ export const POSES = [
     say: [['One! Two! ...What comes after two?', 'joy'], ['This is my warm-up. I do *one*. Then cake.', 'content'], ['Join in! Or stand there. You\'re *good* at standing there.', 'smug']] },
 ];
 
+/** What she does around the lab (lab/stances.js), for the closet and for pictures. There the heights are above whatever she is on; `up`: her hips above the floor here, on `sit` (props.js). `face`: how far to turn her so that she looks at us. */
+const lab = (id, name, mood, say, o = {}) => { const { hips, solved, on, ...s } = STANCES[o.from ?? id], { up, ...more } = o; return { ...s, id: `lab.${id}`, name, mood, lab: true, hips: up ? [hips[0], up, hips[2]] : hips, ...more, say }; }, DOWN = { floor: true, eye: 0.5 }, SAT = { floor: true, eye: 0.85 };
+POSES.push(
+  lab('bed', 'On the bed', 'content', [['Five minutes. I said that at *nine*.', 'content'], ['This is my thinking spot. I think about naps.', 'smug']], DOWN),
+  lab('carpet', 'On the carpet', 'happy', [['Chin on hands. Feet in the air. I\'m *reading*. The book is optional.', 'happy'], ['I dropped a screw down here in March. Still looking.', 'eyeroll']], { ...DOWN, eye: 0.4 }),
+  lab('huddle', 'Film night', 'content', [['Shh. This is the bit where the snowman *remembers*.', 'whoa'], ['I\'m not crying. It\'s the wax fumes.', 'content']], DOWN),
+  lab('tub', 'Bath day', 'bored', [['No water. No bubbles. No *peace*, either.', 'bored'], ['Do Not Disturb. It says so on the door. In *crayon*.', 'eyeroll']], { ...DOWN, up: 0.13, sit: 'bag', carry: undefined }),
+  lab('lounge', 'The good sofa', 'smug', [['My sofa. My lab. My *mountain*, basically.', 'smug'], ['You may sit. Over *there*. On the crate.', 'smug']], { ...SAT, up: 0.49, sit: 'sofa' }),
+  lab('warming', 'By the fire', 'content', [['Ten fingers. All present. Give me a minute.', 'content'], ['Imagine the fire. ...Bigger. *There* we go.', 'happy']], { ...SAT, up: 0.58, sit: 'sofa' }),
+  lab('bopping', 'Record on', 'joy', [['Side B. Track three. Don\'t *talk* over the drums.', 'joy'], ['This one\'s called "Wax On". I wrote the title. Only the title.', 'joy']], { ...SAT, up: 0.58, sit: 'sofa', beat: 1.1, also: { turn: { chest: [0.4, 0, 0.09], neck: [0.24, 0, 0.12], head: [0.2, 0, 0.2] } } }),
+  lab('chair', 'Desk chair', 'happy', [['Go on, then. Tell me *everything*. Start with the crash.', 'happy'], ['It spins. I\'m being very grown-up about it.', 'smug']], { ...SAT, up: 0.51, sit: 'stool' }),
+  lab('booted', 'Boot stuck', 'smug', [['Pull. *Harder*. It\'s a boot, not a flower.', 'smug'], ['If the sock comes too, we never speak of it.', 'grimace']], { ...SAT, up: 0.55, sit: 'stool' }),
+  lab('typing', 'Typing', 'focus', [['Dear Sir. Your snowboard is *bad*. Regards.', 'focus'], ['Ninety words a minute. Eleven of them are *words*.', 'smug']], { ...SAT, up: 0.54, sit: 'stool' }),
+  lab('glance', 'Who\'s there?', 'bored', [['I heard that. I hear *everything*. Mostly you, tripping.', 'bored'], ['Knock next time. Or bring cake. Cake *is* a knock.', 'smug']], { ...SAT, up: 0.54, sit: 'stool', face: -1.8 }),
+  lab('shoulder', 'Stiff shoulder', 'grimace', [['That\'s not a knot. That\'s a whole *rope*.', 'grimace'], ['Eight hours over a bench. Lovely boards. *Terrible* neck.', 'eyeroll']], { ...SAT, up: 0.54, sit: 'stool' }),
+  lab('stir', 'Stirring', 'content', [['Cocoa. Or glue. We\'ll *know* when it sets.', 'happy'], ['Clockwise. Always. Grandma was very clear.', 'content']], { beat: 1, also: { aim: { 'upper_arm.R': [-0.12, -0.95, 0.36], 'forearm.R': [0.36, -0.15, 0.9] } } }),
+  lab('round', 'Over the counter', 'smug', [['Dinner\'s in ten. It\'s *toast*. Act surprised.', 'smug'], ['Out of my kitchen. ...Fine. One biscuit.', 'eyeroll']], { face: 2.1 }),
+  lab('high', 'Top shelf', 'focus', [['Who puts the good jam *up there*? Me. To stop me.', 'focus'], ['Nearly. Nearly. ...Get the ladder.', 'grimace']]),
+  lab('waxing', 'Waxing', 'content', [['Long, slow, tip to tail. The *board*. Pay attention.', 'eyeroll'], ['Wax on. Wax off. Wax on my sleeve.', 'content']], { over: undefined }),
+  lab('notes', 'Taking notes', 'focus', [['"Subject still standing about." Underlined. *Twice*.', 'focus'], ['Spell "catastrophe". No reason.', 'smug']]),
+  lab('sip', 'Cocoa', 'content', [['Three marshmallows. That\'s a serving. I *checked*.', 'content'], ['Too hot. Too hot. *Worth it*.', 'happy']]),
+  lab('phone', 'New message', 'whoa', [['Forty-one unread. Forty are you. One\'s a *goat*.', 'whoa'], ['Seen. Not answering. Enjoy the little ticks.', 'smug']]),
+  lab('watch', 'What time is it?', 'eyeroll', [['You\'re late. I don\'t know what for. You just *are*.', 'eyeroll'], ['Half past snow. Get your board.', 'happy']]),
+  lab('peek', 'My own boots', 'content', [['Left. Right. Both there. Good *meeting*.', 'content'], ['New laces. *Somebody* should have said something.', 'smug']]),
+  lab('home', 'Just got in', 'whoa', [['I ran. There was a *goose*. We won\'t discuss the goose.', 'whoa'], ['What? Why are you looking at me? What did you *press*?', 'whoa']]),
+);
+
 const TIP = { hand: 'fingers', foot: null }, clean = (n) => THREE.PropertyBinding.sanitizeNodeName(n), _a = new THREE.Quaternion(), _v = new THREE.Vector3();
 
 /** A pose worked out for a skeleton: every bone's own turn, and where the hips go. `model` holds the bones; `space` is what the pose is measured in. */
@@ -77,31 +106,33 @@ export function strike(solved, k = 1) { for (const [b, q] of solved) b.quaternio
 
 /** Holds one pose after another, easing from each to the next, and swings the ones that move. `calm`: nothing swings, and she is there at once. */
 export class Poser {
-  constructor(model, calm = false) { Object.assign(this, { model, calm, pose: null, t: 0, k: 0, at: new Map(), hips: new THREE.Vector3(), done: new Map() }); }
+  constructor(model, calm = false) { this.props = new Props(model); Object.assign(this, { model, calm, pose: null, t: 0, k: 0, up: 0, at: new Map(), hips: new THREE.Vector3(), done: new Map() }); }
   ends(p) { let e = this.done.get(p); if (!e) { const o = p.also; this.done.set(p, e = [solve(this.model, p), o && solve(this.model, { ...p, ...o, turn: { ...p.turn, ...o.turn }, aim: { ...p.aim, ...o.aim } })]); } return e; }
   /** `id`: the one she should be in. Call it every frame, after the animation. */
   update(dt, id) {
     const p = POSES.find((o) => o.id === id && o.aim) ?? null; if (p !== this.pose) { this.pose = p; this.t = 0; }
-    this.t += dt; const e = this.calm ? 1 : 1 - Math.exp(-9 * dt); this.k += ((p ? 1 : 0) - this.k) * e; if (!p && this.k < 0.004) { this.k = 0; this.at.clear(); return; }
+    this.t += dt; const e = this.calm ? 1 : 1 - Math.exp(-9 * dt); this.k += ((p ? 1 : 0) - this.k) * e; if (!p && this.k < 0.004) { this.k = 0; this.at.clear(); this.props.clear(); return; }
     if (p) {
       const [a, b] = this.ends(p), u = b && !this.calm ? 0.5 - 0.5 * Math.cos(this.t / p.beat * 2 * Math.PI) : 0, fresh = !this.at.size;
       for (const [bone, q] of a) { _a.copy(q); if (b) _a.slerp(b.get(bone) ?? q, u); const now = this.at.get(bone); if (now) now.slerp(_a, p.beat < 1.2 ? Math.min(1, e * 2) : e); else this.at.set(bone, _a.clone()); }
       _v.copy(a.hips.at); if (b) _v.lerp(b.hips.at, u); if (fresh) this.hips.copy(_v); else this.hips.lerp(_v, p.beat < 1.2 ? Math.min(1, e * 2) : e); this.at.hips = { bone: a.hips.bone, at: this.hips };
     }
     strike(this.at, this.k);
+    const seat = p?.sit && this.at.hips; this.up = seat ? this.up + (1 - this.up) * e : 0; this.props.sit(p?.sit, p?.hips?.[1], this.up); this.props.carry(p && this.k > 0.9 && this.t > (this.calm ? 0 : 0.35) ? p.carry : null);
   }
 }
 const TOP = /^(chest|neck|head|shoulder|upper_arm|forearm|hand|fingers|tips|thumb)/;
 /** Holds a pose while everything stands still (photo/PhotoMode.js). `whole`: all of her; if not, only from the chest up, as on her board or in a seat. `undo()` gives back what the animation had. */
 export class Statue {
-  constructor(model, whole = true) { this.model = model; this.whole = whole; this.was = []; this.turned = model.rotation.clone(); model.traverse((o) => { if (o.isBone) this.was.push([o, o.position.clone(), o.quaternion.clone()]); }); }
+  constructor(model, whole = true) { this.props = new Props(model); this.model = model; this.whole = whole; this.was = []; this.turned = model.rotation.clone(); model.traverse((o) => { if (o.isBone) this.was.push([o, o.position.clone(), o.quaternion.clone()]); }); }
   /** The ones she can do here. */
   get all() { return POSES.filter((p) => this.whole || !p.floor); }
   /** `far`: the other end of its swing. */
   hold(id, far = false) {
     this.undo(); const p = this.all.find((o) => o.id === id && o.aim); if (!p) return; const o = (far && p.also) || {}, at = solve(this.model, { ...p, ...o, turn: { ...p.turn, ...o.turn }, aim: { ...p.aim, ...o.aim } });
     if (this.whole) this.model.rotation.set(0, 0, 0); else { delete at.hips; for (const b of at.keys()) if (!TOP.test(b.name)) at.delete(b); }
-    strike(at); this.model.updateWorldMatrix(true, true);
+    strike(at); this.model.updateWorldMatrix(true, true); if (this.whole) { this.props.sit(p.sit, p.hips[1]); if (p.lab && p.floor && (this.pack = this.model.getObjectByName('PACK'))) { this.worn = this.pack.visible; this.pack.visible = false; } } // she takes her board off to sit or lie down
+    this.props.carry(p.carry);
   }
-  undo() { for (const [b, p, q] of this.was) { b.position.copy(p); b.quaternion.copy(q); } this.model.rotation.copy(this.turned); this.model.updateWorldMatrix(true, true); }
+  undo() { this.props.clear(); if (this.pack) { this.pack.visible = this.worn; this.pack = null; } for (const [b, p, q] of this.was) { b.position.copy(p); b.quaternion.copy(q); } this.model.rotation.copy(this.turned); this.model.updateWorldMatrix(true, true); }
 }

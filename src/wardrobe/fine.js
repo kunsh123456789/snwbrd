@@ -43,10 +43,10 @@ export function finer(g, k = times(g), much = ROUND) {
   for (let i = 0; i < n; i += 3) { for (let c = 0; c < 3; c++) get(at(i + c), rows[c]); cut(rows[0], rows[1], rows[2], k); }
   const f = new THREE.BufferGeometry(); for (const m of names) f.setAttribute(m, new THREE.BufferAttribute(out[m], sizes[m])); for (const q of g.groups) f.addGroup(q.start * 4 ** k, q.count * 4 ** k, q.materialIndex); return f;
 }
-/** One mesh finer, or as it was; the ink line round it goes with it. `much`: how far it may swell; 0: not at all. */
-export function closeUp(mesh, on, much) {
-  if (!mesh?.geometry || !!mesh.userData.rough === on) return; const was = mesh.userData.rough;
-  if (on) { const g = finer(mesh.geometry, undefined, much); if (!g) return; mesh.userData.rough = mesh.geometry; mesh.geometry = g; } else { mesh.geometry.dispose(); mesh.geometry = was; mesh.userData.rough = null; }
+/** One mesh finer, or as it was; the ink line round it goes with it. `level`: how often its edges may be halved, 0 for as it was. `much`: how far it may swell; 0: not at all. */
+export function closeUp(mesh, level, much) {
+  if (!mesh?.geometry || (mesh.userData.level ?? 0) === level) return; const own = mesh.userData.rough ?? mesh.geometry, k = level && Math.min(level, times(own)), had = mesh.userData.rough ? mesh.userData.halved : 0; mesh.userData.level = level; if (k === had) return;
+  const g = k ? finer(own, k, much) : null; if (mesh.userData.rough) mesh.geometry.dispose(); mesh.geometry = g ?? own; mesh.userData.rough = g ? own : null; mesh.userData.halved = g ? k : 0;
   if (mesh.ink) mesh.ink.geometry = mesh.geometry;
 }
 
@@ -59,13 +59,15 @@ export function twice(d, w, h) {
   }
   return out;
 }
-const drawn = new WeakMap(), shown = new Set();
+/** `clear`: every face she makes is shown without squares (RiderFace.show). */
+export const faces = { clear: false };
+const drawn = new Map(), shown = new Set();
 /** Her face without the squares. It is worked out once for each expression, when it is first wanted. */
 export function clearFace(t) {
-  if (!t?.image?.width || shown.has(t) || t.magFilter !== THREE.NearestFilter || typeof document === 'undefined') return; let c = drawn.get(t);
+  if (!t?.image?.width || shown.has(t) || t.magFilter !== THREE.NearestFilter || typeof document === 'undefined') return; const id = t.image.src ?? t; let c = drawn.get(id); // each Lily has her own copies of the same pictures
   if (!c) {
-    let w = Math.round(t.image.width / SQUARE), h = Math.round(t.image.height / SQUARE); const from = document.createElement('canvas'); from.width = w; from.height = h; const q = from.getContext('2d', { willReadFrequently: true }); q.imageSmoothingEnabled = false; q.drawImage(t.image, 0, 0, w, h); let d = q.getImageData(0, 0, w, h).data; while (w <= 512) { d = twice(d, w, h); w *= 2; h *= 2; }
-    const big = document.createElement('canvas'); big.width = w; big.height = h; big.getContext('2d').putImageData(new ImageData(d, w, h), 0, 0); c = document.createElement('canvas'); c.width = w; c.height = h; const s = c.getContext('2d'); s.filter = `blur(${(w * SQUARE / t.image.width * 0.24).toFixed(2)}px)`; s.drawImage(big, 0, 0); drawn.set(t, c);
+    let w = Math.round(t.image.width / SQUARE), h = Math.round(t.image.height / SQUARE); const from = document.createElement('canvas'); from.width = w; from.height = h; const q = from.getContext('2d', { willReadFrequently: true }); q.imageSmoothingEnabled = false; q.drawImage(t.image, 0, 0, w, h); let d = q.getImageData(0, 0, w, h).data; while (w < 512) { d = twice(d, w, h); w *= 2; h *= 2; }
+    const big = document.createElement('canvas'); big.width = w; big.height = h; big.getContext('2d').putImageData(new ImageData(d, w, h), 0, 0); c = document.createElement('canvas'); c.width = w; c.height = h; const s = c.getContext('2d'); s.filter = `blur(${(w * SQUARE / t.image.width * 0.24).toFixed(2)}px)`; s.drawImage(big, 0, 0); drawn.set(id, c);
   }
   t.userData.squares = t.image; t.dispose(); t.image = c; t.magFilter = THREE.LinearFilter; t.needsUpdate = true; shown.add(t);
 }

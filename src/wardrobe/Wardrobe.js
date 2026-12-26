@@ -11,7 +11,9 @@ import { Loose } from './loose.js';
 import { locks, plan } from './hair.js';
 import { Wings } from './wings.js';
 import { Critter, crown } from './ears.js';
-import { clearFace, closeUp, squareFaces } from './fine.js';
+import { Trinkets } from './trinkets.js';
+import { legwear } from './legs.js';
+import { clearFace, closeUp, faces, squareFaces } from './fine.js';
 import { SWIM } from './swim.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
@@ -69,32 +71,41 @@ export class Wardrobe {
     }
     this.lilies = this.lilies.filter((o) => !hairOnly || o.model !== model).concat(l); this.change(l);
   }
-  remove(model) { for (const l of this.lilies) if (l.model === model) { l.loose?.remove(); l.critter?.remove(); } this.lilies = this.lilies.filter((l) => l.model !== model); }
+  remove(model) { for (const l of this.lilies) if (l.model === model) { l.loose?.remove(); l.critter?.remove(); l.trinkets?.remove(); } this.lilies = this.lilies.filter((l) => l.model !== model); }
 
   wear(look) { this.look = tidyLook(look); for (const l of this.lilies) this.change(l); }
   /** All she has on, on one model of hers. */
-  change(l) { const near = this.near && l.model === this.near; if (near) this.refine(l, false); this.dress(l); this.wing(l); this.furry(l); if (near) this.refine(l, true, true); }
+  change(l) { this.refine(l, 0); this.dress(l); this.wing(l); this.furry(l); this.trim(l); if (this.level(l)) this.refine(l, this.level(l), this.near === l.model); }
   /** Her wings, over whatever else she has on. */
   wing(l) { const id = this.look.wings; if (l.hairOnly || (l.wings?.id ?? 'none') === id) return; l.wings?.remove(); l.wings = id === 'none' ? null : new Wings(id, l.parts.JACKET, { x: 0.05, y: 1.27, z: reach(l.tailor, 0.05, 1.27, -1) - 0.012 }, l.soft); }
   /** Every frame: see Wings.update. */
   fly(dt, how) { this.todo?.shift()?.(); for (const l of this.lilies) { l.wings?.update(dt, how); l.critter?.update(dt, how); } }
   /** Her ears and her tail, over whatever else she has on. */
   furry(l) {
-    const { ears, tail, furdye } = this.look, whole = COSTUMES[this.look.costume], fur = colorOf('furdye', this.look) ?? whole?.hair ?? colorOf('hair', this.look) ?? '#4a2c1c', key = JSON.stringify([ears, tail, furdye, fur, this.look.hat, this.look.costume, !!l.loose, l.parts.HEAD.userData.fitted]);
-    if (l.furry === key) return; l.furry = key; l.critter?.remove(); l.critter = null; if (ears === 'none' && tail === 'none') return;
+    const { ears, tail, furdye, horn, horndye } = this.look, whole = COSTUMES[this.look.costume], fur = colorOf('furdye', this.look) ?? whole?.hair ?? colorOf('hair', this.look) ?? '#4a2c1c', key = JSON.stringify([ears, tail, furdye, horn, horndye, fur, this.look.hat, this.look.costume, !!l.loose, l.parts.HEAD.userData.fitted]);
+    if (l.furry === key) return; l.furry = key; l.critter?.remove(); l.critter = null; if (ears === 'none' && tail === 'none' && horn === 'none') return;
     const head = l.parts.HEAD, small = head.userData.fitted, back = l.hairOnly ? -0.115 : reach(l.tailor, 0, 1.0, -1, l.parts.PANTS_hips?.visible ? 'PANTS_hips' : 'BODY') + 0.006;
     const top = (x, z) => { const on = _v.set(x, 0, z).applyMatrix4(small ? FIT : _i), hat = crown([l.extra], on.x, on.z); return Math.max(crown([head], x, z) + 0.036, hat === null ? 0 : (small ? (hat - FIT.elements[13]) / FIT.elements[5] : hat) - 0.012); }; // on her hair, which is as thick as that, or on her hat
-    l.critter = new Critter(ears, tail, fur, head, { top, back }, l.soft);
+    l.critter = new Critter(ears, tail, fur, head, { top, back }, l.soft, horn === 'none' ? null : horndye);
   }
+  /** A wreath, arm bands, hair ties: made to measure over whatever else she has on. */
+  trim(l) {
+    const look = this.look, on = ['wreath', 'armband', 'hairtie'].some((k) => look[k] !== 'none'), key = on ? JSON.stringify(look) + l.parts.HEAD.userData.fitted : ''; if ((l.trimmed ?? '') === key) return; l.trimmed = key; l.trinkets?.remove(); l.trinkets = null; if (!on) return;
+    const jacket = l.parts.JACKET, whole = COSTUMES[look.costume], body = l.hairOnly || !jacket ? null : { skeleton: l.figure.on ? l.figure.skeleton : jacket.skeleton, bind: jacket.bindMatrix, meshes: [...Object.entries(l.parts).filter(([n, m]) => m?.visible && !/HEAD|HAIR|HOOD|PANTS/.test(n)).map(([, m]) => m), l.extra].filter(Boolean) };
+    l.trinkets = new Trinkets(look, l.parts.HEAD, body, l.soft, whole ? !!whole.crown && look.costume !== 'swim' : look.hat !== 'none');
+  }
+  /** Whether she is made finer all the time, not only close by: once as fine then, and as fine as it goes close by. */
+  setFine(on) { if (!!this.always === !!on) return; this.always = faces.clear = !!on; for (const l of this.lilies) this.refine(l); if (!on && !this.near) squareFaces(); }
+  level(l) { return this.near && l.model === this.near ? 9 : this.always ? 1 : 0; }
   /** The camera has come right up to one of her, or left again (null): she is made finer meanwhile. `face`: what her face is painted with just now. */
   close(model, face = null) {
-    if ((this.near ?? null) !== model) { for (const l of this.lilies) if (l.model === this.near) this.refine(l, false); this.near = model; for (const l of this.lilies) if (l.model === model) this.refine(l, true); if (!model) squareFaces(); }
+    if ((this.near ?? null) !== model) { const was = this.near; this.near = model; for (const l of this.lilies) if (l.model === was || l.model === model) this.refine(l); if (!model && !this.always) squareFaces(); }
     if (model && face) clearFace(face);
   }
   /** Coming closer it is done a piece at a time, one a frame (see fly), so that the picture does not stop; `now`: all of it, for whoever changes clothes just then. */
-  refine(l, on, now = !on) {
-    const under = COSTUMES[this.look.costume]?.under || COVERS.has(this.look.hat), list = [...Object.keys(l.parts).filter((n) => n !== 'HEAD').map((n) => l.parts[n]), l.extra, ...(l.critter?.meshes ?? [])].filter((m) => m && (m.visible || !on)).map((m) => () => closeUp(m, on)); if (l.loose?.mesh) list.push(() => closeUp(l.loose.mesh, on, under ? 0 : undefined)); // hair under a hat gets no thicker, or it would come through
-    this.todo = []; if (now) for (const f of list) f(); else this.todo = list;
+  refine(l, level = this.level(l), now = !level) {
+    const under = COSTUMES[this.look.costume]?.under || COVERS.has(this.look.hat), list = [...Object.keys(l.parts).filter((n) => n !== 'HEAD').map((n) => l.parts[n]), l.extra, ...(l.critter?.meshes ?? [])].filter((m) => m && (m.visible || !level)).map((m) => () => closeUp(m, level)); if (l.loose?.mesh) list.push(() => closeUp(l.loose.mesh, level, under ? 0 : undefined)); // hair under a hat gets no thicker, or it would come through
+    this.todo = (this.todo ?? []).filter((f) => f.l !== l); if (now) for (const f of list) f(); else this.todo.push(...list.map((f) => Object.assign(f, { l })));
   }
 
   /** After she has been posed, just before she is drawn: hair that is really loose. See Loose.update. */
@@ -201,7 +212,7 @@ export class Wardrobe {
     const look = this.look, k = whole ? { hat: 'none', extra: 'none', gloves: 'none', ...whole.wear } : look, t = l.tailor, hc = (whole ? k.hatdye : colorOf('hatdye', k)) ?? '#24242a', sc = (whole ? k.extradye : colorOf('extradye', k)) ?? '#24242a'; t.list = []; t.tight = []; t.skin = []; t.seed = 11; t.springs = this.springs(whole);
     if (legs) { t.legs2(k.legs, legs, legs.clone().lerp(lum2(legs) > 0.4 ? INK : _w, k.legs === 'check' ? 0.72 : 0.85)); }
     if (!whole && (k.pattern === 'stars' || k.pattern === 'leopard')) scatter(t, hex(colorOf('second', k)), k.pattern === 'leopard');
-    whole?.sew?.(t, look); const from = t.list.length, dark = `#${hex(hc).multiplyScalar(0.62).getHexString()}`;
+    t.polish = colorOf('toenails', look); t.unshod = !!whole?.body && look.straps !== 'none'; whole?.sew?.(t, t.unshod ? { ...look, swimfeet: 'bare' } : look); t.unshod = false; if (whole?.body) legwear(t, look); const from = t.list.length, dark = `#${hex(hc).multiplyScalar(0.62).getHexString()}`;
     whole?.crown?.(t, look);
     if (k.hat === 'beanie') t.thing('beanie', hc, dark);
     if (k.hat === 'pom') t.thing('beanie', hc, dark, '#f1ece2');

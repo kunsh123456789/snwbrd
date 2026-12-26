@@ -21,7 +21,7 @@ const armLine = (x) => along([[0.10, 1.424], [0.163, 1.414], [0.447, 1.385], [0.
 /** All of her that isn't covered. */
 const bare = (t) => { t.full = false; flesh(t, (x, y) => y - ANKLE); t.toes = side.map((s) => { afoot(t, () => flesh(t, (x) => x * s)); return [s, t.skin.at(-1)]; }); };
 /** Into a shoe: the plain foot it is made round, or her toes come through. `s`: one of them. */
-const shod = (t, s = 0) => { t.toes = (t.toes ?? []).filter(([f, g]) => { if (s && f !== s) return true; t.skin.splice(t.skin.indexOf(g), 1); flesh(t, (x, y) => Math.min(x * f, ANKLE - y)); return false; }); };
+const shod = (t, s = 0) => { if (t.unshod) return; t.toes = (t.toes ?? []).filter(([f, g]) => { if (s && f !== s) return true; t.skin.splice(t.skin.indexOf(g), 1); flesh(t, (x, y) => Math.min(x * f, ANKLE - y)); return false; }); };
 /** Done to her own feet, toes and all, and not to the plain ones shoes are made round. */
 const afoot = (t, go) => { const was = t.figure; t.figure = 'feet'; go(); t.figure = was; };
 /** A suit from her neck to her feet has nothing under it to come through, so one layer will do. */
@@ -36,14 +36,15 @@ const patch = (t, color, on, lift = 0.0075) => cloth(t, on, color, lift, lift - 
 const gloves = (t, color, from) => cloth(t, (x) => Math.abs(x) - from, color, 0.0054);
 // ---- on her feet. The outline of a sole: how far forward, half as wide, the middle
 const SOLE = [[-0.086, 0.012, 0.141], [-0.080, 0.022, 0.141], [-0.066, 0.031, 0.141], [-0.040, 0.036, 0.141], [0, 0.037, 0.1415], [0.040, 0.040, 0.1425], [0.080, 0.045, 0.145], [0.120, 0.048, 0.145], [0.150, 0.048, 0.144], [0.172, 0.043, 0.140], [0.188, 0.033, 0.134], [0.198, 0.016, 0.129]];
-const sole = (t, color, high = 0.018, wide = 0.004) => { const ring_ = (y, d) => { const p = [...SOLE.map(([z, w, c]) => [c + w + wide - d, y, z]), ...SOLE.toReversed().map(([z, w, c]) => [c - w - wide + d, y, z])]; return [...p, p[0]]; }, rows = [ring_(-0.003, 0.03), ring_(-0.003, 0.004), ring_(0.001, 0), ring_(high - 0.003, 0), ring_(high, 0.003), ring_(high, 0.03)]; for (const s of side) t.add(sheet(rows.map((r) => (s > 0 ? r.toReversed() : r).map(([x, y, z]) => [s * x, y, z]))), color, bone('foot', s), 0.03); };
+const sole = (t, color, high = 0.018, wide = 0.004) => { if (t.unshod) return; const ring_ = (y, d) => { const p = [...SOLE.map(([z, w, c]) => [c + w + wide - d, y, z]), ...SOLE.toReversed().map(([z, w, c]) => [c - w - wide + d, y, z])]; return [...p, p[0]]; }, rows = [ring_(-0.003, 0.03), ring_(-0.003, 0.004), ring_(0.001, 0), ring_(high - 0.003, 0), ring_(high, 0.003), ring_(high, 0.03)]; for (const s of side) t.add(sheet(rows.map((r) => (s > 0 ? r.toReversed() : r).map(([x, y, z]) => [s * x, y, z]))), color, bone('foot', s), 0.03); };
 /** A strap round her foot or shin, where `on` is above 0. */
 const strap = (t, color, on) => { cloth(t, (x, y, z) => (y > 0.6 ? -1 : Math.min(on(x, y, z), y - ANKLE)), color, 0.0042); afoot(t, () => cloth(t, on, color, 0.0042)); };
 const over = (at, half) => (x, y, z) => Math.min(half - Math.abs(z - at), y - 0.012, 0.12 - y), round = (at, half) => (x, y) => half - Math.abs(y - at);
 /** Sandals, tied up her shins at the heights in `ties`. */
-const sandals = (t, color, ties = []) => { sole(t, color); strap(t, color, over(0.108, 0.013)); strap(t, color, over(0.052, 0.010)); strap(t, color, round(0.128, 0.009)); strap(t, color, (x, y, z) => Math.min(-0.050 - z, y - 0.012, 0.128 - y)); for (const y of ties) strap(t, color, round(y, 0.008)); if (ties.length) strap(t, color, (x, y, z) => Math.min(0.008 - Math.abs(Math.abs(x) - legAt(t, y).x), z - legAt(t, y).z, y - 0.10, ties.at(-1) - y)); };
+const sandals = (t, color, ties = []) => { if (t.unshod) return; sole(t, color); strap(t, color, over(0.108, 0.013)); strap(t, color, over(0.052, 0.010)); strap(t, color, round(0.128, 0.009)); strap(t, color, (x, y, z) => Math.min(-0.050 - z, y - 0.012, 0.128 - y)); for (const y of ties) strap(t, color, round(y, 0.008)); if (ties.length) strap(t, color, (x, y, z) => Math.min(0.008 - Math.abs(Math.abs(x) - legAt(t, y).x), z - legAt(t, y).z, y - 0.10, ties.at(-1) - y)); };
 /** Shoes: `top` is how high they come, `laced` for the running kind. */
 const shoes = (t, color, { top = 0.098, under = '#f1eef2', laced = null, stripe = null } = {}) => {
+  if (t.unshod) return; // she has something else on her feet (legs.js)
   shod(t); sole(t, under, laced ? 0.024 : 0.012, laced ? 0.010 : 0.007); const shape = (x, y, z) => (y > 0.3 ? -1 : (laced && z > 0.02 ? Math.max(top, 0.120 - 3 * Math.max(0, Math.abs(Math.abs(x) - 0.143) - 0.018)) : z > 0.055 && !laced ? 0.030 + 0.5 * Math.max(0, z - 0.095) : z > -0.02 ? top : top + 0.10 * Math.min(0.08, -z - 0.02)) - y); cloth(t, shape, color, 0.0095, 0.003);
   for (const s of side) { t.add(new THREE.SphereGeometry(1, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2).scale(0.0510, laced ? 0.040 : 0.034, 0.062).translate(s * 0.1435, 0.006, 0.138), color, bone('foot', s), 0.02); if (laced) for (let i = 0; i < 4; i++) { const z = 0.036 + i * 0.019; t.add(new THREE.BoxGeometry(0.038 + i * 0.003, 0.006, 0.007).rotateX(0.62).translate(s * 0.143, along([[0.03, 0.118], [0.055, 0.103], [0.090, 0.081], [0.122, 0.061]], z), z), laced, bone('foot', s), 0); } }
   if (stripe) cloth(t, (x, y, z) => Math.min(shape(x, y, z), 0.008 - Math.abs(z - 0.010 - 0.35 * (y - 0.05)), y - 0.03), stripe, 0.0108, 0.0100);
@@ -66,6 +67,7 @@ const torn = (x, z, n = 26, deep = 0.016) => { const u = ((Math.atan2(x, z + 0.0
 const tights = (t, color, to = 0) => cloth(t, (x, y) => Math.min(1.10 - y, to ? y - to : 1, 0.25 - Math.abs(x)), color, LIFT);
 /** Boots as slim as her leg: `top(x, y, z)` is how high they come; `s`: one of them. */
 const boots = (t, color, top, s = 0) => {
+  if (t.unshod) return;
   shod(t, s); const on = (x, y, z) => (s && x * s < 0 ? -1 : Math.min(top(x, y, z) - y, y - 0.008)); raw(t, on, color, 0.0095, 0.004);
   sole(t, color, 0.014, 0.006); for (const f of s ? [s] : side) t.add(new THREE.SphereGeometry(1, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2).scale(0.0500, 0.034, 0.062).translate(f * 0.1435, 0.006, 0.138), color, bone('foot', f), 0.02);
 };
@@ -102,9 +104,10 @@ const jeans = (t, { hem = 0.792, color = '#6d96c6', dark = '#4d77aa', pale = '#d
   t.ball(0.0075, [0, 0.997, front(t, 0, 0.997) + 0.012], '#c9a052', 'hips', [1, 1, 0.5], 1);
 };
 /** A dress from her waist down: close at the top, and out over her hips. `hem`: how low it comes, `lap`: it stays over her legs when she sits down. Returns how the edge of it hangs. */
-const gown = (t, color, { hem = 0.80, wide = 0.262, deep = 0.222, pleats = 22, wave = 0.04, lap = false } = {}) => {
-  const body = with_(t, 'BODY'), hold = (x, y, z) => { if (y > 1.05) return body(x, y, z); const k = (1 - THREE.MathUtils.smoothstep(y, lap ? 0.86 : 0.80, 1.05)) * (lap ? 0.62 + 0.35 * THREE.MathUtils.smoothstep(z, -0.08, 0.08) : 0.66), s = THREE.MathUtils.smoothstep(x, -0.09, 0.09); return [['hips', 1 - k], ['thigh.L', k * s], ['thigh.R', k * (1 - s)]]; }, rows = (d) => [[1.145, 0.096, 0.076, 0.012], [1.095, 0.099, 0.075, 0.013], [1.045, 0.134, 0.100, -0.002], [0.985, 0.188, 0.152, -0.024], [0.90, 0.218, 0.180, -0.026], [(hem + 0.90) / 2, (wide + 0.212) / 2 + 0.004, (deep + 0.172) / 2 + 0.004, -0.014], [hem, wide, deep, -0.010]].map(([y, w, e, z]) => [y, w - d, e - d, z]);
-  t.round(rows(0), (y, x, z) => q(color), hold, { sides: pleats, wave }); t.round(rows(0.006).reverse(), () => q(color).multiplyScalar(0.55), hold, { sides: pleats, wave }); const at = (a, y, off) => { const l = rows(0), i = Math.min(l.length - 1, Math.max(1, l.findIndex(([h]) => h <= y))), u = (l[i - 1][0] - y) / (l[i - 1][0] - l[i][0]), j = ((a / 6.2832) * pleats % pleats + pleats) % pleats, f = Math.floor(j), p = (n, m) => { const [h, w, e, z] = l[n], b = (m % pleats) / pleats * 6.2832, k = 1 + wave * n / l.length * (m % 2 ? 1 : -1); return [Math.sin(b) * (w * k + off), h, z + Math.cos(b) * (e * k + off)]; }, mix = (q1, q2, k) => q1.map((v, n) => v + (q2[n] - v) * k); return mix(mix(p(i - 1, f), p(i - 1, f + 1), j - f), mix(p(i, f), p(i, f + 1), j - f), u); };
+const gown = (t, color, { hem = 0.80, wide = 0.262, deep = 0.222, pleats = 22, wave = 0.04, trim = null, fold = null, lap = false } = {}) => {
+  const body = with_(t, 'BODY'), hold = (x, y, z) => { if (y > 1.05) return body(x, y, z); const k = (1 - THREE.MathUtils.smoothstep(y, lap ? 0.86 : 0.80, 1.05)) * (lap ? 0.62 + 0.35 * THREE.MathUtils.smoothstep(z, -0.08, 0.08) : 0.66), s = THREE.MathUtils.smoothstep(x, -0.09, 0.09); return [['hips', 1 - k], ['thigh.L', k * s], ['thigh.R', k * (1 - s)]]; }, rows = (d) => [[1.145, 0.096, 0.076, 0.012], [1.095, 0.099, 0.075, 0.013], [1.045, 0.134, 0.100, -0.002], [0.985, 0.188, 0.152, -0.024], [0.90, 0.218, 0.180, -0.026], [(hem + 0.90) / 2, (wide + 0.212) / 2 + 0.004, (deep + 0.172) / 2 + 0.004, -0.014], [hem, wide, deep, -0.010]].flatMap((r, i, all) => (trim && i === all.length - 1 ? [0.030, 0.0285].map((h) => { const k = h / (all[i - 1][0] - hem); return r.map((v, n) => v + (all[i - 1][n] - v) * k); }).concat([r]) : [r])).map(([y, w, e, z]) => [y, w - d, e - d, z]);
+  let turn = 0; const cloth_ = (y) => q(trim && y < hem + 0.0275 ? trim : fold && turn++ % 4 < 1 ? fold : color);
+  t.round(rows(0), (y) => cloth_(y), hold, { sides: pleats, wave }); t.round(rows(0.006).reverse(), () => q(color).multiplyScalar(0.55), hold, { sides: pleats, wave }); const at = (a, y, off) => { const l = rows(0), i = Math.min(l.length - 1, Math.max(1, l.findIndex(([h]) => h <= y))), u = (l[i - 1][0] - y) / (l[i - 1][0] - l[i][0]), j = ((a / 6.2832) * pleats % pleats + pleats) % pleats, f = Math.floor(j), p = (n, m) => { const [h, w, e, z] = l[n], b = (m % pleats) / pleats * 6.2832, k = 1 + wave * n / l.length * (m % 2 ? 1 : -1); return [Math.sin(b) * (w * k + off), h, z + Math.cos(b) * (e * k + off)]; }, mix = (q1, q2, k) => q1.map((v, n) => v + (q2[n] - v) * k); return mix(mix(p(i - 1, f), p(i - 1, f + 1), j - f), mix(p(i, f), p(i, f + 1), j - f), u); };
   return { hold, at, low: hem, high: 1.03, edge: (n, out_ = 0.002) => ring(n, (a) => [Math.sin(a) * (wide + out_), hem + 0.003, -0.010 + Math.cos(a) * (deep + out_)]) };
 };
 /** A Santa hat, over to one side. `full`: how thick the fur is round it. */
@@ -124,7 +127,7 @@ const spots = (t, { at, hold, low, high }, color, r = 0.0165, gap = 0.058) => {
   } }
 };
 /** For the swimwear maker (swim.js). */
-export const SEW = { BRIEF, LIFT, UP, armLine, along, back, bare, brief, cuff, cup, front, halter, jeans, legAt, loops, out, raw, sandals, shoes, side, sole, strap, up };
+export const SEW = { BRIEF, LIFT, UP, armLine, along, back, bare, brief, cuff, cup, front, gown, halter, jeans, legAt, loops, out, raw, sandals, shod, shoes, side, sole, strap, up };
 const SUMMER = { body: true, fits: true, under: 'tuck' }, INK = '#1d1b22';
 
 export const SUMMERS = {
@@ -324,7 +327,7 @@ export const SUMMERS = {
       raw(t, (x, y, z) => (Math.abs(x) > 0.25 ? -1 : Math.min(0.0125 - Math.abs(y - LOW - 0.014), cut(x, y, z))), EDGE, 0.0215, 0.0180);
       for (const s of side) { const x = s * 0.074, y = LOW + 0.014, z = front(t, x, y) + 0.026; if (s > 0) { t.box([0.030, 0.034, 0.006], [x, y, z], ZIP, 'chest'); t.box([0.018, 0.020, 0.008], [x, y, z], DARK, 'chest'); } else t.tube([[x, y, z - 0.002], [x + 0.010, y - 0.045, z + 0.012], [x + 0.004, y - 0.085, z + 0.020]], [0.009, 0.010, 0.008], EDGE, 'chest', 4); }
       // and boots
-      boots(t, HIDE, (x, y, z) => 0.190 + 0.10 * Math.abs(z + 0.012)); sole(t, DARK, 0.026, 0.0095); raw(t, (x, y) => 0.0085 - Math.abs(y - 0.142), EDGE, 0.0135, 0.0100); for (const s of side) t.box([0.008, 0.024, 0.022], [s * (legAt(t, 0.142).x + 0.056), 0.142, -0.004], ZIP, bone('shin', s));
+      boots(t, HIDE, (x, y, z) => 0.190 + 0.10 * Math.abs(z + 0.012)); sole(t, DARK, 0.026, 0.0095); if (!t.unshod) { raw(t, (x, y) => 0.0085 - Math.abs(y - 0.142), EDGE, 0.0135, 0.0100); for (const s of side) t.box([0.008, 0.024, 0.022], [s * (legAt(t, 0.142).x + 0.056), 0.142, -0.004], ZIP, bone('shin', s)); }
     },
     crown(t) { santaHat(t, '#c8202f', '#f9f5ee', 0.026); } },
 };

@@ -1093,6 +1093,7 @@ The four new ones have a hint and a line for when they are found; the other thre
 - **Denim shorts** (come with the summer bikini): Four pockets and not one of them holds a phone. / I cut these myself. You can tell. It's called *fashion*.
 - **Santa Lily** (comes with Gingerbread Lily): I came down your chimney. You're *welcome*. / Everybody gets snow this year. I've wrapped the whole mountain.
 - **Home 4 Christmas** (on): This is my album face. I'm thinking about *nothing*. It took forty shots. / Leather says bad girl. Dots say Christmas. I contain a lot, piggy.
+- **Greek goddess** (hers from the start; brings a gold wreath and arm bands): Kneel. ...Or sit. Or bring snacks. Goddesses are *flexible*. / Goddess of Snow, Wax and Being Right. The temple shuts at six.
 
 ### The swimwear maker
 It comes with the summer bikini, on two tabs of her closet: *Swimwear* (tops, bottoms, patterns, colours, edges) and *Beach* (bracelets, anklets, hats, sunglasses, shirts, shoes). No necklaces.
@@ -1224,6 +1225,73 @@ As soon as it is picked, all of them once before one comes again. The ones marke
 - **Cat tail**: When it swishes, *run*. It's swishing. (clean) / It's for balance. Why do you think I never fall? (clean) / Step on it once. See what happens to your boots. (clean) / No pulling. ...Ask *nicely* and we'll see.
 - **Bunny tail**: It's a small cloud. I sat on the weather. (clean) / It wiggles by itself. I'm not in charge of it. (clean) / Yes, it's soft. No, you can't check. (clean) / Snowball? On my back? Throw one and find out. (clean)
 - **Fox tail**: It's a scarf that follows me around. (clean) / Sly? Me? ...Check your pockets. (clean) / This much floof has its own *weather*. (clean) / It keeps my back warm. That used to be your job.
+- **No horn**: No horn. You may stand close again. ...Not *that* close. (clean) / And I'm back to being magical the *hard* way. (clean)
+- **Unicorn horn**: Yes, it's real. Yes, it's sharp. Any more questions? (clean) / Majestic. Rare. Terrible at doorways. (clean) / Unicorns only trust the pure of heart. So... hi, stranger. (clean) / I can carry three doughnuts on this. I've *checked*. (clean) / One more joke about it and you're a coat hook. (clean)
+
+**Toenail polish.** In the Beach tab; it stays on whatever she wears.
+- **Toenails, her own**: Nothing on them. Kevin prefers it natural. (clean)
+- **Toenails, any colour**: I'll have these in snow boots all day. It's our secret. (clean) / The little one took *four* tries. Kevin won't hold still. (clean) / Nobody sees them. *I* know they're there. That's power. (clean) / Wait till they're dry. Ten minutes. Talk to me about wax. (clean) / They match absolutely nothing. Perfect. (clean)
+- **Lime**: Lime. Now you'll find me in an avalanche. (clean)
+
+**A Greek wreath.** In the Hat tab, green or gold; it goes with anything.
+- **Greek wreath: no wreath**: Off with the salad. (clean) / Mortal again. *Ugh*. Taxes. (clean)
+- **Greek wreath: laurel leaves**: They gave these to winners. So it's just my *hat*, really. (clean) / If I get hungry, it's also soup. (clean) / Hail me. Go on. Quietly is fine. (clean)
+- **Greek wreath: olive branch**: An olive branch. For *peace*. Don't get used to it. (clean) / There's an actual olive in here. Dibs. (clean)
+- **Greek wreath: leaves and flowers**: Spring. On my head. In December. *Deal* with it. (clean) / A bee followed me all the way from the lodge. (clean)
+
+**Arm bands and hair ties.** In the Arms tab; made to fit whatever she wears.
+- **Now and then**: Three hair ties. Zero hair ties by lunch. It's a *law*. (clean) / Gold on my arm. Wax under my nails. Balance. (clean) / It jingles when I'm right. Hear that? (clean)
+- **Upper arm: nothing**: Bare arms. Aerodynamic. (clean)
+- **Upper arm: bands and teardrops**: Bands *and* teardrops. The tears aren't mine. (clean) / This is what winning looks like from the side. (clean) / It only comes off with butter. Don't ask. (clean)
+- **Upper arm: two thin bands**: Thin. Gold. Expensive to sneeze near. (clean) / Two of them. One would be lonely. (clean)
+- **Upper arm: teardrop cuff**: Two little drops that never touch. It's a *tragedy*. In gold. (clean) / It holds on by itself. Like me on black ice. (clean)
+- **Upper arm: spiral**: It's a spring. If I flex, somebody loses an eye. (clean) / Round and round and round. Like your last run. (clean)
+- **Upper arm: leaf cuff**: Leaves that don't fall. Take notes, autumn. (clean) / I'm one twig away from being a hedge. (clean)
+- **Upper arm: pearls**: An oyster worked very hard on these. Say thank you. (clean) / Pearls. On a snowboard. Grandma would *faint*. (clean)
+- **Upper arm: ribbon and bow**: I'm gift-wrapped. No returns. (clean) / Double knot. I tied it with my *teeth*. (clean)
+- **Hair ties: none**: No hair ties? What if there's *wind*? There's always wind. (clean)
+- **Hair ties: three hair ties**: One for me, one for later, one to lose. (clean) / Borrow one and it's yours. That's how it works. Nobody knows why. (clean)
+- **Hair ties: scrunchie**: The nineties called. I said *finally*. (clean) / It's a tiny cushion for my wrist. Genius. (clean)
+- **Hair ties: scrunchie and hair ties**: A scrunchie and backup. I'm an *engineer*. (clean) / Prepared for every hair emergency. There are nine kinds. (clean)
+- **Hair ties: curly cord ties**: Like an old telephone. Hello? It's for you. It's your *hair*. (clean) / Boing. ...*Boing*. I could do this all day. (clean)
+- **Hair ties: scrunchie with a bow**: There's a bow. I'm not made of stone. (clean) / Cute *and* load-bearing. (clean)
+
+**Stockings, socks, leg warmers and sandals.** In the Legs tab; with anything that leaves her legs bare.
+- **Now and then**: Longest things I own. After my *lists*. (clean) / One sock always vanishes. It's living a better life. (clean) / Warm knees, warm heart. It's science. (clean)
+- **Stockings and socks: none**: Bare legs in December. I'm built *different*. (clean)
+- **Stockings and socks: stockings**: Very grown-up. I feel like I should own a filing cabinet. (clean) / One snag and I'm suing the mountain. (clean)
+- **Stockings and socks: tights**: Warm *and* sleek. Like a seal with a job. (clean) / Who invented these? And did they have *hips*? (clean)
+- **Stockings and socks: thigh-high socks**: They stay up by willpower. *Mine*. (clean) / So much sock. Somebody knitted for a *month*. (clean)
+- **Stockings and socks: striped thigh-highs**: I look like a very fast candy cane. (clean) / The stripes go round, so I go faster. Trust me, I'm a scientist. (clean)
+- **Stockings and socks: knee socks, two stripes**: Two stripes. Very serious. Somebody throw me a ball. (clean) / Team Lily. Members: me. (clean)
+- **Stockings and socks: knee socks**: Pulled up properly. Look at that. *Discipline*. (clean) / Both the same length. Nobody breathe. (clean)
+- **Stockings and socks: slouchy socks**: They've given up. I respect that. (clean) / Laundry day socks. The *best* socks. (clean)
+- **Stockings and socks: frilly ankle socks**: Frills. On my ankles. Say one word. (clean) / Tiny. Fancy. Dangerous. Like me. (clean)
+- **Leg warmers: none**: Cold shins build character. (clean)
+- **Leg warmers: knitted**: Five, six, seven, *eight*! (clean) / Jumpers for my legs. Why stop at arms? (clean)
+- **Leg warmers: striped**: It's an aerobics video down there. (clean) / Stretch! And... lie down. Good class. (clean)
+- **Leg warmers: fluffy**: I'm half yeti now. The *good* half. (clean) / Pet them. Ask first. ...Okay, you may ask. (clean)
+- **Sandals: as the outfit has it**: Back to what it came with. (clean)
+- **Sandals: greek sandals**: All that gold just to say "these are my shins". (clean) / It takes ten minutes to lace these. Worth *nine*. (clean)
+- **Sandals: greek sandals, over the knee**: Wrapped like a present. For the *mountain*. (clean) / There's about a kilometre of strap on me. Don't pull the end. (clean)
+- **Sandals: plain sandals**: Sandals. In snow. My toes have filed a complaint. (clean) / Simple. Tasteful. *Freezing*. (clean)
+- **Pattern on them: plain**: Plain. Classic. Hides the wax. (clean)
+- **Pattern on them: dots**: Dots. I counted them. Twice. I got two answers. (clean)
+- **Pattern on them: hearts**: Hearts. On socks. It's a *look*, okay? (clean) / They're for me, not you. ...One's for you. (clean)
+- **Pattern on them: stars**: Five stars. That's my review of my own legs' *socks*. (clean)
+- **Pattern on them: snowflakes**: No two alike. That's a lie. I checked. (clean) / Snow on my socks. For once, on the *outside*. (clean)
+- **Pattern on them: diamonds**: I look like a very stylish court jester. (clean)
+- **Pattern on them: net**: Great for catching fish. Terrible at being warm. (clean)
+- **More for her legs: nothing**: Nothing extra. Streamlined. (clean)
+- **More for her legs: crossed ribbons**: Ballet on top, boardercross underneath. (clean) / If one end comes loose, *run*. (clean)
+- **More for her legs: spiral**: A golden snake that's given up on biting. (clean)
+- **More for her legs: thin bands**: Matching my arms. I *plan* these things. (clean)
+- **More for her legs: leaf cuff**: Ivy grows on old, important buildings. Exactly. (clean)
+- **More for her legs: pearls**: Pearls down there. The snow should feel honoured. (clean)
+- **More for her legs: ankle bells**: Now you'll hear me coming. You still won't *win*. (clean) / Jingle jingle. That's the sound of you losing. (clean)
+- **More for her legs: bow at the ankle**: A bow by my boot. It's the little things. (clean)
+- **More for her legs: knee pads**: Safety first. Showing off *second*. Close second. (clean) / Test them? No. ...Okay, one knee slide. (clean)
+- **More for her legs: plasters**: You should see the tree. (clean) / It doesn't hurt. It's for *drama*. (clean)
 
 ### What she says in each pose
 In the closet's Poses tab. The ones marked (clean) are also said with Sussy off.
@@ -1246,6 +1314,30 @@ In the closet's Poses tab. The ones marked (clean) are also said with Sussy off.
 - **Hero landing**: My knee. My *knee*. Worth it. (clean) / The rug had a family. (clean) / On my knees? For a *landing*. Don't get ideas.
 - **Zen**: Ommm. ...I can hear you breathing. *Stop*. (clean) / My mind is empty. Finally we have something in common. (clean) / I'm one with the snow. The snow says you owe me lunch. (clean)
 - **Star jump**: One! Two! ...What comes after two? (clean) / This is my warm-up. I do *one*. Then cake. (clean) / Join in! Or stand there. You're *good* at standing there. (clean)
+
+**What she does around the lab.** Under the others, in the same tab.
+- **On the bed**: Five minutes. I said that at *nine*. (clean) / This is my thinking spot. I think about naps. (clean)
+- **On the carpet**: Chin on hands. Feet in the air. I'm *reading*. The book is optional. (clean) / I dropped a screw down here in March. Still looking. (clean)
+- **Film night**: Shh. This is the bit where the snowman *remembers*. (clean) / I'm not crying. It's the wax fumes. (clean)
+- **Bath day**: No water. No bubbles. No *peace*, either. (clean) / Do Not Disturb. It says so on the door. In *crayon*. (clean)
+- **The good sofa**: My sofa. My lab. My *mountain*, basically. (clean) / You may sit. Over *there*. On the crate. (clean)
+- **By the fire**: Ten fingers. All present. Give me a minute. (clean) / Imagine the fire. ...Bigger. *There* we go. (clean)
+- **Record on**: Side B. Track three. Don't *talk* over the drums. (clean) / This one's called "Wax On". I wrote the title. Only the title. (clean)
+- **Desk chair**: Go on, then. Tell me *everything*. Start with the crash. (clean) / It spins. I'm being very grown-up about it. (clean)
+- **Boot stuck**: Pull. *Harder*. It's a boot, not a flower. (clean) / If the sock comes too, we never speak of it. (clean)
+- **Typing**: Dear Sir. Your snowboard is *bad*. Regards. (clean) / Ninety words a minute. Eleven of them are *words*. (clean)
+- **Who's there?**: I heard that. I hear *everything*. Mostly you, tripping. (clean) / Knock next time. Or bring cake. Cake *is* a knock. (clean)
+- **Stiff shoulder**: That's not a knot. That's a whole *rope*. (clean) / Eight hours over a bench. Lovely boards. *Terrible* neck. (clean)
+- **Stirring**: Cocoa. Or glue. We'll *know* when it sets. (clean) / Clockwise. Always. Grandma was very clear. (clean)
+- **Over the counter**: Dinner's in ten. It's *toast*. Act surprised. (clean) / Out of my kitchen. ...Fine. One biscuit. (clean)
+- **Top shelf**: Who puts the good jam *up there*? Me. To stop me. (clean) / Nearly. Nearly. ...Get the ladder. (clean)
+- **Waxing**: Long, slow, tip to tail. The *board*. Pay attention. (clean) / Wax on. Wax off. Wax on my sleeve. (clean)
+- **Taking notes**: "Subject still standing about." Underlined. *Twice*. (clean) / Spell "catastrophe". No reason. (clean)
+- **Cocoa**: Three marshmallows. That's a serving. I *checked*. (clean) / Too hot. Too hot. *Worth it*. (clean)
+- **New message**: Forty-one unread. Forty are you. One's a *goat*. (clean) / Seen. Not answering. Enjoy the little ticks. (clean)
+- **What time is it?**: You're late. I don't know what for. You just *are*. (clean) / Half past snow. Get your board. (clean)
+- **My own boots**: Left. Right. Both there. Good *meeting*. (clean) / New laces. *Somebody* should have said something. (clean)
+- **Just got in**: I ran. There was a *goose*. We won't discuss the goose. (clean) / What? Why are you looking at me? What did you *press*? (clean)
 
 ## More to do on the way down (`src/moves/lines.js`)
 
