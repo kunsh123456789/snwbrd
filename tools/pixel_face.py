@@ -42,6 +42,15 @@ EXPRESSIONS = {   # lid: how open (her left, her right). brow: (raise mm, tilt: 
     'sleepy': dict(lid=(.42, .42), brow=((3, 4), (3, 4)), mouth='yawn'),
     'fierce': dict(lid=(.8, .8), brow=((-7, -12), (-7, -12)), mouth='fang'),
     'sideeye': dict(lid=(.6, .6), brow=((-2, -2), (6, 2)), mouth='flat', gaze=(9, 0)),
+    # only with Sussy on: a few glasses, the morning after, and no manners at all
+    'tipsy': dict(lid=(.62, .42), brow=((8, 5), (1, 6)), mouth='woozy', blush=2),
+    'hiccup': dict(lid=(1.02, .8), brow=((11, 5), (8, 6)), mouth='hic', blush=2, small=1),
+    'hungover': dict(lid=(.34, .28), brow=((-3, 8), (-5, -4)), mouth='wavy', cheeks='bags', small=1),
+    'glare': dict(lid=(.46, .46), brow=((-9, -2), (-9, -2)), mouth='set', small=1),
+    'swear': dict(lid=(.8, .8), brow=((-8, -15), (-8, -15)), mouth='shout', blush=1, small=1),
+    'cackle': dict(lid=(-1, -1), brow=((4, -12), (4, -12)), mouth='evil', blush=1),
+    'raspberry': dict(lid=(0, 0), brow=((4, -4), (4, -4)), mouth='bleh', blush=1, eyes='tight'),
+    'sneer': dict(lid=(.5, .74), brow=((-8, -6), (10, -4)), mouth='sneer'),
 }
 
 def paint(path, lid=(.95, .95), brow=((0, 0), (0, 0)), mouth='soft', blush=0, small=0, gaze=(0, 0), eyes='', cheeks=''):
@@ -60,13 +69,15 @@ def paint(path, lid=(.95, .95), brow=((0, 0), (0, 0)), mouth='soft', blush=0, sm
         poly([(g * x, z) for x, z in ((100, 0), (100, 250), (84, 250), (80, 130), (76, 88), (56, 44), (30, 18), (0, 12), (0, 0))], 'shade')
         poly(ell(g * 53, 66, 13, 6.5), 'blush')
         if blush: poly(ell(g * 53, 66, 16, 9), 'blush')
+        if blush == 2: poly(ell(g * 47, 68, 25, 12), 'blush')
 
     X, Z, A, B = 39, 108, 23.5, 33                                    # eye centre and half size
     for g, op, (lift, tilt) in ((1, lid[0], brow[0]), (-1, lid[1], brow[1])):
         m = lambda pts: [(g * (X + x), Z + z) for x, z in pts]        # x runs outward
         poly(m(ell(1, 9 if op > 0 else 2, A + 4, B + 3 if op > 0 else 22)), 'lid')            # eyeshadow above ...
         poly(m([(-32, -40), (40, -40), (40, -2), (-32, -2)]), 'skin') if op > 0 else poly(m([(-32, -40), (40, -40), (40, -12), (-32, -12)]), 'skin')
-        poly(ell(g * 53, 66, 16, 9) if blush else ell(g * 53, 66, 13, 6.5), 'blush')
+        poly(ell(g * 47, 68, 25, 12) if blush == 2 else ell(g * 53, 66, 16, 9) if blush else ell(g * 53, 66, 13, 6.5), 'blush')
+        if cheeks == 'bags': line(arc(g * 40, 80, 19, 8, 200, 340), 'nose', 3.2)
         if cheeks == 'puff': poly(ell(g * 47, 57, 21, 16), 'light'); poly(ell(g * 50, 61, 14, 8), 'blush'); line(arc(g * 47, 57, 21, 16, *((-100, 10) if g > 0 else (170, 280))), 'nose', 2.6)
         if cheeks == 'cold':
             for x in (45, 53, 61): line([(g * x + 2, 71), (g * x - 2, 60)], 'frost', 2.6)
@@ -116,6 +127,7 @@ def paint(path, lid=(.95, .95), brow=((0, 0), (0, 0)), mouth='soft', blush=0, sm
         bx = [(-15, 41), (-4, 46), (9, 47.5), (22, 42.5)]
         line(m([(x, z + lift + 3 - tilt * (x - 4) / 24) for x, z in bx]), 'brow', 3.7)
 
+    if blush == 2: poly(ell(0, 71, 13, 6), 'blush')
     line([(-1.5, 72), (2.5, 69.5)], 'nose', 2.9)                      # a dab of a nose
     smile = lambda a, z, dip: [(x * a / 10, z + dip * (x * x / 100 - 1)) for x in range(-10, 11, 2)]
     if mouth == 'soft': line(smile(15, 53, 5.5), 'lip', 3.6)
@@ -131,6 +143,12 @@ def paint(path, lid=(.95, .95), brow=((0, 0), (0, 0)), mouth='soft', blush=0, sm
     elif mouth == 'tongue': line(smile(15, 54, 5), 'lip', 3.4); poly(ell(5, 43, 7.4, 8.5), 'lip'); poly(ell(5, 43.6, 5.4, 6.6), 'tongue'); line([(5, 48), (5, 42)], 'lip', 1.8)
     elif mouth == 'chatter':
         poly([(-16, 55), (16, 55), (15, 42), (-15, 42)], 'ink'); poly([(-13, 52.5), (13, 52.5), (12, 44.5), (-12, 44.5)], 'white'); line([(-12, 48), (-8, 50.5), (-4, 46.5), (0, 50.5), (4, 46.5), (8, 50.5), (12, 48)], 'ink', 2)
+    elif mouth == 'woozy': poly([(-15, 50), (-7, 53), (2, 51), (12, 55), (16, 58), (9, 45), (-2, 42), (-10, 45)], 'lip'); poly([(-11, 49.5), (-6, 50.6), (2, 48.6), (11, 52), (6, 46.4), (-2, 44.6), (-8, 46.6)], 'mouth')
+    elif mouth == 'hic': poly(ell(3, 48, 6.5, 6.5), 'lip'); poly(ell(3, 48, 4, 4), 'mouth')
+    elif mouth == 'shout': poly([(-20, 58), (20, 58), (16, 34), (-16, 34)], 'lip'); poly([(-17, 55.5), (17, 55.5), (13, 36.5), (-13, 36.5)], 'mouth'); poly([(-17, 55.5), (17, 55.5), (16, 50.5), (-16, 50.5)], 'white'); poly([(-13.6, 39), (13.6, 39), (13, 36.5), (-13, 36.5)], 'white'); poly(ell(0, 42.5, 8, 3), 'tongue')
+    elif mouth == 'evil': poly([(-26, 63), (-14, 57), (14, 57), (26, 63), (18, 41), (8, 35), (-8, 35), (-18, 41)], 'lip'); poly([(-22, 59), (-13, 54), (13, 54), (22, 59), (15.5, 43), (7, 38), (-7, 38), (-15.5, 43)], 'mouth'); poly([(-21, 58), (-13, 54), (13, 54), (21, 58), (18, 50), (12, 50), (10, 46), (7, 50), (-7, 50), (-10, 46), (-12, 50), (-18, 50)], 'white'); poly(ell(0, 40.5, 6, 2.6), 'tongue')
+    elif mouth == 'bleh': poly([(-14, 55), (14, 55), (11, 46), (-11, 46)], 'lip'); poly(ell(0, 40, 10.4, 14), 'lip'); poly([(-11, 53), (11, 53), (9, 48), (-9, 48)], 'mouth'); poly(ell(0, 40.4, 8, 11.6), 'tongue'); line([(0, 49), (0, 38)], 'lip', 2)
+    elif mouth == 'sneer': poly([(-14, 49), (4, 52), (18, 61), (14, 47), (0, 45)], 'lip'); poly([(-8, 48.8), (4, 50), (14.5, 56.5), (11.5, 48.4), (0, 47)], 'white')
     elif mouth == 'yawn': poly(ell(0, 45, 10.5, 13), 'lip'); poly(ell(0, 45, 8, 10.4), 'mouth'); poly(ell(0, 39, 6, 4), 'tongue')
     elif mouth == 'wail':
         poly([(-13, 57), (13, 57), (19, 37), (-19, 37)], 'lip'); poly([(-10.5, 54.5), (10.5, 54.5), (15.5, 39.5), (-15.5, 39.5)], 'mouth'); poly([(-10.5, 54.5), (10.5, 54.5), (11, 51), (-11, 51)], 'white'); poly(ell(0, 41.5, 9, 3.4), 'tongue')

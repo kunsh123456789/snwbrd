@@ -37,22 +37,32 @@ import px_cold from '../../assets/textures/pixel_faces/cold.png?base64';
 import px_sleepy from '../../assets/textures/pixel_faces/sleepy.png?base64';
 import px_fierce from '../../assets/textures/pixel_faces/fierce.png?base64';
 import px_sideeye from '../../assets/textures/pixel_faces/sideeye.png?base64';
+import px_tipsy from '../../assets/textures/pixel_faces/tipsy.png?base64';
+import px_hiccup from '../../assets/textures/pixel_faces/hiccup.png?base64';
+import px_hungover from '../../assets/textures/pixel_faces/hungover.png?base64';
+import px_glare from '../../assets/textures/pixel_faces/glare.png?base64';
+import px_swear from '../../assets/textures/pixel_faces/swear.png?base64';
+import px_cackle from '../../assets/textures/pixel_faces/cackle.png?base64';
+import px_raspberry from '../../assets/textures/pixel_faces/raspberry.png?base64';
+import px_sneer from '../../assets/textures/pixel_faces/sneer.png?base64';
 import { FACE_STYLE } from '../config.js';
 import { REACTS } from './feelings.js';
 import { clearFace, faces } from '../wardrobe/fine.js';
 
 // Two sets of the same expressions: 'pixel' (tools/pixel_face.py) and the earlier smooth 'painted' ones.
 const STYLES = {
-  pixel: { type: 'png', neutral: px_neutral, blink: px_blink, focus: px_focus, angry: px_angry, happy: px_happy, joy: px_joy, whoa: px_whoa, grimace: px_grimace, talk: px_talk, wink: px_wink, content: px_content, bored: px_bored, smug: px_smug, eyeroll: px_eyeroll, drawl: px_drawl, sparkle: px_sparkle, hearts: px_hearts, shock: px_shock, dizzy: px_dizzy, squee: px_squee, teary: px_teary, puff: px_puff, tongue: px_tongue, proud: px_proud, cold: px_cold, sleepy: px_sleepy, fierce: px_fierce, sideeye: px_sideeye },
-  painted: { type: 'jpeg', neutral, blink, focus, happy, joy, whoa, grimace, talk, wink, content: neutral, bored: neutral, smug: wink, eyeroll: focus, angry: focus, drawl: talk, sparkle: joy, hearts: happy, shock: whoa, dizzy: grimace, squee: joy, teary: grimace, puff: focus, tongue: wink, proud: wink, cold: grimace, sleepy: blink, fierce: focus, sideeye: focus },
+  pixel: { type: 'png', neutral: px_neutral, blink: px_blink, focus: px_focus, angry: px_angry, happy: px_happy, joy: px_joy, whoa: px_whoa, grimace: px_grimace, talk: px_talk, wink: px_wink, content: px_content, bored: px_bored, smug: px_smug, eyeroll: px_eyeroll, drawl: px_drawl, sparkle: px_sparkle, hearts: px_hearts, shock: px_shock, dizzy: px_dizzy, squee: px_squee, teary: px_teary, puff: px_puff, tongue: px_tongue, proud: px_proud, cold: px_cold, sleepy: px_sleepy, fierce: px_fierce, sideeye: px_sideeye, tipsy: px_tipsy, hiccup: px_hiccup, hungover: px_hungover, glare: px_glare, swear: px_swear, cackle: px_cackle, raspberry: px_raspberry, sneer: px_sneer },
+  painted: { type: 'jpeg', neutral, blink, focus, happy, joy, whoa, grimace, talk, wink, content: neutral, bored: neutral, smug: wink, eyeroll: focus, angry: focus, drawl: talk, sparkle: joy, hearts: happy, shock: whoa, dizzy: grimace, squee: joy, teary: grimace, puff: focus, tongue: wink, proud: wink, cold: grimace, sleepy: blink, fierce: focus, sideeye: focus, tipsy: wink, hiccup: whoa, hungover: blink, glare: focus, swear: focus, cackle: joy, raspberry: wink, sneer: wink },
 };
 const { type: TYPE, ...FACES } = STYLES[FACE_STYLE] ?? STYLES.pixel;
 /** One of her faces, as a picture for the page. */
 export const portrait = (name) => `data:image/${TYPE};base64,${FACES[name] ?? FACES.neutral}`;
+/** What a few glasses, or the morning after them, leave of the ordinary ones. */
+const PLAIN = new Set(['neutral', 'content', 'happy', 'focus', 'bored', 'smug', 'sideeye']);
 const BLINK = 0.09;           // s
 const HOLD = 0.35;            // s an expression stays at least, so she doesn't flicker between them
-const STARTLED = new Set(['whoa', 'grimace', 'shock', 'dizzy']); // these come on at once, with no blink in between
-const SHUT = new Set(['joy', 'wink', 'grimace', 'blink', 'squee', 'proud', 'tongue', 'dizzy', 'hearts', 'shock']); // eyes already closed: no blinking on top
+const STARTLED = new Set(['whoa', 'grimace', 'shock', 'dizzy', 'hiccup']); // these come on at once, with no blink in between
+const SHUT = new Set(['joy', 'wink', 'grimace', 'blink', 'squee', 'proud', 'tongue', 'dizzy', 'hearts', 'shock', 'cackle', 'raspberry']); // eyes already closed: no blinking on top
 
 /** Swaps painted expressions onto the rider's head, passing through a blink. */
 export class RiderFace {
@@ -72,6 +82,7 @@ export class RiderFace {
     this.mouth = null;        // the face for an open mouth, while she is saying something
     this.pull = null;         // an expression that goes before whatever else she feels
     this.after = [];          // what is still on her face from something that happened: [name, s] one after another
+    this.state = null;        // what she has had to drink: 'tipsy', 'hungover' or nothing
     this.held = 0;
     this.shut = 0;            // s left of the current blink
     this.nextBlink = 2;
@@ -122,6 +133,10 @@ export class RiderFace {
     if (this.nextBlink < 0) {
       if (!SHUT.has(this.name)) this.shut = BLINK;
       this.nextBlink = Math.random() < 0.2 ? 0.25 : 2 + Math.random() * 3.5; // now and then a double blink
+    }
+    if (this.state) { // 'tipsy' or 'hungover': main.js
+      this.hic = (this.hic ?? 4) - dt; if (this.hic < -0.45) this.hic = 5 + 7 * Math.random(); const f = this.pull ?? this.name;
+      if (this.state === 'tipsy' && this.hic < 0) return this.show('hiccup'); if (!this.mouth && PLAIN.has(f) && this.shut <= 0) return this.show(this.state);
     }
     this.show(this.shut > 0 && !SHUT.has(this.pull) ? 'blink' : this.mouth ?? this.pull ?? this.name);
   }

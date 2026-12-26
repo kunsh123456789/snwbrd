@@ -72,6 +72,8 @@ export const GROUPS = [
     M('sorter', 'Everything in its place', 'sorted', 50, 1, 'Sort 50 parts on the belt in the basement', 'content', 'My drawers have never been this *tidy*.'),
     M('arcade', 'Beginner\'s luck', 'arcade', 1, 1, 'Beat one of my high scores in the basement', 'puff', 'The machine\'s broken. *You\'re* broken.'),
     M('games', 'Medal of dishonour', 'parlour', 3, 2, 'Win a medal in 3 of the village\'s games', 'proud', 'Grandmas cried. *Beautiful* work.'),
+    M('down', 'Bottoms up', (p) => (p.parlour?.down?.medal === 3 ? 1 : 0), 1, 3, 'Win gold in the drinking game in the cellar bar', 'tongue', 'Nine glasses. My liver wants a *word* with you.'),
+    M('blackout', 'What happened last night?', 'blackout', 1, 1, 'Have one drink too many in the cellar bar', 'dizzy', 'I\'m not hungover. I\'m *vintage*.'),
     M('dj', 'Aux cord privileges', 'queued', 5, 1, 'Put 5 songs in the queue on my iPod', 'joy', 'Skip my song and I skip *you*.'),
     M('cookie', 'Bite me', 'iced', 1, 1, 'Decorate a gingerbread Lily', 'tongue', 'Don\'t start with the *legs*, you animal.'),
     M('mugs', 'Pull a face', 'mugs', 10, 1, 'Try 10 different faces on her', 'squee', 'It\'ll stay like that if the wind changes.'),

@@ -13,8 +13,10 @@ export class Purse {
   /** What it costs today: `deals` are the market's offers, { id: price }. */
   price(id) { return this.deals?.[id] ?? good(id).price; }
   has(id) { return !!this.p.bought?.[id]; }
+  /** Whether one may have several at the bar, the last of them the one that counts: a function. */
+  rounds = null;
   /** 'have', 'eaten' (a snack is still at work), 'short' or null: why it cannot be bought now. */
-  why(id) { const g = good(id), price = this.price(id); const short = this.left < price ? 'short' : null; return g.kind === 'snack' ? (this.snack ? 'eaten' : short) : g.kind === 'bake' ? short : this.has(id) ? 'have' : short; }
+  why(id) { const g = good(id), price = this.price(id); const short = this.left < price ? 'short' : null; return g.kind === 'snack' ? (this.snack && !(this.rounds?.() && id.startsWith('bar.')) ? 'eaten' : short) : g.kind === 'bake' ? short : this.has(id) ? 'have' : short; }
   buy(id) {
     if (this.why(id)) return false; const g = good(id), paid = { earned: this.earned, spent: (this.p.spent ?? 0) + this.price(id) };
     this.save.note(g.kind === 'bake' ? paid : g.kind === 'snack' ? { ...paid, snack: id } : { ...paid, bought: { ...this.p.bought, [id]: 1 } }); return true;

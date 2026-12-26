@@ -12,6 +12,7 @@ const BOT = {
   buns: (g, r, s) => { const b = g.buns.filter((q) => !q.got && !q.lost && q.kind !== 'burnt').sort((a, c) => a.long - a.t - c.long + c.t)[0]; const x = b && b.t > s * 4.2 ? b.x : g.x; return { ...none, x: Math.abs(x - g.x) < 0.05 ? 0 : Math.sign(x - g.x) }; },
   tower: (g, r, s, m) => { if (g.top !== m.n) { m.n = g.top; m.e = off(r) * s; } return { ...none, hit: g.phase === 'swing' && g.t > 0.4 && Math.abs(0.42 * Math.sin(g.u - m.e * g.pace) - (g.stack.at(-1) ?? 0)) < 0.018 }; },
   helmets: (g, r, s) => ({ ...none, pick: g.phase === 'pick' ? (r() < s * 0.9 + g.score * s * 0.12 ? Math.floor(r() * 3) : g.where[g.pig]) : null }),
+  down: (g, r, s) => ({ ...none, held: g.phase === 'drink' && g.a + s * 0.62 * (0.4 + 0.6 * r()) < g.edge + g.room * 0.72 - s * 0.12 }),
   bells: (g, r, s, m) => { if (g.phase !== 'answer' || g.t - (m.t ?? 0) < 0.25) return none; m.t = g.t; return { ...none, pick: r() < s * g.k * 0.09 ? 3 : g.song[g.k] }; },
 };
 for (const [door, h] of Object.entries(HOUSES)) {
@@ -22,8 +23,8 @@ for (const [door, h] of Object.entries(HOUSES)) {
 }
 ok('a tower leans until it does not', Tower.falls([0, 0.1, 0.2]) === 0 && Tower.falls([0, 0.14, 0.28]) === 1 && Tower.falls([0, 0, 0.17]) === 2); ok('a dart in the wall counts nothing', Darts.worth(0.3) === 0 && Darts.worth(0) === 50);
 { // the tables in their rooms
-  const { PLANS } = await import('../src/resort/rooms/plans.js'), { Room } = await import('../src/resort/rooms/Room.js'), { furnish, spotOf } = await import('../src/parlour/tables.js');
-  for (const door in HOUSES) { const p = PLANS[door], r = new Room({ ...p, make: (q) => { p.make(q); furnish(q, door); } }), [x, z] = spotOf(door), far = Math.hypot(x - r.exit[0], z - r.exit[1]); ok(`${HOUSES[door].name}: she can stand at it, clear of the door`, far > 3 && Math.abs(x) < r.w / 2 - 0.3 && Math.abs(z) < r.d / 2 - 0.3 && free(r, x, z) && way(r, r.start, [x, z]), `${far.toFixed(1)} m`); }
+  const { PLANS } = await import('../src/resort/rooms/plans.js'), { BAR_ROOM } = await import('../src/resort/live/homes.js'), { Room } = await import('../src/resort/rooms/Room.js'), { furnish, spotOf } = await import('../src/parlour/tables.js');
+  for (const door in HOUSES) { const p = PLANS[door] ?? BAR_ROOM, r = new Room({ ...p, make: (q) => { p.make(q); if (p !== BAR_ROOM) furnish(q, door); } }), [x, z] = spotOf(door), far = Math.hypot(x - r.exit[0], z - r.exit[1]); ok(`${HOUSES[door].name}: she can stand at it, clear of the door`, far > 3 && Math.abs(x) < r.w / 2 - 0.3 && Math.abs(z) < r.d / 2 - 0.3 && free(r, x, z) && way(r, r.start, [x, z]), `${far.toFixed(1)} m`); }
   function free(r, x, z) { return !r.walls.circles.some((c) => Math.hypot(x - c.x, z - c.z) < c.r + 0.28) && !r.walls.boxes.some((b) => { const dx = x - b.x, dz = z - b.z, c = Math.cos(b.rot), s = Math.sin(b.rot); return Math.hypot(Math.max(0, Math.abs(dx * c - dz * s) - b.hw), Math.max(0, Math.abs(dx * s + dz * c) - b.hd)) < 0.28; }); }
   function way(r, a, b) { const C = 0.1, key = (i, j) => `${i},${j}`, I = (v) => Math.round(v / C), seen = new Set([key(I(a[0]), I(a[1]))]), todo = [[I(a[0]), I(a[1])]]; while (todo.length) { const [i, j] = todo.pop(); if (Math.hypot(i * C - b[0], j * C - b[1]) < 0.16) return true; for (const [u, v] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = key(i + u, j + v); if (!seen.has(k) && Math.abs((i + u) * C) < r.w / 2 && Math.abs((j + v) * C) < r.d / 2 && free(r, (i + u) * C, (j + v) * C)) { seen.add(k); todo.push([i + u, j + v]); } } } return false; }
 }

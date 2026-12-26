@@ -14,7 +14,7 @@ The plan for the story. **Nothing here is in the game yet** unless it says so.
 ## Who is who
 
 - **You** are Lily's assistant. In the lab you are at the table yourself. On the mountain and in the village you steer Lily, and the camera behind her **is** you, running after her with her things. It plays the same as before. On the ski lift you are in the seat next to her.
-- **Lily** built the snow machine. She says there were eight parts.
+- **Lily** is 19. She built the snow machine. She says there were eight parts.
 - **The old woman** in the garage says Lily is lying. Only the player hears it.
 - **The missing assistant**: somebody Lily lost on the mountain. Why she built the signal.
 - **The yeti**: everybody thinks it is a monster. It is a parent in hiding.
@@ -957,6 +957,11 @@ He takes it for something filthy, and is ready at once. It never is.
 **House game, bells, good**
 - "Ring it again. I like when somebody comes running."
 
+**House game, down in one (the bar, Sussy on), gold, good, none**
+- "Nine! Down in one! I'm a *goddess* and I'm going to be so fucking sick."
+- "Drink it, piggy, don't *wear* it. ...Not bad, though."
+- "Half of that went down my top. The top's had more to drink than I have."
+
 **House game, bells, none**
 - "That was the wrong button. Story of my life."
 
@@ -1607,6 +1612,8 @@ A card at the top left when one is done, with her face and a word from her (`src
 - **Mad scientist**: It's alive! It's also *uninsured*.
 - **Parts department**: There's more board on the board than *board*. I'm so happy.
 - **Everything in its place**: My drawers have never been this *tidy*.
+- **Bottoms up**: Nine glasses. My liver wants a *word* with you.
+- **What happened last night?**: I'm not hungover. I'm *vintage*.
 - **Beginner's luck**: The machine's broken. *You're* broken.
 - **Medal of dishonour**: Grandmas cried. *Beautiful* work.
 - **Aux cord privileges**: Skip my song and I skip *you*.
@@ -1748,3 +1755,228 @@ When she walks about the village in swimwear, everybody has two of these; the ch
 - "Where were you even hiding that punch?!"
 - "I'm telling them she wore *armour*."
 - "She's not even wearing gloves!"
+
+## With Sussy on (in the game)
+
+Swearing and drinking, all of it behind the one setting. Grown-ups only: no child in the village is given a line of this, or has one said to them.
+
+**Lily, idle**
+- "Are you taking a shit? Take the controls with you."
+- "Move your ass, piggy, mine's freezing."
+- "I've had *hangovers* that were quicker than you."
+- "If you're using both hands for something else, at least say so."
+- "Hello? For fuck's sake. HELLO?"
+- "I got dressed for this. That was a waste of everybody's time."
+
+**Lily, anytime**
+- "Nineteen years old and already carrying your sorry ass down a mountain."
+- "I'm not bossy. I'm just right, and loud, and you're a dumbass."
+- "Damn, I'm good. You were also there."
+- "Remind me to be a better person. Not today. Fuck today."
+- "You steer like you flirt. Late, sideways and into a tree."
+- "Whoever said "less is more" had a tiny board."
+- "Hold on tight, piggy. Not *there*. ...I didn't say let go."
+
+**Lily, stare**
+- "My eyes are up here. So's my middle finger."
+- "Keep looking like that and I'm charging by the minute."
+- "Holy shit, blink."
+- "You're thinking something filthy. I can tell, because I thought it first."
+- "Damn right. Take it in."
+
+**Lily, away**
+- "Oh, *now* you've got manners? Bullshit."
+- "Finished? Do you need a tissue?"
+
+**Lily, sketchy**
+- "Shit! ...Nobody saw that. *Nobody saw that.*"
+- "Ow, my ass. My beautiful ass."
+- "That was a crime and you're a bastard for making me do it."
+- "Fuck. Me. ...That's not an offer, piggy, that's my *spine*."
+- "I landed on something. I think it was my dignity. It's wet."
+
+**Lily, good**
+- "Holy *shit*, piggy! Again!"
+- "Hell yes! Who's the best? Wrong. It's me."
+- "Oh, that was *filthy*. Do it again, slower."
+- "If that didn't do anything for you, see a doctor."
+
+**Lily, wild**
+- "Suck it, gravity!"
+- "That was so stupid. I *fucking* loved it."
+- "My mother told me never to do that with a stranger. She meant something else."
+
+**Lily, smashed**
+- "Get out of the way, you wooden bastard!"
+- "I've got splinters in places I'll need *help* with."
+- "Who puts a tree in a *forest*? Dickheads."
+
+**Lily, shaved**
+- "Shit, shit, shit... Ha! I had it the whole time."
+- "That's the closest I've been to wood in weeks."
+- "It nearly had my knickers off! That's *my* job."
+
+**Lily, flown**
+- "I had time up there to regret all of it. I didn't. Fuck it."
+- "I nearly pissed myself. In a *good* way."
+
+**Lily, grinding**
+- "Grind now, apologise later. My whole twenties, planned."
+- "Ooh, the vibrations. ...What? They're *structural*."
+- "Down the middle, no hands, and don't you dare tell my mother."
+
+**Lily, fire**
+- "I'm on fire and I look fucking *incredible*."
+- "Harder! Faster! ...The *turns*, piggy. God."
+
+**Lily, last**
+- "Pull out! PULL OUT! ...Good. Good piggy."
+- "Cutting it that fine is how people end up with a family."
+
+**Lily, first**
+- "That's for having a stupid-ass hat."
+- "Oh, relax. It's foreplay where I come from."
+
+**Lily, big**
+- "Eat shit! ...Politely."
+- "Look at the bastard *go*!"
+- "And tell the moon I said fuck you!"
+
+**Lily, skittles**
+- "Three idiots, one fist. That's just *efficient*."
+- "Oh, shit, there were more behind him. *Lovely*."
+
+**Lily, old**
+- "Grandma swears worse than me. I've never been so proud."
+- "Ninety years old and takes a punch like a damn *champion*."
+
+**Lily, dance**
+- "Hands where I can see them. ...No, lower. ...That's the *floor*, piggy."
+- "I'm not drunk. The floor's just really *into* me. It keeps coming closer."
+- "Shake it like the rent's due!"
+
+**Lily, booth**
+- "You, me, one candle, and a sofa nobody's cleaned since the eighties. Fuck, it's romantic."
+- "Truth or dare? ...Truth? Coward. Drink."
+- "You smell of wax and bad decisions. I'm *into* it."
+- "I've been thrown out of better bars. I own this one, so now I throw *myself* out."
+
+**Lily, into**
+- "Rule one: no crying. Rule two: no puking on the dance floor. Rule three: I forgot. Drink."
+- "It stinks of beer and regret down here. *Home*."
+
+**Lily, drunk, any**
+- "You're my best friend, piggy. All *three* of you."
+- "I could do that jump. I could do *that* one. I could do that *cow*."
+- "Who the hell is moving the village?"
+- "I love snow. It's just... it's so *there*, you know?"
+- "I'm walking in a straight line. The street's an asshole."
+- "I need a wee, a kebab and a fight. In that order."
+- "Shhh. Shhhhh. I'm being *so* quiet."
+- "Somebody hold my hair. Not yet. *Soon*."
+- "I'm gonna call my ex. I haven't got one. I'm gonna *get* one, and call him."
+
+**Lily, drunk, rounds**
+- "One. That's medicine."
+- "Two! Now I'm funny. Now I'm so fucking *funny*."
+- "Three. Did you know you've got a really nice... wall?"
+- "Four! Everybody! I'm the mayor! You're all *pardoned*!"
+- "Five. Watch this. I'm going to close *one* eye, and..."
+
+**Lily, drunk, sober**
+- "Milk. It's like a hug from a cow. My head's coming back."
+- "Boo. Fine. Sensible."
+
+**Lily, drunk, wake**
+- "...Where the hell are my gloves? Why am I wearing *two* hats? I'm not wearing any hats."
+- "Don't shout. Don't *blink* so loud. Shit."
+- "Something died in my mouth and it had a good life."
+- "I remember the tractor. Was there a tractor? Please say there was a tractor."
+- "Never again. ...What time does it open?"
+
+**Lily, drunk, end**
+- "Aaand she's gone."
+- "The next morning"
+
+**The grown-ups in the village, once each**
+- **baker**: "Up at four, on my feet till six, and my buns still get more action than I do." Lily: "They're very *firm*, though." "Get out of my bakery."
+- **barista**: "Man asked for something "hot, strong and full-bodied". I gave him my number. He wanted *coffee*, the bastard." Lily: "His loss. Give it to me."
+- **porter**: "Room twelve broke the bed again, miss." Lily: "Honeymoon?" "He's on his *own*, miss."
+- **patrol**: "We pulled a man off the glacier with no trousers. He wouldn't say. I didn't fucking ask."
+- **instructor**: "Knees apart, lean into it, and stop when you're told!" Lily: "I've heard that one. Not about *skiing*."
+- **liftie**: "Couple got stuck on chair nine for an hour. When it came down they were engaged. And short a sock." Lily: "Get in there, chair nine."
+- **tech**: "You want it waxed, buffed, or hot and quick?" Lily: "Say that again, but at my board."
+- **pink**: "I swear to God, one more snowball in my cleavage and I'm moving to the beach." Lily: "Whoever threw it had *great* aim."
+- **racer**: "Second. Fucking *second*. By a nose! He's got a massive nose!" Lily: "Big nose, big... trophies."
+- **dad**: "The kids are asleep, the wife's asleep, and I'm drinking gin out of a ski boot. Don't judge me." Lily: "*Judge* you? Budge up."
+- **violet**: "My ex is here. With a *ski instructor*. In MY hat." Lily: "Point at him. I've got a fist and a free afternoon."
+- **orange**: "I got a tattoo last night. I can't see it. People keep laughing." Lily: "...It says "THIS WAY UP"." "Shit."
+- **mint**: "I told him I like it slow and gentle. He bought me a *beginner's lift pass*." Lily: "Marry him or bury him."
+- **grandpa**: "In my day we skied drunk, naked and uphill." Lily: "*Why* uphill?" "The pub was at the top, girl!"
+- **grandma**: "Sixty years I've been married. You know the secret? He's deaf, and I'm a filthy old cow." Lily: "I want to be you."
+- **photographer**: "I shoot nudes. ...*Mountains*. Bare ones. Why does everybody leave at that point?" Lily: "Work on your opening line."
+- **post**: "You've got a parcel. It's buzzing. I didn't shake it. Much." Lily: "It's a *drill*. ...It's for the lab. Give me the damn drill."
+- **woodsman**: "Been handling wood all day. My hands are ruined." Lily: "I'm not even going to *try* with that one. It's perfect."
+- **painter**: "I asked the woodsman to pose for me. He brought his own axe and no trousers. It's my best work." Lily: "Is it for sale?"
+- **shoveller**: "Shovel, shovel, shovel. You know what I shovel in summer? Shit. This is the *good* job."
+- **mum**: "I said I'd have one glass of wine. I didn't say how big the bloody glass was." Lily: "That's a *vase*."
+- **duchess**: "One doesn't get *drunk*, darling. One gets shit-faced in a very old castle." Lily: "Adopt me."
+- **chef**: "It's the best damn sausage in the valley, and I don't care who sniggers." Lily: "I didn't say a word. It's a *big* sausage, though."
+- **innkeeper**: "Thin walls, cheap beds, no refunds. Tell your friends to keep it down." Lily: "That wasn't my friends."
+
+**When they see the state of her**
+- "Bloody hell. How many have you had?" Lily: "Yes."
+- "You're leaning." Lily: "*You're* leaning. The church is leaning. We're all leaning."
+- "Somebody get the mayor a chair." Lily: "I'll have it on the rocks."
+- "I can smell you from here." Lily: "That's *perfume*. It's forty per cent."
+- "Go home, Lily. You're pissed." Lily: "You're ugly. And I'll be sober tomorrow."
+
+**When she runs into them**
+- "Watch it, asshole!" Lily: "Watch *what*? I wasn't even looking."
+- "Are you fucking *blind*?" Lily: "No, just gorgeous. It throws people off."
+- "Bloody hell, woman!" Lily: "You're welcome."
+- "Shit! My beer!" Lily: "It's nine in the morning. ...Respect."
+
+**The regulars in the bar**
+- "One more and then I'm going home. I said that on *Tuesday*."
+- "I love you, man. Who are you?"
+- "I can still feel my face. *Barkeeper!*"
+- "She left me for a snowplough driver. It's the bloody *lights*."
+- "Whose trousers are these? They're *nice*."
+- "I'm not crying, I'm *leaking*."
+- "Hold my drink. No, hold it. No, give it back."
+- "I could take a yeti. I could take a yeti to *dinner*."
+- "This song's about me, you know. All of them are."
+- "Shots! Who said shots? *I* said shots!"
+- "Don't let me text anybody. ...Too late."
+- "The room's going round. I didn't *pay* for that."
+
+**Punched, oof**
+- "Ow! You absolute *bastard*!"
+- "What the fuck, Lily?!"
+- "My balls! ...My *snowballs*. I was carrying snowballs."
+- "I think I shat a mitten."
+- "That's it. I'm drinking early."
+- "Same time tomorrow? Christ."
+- "You hit like my ex-wife. I miss her."
+
+**Punched, counter**
+- "Oi! Dickhead! There's a *queue*!"
+- "Do that again and I'm spitting in it."
+- "I don't get paid enough for this shit."
+
+**Punched, tough**
+- "Is that it? I've had rougher *haircuts*, you little shit."
+- "Come here and I'll shove this stick up your lift pass!"
+- "Bloody marvellous! Do the other side!"
+
+**Lily, in the bar, always**
+- "Nineteen, and I own a *bar*. What have you done with your life?"
+
+**The rude poses in her closet and the photo mode**
+- **The finger**: For you, piggy. I *grew* it. / It's my favourite finger. It gets the most exercise. / Read between the lines. There's only the one.
+- **Both barrels**: One for you. And one for the *horse* you rode in on. / Stereo. / That's "good morning" in the village. Ask anybody.
+- **Up yours**: That's how my grandfather said *goodbye*. To everybody. Every day. / Up yours, and round the corner, and out the other side! / It's a *greeting*. In France. Probably.
+- **Evil laugh**: Mwa-ha-ha-*haa*! ...I've been practising. The cat left. / They called me mad! Then drunk! Then *banned*! / All the snow in the valley will be *mine*! And the bar! Mostly the bar!
+- **Dead inside**: I'm smiling. This is it. This is the *smile*. / Go on. Ask me if I'm all right. I *dare* you. / I've seen things. Most of them were you, falling over.
+- **Legless**: Cheers! To me! To *you*! To whoever's holding the wall! / I'm not swaying. I'm *dancing*. Slowly. With the planet. / One more and I'll tell you what I *really* did to the snowmobile.

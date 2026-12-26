@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Kit, picture, rnd } from '../Kit.js';
 import * as F from '../rooms/furniture.js';
+import { furnish } from '../../parlour/tables.js';
 import { HOME, FRIENDS } from './words.js';
 
 const { WOOD, DARK, PLANK, PALE, IRON, CREAM, RED, TEAL, GOLD, LEATHER, STEEL, GEAR } = F, H = Math.PI / 2, M = { mat: 'metal' }, ROCK = ['#6b6660', '#5c5853', '#777069'];
@@ -58,7 +59,7 @@ function disco(r, x, y, z, R, top) {
 }
 
 /** Where the crowd dances and sits in the bar: [x, z, heading]. */
-export const FLOOR = [[-2.9, -0.4, 1.2], [-1.2, -1.4, 0.2], [0.6, -0.5, -1.0], [-1.9, 1.2, 2.6], [0.4, 1.4, -2.4], [-3.4, 1.7, 1.9], [1.5, -1.6, -0.4]];
+export const FLOOR = [[-2.9, -0.4, 1.2], [-1.2, -1.4, 0.2], [0.6, -0.5, -1.0], [-1.9, 1.2, 2.6], [0.4, 1.4, -2.4], [-2.6, 0.5, 1.9], [1.5, -1.6, -0.4]];
 export const BAR_ROOM = { name: 'Lily\'s', w: 12, d: 9, h: 3, windows: [], wall: '#54303f', low: '#2f2028', floor: '#4b352b', make(r) {
   const { k } = r, b = -4.5;
   r.put(F.counter(5.2, { c: DARK, top: '#8a4a34' }), 2.9, b + 1.7, 0, [2.7, 0.45, 1.05]); r.put(F.shelves(5.2, 1.5, 3, (q, x, y, i, n) => q.cyl(0.045, 0.05, 0.2, ['#3f8f5a', '#b5532f', '#c9a24f', '#5a6fb5', '#a33f5a'][(i * 2 + n) % 5], { at: [x, y + 0.1, 0], sides: 8, mat: 'metal' }).cyl(0.016, 0.02, 0.1, DARK, { at: [x, y + 0.25, 0], sides: 6 }), { step: 0.42, from: 0.05, d: 0.3 }), 2.9, b + 0.2, 0, null, 1.2); k.box([5.2, 1, 0.4], DARK, { at: [2.9, 0.5, b + 0.22] }).box([5.2, 0.04, 0.05], '#ff5aa0', { at: [2.9, 2.72, b + 0.4], mat: 'glow' }).box([5.2, 0.04, 0.05], '#ff9a4a', { at: [2.9, 0.12, b + 2.12], mat: 'glow' });
@@ -68,7 +69,7 @@ export const BAR_ROOM = { name: 'Lily\'s', w: 12, d: 9, h: 3, windows: [], wall:
   r.put(F.sofa(1.6, '#7a2f45', '#e9a0b0'), 5.3, 1.6, -H, [0.85, 0.46, 0.95]); r.put(F.round(0.4, DARK, 0.5), 4.2, 1.6, 0, 0.42);
   for (const s of [-1, 1]) { k.box([0.8, 1.5, 0.7], '#221a20', { at: [-1.2 + s * 2.4, 0.75, b + 0.45] }); for (const y of [0.45, 1.05]) k.cyl(0.26, 0.26, 0.04, IRON, { at: [-1.2 + s * 2.4, y, b + 0.82], rot: [H, 0, 0] }).cyl(0.1, 0.14, 0.05, STEEL, { at: [-1.2 + s * 2.4, y, b + 0.84], rot: [H, 0, 0] }); r.walls.boxes.push({ x: -1.2 + s * 2.4, z: b + 0.45, hw: 0.42, hd: 0.4, h: 1.5, rot: 0 }); }
   r.hang(picture(512, 200, 2.1, 0.82, (c, W, Hh) => { c.clearRect(0, 0, W, Hh); c.font = 'italic 900 130px Georgia, serif'; c.textAlign = 'center'; for (const [w, q, a] of [[22, '#ff2f86', 0.25], [11, '#ff5aa0', 0.6], [3, '#fff0f6', 1]]) { c.globalAlpha = a; c.strokeStyle = q; c.lineWidth = w; c.strokeText('Lily\'s', W / 2, 140); } }, { glow: true }), 0, -1.2, 2.2).material.transparent = true;
-  r.lights.push([-1.2, 2.1, 0, 15, 0xff6ab0], [2.9, 2.1, b + 2.1, 11, 0xffb066], [-4.6, 1.9, -2.4, 7, 0xff7a90], [4.6, 2, 1.8, 7, 0x86a8ff]); r.art(-1, 1.5, 1.9, 1.2, 0.8, 5); r.art(1, -1.2, 1.9, 1.2, 0.8, 9);
+  r.lights.push([-1.2, 2.1, 0, 15, 0xff6ab0], [2.9, 2.1, b + 2.1, 11, 0xffb066], [-4.6, 1.9, -2.4, 7, 0xff7a90], [4.6, 2, 1.8, 7, 0x86a8ff], [-4.4, 2.1, 2.7, 9, 0xffb066]); r.art(-1, 0.6, 1.9, 1.2, 0.8, 5); furnish(r, 'BAR'); r.art(1, -1.2, 1.9, 1.2, 0.8, 9);
 } };
 
 /** The three ways down into the old mine: which shop, where its door is hidden in there and which way one comes out of it, and where that ends below. */

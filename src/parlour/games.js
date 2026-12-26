@@ -89,6 +89,22 @@ export class Bells extends Game {
     if (this.f > (this.wrong ? 0.9 : 0.55)) { if (!this.lives) this.end(); else if (this.wrong) this.listen(); else this.more(); }
   }
 }
+/** Down in one: hold to tip it, let go to right it. It runs once it is tipped further than what is left in it stands; tipped too far it goes down her front. */
+export class Down extends Game {
+  start() { this.long = 30; this.spilt = 0; this.next(); }
+  next() { this.phase = 'drink'; this.full = 1; this.a = 0; this.f = 0; }
+  get left() { return Math.max(0, Math.ceil(this.long - this.t)); }
+  /** From where it runs, and how much further is too far: narrower with every glass. */
+  get edge() { return 0.22 + 0.5 * (1 - this.full); }
+  get room() { return Math.max(0.12, 0.27 - 0.012 * this.score); }
+  step(dt, i) {
+    if (this.over) return; this.t += dt; if (this.phase === 'drink') {
+      this.a = clamp(this.a + dt * (i.held ? 0.62 : -0.7) + dt * 0.05 * this.score / 6 * Math.sin(this.t * 3.1), 0, 1); const k = (this.a - this.edge) / this.room;
+      if (k > 1) { this.phase = 'spilt'; this.f = 0; this.spilt++; this.say('bad'); } else if (k > 0) { this.full = Math.max(0, this.full - dt * (0.22 + 0.5 * k)); if ((this.gulp = (this.gulp ?? 0) + dt) > 0.3) { this.gulp = 0; this.say('gulp'); } if (this.full <= 0) { this.score++; this.last = 1; this.phase = 'done'; this.f = 0; this.say(this.score % 4 ? 'good' : 'best', 1); } }
+    } else if ((this.f += dt) > (this.phase === 'spilt' ? 1.2 : 0.45)) this.next();
+    if (this.t >= this.long) this.end();
+  }
+}
 /** By house. `marks`: bronze, silver, gold. `spot`: where the table stands in the room, and how it is turned (its front looks along +z). */
 export const HOUSES = {
   lodge: { id: 'darts', her: [0.95, 0.75], look: -0.75, name: 'Darts', Game: Darts, offer: 'Play darts', marks: [70, 120, 175], unit: 'points', at: [7.78, -3.15], rot: -Math.PI / 2, stand: 2.5, how: 'Press once for left and right, once for up and down.' },
@@ -98,5 +114,7 @@ export const HOUSES = {
   'SKI SCHOOL': { id: 'helmets', her: [0.96, -0.05], look: -0.7, name: 'Find the pig', Game: Helmets, offer: 'Find the pig', marks: [3, 6, 9], unit: 'rounds', at: [-3.8, -2.0], rot: Math.PI / 2, stand: 1.15, how: 'Watch the helmet with the pig under it, then pick one.' },
   HOTEL: { id: 'bells', her: [0.98, -0.02], look: -0.7, name: 'Ring for service', Game: Bells, offer: 'Ring the bells', marks: [4, 8, 12], unit: 'rounds', at: [-5.55, -2.2], rot: Math.PI / 2, stand: 1.15, how: 'Listen, then ring them in the same order.' },
 };
+/** And the one in the bar (resort/live/homes.js), which is only played with Sussy on. */
+HOUSES.BAR = { id: 'down', grown: true, her: [1.0, 0.1], look: -0.7, name: 'Down in one', Game: Down, offer: 'Drink against the regulars', marks: [4, 7, 9], unit: 'glasses', at: [-5.35, 2.75], rot: Math.PI / 2, stand: 1.15, how: 'Hold to tip it, let go to stop. Keep it in the light part.' };
 export const MEDALS = ['', 'Bronze', 'Silver', 'Gold'], PRIZE = [0, 400, 800, 1600];
 export const medal = (g, n) => g.marks.filter((m) => n >= m).length;

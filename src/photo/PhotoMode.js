@@ -1,4 +1,5 @@
-import { FACE_NAMES } from '../render/feelings.js';
+import { FACE_NAMES, RUDE_FACES } from '../render/feelings.js';
+import { sussy } from '../core/ruder.js';
 import './photo.css';
 import * as THREE from 'three';
 import { PhotoCamera } from './PhotoCamera.js';
@@ -27,7 +28,7 @@ export class PhotoMode {
     for (const [id, name] of [['look', 'Colours'], ['light', 'Light'], ['lens', 'Lens'], ['her', 'Lily'], ['pose', 'Poses'], ['frame', 'Frame']]) { this.tabs[id] = button(tabs, name, () => this.show(id)); this.pages[id] = el('div', 'page', bar); }
     const acts = el('div', 'acts', top); this.takeButton = button(acts, 'Take picture', () => this.take(), 'main'); button(acts, 'Start over', () => this.reset()); button(acts, 'Done', () => this.close());
 
-    const chips = (page, all, get, set) => { const list = Object.entries(all).map(([id, name]) => { const b = button(this.pages[page], name, () => { set(id); this.changed(); }); b.key = id; return b; }); const mark = () => list.forEach((b) => b.setAttribute('aria-pressed', b.key === get())); this.marks.push(mark); return list; };
+    const chips = (page, all, get, set) => { const list = Object.entries(all).map(([id, name]) => { const b = button(this.pages[page], name, () => { set(id); this.changed(); }); b.key = id; return b; }); const mark = () => list.forEach((b) => { b.setAttribute('aria-pressed', b.key === get()); if (page === 'her' ? RUDE_FACES.has(b.key) : page === 'pose' && POSES.find((p) => p.id === b.key)?.rude) b.style.display = sussy.on ? '' : 'none'; }); this.marks.push(mark); return list; };
     chips('look', { own: 'As it is', ...Object.fromEntries(Object.entries({ ...LOOKS, ...FILMS }).map(([id, l]) => [id, l.name])) }, () => this.look, (id) => { this.look = id; });
     chips('light', { own: 'As it is', ...LIGHTS }, () => this.lit, (id) => { if (id === this.lit) return; this.lit = id; this.light(id === 'own' ? null : id); this.stale = 14; });
     this.faces = chips('her', { own: 'As she was', ...FACE_NAMES }, () => this.mug, (id) => { this.mug = id; });

@@ -24,6 +24,7 @@ export class Talk {
   }
   get busy() { return !!this.now; }
   beach = null;                                         // which bikini she has on, if she has: a function that says, one of beachwear.js BEACH, or null
+  rude = null; harsh = null;                            // what a grown-up says that is not for children: functions of who (and of what happened), a line or null
   sky = null;                                           // what the weather is like, for a word about that: a function that says
 
   /** The nearest person she could talk to, if she is close enough. */
@@ -39,6 +40,7 @@ export class Talk {
     if (id === 'grandma' && this.printed?.() && !this.admired) { this.admired = true; return NICE_ONE; }
     { const l = p !== this.suitor && this.news?.(p); if (l) return l; } // about what has been built: build/Town.js
     { const l = this.chilly(p); if (l) return l; }
+    { const l = p !== this.suitor && !CHILDREN.includes(id) && this.rude?.(p); if (l) return l; } // with Sussy on: core/rude.js
     if (p === this.suitor) return this.tries < TRIES.length ? TRIES[this.tries++] : GIVEN_UP[p.said++ % GIVEN_UP.length];
     if (HINTS[id] && this.time > COSY && this.time - this.hinted > EERIE && this.random() < 0.4) { this.hinted = this.time; return HINTS[id]; }
     const seen = !CHILDREN.includes(id) && p.said > 0 && NOTICED[this.sky?.()]; if (seen && this.time - (this.looked ?? -1e9) > UPWARD && this.random() < 0.35) { this.looked = this.time; return seen[Math.floor(this.random() * seen.length)]; }
@@ -80,7 +82,7 @@ export class Talk {
 
   react(p, kind) {
     if (this.now?.stay || p.sore > this.time) return;
-    p.sore = this.time + 7; const all = REACT[kind]; this.begin(p, all[Math.floor(this.random() * all.length)], false);
+    p.sore = this.time + 7; const all = this.harsh?.(p, kind) ?? REACT[kind]; this.begin(p, all[Math.floor(this.random() * all.length)], false);
   }
   /** She ran into this one at `speed`. */
   bumped(p, speed) { if (p && speed > 1.4) this.react(p, 'bump'); }

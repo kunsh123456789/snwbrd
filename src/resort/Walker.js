@@ -42,6 +42,7 @@ export class Walker {
     this.part = null;                                   // a clip of the film she is in: { name, t } (src/movie)
     this.lean = this.pitch = 0;                         // rad, into a turn and into speeding up
     this.air = null;                                    // off the ground: { name, up } with `up` in m/s
+    this.reel = [0, 0];
     this.over = null;                                   // moves her body on top of all that: { undo(), pose() } (src/story/Stomp.js)
     this.fist = null;                                   // and for a punch (Punch.js)
     this.perch = null;                                  // the same, for sitting by the fire (Fireside.js)
@@ -239,7 +240,7 @@ export class Walker {
     this.group.rotation.set(0, this.heading, 0);
     if (!this.mixer) return;
     if (this.seated || this.shot) this.lean = this.pitch = 0;
-    this.model.rotation.set(this.pitch, 0, this.lean);
+    this.model.rotation.set(this.pitch + 0.5 * this.reel[1], 0, this.lean + this.reel[0]); // `reel`: not quite steady on her feet, rad (shop/Tipsy.js)
     const speed = Math.hypot(this.velocity.x, this.velocity.z), go = smoothstep(speed, 0.1, 0.9), run = smoothstep(speed, 2.2, 4.8), sprint = smoothstep(speed, 5, 8);
     this.still = speed > 0.3 || this.shot || this.seated || this.titling || this.part || this.air || this.perch?.on ? 0 : this.still + dt;
     const want = {}; for (const n in this.w) want[n] = 0;

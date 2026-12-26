@@ -19,3 +19,6 @@
 @keyframes blink { from { opacity: 1; } to { opacity: .35; } }
 @media (max-aspect-ratio: 1/1) { #loading { --u: 1.6vw; } }
 @media (prefers-reduced-motion: reduce) { #loading.ready button { animation: none; } }
+/* Who it is for, before anything else is on. */
+#loading p { position: absolute; left: 0; right: 0; bottom: max(22px, calc(2.6 * var(--u)), env(safe-area-inset-bottom)); margin: 0 auto; padding: 0 20px; max-width: 46em; text-align: center; text-wrap: balance; font: 500 max(12px, calc(.95 * var(--u)))/1.5 system-ui, sans-serif; color: rgb(35 21 26 / .72); }
+#loading p b { margin-right: .4em; padding: .12em .45em; border-radius: 5px; background: #23151a; color: #fff; }

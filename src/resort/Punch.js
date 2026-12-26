@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { land } from './land.js';
 import { CHILDREN } from './people/lines.js';
 import { FLOORED } from './people/beachwear.js';
+import { ruder } from '../core/ruder.js';
 
 const G = 13, REACH = 1.6, WIDE = 1.15, HITS = 0.12, LONG = 0.42, AGAIN = 0.24, CHAIN = 0.85, FLOOR = 0.16, WAIST = 0.9; // m and s; WAIST: what they turn about in the air
 const turn = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a)), clamp = (v, a, b) => Math.min(b, Math.max(a, v)), ease = (u) => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
@@ -59,7 +60,7 @@ export class Punch {
     for (const p of this.stroll.people) { if (p.out) this.fly(p, p.out, dt); if (p.bop && (p.bop.t += dt) > 1.8) p.bop = null; }
     this.draw(dt);
   }
-  say(p, all) { p.saying = { text: all[this.n++ % all.length].replace(/\*/g, ''), shown: 0, left: 1.8, loud: false }; }
+  say(p, all) { all = ruder(all); p.saying = { text: all[this.n++ % all.length].replace(/\*/g, ''), shown: 0, left: 1.8, loud: false }; }
   strike(p, her, big) {
     const dx = p.x - her.x, dz = p.z - her.z, d = Math.hypot(dx, dz) || 1, x = dx / d, z = dz / d, t = this.stroll.time, y = land(p.x, p.z), at = [p.x - x * 0.25, y + 1.35 * (p.who.size ?? 1), p.z - z * 0.25];
     if (CHILDREN.includes(p.who.id)) { p.sign = { what: 'wave', until: t + 1.1 }; p.wait = Math.max(p.wait ?? 0, 2); this.say(p, FIVE); this.pop(at, 3, 0.8); return this.on('five', ...at, { p }); }

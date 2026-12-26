@@ -4,7 +4,7 @@ import { FURRY } from './furlines.js';
 import { EGGS } from './eggs.js';
 import { soldAt } from '../shop/goods.js';
 import { POSES } from './poses.js';
-import { FACE_NAMES } from '../render/feelings.js';
+import { facesNow } from '../render/feelings.js';
 import { LENT } from './goddess.js';
 import { LEGWEAR } from './legs.js';
 import { COSTUMES } from './costumes.js';
@@ -111,6 +111,7 @@ export class Closet {
   poses() {
     const set = el('div', 'poses', this.rows); set.setAttribute('role', 'group'); set.setAttribute('aria-label', 'Poses');
     for (const p of POSES) {
+      if (p.rude && !this.sussy()) continue;
       if (p.lab && !set.querySelector('p')) el('p', null, set, 'Around the lab');
       const b = button(set, p.name, () => { this.pose = p.id; this.onPose?.(p.id); this.speak(`pose.${p.id}`); this.fill(); });
       b.dataset.id = `pose.${p.id}`; b.setAttribute('aria-pressed', this.pose === p.id);
@@ -119,7 +120,7 @@ export class Closet {
   /** And the faces to go with them (render/feelings.js). */
   mug() {
     const set = el('div', 'styles', this.rows); set.setAttribute('role', 'group'); set.setAttribute('aria-label', 'Face'); el('p', null, set, 'Face');
-    for (const [id, name] of [[null, 'As it comes'], ...Object.entries(FACE_NAMES)]) { const b = button(set, name, () => { this.face = id; if (id) { this.mugs.add(id); this.did('mugs', this.mugs.size); } this.onFace?.(id); this.fill(); }); b.dataset.id = `face.${id}`; b.setAttribute('aria-pressed', this.face === id); }
+    for (const [id, name] of [[null, 'As it comes'], ...Object.entries(facesNow())]) { const b = button(set, name, () => { this.face = id; if (id) { this.mugs.add(id); this.did('mugs', this.mugs.size); } this.onFace?.(id); this.fill(); }); b.dataset.id = `face.${id}`; b.setAttribute('aria-pressed', this.face === id); }
   }
   fill() {
     const was = document.activeElement?.dataset?.id; this.rows.replaceChildren();

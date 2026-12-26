@@ -1,4 +1,5 @@
 import { faceFor } from '../render/feelings.js';
+import { ruder } from './ruder.js';
 /** What Lily says at the top of the screen while you play. Bossy and a bit annoyed, but she likes you. No story in here. */
 export const IDLE = [
   'Chop chop, piggy!',
@@ -106,6 +107,7 @@ export class Chatter {
 
   /** A line at random; none comes round again until all have been said. */
   pick(lines) {
+    lines = ruder(lines);
     let bag = this.bags.get(lines);
     if (!bag?.length) {
       const last = bag?.last;
@@ -119,7 +121,7 @@ export class Chatter {
     return line;
   }
 
-  say(text, face = null, who = null) { text = this.call(text); this.line = { text, face, who, shown: 0, left: 2.4 + text.length * 0.045 }; this.next = between(45, 95); }
+  say(text, face = null, who = null) { text = this.call(text, who); this.line = { text, face, who, shown: 0, left: 2.4 + text.length * 0.045 }; this.next = between(45, 95); }
   hush() { this.line = null; }
 
   /** `eyes`: the player is looking her in the face. `still`: she is just standing there. */

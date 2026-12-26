@@ -262,7 +262,7 @@ export const THINGS = {
   strange: [['If the lights spell anything, we leave. Do NOT wait for the vowels.', 'grimace', 'Point'], ['Put the right song on and I come back from anywhere.', 'content', 'Think']],
   fallout: [['The end of the world, but the radio\'s *lovely*.', 'happy', 'Talk'], ['I keep my savings in bottle caps. Nobody\'s laughing after the bombs.', 'smug', 'Think']],
   head: [['For when I want to feel terrible, but in 5/4.', 'content', 'Think'], ['The lab runs on two things. The other one\'s cocoa.', 'smug', 'Talk']],
-  college: [['The bear never finished. I finished three times. ...*Degrees*, piggy.', 'wink', 'Flip'], ['I like the old albums. That\'s the whole opinion. Moving on.', 'eyeroll', 'Talk']],
+  college: [['The bear never finished. I finished at seventeen. ...*College*, piggy.', 'wink', 'Flip'], ['I like the old albums. That\'s the whole opinion. Moving on.', 'eyeroll', 'Talk']],
   south: [['The one in orange has the worst luck in Colorado. He\'d make a good assistant.', 'smug', 'Think'], ['Careful. In that town, if you French fry when you should pizza...', 'grimace', 'Point']],
   lala: [['It doesn\'t end how you want. It ends how it *should*. I need a minute.', 'content', 'Think'], ['He could have just played the wedding songs. Men and jazz, piggy.', 'eyeroll', 'Talk']],
   good: [['Swearing doesn\'t work in there. I\'d last four forking seconds.', 'smug', 'Talk'], ['What we owe to each other. In your case, about nine cocoas.', 'wink', 'Think']],

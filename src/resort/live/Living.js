@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { ruder, sussy } from '../../core/ruder.js';
 import { TERRACE } from '../runs.js';
 import { land } from '../land.js';
 import { CHILDREN, CHARMER } from '../people/lines.js';
@@ -12,7 +13,7 @@ import { SculptBox, StarBox, LetterBox, Paper } from './boxes.js';
 import { SKY } from './stars.js';
 import { FEST, LETTERS, HOME, HOUSE, BAR, STARS, MINE, PAPER, FRIENDS, GIVEN } from './words.js';
 
-const any = (l) => l[Math.floor(Math.random() * l.length)], num = (n) => Math.round(n).toLocaleString('en'), { PLACES } = put, H = Math.PI / 2;
+const any = (l) => { l = ruder(l); return l[Math.floor(Math.random() * l.length)]; }, num = (n) => Math.round(n).toLocaleString('en'), { PLACES } = put, H = Math.PI / 2;
 const EMPTY = { home: {}, owned: {}, fest: 0, sculpt: null, siren: 0, contest: 0, cups: 0, letters: 0, wrote: -1, rival: 0, lost: 0, stars: {}, levers: {}, vault: 0, carts: 0, hearts: {}, heard: {}, gifts: {}, rides: 0, moved: 0, last: null };
 const NIGHTS = ['parade', 'torches', 'sculpt'], DOOR = [26.7, 78.8], HOURLY = 660; // whose house; s in the village between two real alarms
 export const HEARTS = 5;
@@ -128,7 +129,7 @@ export class Living {
     if (WAYS[id]) { const w = WAYS[id], known = this.state.levers[id]; if (!room.hidden) { room.hidden = true; const d = hiddenDoor(); d.position.set(w.wall[0], 0, w.wall[1]); d.rotation.y = w.wall[2]; room.group.add(d); } return [this.nook(...w.at, known ? 'Down to the old mine' : 'Push the bookcase', () => { if (!known) this.say(any(MINE.door)); this.fx([{ name: 'wood', gain: 0.6, rate: 0.5 }, { name: 'crack', gain: 0.3, rate: 0.6, delay: 0.3 }]); this.fade(() => this.below(id)); })]; }
     if (id === 'HOME') return this.homely(room); return id === 'BAR' ? this.barred() : id === 'TUNNEL' ? this.mine() : id === 'VAULT' ? this.vault() : null;
   }
-  leaveRoom() { for (const p of this.guests ?? []) { this.o.resort.people.bring(p, null, null); p.habit = p.doing = null; p.low = 0; const d = this.doors.find((q) => q.id === 'lodge'); this.back(p, d.x + Math.sin(d.rot) * (2 + 3 * Math.random()), d.z + Math.cos(d.rot) * (2 + 3 * Math.random())); } this.guests = null; if (this.sitting) this.rise(); if (this.cart) { this.cart.stop(); this.cart = null; } const w = this.o.resort.walker; if (w.part) w.part = null; this.dancing = 0; }
+  leaveRoom() { for (const p of this.guests ?? []) { this.o.resort.people.bring(p, null, null); p.habit = p.doing = null; p.low = p.lean = 0; p.saying = null; const d = this.doors.find((q) => q.id === 'lodge'); this.back(p, d.x + Math.sin(d.rot) * (2 + 3 * Math.random()), d.z + Math.cos(d.rot) * (2 + 3 * Math.random())); } this.guests = null; if (this.sitting) this.rise(); if (this.cart) { this.cart.stop(); this.cart = null; } const w = this.o.resort.walker; if (w.part) w.part = null; this.dancing = 0; }
   homely(room) {
     const s = this.state, sofa = s.home.sofa ?? 'crate'; if (!s.moved) { this.note({ moved: 1 }); this.say(HOUSE.first[0]); this.say(HOUSE.first[1], true); } else if (!this.o.busy() && !this.redoing) this.say(any(HOUSE.home));
     return [this.nook(2.0, 2.9, 'Furnish the house', () => this.o.openShop('deco:walls')), this.nook(-1.55, -2.6, 'Lie on the bed', () => this.sit({ x: -2.35, y: s.home.bed && s.home.bed !== 'camp' ? 0.62 : 0.42, z: -2.6, heading: H, by: [-1.5, -2.6] }, HOUSE.bed)), this.nook(1.5, 1.05, 'Sit down', () => this.sit({ x: 1.5, y: sofa === 'crate' ? 0.44 : 0.46, z: 0.05, heading: Math.PI, by: [1.5, 1.1], from: 0.7 }, HOUSE.sofa)), this.nook(-4.0, 1.0, 'Look at the shelf', () => { this.say(any(Object.keys(this.state.gifts).length ? HOUSE.shelf : HOUSE.bare)); })];
@@ -146,6 +147,9 @@ export class Living {
     const { resort } = this.o, list = this.free().filter((p) => this.grown(p) && !p.who.old && !p.who.face?.old).sort(() => Math.random() - 0.5).slice(0, this.o.lite() ? 4 : FLOOR.length); this.guests = list; list.forEach((p, i) => { this.up(p); const [x, z, heading] = FLOOR[i]; resort.people.bring(p, resort.rooms.root, { x, z, heading }); p.habit = 'dance'; });
     const near = (l, then) => () => { this.say(any(l)); then?.(); }; return [this.nook(-1.0, 0.4, 'Dance', near(BAR.dance, () => { this.dancing = 9; })), this.nook(4.6, 1.6, 'Sit with her', () => this.sit({ x: 5.1, y: 0.46, z: 1.6, heading: -H, by: [3.4, 1.0], from: 0.8 }, BAR.booth))];
   }
+
+  /** The regulars, with Sussy on: none too steady, and now and then one of them says so. */
+  regulars(dt, lines) { const all = this.guests; if (!all?.length || !sussy.on || this.o.resort.room?.group === undefined) return; this.round = (this.round ?? 0) + dt; all.forEach((p, i) => { p.lean = 0.13 * Math.sin(this.round * (0.9 + 0.13 * i) + i * 2); }); if ((this.nextOne = (this.nextOne ?? 3) - dt) > 0) return; this.nextOne = 4 + 4 * Math.random(); const p = all[Math.floor(Math.random() * all.length)]; this.heard = ((this.heard ?? Math.floor(Math.random() * lines.length)) + 1) % lines.length; if (!p.saying) p.saying = { text: lines[this.heard].replace(/\*/g, ''), shown: 0, left: 2.6, loud: false }; }
 
   // the mine
   below(id) { const { resort } = this.o, w = WAYS[id], shop = this.doors.find((d) => d.id === id); this.way = id; resort.goIn({ ...shop, id: 'TUNNEL' }, { start: w.below, heading: w.turn, exit: w.out, out: `Back up to ${w.name}`, go: () => resort.goIn(shop, { start: w.at, heading: w.face }) }); if (!Object.keys(this.state.levers).length) this.say(any(MINE.in), true); }
