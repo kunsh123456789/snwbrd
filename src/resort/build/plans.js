@@ -10,7 +10,7 @@ export const PLANS = [
     bought: [['More lights! Finally. People were starting to look at *each other*.', 'smug']], open: [['Look at it, piggy. It\'s like the whole street wants to be photographed with me.', 'joy']] },
   { id: 'rails', name: 'Street rails', price: 12000, about: 'Rails and ramps, from the square right down the street.', at: [6, 73], size: [12, 2.2, 2.4], rot: -Math.PI / 2,
     bought: [['Metal, down the middle of a shopping street. No permits. I *am* the permit.', 'smug']], open: [['One line, top to bottom. Don\'t touch the snow, and don\'t touch the grandmothers.', 'joy']] },
-  { id: 'kennel', name: 'Dog kennel', price: 15000, about: 'Three huskies to pet. One goes wherever Lily goes.', at: [19.5, 14], size: [7, 6, 3.4], rot: -Math.PI / 2,
+  { id: 'kennel', name: 'Dog kennel', price: 15000, about: 'Three huskies to pet. One goes wherever Lily goes.', at: [19.5, 0.5], size: [7, 6, 3.4], rot: -Math.PI / 2,
     bought: [['I\'m getting *dogs*. Plural. Best mayor this village has ever had.', 'joy']], open: [['The grey one\'s called Pavlov. When I ring a bell, *I* get hungry. We\'re still working on it.', 'joy']] },
   { id: 'market', name: 'Bigger market', price: 20000, about: 'New stalls, and a different special offer every day.', at: [10.9, 105.5], size: [4, 3.4, 3.2], rot: -Math.PI / 2,
     bought: [['More shops. This is purely for the economy. I will *personally* rescue the economy.', 'smug']], open: [['Something cheap every day! Not you, piggy. You\'re free.', 'joy']] },
