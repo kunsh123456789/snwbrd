@@ -26,7 +26,7 @@ const FEAT = { near: 'near', perfect: 'perfect', special: 'special' };
 export class Extras {
   constructor(o) {
     Object.assign(this, o); this.lay = EMPTY(); this.hill = this.path = hillWay(o.ground, o.slope); this.was = 'hill'; this.close = []; this.sinceNear = 9; this.top = 0;
-    const world = { things: () => this.things(), springs: () => this.springs(), faces: () => this.close, anchors: () => this.anchors(), high: (p) => this.high(p) };
+    const world = { things: () => this.things(), springs: () => this.springs(), faces: () => this.close, anchors: () => this.anchors(), high: (p) => this.high(p), down: () => (this.where() === 'hill' ? { x: 0, z: 1 } : null) };
     this.moves = new Moves(o.rider, o.tricks, world, (what, v) => this.moved(what, v)); this.flow = new Flow((what) => { if (what === 'lily') { this.lessons.did('lily'); } if (what === 'over' || what === 'lily') this.mode(what === 'lily'); o.on(what === 'over' ? 'lilyOver' : what === 'lily' ? 'lilyMode' : what, this.flow); });
     this.props = new Props(o.scene, o.physics, this.hill); this.toss = new Toss(o.scene, () => this.targets(), (x, z) => this.level(x, z), (what, b, t) => this.thrown(what, b, t));
     this.beat = new BeatLine((what, n) => this.beats(what, n)); this.dares = new Dares((what, d) => this.dared(what, d)); this.rival = new Rival(this.trail = this.way(), (what, r) => this.rivals(what, r)); this.rivalView = new RivalView(o.scene, o.people);
@@ -36,7 +36,7 @@ export class Extras {
   /** What is learnt is there; what is not does nothing. */
   open() {
     const { moves, flow, tricks, lessons } = this; moves.known.clear(); for (const l of LESSONS) if (lessons.knows(l.id)) moves.known.add(l.id); moves.trial = lessons.now?.l.id ?? null; flow.open = this.knows('flow') || this.knows('lily'); flow.lilyOpen = this.knows('lily'); tricks.stakes = this.knows('bank');
-    const show = `${this.knows('wall')}${this.knows('toss')}${this.knows('beat')}${this.quiet}`; if (show !== this.shown && this.laid) { this.shown = show; this.props.build({ walls: this.knows('wall') ? this.lay.walls : [], boards: this.knows('toss') ? this.lay.boards : [], rows: this.knows('beat') ? this.lay.rows : [] }, this.path, this.path !== this.hill && this.path !== this.risen); this.risen = this.path; this.beat.reset(this.knows('beat') ? this.lay.rows : []); this.nearest = 0; }
+    const show = `${this.knows('wall')}${this.knows('toss')}${this.knows('beat')}${this.quiet}`; if (show !== this.shown && this.laid) { this.shown = show; this.props.build({ walls: this.knows('wall') ? this.lay.walls : [], boards: this.knows('toss') ? this.lay.boards : [], rows: this.knows('beat') ? this.lay.rows : [] }, this.path ?? this.hill, !!this.path && this.path !== this.hill && this.path !== this.risen); this.risen = this.path; this.beat.reset(this.knows('beat') ? this.lay.rows : []); this.nearest = 0; }
   }
   /** Another hill. `quiet`: nothing of this on it. */
   rebuild(quiet) {
@@ -113,6 +113,7 @@ export class Extras {
     if ((this.nearest = (this.nearest ?? 0) - dt) <= 0) { this.nearest = 0.08; this.faces(); }
     const hold = moves.shift(dt, keys.shift, keys.shiftDown) || (keys.boost && st.grounded); if (keys.hook) moves.throw(); if (!keys.hookDown && moves.hook) moves.let();
     const push = flow.update(dt, hold, st.speed, st.grounded); if (push && !rider.calm) { rider.applyImpulse(_p.copy(st.velocity).normalize().multiplyScalar(push * dt * st.mass)); rider.rush = Math.max(rider.rush ?? 0, 0.4); if (flow.rushing && (this.spent = (this.spent ?? 0) + dt) > 0.6) { this.spent = 0; this.lessons.did('rushed'); } } else this.spent = 0;
+    if (where === 'hill') { const x = st.position.x, vx = st.velocity.x, far = abs(x) - 44; if (far > 0 && x * vx > 0) rider.applyImpulse(_p.set(-Math.sign(x) * min(1, far / 10) * min(80, 8 * abs(vx)) * dt * st.mass, 0, 0)); } // faster than anybody was before, and still not off the side of the mountain
     if (keys.toss && this.knows('toss') && !moves.held) this.toss.throw(st.position, st.velocity, !st.grounded); this.toss.update(dt);
     if (keys.bank && tricks.stop()) this.on('stopped'); if (keys.lily) flow.lily();
     if (where !== 'yard') {
@@ -158,6 +159,7 @@ export class Extras {
   // ---------------------------------------------------------------- before each picture
   frame(dt, { camera, still, riding }) {
     const { moves, lessons } = this, out = this.where() !== 'yard'; this.props.group.visible = out;
+    if (!riding && this.flow.mode) { this.flow.reset(); this.mode(false); this.on('lilyCut'); }
     this.aim = riding && lessons.now?.l.id !== 'rival' ? moves.hook ? null : moves.seek() : null; this.props.update(dt, { line: this.beat, rows: this.knows('beat'), hook: moves.hook, hand: this.hand(_p), aim: this.aim, camera, still });
     this.rivalView.update(dt, out ? this.rival : { state: null }, this.rival.way, this.rival.way === this.trail ? this.slope.normal : UP); this.bar.update(this.flow, this.touch() ? 'Lily Mode' : '1: Lily Mode'); this.card.update(dt, riding ? this.says() : null);
   }

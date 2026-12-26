@@ -140,6 +140,25 @@ The `sheet` rider has her own animations:
 - **Villagers' talk**: `lines.js` holds the first exchanges and `people/chatter.js` the rest (`MORE`), with what they say about the weather (`NOTICED`). `tests/flanks.test.js` checks these and the woods.
 - **Firs** (`render/Trees.js`): bent sheets with a picture of a branch, whole up to `NEAR` metres away and simpler beyond. The picture is drawn in Blender by `tools/fir_bough.py` (`pip install bpy pillow`).
 
+## More to do on the way down
+
+`src/moves/`: all of it is learnt, one lesson at a time (`Lessons.js`: what, when, and how often it has to be done). Esc, Tricks lists what is known and what is next, with "Learn it now".
+
+| | Keys | Pad | |
+|---|---|---|---|
+| Riding switch | tap Shift | left stick press | tricks begun backwards × 1.35; a revert keeps a combo alive |
+| Flow | hold Shift or Z | left stick press | tricks fill it (`Flow.js`), it is spent on speed |
+| Lily Mode | 1 | d-pad up | all of a full flow: 10 s of double points, and nothing stands in her way |
+| Bank it or risk it | Enter | d-pad down | × 1.25; once learnt, a fall loses the whole combo |
+| Treetops | Space beside something in the air | A | trees, towers, cabins, rivals |
+| Snowballs | F | d-pad right | boards, snowmen, villagers, rivals |
+| Hand drag | J deep in a carve | grab | |
+| Body slam, handplant | Shift in the air, at a lip | left stick press | |
+| Wall rides | steer at a wall, Space to kick off | | |
+| The hook | hold ; | right stick press | trees and towers |
+
+Dares, gates on the beat (`Beat.js`: they light when she gets there, if she keeps her pace) and rivals (`Rival.js`) turn up by themselves. `Extras.js` directs it all. On the runs `Layout.js` sets out walls, boards and gates, always the same for the same run. In the open land `Course.js` finds room for them about 100 m ahead of her, whichever way she goes, and they come up out of the snow. `npm run test:moves` and `npm run test:extras` check it.
+
 ## Tricks
 
 `src/tricks/`: `moves.js` is the list (name, points, pose), `Tricks.js` the rules, `TrickHUD.js` the screen. Esc has the full list.

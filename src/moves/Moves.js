@@ -6,7 +6,7 @@ const _v = new V(), _n = new V(), _t = new V(), _p = new V(), _x = new V(), _u =
 
 export const WALL = { near: 1.3, least: 6.5, long: 1.3, up: 2.9, kick: 8, out: 5, rest: 0.55 };     // m from it, m/s along it, s on it at most, m/s up it at first, m/s up and away with a jump, s until the next
 export const BOUNCE = { up: 7.6, more: 0.5, most: 10.5, rest: 0.3, soon: 0.16 };                      // m/s up, more for each in a row, and s a tap is remembered
-export const HOOK = { least: 6, far: 27, reel: 6.5, pull: 15, top: 9, long: 2.4, on: 4.5, up: 4 };            // m it reaches, m/s it winds in, m/s2, m/s faster at most, s at most, and what letting go of it gives
+export const HOOK = { least: 6, far: 27, reel: 6.5, pull: 15, top: 9, long: 2.4, round: 0.77, on: 4.5, up: 4 };            // m it reaches, m/s it winds in, m/s2, m/s faster at most, s at most, how far round (the cosine), and what letting go of it gives
 export const SLAM = { high: 1.9, down: 15, most: 27, pull: 55, soon: 0.24, up: 8.5 };                 // m over the snow it takes, m/s down, s round the landing in which a jump throws her up again
 export const PLANT = { soon: 0.38, least: 0.55, long: 1.3, up: 2.6, clear: 0.62 };                    // s after a lip, s she stays, m/s up out of it, m her hand's end is off the snow
 export const TURN = 0.34, TAP = 0.2;                                                                  // s a revert is drawn over; s that are a tap, and longer than that is holding
@@ -124,19 +124,21 @@ export class Moves {
   }
   throw() {
     if (this.hook || this.held) return false; const t = this.seek(); if (!t) return false; const s = this.rider.state, a = new V(t.x, t.top, t.z), long = a.distanceTo(_p.copy(s.position).setY(s.position.y + 1.1));
-    this.hook = { a, thing: t, t: 0, long, v0: Math.max(12, s.speed) }; if (s.grounded) this.rider.applyImpulse(_v.copy(s.groundNormal).multiplyScalar(4 * s.mass)); this.on('hook', this.hook); return true;
+    this.hook = { a, thing: t, t: 0, long, v0: Math.max(12, s.speed), way: this.world.down?.() ?? this.headed() }; this.hook.was = this.towards(this.hook.way); if (s.grounded) this.rider.applyImpulse(_v.copy(s.groundNormal).multiplyScalar(4 * s.mass)); this.on('hook', this.hook); return true;
   }
+  headed() { const v = this.rider.state.velocity, l = Math.hypot(v.x, v.z) || 1; return { x: v.x / l, z: v.z / l }; }
+  towards(w) { const h = this.headed(); return h.x * w.x + h.z * w.z; }
   stepHook(dt) {
     const h = this.hook, r = this.rider, s = r.state, v = s.velocity; h.t += dt; _p.copy(s.position).y += 1.1; const d = _n.subVectors(h.a, _p), far = d.length(), side = Math.hypot(d.x, d.z); d.divideScalar(far || 1);
-    const past = v.x * d.x + v.z * d.z < -0.25 * Math.hypot(v.x, v.z) * Math.hypot(d.x, d.z); if (h.thing.down || h.t > HOOK.long || side < 1.9 || (past && h.t > 0.15)) return this.let(true);
+    const past = v.x * d.x + v.z * d.z < -0.25 * Math.hypot(v.x, v.z) * Math.hypot(d.x, d.z); if (h.thing.down || h.t > HOOK.long || side < 1.9 || (past && h.t > 0.15)) return this.let(true); { const on = this.towards(h.way); if (on < HOOK.round && on < h.was - 0.03) return this.let(true); } // never swung right off the side of the hill
     h.long = Math.max(3, Math.min(h.long, far) - HOOK.reel * dt); const out = -v.dot(d), tight = far - h.long;
     _v.copy(d).multiplyScalar(HOOK.pull * dt * clamp(1 - (s.speed - h.v0) / HOOK.top, 0, 1) + (tight > 0 && out > 0 ? out * 0.55 : 0)); _v.y += 5.5 * dt;                                  // it winds in, it does not stretch, and it takes some of her weight
     const flat = Math.hypot(v.x, v.z) || 1, ax = v.x / flat, az = v.z / flat, miss = (h.a.x - _p.x) * az - (h.a.z - _p.z) * ax; if (Math.abs(miss) < 1.7 && side < 13) { const k = (miss >= 0 ? -1 : 1) * 13 * dt; _v.x += az * k; _v.z -= ax * k; } // past the trunk, not into it
     r.applyImpulse(_v.multiplyScalar(s.mass));
   }
-  /** Let go: off she flies. */
+  /** Let go: off she flies, rather the way she was going before. */
   let(thrown = false) {
-    const h = this.hook; if (!h) return; this.hook = null; const { velocity: v } = this.rider.state, flat = Math.hypot(v.x, v.z) || 1, k = clamp(h.t / 0.6, 0, 1); if (h.t > 0.2) this.go(_v.set(v.x * (1 + HOOK.on * k / flat), Math.max(v.y, 0) * 0.7 + HOOK.up * k, v.z * (1 + HOOK.on * k / flat))); this.on('unhook', { ...h, thrown });
+    const h = this.hook; if (!h) return; this.hook = null; const { velocity: v } = this.rider.state, flat = Math.hypot(v.x, v.z) || 1, k = clamp(h.t / 0.6, 0, 1); if (h.t > 0.2) { const to = flat + HOOK.on * k, x = v.x / flat + 0.7 * h.way.x, z = v.z / flat + 0.7 * h.way.z, l = Math.hypot(x, z) || 1; this.go(_v.set(x / l * to, Math.max(v.y, 0) * 0.7 + HOOK.up * k, z / l * to)); } this.on('unhook', { ...h, thrown });
   }
 
   // ---------------------------------------------------------------- down like a bomb

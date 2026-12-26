@@ -1223,3 +1223,54 @@ In the closet's Poses tab. The ones marked (clean) are also said with Sussy off.
 - **Hero landing**: My knee. My *knee*. Worth it. (clean) / The rug had a family. (clean) / On my knees? For a *landing*. Don't get ideas.
 - **Zen**: Ommm. ...I can hear you breathing. *Stop*. (clean) / My mind is empty. Finally we have something in common. (clean) / I'm one with the snow. The snow says you owe me lunch. (clean)
 - **Star jump**: One! Two! ...What comes after two? (clean) / This is my warm-up. I do *one*. Then cake. (clean) / Join in! Or stand there. You're *good* at standing there. (clean)
+
+## More to do on the way down (`src/moves/lines.js`)
+
+What Lily says with each lesson, before and after:
+
+- **Riding switch**: Turn round. No, not you. *Me*. ...Now I'm going down backwards. Don't stare. / See? I go both ways. ...On a *board*, piggy.
+- **Flow**: See that line under your points? You've been getting me all worked up. Let it out. / Mm. That's better out than in.
+- **Bank it or risk it**: Knowing when to stop, piggy. It's a skill. You wouldn't know. / Oh, you *can* pull out in time. From now on it matters.
+- **Treetops**: That treetop looks soft. Jump on it. Trust me. / Told you. Everything's a trampoline if you're rude enough.
+- **Snowballs**: Snowballs. While riding. Two of those boards, please, in the middle. / Balls on target. There's hope for you.
+- **Hand drag**: Lean me over. Further. Until I can touch the snow. / One hand on the ground and I'm still better than you.
+- **Dares**: New game. I say it, you do it. Quickly. / You do as you're told *so* nicely.
+- **Body slam**: Go up high. Then drop me. *Hard*. / The whole hill felt that one. You're welcome, hill.
+- **Wall rides**: See that wall with the red stripes? Up against it. Now. / Up against the wall on the first try. *Well*.
+- **Gates on the beat**: Hear that? The gates do as well. In on the beat, piggy. / Good rhythm. I'll remember that.
+- **The hook**: I made a hook. Don't ask what it was for. Throw it at a tree. / Hooked. And you didn't even buy me a drink.
+- **Handplant**: Up that jump, and stop at the top. On one hand. Because I *can*. / Upside down and my hair is still perfect. Say it.
+- **Rivals**: Somebody's behind us. I don't *like* people behind us. / Bye! ...Did you see their *face*?
+- **Lily Mode**: Fill that line right up. Then press the button and hold on to something. / That was *me*, piggy. All of me. For ten whole seconds.
+
+Dares: I dare you. / Go on, then. Impress me. / *Now*, piggy. / You won't. You *won't*. / Quick, while nobody's looking. / Do it and I'll be nice to you. For a *minute*.
+
+Done: Good piggy. *Very* good piggy. / Ooh. You actually did it. / Again! ...Not now. Later. When I say. / Fine. I'm a little bit impressed. A *little*.
+
+Missed: Too slow. I've gone off it now. / That's what I get for asking nicely. / We'll tell people you tried. / Forgot how? Happens to a lot of players, I hear.
+
+Rivals, Lily:
+
+- **A race**: A race? Aw. I'll wave when I'm done. / First one down gets to be on top. ...Of the *list*. / Hope you like the view. It's my back.
+- **A trick battle**: Show me yours. Then I'll make you sorry you did. / Tricks? With *me*? In *those* trousers?
+- **A shove**: Oops. Was that your *whole* side? / Mind your elbows. I don't mind mine. / Personal space, sweetie. It's *mine*.
+- **She wins**: And *that's* what second place looks like. Wave, piggy. / Don't cry. It freezes. / I finished first and I'm not even *sorry*.
+- **She loses**: I let them win. It's charity. / We don't talk about this. *Ever*. / My board was cold. And you steer like soup.
+
+Rivals, themselves:
+
+- **The man in teal**: Bottom of the hill. Loser buys cocoa. / Bet I've got more tricks than you. / Hey! ...Do that again. / You're buying. / Worth it. For the view.
+- **The woman in violet**: Race you. Try to keep up, princess. / My tricks are longer than your legs. / Oh, it's *that* kind of race. / Bye, princess. / Again. Tomorrow. Without the elbows.
+- **The racer**: I shaved my skis for this. And I came on a board. / Tricks aren't timed. How do I lose? / That's two hundredths! / New record. Obviously. / I had wind. I always have wind.
+
+Now and then:
+
+- **Lily Mode**: Lily Mode. That's *me*, but more. / Hold on to something. Not *that*. / Everybody out of the way, I'm having a *moment*.
+- **and after it**: ...I need a minute. / Again. In a bit. Water first.
+- **A bounce**: Boing. Again. / That tree had it coming.
+- **A wall**: Banging the walls already? It's not even dark. / Don't mind me, I'm just going up the wall.
+- **A slam**: I like it when the ground shakes. / Down *hard*. Just how I taught you.
+- **The hook**: Swinging. At *my* age.
+- **A handplant**: One hand. No spotter. No *underthings* showing. Pro.
+- **Every gate**: Every single beat. You *do* have rhythm.
+- **A combo lost**: All of it. *Gone*. You should've stopped, piggy. / Greedy. I like greedy. I don't like *that*.

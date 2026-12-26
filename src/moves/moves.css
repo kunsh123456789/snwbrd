@@ -24,6 +24,7 @@
 .moves-list .move { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 8px 0; border-top: 1px solid rgba(23, 19, 27, .14); font: 16px/1.35 "Trebuchet MS", "Gill Sans", sans-serif; } .moves-list .move p { margin: 0; } .moves-list .move > div { flex: 1; }
 .moves-list kbd { flex: none; max-width: 42%; padding: 5px 10px; border-radius: 4px; font: 500 13px/1.25 Unbounded, "Arial Black", sans-serif; background: rgba(23, 19, 27, .86); color: #fff; } .moves-list .not-yet { opacity: .72; } .moves-list .not-yet:has(button) { opacity: 1; } .moves-list .move > span { flex: none; font-size: 15px; }
 @media (max-width: 1000px) { #tricks .card { width: 244px; } }
-@media (max-width: 700px) { #tricks .card { left: 12px; bottom: auto; top: 178px; width: 220px; padding: 9px 16px 15px 14px; } #tricks .card b { font-size: 17px; } #tricks .card p { font-size: 15px; } #tricks .flow em { bottom: calc(100% + 46px); right: auto; left: 0; } }
-@media (max-height: 560px) { .touch #tricks .card { bottom: auto; top: 150px; left: 14px; width: 232px; padding: 8px 16px 15px 14px; } .touch #tricks .card b { font-size: 16px; } .touch #tricks .card p { font-size: 15px; } }
+@media (max-width: 700px) { #tricks .card { left: 12px; bottom: auto; top: 290px; width: 220px; padding: 9px 16px 15px 14px; } #tricks .card b { font-size: 17px; } #tricks .card p { font-size: 15px; } #tricks .flow em { bottom: calc(100% + 46px); right: auto; left: 0; } }
+@media (max-height: 560px) { .touch #tricks .card { bottom: auto; top: 172px; left: 14px; width: 232px; padding: 8px 16px 15px 14px; } .touch #tricks .card b { font-size: 16px; } .touch #tricks .card p { font-size: 15px; } }
 @media (prefers-reduced-motion: reduce) { #tricks .card { transition: none; translate: none; } }
+.touch.on-board:not(.in-resort) #touch-pad { bottom: calc(max(18px, env(safe-area-inset-bottom)) + 66px); } /* clear of her special */
