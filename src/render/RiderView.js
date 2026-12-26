@@ -178,6 +178,7 @@ export class RiderView {
     this.group.quaternion.copy(this._rot);
     if (Math.abs(this.lean ?? 0) > 0.01) { const { x, z } = this.rider.state.velocity, v = Math.hypot(x, z) || 1; this.group.quaternion.premultiply(_lean.setFromAxisAngle(_way.set(x / v, 0, z / v), this.lean * 0.42)); } // slipping past something: Dodge.js
     const now = performance.now() / 1000;
+    { const a = this.rider.moves?.twist(this._lastTime === null ? 0 : Math.min(now - this._lastTime, 0.1)); if (a) this.group.quaternion.multiply(_lean.setFromAxisAngle(_way.set(0, 1, 0), a)); } // swinging round to the other end: moves/Moves.js
     const dt = this._lastTime === null ? 0 : Math.min(now - this._lastTime, 0.1);
     this._lastTime = now;
     this.trickPose?.restore();
@@ -197,7 +198,7 @@ export class RiderView {
     if (this.sat && this.trickPose) { this.trickPose.way = this.rider.state.stance; this.sledge.rotation.y = this.rider.state.stance < 0 ? Math.PI : 0; }
     if (this.trickPose && this.tricks) { this.trickPose.turn(this.tricks, this.group); this.group.updateMatrixWorld(true); }
     if (this.pose) this.pose.update(dt, this.rider);
-    if (this.tricks) { this.trickPose?.apply(); this.trickPose?.skim(dt, this.rider); }
+    if (this.tricks) { this.trickPose?.apply(); if (this.trickPose) { this.trickPose.drags = !!this.tricks.drag; this.trickPose.skim(dt, this.rider); } }
     if (this.face) this.face.update(dt, this.rider.state, this.rider.input, this.anim, this.tricks?.face);
     this.gear?.update(dt, this.rider.gear, this.rider.state.speed);
     flutter(dt, this.rider.state.velocity);

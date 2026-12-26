@@ -1,3 +1,4 @@
+import { movesList } from '../moves/Card.js';
 import { isTouch } from '../touch/device.js';
 import { halftone } from './halftone.js';
 import { tidy, LONGEST } from '../core/naming.js';
@@ -10,7 +11,7 @@ const button = (parent, text, click, cls) => { const b = el('button', cls, paren
 
 /** The words of the title screen: the game's name, the buttons, and the sheets behind Settings and Restart. */
 export class TitleMenu {
-  constructor({ bag, save, onPlay, onFirst, onRestart, onSetting, onRandomHill, onResume, onAgain, onLeave, onSkip, onUnwear, onTitle, onPhoto, onPod, story = null }) {
+  constructor({ bag, save, onPlay, onFirst, onRestart, onSetting, onRandomHill, onResume, onAgain, onLeave, onSkip, onUnwear, onTitle, onPhoto, onPod, moves = null, story = null }) {
     this.save = save;
     const root = this.root = el('div', null, document.body); root.id = 'title';
     el('h1', 'float', root, 'snwbrd');
@@ -82,7 +83,7 @@ export class TitleMenu {
 
     const list = this.tricks = this.sheet('Tricks'); list.classList.add('wide', 'tall');
     el('p', null, list, isTouch ? 'With your right thumb in the air: flick to flip the board, swipe and stay to grab, let go to land. Flick your left thumb to flip yourself. Press Wild, or swipe from it, when it has filled up. Tilt or slide left to spin at the same time. On the snow, a tap jumps, and staying jumps higher; slow down and turn at once to powerslide. Ride or drop onto a rail, a log or the side fence to grind it.' : 'In the air, push a direction and press a key. Hold Space to jump higher, and A or D to spin at the same time. Keep I held to go round again. On the snow, hold J to ride on one end of the board, or S and a direction to powerslide: both keep a combo going. Ride or drop onto a rail, a log or the side fence to grind it, and push a direction to turn on it. Every trick makes the combo multiply; when its bar runs out the points are yours. Landed tricks fill the bars that wild ones use up.');
-    trickTable(list);
+    trickTable(list); if (moves) this.marks.push(movesList(list, moves.all, moves.lessons, { ...moves, touch: isTouch, onLearn: (l) => { this.close(); moves.onLearn(l); this.resume(true); }, button }));
     button(el('div', 'acts', list), 'Done', () => this.close(), 'main');
 
     const q = this.sure = this.sheet('Start over?');

@@ -15,7 +15,7 @@ const even = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))
 const BACK = 105, SHOULDER = 40;                      // m in which a flat gives back what it held up; m over which the ground levels off towards the gorge
 
 /** Repeatable random numbers: the same hill number always gives the same hill. */
-function randomFrom(seed) {
+export function randomFrom(seed) {
   let a = (seed * 2654435761) >>> 0;
   return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }

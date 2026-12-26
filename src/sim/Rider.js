@@ -56,7 +56,7 @@ export class Rider {
 
     this.snow = new SnowContact(this);
     this.control = new RiderControl(this);
-    this.grind = new Grind(this); this.tube = null; // the giant pipe, where there is one (Tube.js)
+    this.grind = new Grind(this); this.tube = null; this.moves = null; // the giant pipe, where there is one (Tube.js)
     this.carve = new Carve(this);
     this.attachments = [];
     this.calm = 0;
@@ -141,7 +141,7 @@ export class Rider {
     this.prevRotation.copy(rotation);
     this.state.stance = 1;
     this.control.reset();
-    this.grind.reset(); this.tube?.reset(); this.gear?.reset();
+    this.grind.reset(); this.tube?.reset(); this.gear?.reset(); this.moves?.reset();
     this.carve.reset();
   }
 
@@ -227,6 +227,7 @@ export class Rider {
     this.updateState();
     if (this.tube?.step(dt)) { this.grind.reset(); this.input.jump = false; return; } // round the inside of a pipe
     if (this.grind.step(dt)) { for (const a of this.attachments) a.update(dt, this); this.input.jump = false; return; } // on a rail
+    if (this.moves?.step(dt)) { this.grind.touched = false; for (const a of this.attachments) a.update(dt, this); this.input.jump = false; return; } // on a wall, or on one hand (moves/Moves.js)
     this.pushAlong(dt);
     this.holdBack();
     if (this.float && !this.state.grounded) this.applyImpulse(_v.set(0, -this.physics.gravity.y * this.float * this.state.mass * dt, 0));
