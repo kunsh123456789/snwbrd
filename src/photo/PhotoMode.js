@@ -2,6 +2,7 @@ import './photo.css';
 import * as THREE from 'three';
 import { PhotoCamera } from './PhotoCamera.js';
 import { FRAMES, drawFrame, sizeOf } from './frames.js';
+import { wardrobe } from '../wardrobe/Wardrobe.js';
 import { POSES, Statue } from '../wardrobe/poses.js';
 import { LOOKS, FILMS, lookOf } from '../render/looks.js';
 
@@ -86,7 +87,7 @@ export class PhotoMode {
   close() {
     if (!this.on) return; const { post } = this.gfx, w = this.was; if (this.lit !== 'own') this.light(null); this.lit = 'own';
     if (this.her.face && w.face) this.her.face.material.map = w.face; this.stand('own'); this.statue = null;
-    post.fine = w.fine; post.focus.value.copy(w.focus); post.rush.value = w.rush; post.grade.set(w.id, w.much); post.grade.update(1, true); this.cam.stop(); this.again(); this.on = false;
+    post.fine = w.fine; post.focus.value.copy(w.focus); post.rush.value = w.rush; post.grade.set(w.id, w.much); post.grade.update(1, true); this.cam.stop(); if (this.fine) { this.fine = false; wardrobe.close(null); } this.again(); this.on = false;
     this.root.hidden = true; document.body.classList.remove('photographing'); document.activeElement?.blur(); this.sound('close'); this.onClose();
   }
   show(id) { this.tab = id; for (const n in this.pages) { this.pages[n].hidden = n !== id; this.tabs[n].setAttribute('aria-pressed', n === id); } }
@@ -116,9 +117,11 @@ export class PhotoMode {
       const go = Math.min(dt, 0.05) * (h('ShiftLeft') || h('ShiftRight') ? 3.2 : 1.3), x = h('KeyD') + h('ArrowRight') - h('KeyA') - h('ArrowLeft'), z = h('KeyW') + h('ArrowUp') - h('KeyS') - h('ArrowDown'), y = h('KeyE') - h('KeyQ');
       if (x || y || z) { this.cam.slide(x * go, y * go, z * go); this.moved(); }
     }
-    if (this.stale > 0) { this.stale--; this.apply(); this.draw(); }
+    if (this.stale > 0) { this.stale--; this.apply(); this.nearby(); this.draw(); }
   }
 
+  /** Close enough to see what she is made of? Then she is made finer. */
+  nearby() { const { cam, her } = this, h = 2 * Math.tan(cam.fov * Math.PI / 360) * cam.dist, on = !!her.model && h < (this.fine ? 1.8 : 1.55); if (on) wardrobe.close(her.model, her.face?.material.map); else if (this.fine) wardrobe.close(null); this.fine = on; const next = wardrobe.todo?.shift(); if (next) { next(); this.stale = Math.max(this.stale, 1); } }
   /** The frame as it will be, over the live picture. */
   trim() {
     const w = window.innerWidth, h = window.innerHeight, c = this.over, k = Math.min(window.devicePixelRatio, 2); c.width = w * k; c.height = h * k; const g = c.getContext('2d'); g.scale(k, k); drawFrame(g, w, h, this.frame, this.caption);

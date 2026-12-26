@@ -15,7 +15,8 @@ import { Slap } from './Slap.js';
 import { Pan, AREAS, BENCH } from './Pan.js';
 import { bath } from './bays/bath.js';
 import { closet } from './bays/closet.js';
-import { Stare, partAt } from '../wardrobe/stare.js';
+import { wardrobe } from '../wardrobe/Wardrobe.js';
+import { Stare, Toes, onFeet, partAt } from '../wardrobe/stare.js';
 import { basement, DEEP, HALF } from './bays/basement.js';
 import { hunt } from './bays/fandom.js';
 import { den } from './bays/den.js';
@@ -48,7 +49,8 @@ const REACH = 1.7;            // how much further the lab moves than the hand th
 const AIR = new THREE.Color(0x15161c), DIM = new THREE.Color(0.16, 0.12, 0.10); // DIM: the side of the room we look in from, for what mirrors it
 const GRAB_PX = 34;           // how far off a part a press may land and still pick it up
 /** How to look at what she is changing: how high, how far off, and which way she turns. */
-const VIEWS = { all: [1.13, 3.5, 0.25], legs: [0.6, 2.1, 0.45], head: [1.6, 1.45, 0.3], board: [1.12, 2.5, Math.PI - 0.35], wings: [1.25, 3.3, Math.PI - 0.4] };
+const VIEWS = { all: [1.13, 3.5, 0.25], legs: [0.6, 2.1, 0.45], head: [1.6, 1.45, 0.3], board: [1.12, 2.5, Math.PI - 0.35], wings: [1.25, 3.3, Math.PI - 0.4], tail: [0.98, 2.1, Math.PI - 0.62] };
+const NEAR = 0.3; // m, the closest to her feet in the closet
 const FACING = -Math.PI / 2 + 0.16; // the board's nose to the left, a little toward us
 const LEVEL = { along: 0.035, across: 0.012 }; // m the balance point may sit off centre and still count as level
 
@@ -216,7 +218,7 @@ export class Lab {
   }
 
   leave() {
-    this.active = false; this.stopWaxing(); this.ask(false); this.breakOff(); this.tuner?.close(); this.dressing = null; this.zoom = 0; this.below = false; this.depth = 0; this.closet.dress(false);
+    this.active = false; if (this.fine) { this.fine = false; wardrobe.close(null); } this.stopWaxing(); this.ask(false); this.breakOff(); this.tuner?.close(); this.dressing = null; this.zoom = 0; this.below = false; this.depth = 0; this.closet.dress(false);
     this.slap.stop();
     this.letGo();
     this.drop();
@@ -258,18 +260,30 @@ export class Lab {
   dress() {
     if (this.dressing || this.slap.on || this.tale) return;
     this.pan.go(AREAS.findIndex((a) => a.id === 'closet')); this.arrive();
-    const d = this.dressing = { view: 'all', turn: 0, y: null, far: null, fingers: new Map(), stare: new Stare() }; this.close = null; this.closet.dress(true); this.sound.rec('whoosh', 0.2, 0.7);
-    this.onDress({ onView: (view) => { d.view = view; d.turn = 0; d.y = d.far = null; }, onPose: (pose) => { const eye = this.camera.aspect < 1 && POSES.find((p) => p.id === pose)?.eye; this.closet.pose = pose; d.turn = 0; if (eye) { d.y = eye; d.far = VIEWS.all[1]; d.led = true; } else if (d.led) { d.y = d.far = null; d.led = false; } }, onClose: () => { this.dressing = null; this.closet.dress(false); } });
+    const d = this.dressing = { view: 'all', turn: 0, y: null, far: null, fingers: new Map(), stare: new Stare(), toes: new Toes() }; this.close = null; this.closet.dress(true); this.sound.rec('whoosh', 0.2, 0.7);
+    this.onDress({ onFeet: () => this.kneel(), onView: (view) => { d.view = view; d.turn = 0; d.y = d.far = null; d.foot = null; }, onPose: (pose) => { const eye = this.camera.aspect < 1 && POSES.find((p) => p.id === pose)?.eye; this.closet.pose = pose; d.turn = 0; if (eye) { d.y = eye; d.far = VIEWS.all[1]; d.led = true; } else if (d.led) { d.y = d.far = null; d.led = false; } }, onClose: () => { this.dressing = null; this.closet.dress(false); } });
   }
   /** How tall what the closet's camera sees is, that far from her. */
   tallAt(far) { return 2 * Math.tan(THREE.MathUtils.degToRad(20)) * far * (this.camera.aspect < 1 ? 1.6 : 1); }
   /** Closer to her in the closet (`by` under 1) or further off. What is at that height of the screen stays there. */
   lean(by, at = null) {
-    const d = this.dressing, mid = this.camera.aspect < 1 ? 0.31 : 0.5, was = d.far ?? VIEWS[d.view][1], far = THREE.MathUtils.clamp(was * by, 0.6, 3.5), from = d.y ?? VIEWS[d.view][0];
+    const d = this.dressing, mid = this.camera.aspect < 1 ? 0.31 : 0.5, was = d.far ?? VIEWS[d.view][1], from = d.y ?? VIEWS[d.view][0], far = THREE.MathUtils.clamp(was * by, this.nearest(from), 3.5);
     d.far = far; d.y = from; this.rise(at === null ? 0 : (mid - at / this.size.h) * (this.tallAt(was) - this.tallAt(far)));
   }
   /** Up or down her, metres. */
-  rise(dy) { const d = this.dressing; d.far ??= VIEWS[d.view][1]; d.y = THREE.MathUtils.clamp((d.y ?? VIEWS[d.view][0]) + dy, 0.08, 1.75); document.body.classList.add('closet-moved'); }
+  rise(dy) { const d = this.dressing; d.far ??= VIEWS[d.view][1]; d.y = THREE.MathUtils.clamp((d.y ?? VIEWS[d.view][0]) + dy, 0.06, 1.75); d.far = Math.max(d.far, this.nearest(d.y)); document.body.classList.add('closet-moved'); }
+  /** How near the camera may come at that height: a good deal nearer at her feet. */
+  nearest(y) { return THREE.MathUtils.lerp(NEAR, 0.6, THREE.MathUtils.smoothstep(y, 0.2, 0.42)); }
+  /** Straight down to her feet, or back up from them. */
+  kneel() { const d = this.dressing; if (!d) return; if (this.atFeet() > 0.3) { d.y = d.far = null; d.turn = 0; } else { d.y = 0.09; d.far = 0.42; d.turn = 0.35; document.body.classList.add('closet-moved'); } }
+  /** 0: not looking closely at her feet. 1: as near as it goes. */
+  atFeet() { const d = this.dressing; return d?.far ? THREE.MathUtils.clamp((0.75 - d.far) / (0.75 - NEAR), 0, 1) * (1 - THREE.MathUtils.smoothstep(d.y, 0.26, 0.42)) : 0; }
+  /** The middle of the foot that is nearer to him. It changes over only when the other is clearly nearer. */
+  foot(out) {
+    const d = this.dressing, her = this.closet.her; let best = null;
+    for (const n of ['footL', 'footR']) { const b = her.group.getObjectByName(n); if (!b) continue; b.getWorldPosition(_p); _p.x += 0.07 * Math.sin(her.heading); _p.z += 0.07 * Math.cos(her.heading); const z = _p.z + (d.foot === n ? 0.05 : 0); if (!best || z > best.z) { best = { z, n }; out.copy(_p); } }
+    if (best) d.foot = best.n; return !!best;
+  }
   /** What of her is being looked at: under the mouse, or in the middle once the camera has been brought close. */
   gaze(y, far) {
     const d = this.dressing, her = this.closet.her; if (this.spin || !her.model || this.zoom < 0.9) return null;
@@ -296,12 +310,14 @@ export class Lab {
     if (this.tuned) return this.listen(dt);
     if (this.eye) return this.see(dt);
     const d = this.dressing, k = 1 - Math.exp(-(this.calm ? 30 : 5) * dt); this.zoom += ((d ? 1 : 0) - this.zoom) * k; if (!d && this.zoom < 0.002) { this.zoom = 0; this.close = null; }
-    if (this.closet.her.pack) this.closet.her.pack.visible = !(d?.view === 'wings' || (d?.far && d.far < 1.9 && d.view !== 'board')); // she puts her board down when he comes close
-    if (!d) return;
+    if (this.closet.her.pack) this.closet.her.pack.visible = !(d?.view === 'wings' || d?.view === 'tail' || (d?.far && d.far < 1.9 && d.view !== 'board')); // she puts her board down when he comes close
+    if (!d) { if (this.fine) this.fine = wardrobe.close(null); return; }
+    { const h = this.tallAt(d.far ?? VIEWS[d.view][1]), on = this.zoom > 0.6 && h < (this.fine ? 1.5 : 1.3), her = this.closet.her; if (on) wardrobe.close(her.model, her.face?.material.map); else if (this.fine) wardrobe.close(null); this.fine = on; } // she is made finer for whoever comes close
     this.quiet = 0;
     const [y0, far0, turn] = VIEWS[d.view], y = d.y ?? y0, far = d.far ?? far0, her = this.closet.her, tall = this.camera.aspect < 1, t = Math.tan(THREE.MathUtils.degToRad(20)), reach = far * (tall ? 1.6 : 1), x = this.closet.x + her.position.x, z = her.position.z;
-    her.heading += turnTo(her.heading, turn + d.turn) * k; const caught = d.stare.look(this.gaze(y, far), dt, !this.line && !this.queue.length && this.closet.look.costume !== 'campus'); if (caught) { this.aside([...caught, 'Talk']); d.face = [caught[1], 4]; } if (d.face && (d.face[1] -= dt) < 0) d.face = null; her.mood = d.face?.[0] ?? 'smug';
+    her.heading += turnTo(her.heading, turn + d.turn) * k; const low = this.atFeet(), quiet = !this.line && !this.queue.length && wardrobe.look.costume !== 'campus' && this.zoom > 0.9, caught = d.toes.look(low, onFeet(wardrobe.look), dt, quiet) ?? d.stare.look(low > 0.25 ? null : this.gaze(y, far), dt, quiet); if (caught) { this.aside([...caught, 'Talk']); d.face = [caught[1], 4]; } if (d.face && (d.face[1] -= dt) < 0) d.face = null; her.mood = d.face?.[0] ?? 'smug';
     const cx = x - (tall ? 0 : Math.min(0.4, 424 / this.size.w) * t * this.camera.aspect * reach), to = _v.set(cx, y + (tall ? 0.25 : 0), z + reach), at = _w.set(cx, tall ? y - 0.38 * t * reach : y, z);
+    if (low > 0 && this.foot(_s)) { const u = THREE.MathUtils.smoothstep(low, 0, 0.5), dx = (_s.x - x) * u, dz = (_s.z - z) * u; to.x += dx; at.x += dx; to.z += dz; at.z += dz; to.y += 0.5 * reach * u; } // over to the nearer one, and a little down onto it
     if (!this.close) this.close = { from: to.clone(), at: at.clone() }; else { this.close.from.lerp(to, k); this.close.at.lerp(at, k); }
   }
   /** Part of the way (`zoom`) from where the camera is to that. */

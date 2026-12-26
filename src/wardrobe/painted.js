@@ -51,16 +51,29 @@ const STUCK = `
         float clump = 0.55 * pNoise(sq * 0.55) + 0.3 * pNoise(sq * 1.7 + 11.0) + 0.15 * pHash(floor(sq * 3.2)), lies = clump + 0.34 * up + 0.10;
         float on = smoothstep(1.08 - 0.60 * uSnowed, 1.24 - 0.60 * uSnowed, lies); diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.60, 0.68, 0.84), vec3(0.93, 0.95, 0.99), smoothstep(0.35, 0.9, clump + 0.25 * up)), on * 0.95);
       }`;
+/**
+ * What is only to be seen from close by, by kind: `h` is how high it stands (m, for the light to catch), `tone` what it does to the colour. `q` is
+ * where on her in mm, `n1` comes in from about 1.5 m and `n2` from half that. None of it is worked out further off, or on anybody else.
+ */
+const WEAVE = `vec2 th = q / 1.7; float over = mod(floor(th.x) + floor(th.y), 2.0); vec2 r = abs(fract(th) - 0.5); float yarn = 1.0 - 2.0 * mix(r.x, r.y, over); // over one, under one
+        float fold = pNoise(q * 0.045 + 5.0) + 0.5 * pNoise(q * 0.13 + 31.0); h = 0.00016 * yarn * n2 + 0.0011 * fold * n1; tone *= 1.0 + (0.20 * (yarn - 0.5) + 0.10 * (pHash(floor(th)) - 0.5)) * n2 + 0.10 * (fold - 0.75) * n1;`;
+const CLOSE = {
+  cloth: WEAVE, linen: WEAVE,
+  skin: `float pore = pNoise(q * 1.5) * 0.6 + pNoise(q * 3.1 + 9.0) * 0.4, flush = pNoise(q * 0.035 + 3.0), mole = pHash(floor(q / 21.0) + 7.0); vec2 mq = fract(q / 21.0) - 0.3 - 0.4 * vec2(pHash(floor(q / 21.0) + 1.0), pHash(floor(q / 21.0) + 2.0));
+        h = 0.00005 * pore * n2; tone *= mix(vec3(1.0), mix(vec3(0.97, 0.985, 1.0), vec3(1.05, 0.965, 0.94), flush), n1) * (1.0 + 0.07 * (pore - 0.5) * n2); tone *= 1.0 - 0.38 * step(0.965, mole) * (1.0 - smoothstep(0.022, 0.050, length(mq))) * n1;`,
+  hair: `vec2 st = vec2(q.x + 2.5 * pNoise(vec2(q.x * 0.10, q.y * 0.030)), q.y); float one = pNoise(vec2(st.x * 1.7, st.y * 0.020)), lock = pNoise(vec2(st.x * 0.42 + 13.0, st.y * 0.012)); h = 0.00030 * one * n2 + 0.0008 * lock * n1; tone *= 1.0 + 0.62 * (one - 0.5) * n2 + 0.50 * (lock - 0.5) * n1;`,
+  leather: `vec2 g1 = q * 0.62; float bump = abs(pNoise(g1) - 0.5) * 2.0, crack = abs(pNoise(g1 * 0.32 + 4.0) - 0.5) * 2.0; h = 0.00030 * bump * n2 + 0.0005 * smoothstep(0.0, 0.25, crack) * n1; tone *= 1.0 + 0.22 * (bump - 0.4) * n2 - 0.22 * (1.0 - smoothstep(0.0, 0.10, crack)) * n1;`,
+};
 /** `folk` geometry says for every corner how bare it is (skin is painted softly) and whose it is, so no two wear the same marks: see `folk` below. */
 function brush(material, kind) {
-  const k = KINDS[kind], before = material.onBeforeCompile, f = (n) => n.toFixed(4);
+  const near = CLOSE[kind], k = KINDS[kind], before = material.onBeforeCompile, f = (n) => n.toFixed(4);
   material.onBeforeCompile = (sh, gl) => {
     before?.call(material, sh, gl); sh.uniforms.uPainted = painted.on; sh.uniforms.uSnowed = SNOWED;
     if (kind === 'linen') sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 cut;');
     if (kind === 'cloth') { sh.uniforms.uFlap = FLAP; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 smoothed; uniform vec4 uFlap;').replace(...LOOSE); }
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vPaintP, vPaintN; varying vec2 vPaintWho; ${kind === 'folk' ? 'attribute vec2 paintWho;' : ''}`).replace('#include <begin_vertex>', '#include <begin_vertex>\nvPaintP = ' + (kind === 'linen' ? 'cut' : 'position') + '; vPaintN = normal; vPaintWho = ' + ({ folk: 'paintWho', crowd: 'vec2(0.0, float(gl_InstanceID) * 3.0)' }[kind] ?? 'vec2(0.0)') + ';');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec3 vPaintP, vPaintN; varying vec2 vPaintWho; uniform float uPainted, uSnowed;
+      varying vec3 vPaintP, vPaintN; varying vec2 vPaintWho; uniform float uPainted, uSnowed; float pHigh = 0.0;
       float pHash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
       float pNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(pHash(i), pHash(i + vec2(1, 0)), f.x), mix(pHash(i + vec2(0, 1)), pHash(i + 1.0), f.x), f.y); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
@@ -70,18 +83,23 @@ function brush(material, kind) {
         ${kind === 'linen' ? 'puv = vPaintP.xy;' : ''}
         puv = floor(vPaintWho.y + 0.5) * 17.0 + puv / vec2(${f(k.cell)}, ${f(k.cell * k.tall)});
         float fine = 1.0 - smoothstep(0.45, 1.3, max(length(dFdx(puv)), length(dFdy(puv)))); // too far off to see the squares: only the big patches stay
-        vec2 cell = floor(puv), soft = mix(puv, cell, fine);
+        ${near ? `float px = max(length(dFdx(vPaintP)), length(dFdy(vPaintP))) * 1000.0, n1 = 1.0 - smoothstep(0.7, 1.7, px), n2 = 1.0 - smoothstep(0.25, 0.75, px); // mm to a pixel` : 'const float n1 = 0.0, n2 = 0.0;'}
+        vec2 cell = floor(puv), soft = mix(puv, cell, fine); if (n1 > 0.0) { vec2 small = floor(puv * 5.0) / 5.0; soft = mix(soft, small, n1); cell = mix(cell, small, step(0.5, n1)); } // a finer brush
         float patchy = pNoise(soft * 0.115), dab = pNoise(soft * 0.37 + 19.0), grain = pHash(cell + 3.0);
         float light = 0.5 + 0.5 * dot(pn, vec3(0.18, 0.52, 0.83)); // the light the painter had in mind: from the front and above
         float v = 0.78 * light * light + 0.27 * patchy + 0.17 * dab + (0.08 * (grain - 0.5)) * fine - 0.08;
-        v = mix(v, (floor(v * 6.0) + 0.5) / 6.0, 0.8);
+        v = mix(v, (floor(v * 6.0) + 0.5) / 6.0, 0.8 - 0.6 * n1);
         float lum = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)), top = 1.0 + ${f(k.high)} * mix(2.3, 0.38, smoothstep(0.015, 0.22, lum));
         vec3 tone = diffuseColor.rgb * mix(${f(k.low)}, top, smoothstep(0.2, 0.92, v));
         float moss = step(0.60, pNoise(soft * 0.16 + 41.0)) * step(0.42, dab), rust = step(0.70, pNoise(soft * 0.21 + 77.0)) * step(0.5, pHash(cell + 9.0) * fine + 0.5 * (1.0 - fine));
         tone *= mix(vec3(1.0), mix(vec3(0.90, 0.96, 1.14), vec3(1.10, 1.02, 0.90), v), ${f(k.tint)}); // cool where it is dark, warm where it is light
         tone *= mix(vec3(1.0), vec3(0.74, 1.10, 0.88), moss * ${f(0.8 * k.tint)}); tone *= mix(vec3(1.0), vec3(1.34, 0.92, 0.74), rust * ${f(0.7 * k.tint)});
+        ${near ? `if (n1 > 0.0) { vec2 q = puv * vec2(${f(k.cell * 1000)}, ${f(k.cell * k.tall * 1000)}); float h = 0.0; ${near} pHigh = h; }` : ''}
         diffuseColor.rgb = mix(tone, diffuseColor.rgb * (0.95 + 0.1 * v), vPaintWho.x);
-      }${/cloth|hair|leather|board/.test(kind) ? STUCK : ''}`).replace(...DRAWN);
+      }${/cloth|hair|leather|board/.test(kind) ? STUCK : ''}`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>${near ? `
+      { vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1), hx = dFdx(pHigh), hy = dFdy(pHigh); // the light catches on it
+        vec3 lean = sign(det) * (hx * r1 + hy * r2); if (abs(det) > 1e-12) normal = normalize(abs(det) * normal - lean * min(1.0, 0.7 * abs(det) / max(1e-12, length(lean)))); }` : ''}`).replace(...DRAWN);
   };
   material.userData.loose = kind === 'cloth'; material.customProgramCacheKey = () => `painted-${kind}-${material.name}`;
   return material;
