@@ -71,7 +71,7 @@ export class Walker {
     this.chest = model.getObjectByName('chest');
     const box = new THREE.Box3().setFromObject(this.board);
     this.board.position.sub(box.getCenter(new THREE.Vector3())); // so it turns about its middle
-    this.pack = new THREE.Group();
+    this.pack = new THREE.Group(); this.pack.name = 'PACK';
     this.pack.add(this.board);
     model.add(this.pack);
     this.group.updateWorldMatrix(true, true);

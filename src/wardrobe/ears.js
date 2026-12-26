@@ -42,6 +42,15 @@ export function tail({ long, bones, r, tip, fluff = 0 }, color) {
   for (let i = 0; i < rows; i++) { const a = ring(i), b = ring(i + 1); for (let n = 0; n < round; n++) { const m = (n + 1) % round; tri(a[n], b[m], a[m]); tri(a[n], b[n], b[m]); } } const a = ring(0), b = ring(rows); for (let n = 1; n < round - 1; n++) { tri(a[0], a[n], a[n + 1]); tri(b[0], b[n + 1], b[n]); }
   return geometry(p, c, { j, w });
 }
+/** A unicorn's horn, standing on (0, 0): wound round and round, to a point. `kind`: its colour (styles.js). */
+const HORNS = { pearl: ['#f4ecdf', '#d9c3a6'], gold: ['#eebf52', '#c48a2a'], pink: ['#f7b3d0', '#e07aa8'], ice: ['#c4e6f7', '#82b9de'], black: ['#3a3742', '#1c1a22'] }, RAINBOW = ['#f26d8d', '#f7a45a', '#f7dc5a', '#7fd39a', '#6cb8ee', '#a884e0'];
+export function horn(kind, long = 0.215, wide = 0.0215) {
+  const rows = 64, round = 18, turns = 5.5, p = [], c = [], a = new THREE.Color(), b = new THREE.Color(), groove = (u, n) => { const f = (n / round + u * turns) % 1; return Math.sin(Math.PI * f) ** 0.55; }; // 0 in the groove, 1 on the ridge
+  const at = (i, n) => { const u = i / rows, r = wide * (1 - u) ** 0.92 * (0.80 + 0.20 * groove(u, n)) + 0.0004, q = (n / round) * Math.PI * 2; return [Math.cos(q) * r, u * long, Math.sin(q) * r, u, groove(u, n)]; };
+  const tone = (u, g) => { if (kind === 'rainbow') { const f = Math.min(0.999, u) * (RAINBOW.length - 1), k = Math.floor(f); a.set(RAINBOW[k]).lerp(b.set(RAINBOW[k + 1]), f - k); return a.multiplyScalar(0.72 + 0.28 * g); } const [hi, lo] = HORNS[kind] ?? HORNS.pearl; return a.set(lo).lerp(b.set(hi), g); };
+  for (let i = 0; i < rows; i++) for (let n = 0; n < round; n++) { const q = [at(i, n), at(i + 1, n), at(i + 1, n + 1), at(i, n + 1)]; for (const k of [0, 1, 2, 0, 2, 3]) { const v = q[k]; p.push(v[0], v[1], v[2]); const { r, g, b: d } = tone(v[3], v[4]); c.push(r, g, d); } }
+  return geometry(p, c);
+}
 /** A rabbit's: a ball of fluff. */
 export function puff(r, color) {
   const g = new THREE.IcosahedronGeometry(r, 4), p = g.attributes.position, c = [], fur = new THREE.Color(color).lerp(new THREE.Color('#ffffff'), 0.35); for (let i = 0; i < p.count; i++) { const x = p.getX(i) / r, y = p.getY(i) / r, z = p.getZ(i) / r, k = 1 + 0.075 * Math.sin(x * 11 + y * 7) * Math.sin(y * 13 - z * 5) + 0.05 * Math.sin(z * 17 + x * 9); p.setXYZ(i, x * r * k, y * r * k, z * r * k * 0.9); c.push(fur.r, fur.g, fur.b); } g.deleteAttribute('uv'); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.computeVertexNormals(); return g;
@@ -50,16 +59,17 @@ export function puff(r, color) {
 const _m = new THREE.Matrix4();
 /** What of these one model of hers has on. `head`: her head's mesh, the ears go where it does; `at`: { top, back }: how high she reaches over a spot (x, z), hair and hat and all, and how far back she reaches at her waist. */
 export class Critter {
-  constructor(ears, back, color, head, at, soft) {
+  constructor(ears, back, color, head, at, soft, horned = null) {
     this.t = 0; this.twitch = 3; this.swing = this.lag = 0; this.parts = []; const material = this.material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide }); material.name = 'CRITTER'; material.onBeforeCompile = soft; brush(material, 'hair');
     const { bones, boneInverses } = head.skeleton, tie = (name, bind) => { const n = bones.findIndex((b) => b.name === name), g = new THREE.Group(); g.name = 'CRITTER'; _m.copy(boneInverses[n]).multiply(bind).decompose(g.position, g.quaternion, g.scale); bones[n].add(g); this.parts.push(g); return g; }, put = (m, on) => { m.castShadow = m.receiveShadow = true; m.frustumCulled = false; on.add(m); outline(m); return m; };
     this.ears = !EARS[ears] ? [] : EARS[ears].map((e, i) => { const s = i ? -1 : 1, g = new THREE.Group(), on = (this.crown ??= tie('head', head.bindMatrix)); g.position.set(s * e.at[0], at.top(s * e.at[0], e.at[2]), e.at[2]); g.rotation.set(e.fold ? 0.05 : -0.04, -s * 0.18, -s * e.lean, 'YZX'); put(new THREE.Mesh(ear(e, color), material), g).name = 'EAR'; on.add(g); return { s, g, x: g.rotation.x, z: g.rotation.z }; });
+    if (horned) { const g = new THREE.Group(), m = this.shine = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.35, metalness: horned === 'gold' ? 0.25 : 0 }); m.name = 'CRITTER_horn'; m.onBeforeCompile = soft; brush(m, 'board'); g.position.set(0, at.top(0, 0.070) - 0.016, 0.070); g.rotation.x = 0.52; put(new THREE.Mesh(horn(horned), m), g).name = 'HORN'; (this.crown ??= tie('head', head.bindMatrix)).add(g); }
     const T = this.kind = TAILS[back]; this.chain = []; if (!T) return; const root = new THREE.Group(); tie('hips', head.userData.bind ?? head.bindMatrix).add(root); root.position.set(0, 1.005, at.back); this.root = root;
     if (T.ball) { root.position.y = 0.965; root.position.z -= T.ball * 0.55; put(new THREE.Mesh(puff(T.ball, color), material), root).name = 'TAIL'; return; }
     const step = T.long / T.bones, inverses = []; let on = root; for (let i = 0; i < T.bones; i++) { const b = new THREE.Bone(); if (i) b.position.y = -step; on.add(b); this.chain.push(b); inverses.push(new THREE.Matrix4().makeTranslation(0, i * step, 0)); on = b; }
     const m = new THREE.SkinnedMesh(tail(T, color), material); m.name = 'TAIL'; m.bind(new THREE.Skeleton(this.chain, inverses), new THREE.Matrix4()); put(m, root); this.update(0, {});
   }
-  get meshes() { const out = []; for (const g of this.parts) g.traverse((o) => { if (o.isMesh && /^(EAR|TAIL)$/.test(o.name)) out.push(o); }); return out; }
+  get meshes() { const out = []; for (const g of this.parts) g.traverse((o) => { if (o.isMesh && /^(EAR|TAIL|HORN)$/.test(o.name)) out.push(o); }); return out; }
   /** `speed`, m/s; `air`: she is off the ground; `calm`: as little as can be. */
   update(dt, { air = false, speed = 0, calm = false }) {
     this.t = (this.t + dt) % 1000; const t = this.t, fast = smoothstep(speed, 3, 20); if ((this.twitch -= dt) < -0.35) this.twitch = 2.5 + 4 * Math.abs(Math.sin(t * 7.3)); const flick = this.twitch < 0 && !calm ? Math.sin((-this.twitch / 0.35) * Math.PI * 3) * 0.16 : 0;
@@ -67,5 +77,5 @@ export class Critter {
     if (!this.root) return; const T = this.kind; if (T.ball) { this.root.rotation.z = calm ? 0 : 0.10 * Math.sin(t * 9) * Math.max(0, Math.sin(t * 0.9)); return; }
     this.lag += ((air ? 1 : 0) - this.lag) * (1 - Math.exp(-6 * dt)); const wave = calm ? 0.25 : 1; this.chain.forEach((b, i) => { const u = i / (T.bones - 1), sway = T.sway * wave * (0.35 + u) * (1 + 0.5 * fast) * Math.sin(t * (1.7 + 3 * fast) - u * 2.6); b.rotation.set(i ? T.curl(u) * lerp(1, 0.35, fast) * lerp(1, 0.6, this.lag) : T.start, 0, i ? sway : 0.16 * wave * Math.sin(t * 1.7)); });
   }
-  remove() { for (const m of this.meshes) { erase(m); m.geometry.dispose(); m.skeleton?.dispose(); } this.material.dispose(); for (const g of this.parts) g.removeFromParent(); }
+  remove() { for (const m of this.meshes) { erase(m); m.geometry.dispose(); m.skeleton?.dispose(); } this.material.dispose(); this.shine?.dispose(); for (const g of this.parts) g.removeFromParent(); }
 }

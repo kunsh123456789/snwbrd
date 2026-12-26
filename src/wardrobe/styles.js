@@ -1,5 +1,7 @@
 import { EGGS } from './eggs.js';
-import { BEACH_ROWS, SET_ROW, SETS, SWIM_KEYS, SWIM_ROWS } from './swimsets.js';
+import { LEGS, LEG_ROWS } from './legs.js';
+import { ARM_ROWS, TRINKETS, WREATH_ROWS } from './trinkets.js';
+import { BEACH_ROWS, NAIL_ROWS, SET_ROW, SETS, SWIM_KEYS, SWIM_ROWS } from './swimsets.js';
 
 /** What is in Lily's closet. The first of every list is what she always wears. Colours are [id, name, colour]; null leaves hers as it is. */
 export const DYES = [['black', 'Black', null], ['white', 'White', '#e8e6e2'], ['cherry', 'Cherry', '#b3202c'], ['orange', 'Orange', '#d9651d'], ['butter', 'Butter', '#e6bf4b'], ['forest', 'Forest', '#2c6242'], ['ice', 'Ice', '#7fb9dc'], ['cobalt', 'Cobalt', '#2a4bb0'], ['lilac', 'Lilac', '#a585d6'], ['pink', 'Pink', '#e2648f']];
@@ -18,7 +20,9 @@ export const TABS = [
     { key: 'pants', name: 'Colour', dyes: DYES }] },
   { name: 'Hat', view: 'head', rows: [
     { key: 'hat', name: 'Style', options: [['none', 'No hat'], ['beanie', 'Beanie'], ['pom', 'Bobble hat'], ['cat', 'Cat ears'], ['goggles', 'Goggles'], ['headband', 'Ear warmer'], ['headphones', 'Headphones'], ['cap', 'Cap'], ['beret', 'Beret'], ['flaps', 'Hat with flaps'], ['longcap', 'Sleeping cap'], ['pig', 'Pig hat'], ['bunny', 'Bunny ears'], ['santa', 'Christmas hat']] },
-    { key: 'hatdye', name: 'Colour', dyes: DYES, when: (l) => l.hat !== 'none' }] },
+    { key: 'hatdye', name: 'Colour', dyes: DYES, when: (l) => l.hat !== 'none' }, ...WREATH_ROWS] },
+  { name: 'Arms', view: 'arms', rows: ARM_ROWS },
+  { name: 'Legs', view: 'legs', rows: LEG_ROWS },
   { name: 'Extras', view: 'head', rows: [
     { key: 'extra', name: 'Wear', options: [['none', 'Nothing'], ['scarf', 'Scarf'], ['shades', 'Sunglasses'], ['both', 'Both'], ['stripes', 'Striped scarf'], ['cowl', 'Chunky cowl'], ['hearts', 'Heart sunglasses']] },
     { key: 'extradye', name: 'Scarf colour', dyes: DYES, when: (l) => !['none', 'shades', 'hearts'].includes(l.extra) },
@@ -28,6 +32,8 @@ export const TABS = [
     { key: 'wings', name: 'On her back', options: [['none', 'No wings'], ['cardboard', 'Cardboard wings'], ['butterfly', 'Butterfly wings'], ['devil', 'Devil wings'], ['fairy', 'Fairy wings'], ['angel', 'Angel wings']] }] },
   { name: 'Ears & tail', view: 'head', rows: [
     { key: 'ears', name: 'Ears', view: 'head', options: [['none', 'Just hers'], ['cat', 'Cat ears'], ['bunny', 'Bunny ears'], ['lop', 'Bunny ears, one folded']] },
+    { key: 'horn', name: 'Horn', view: 'head', options: [['none', 'No horn'], ['unicorn', 'Unicorn horn']] },
+    { key: 'horndye', name: 'Horn colour', dyes: [['pearl', 'Pearl', '#f4ecdf'], ['gold', 'Gold', '#eebf52'], ['rainbow', 'Rainbow', 'linear-gradient(90deg,#f26d8d,#f7c95a,#7fd39a,#6cb8ee,#a884e0)'], ['pink', 'Pink', '#f29ac0'], ['ice', 'Ice blue', '#a6d8f2'], ['black', 'Black', '#2a2830']], when: (l) => l.horn !== 'none' },
     { key: 'tail', name: 'Tail', view: 'tail', options: [['none', 'No tail'], ['cat', 'Cat tail'], ['bunny', 'Bunny tail'], ['fox', 'Fox tail']] },
     { key: 'furdye', name: 'Fur', dyes: [['match', 'Like her hair', null], ['black', 'Black', '#1b1a20'], ...DYES.slice(1), ['ginger', 'Ginger', '#c46a2a'], ['grey', 'Grey', '#85848c']], when: (l) => l.ears !== 'none' || l.tail !== 'none' }] },
   { name: 'Hair', view: 'head', rows: [
@@ -36,14 +42,14 @@ export const TABS = [
     { key: 'board', name: 'Design', options: [['peaks', 'Peaks'], ['sunset', 'Sunset'], ['checker', 'Checkerboard'], ['flames', 'Flames'], ['berry', 'Strawberry'], ['aurora', 'Northern lights'], ['piggy', 'Piggy'], ['pizza', 'Pizza'], ['koi', 'Koi pond'], ['mixtape', 'Mixtape'], ['sushi', 'Sushi'], ['circuit', 'Circuit board'], ['shark', 'Shark'], ['wave', 'The big wave'], ['galaxy', 'Galaxy'], ['tarot', 'The Moon'], ['star_pig', 'Star pig'], ['star_fox', 'Star fox'], ['star_skier', 'Star skier'], ['star_wheel', 'Star wheel'], ['star_heart', 'Star heart'], ['star_crown', 'Star crown'], ['gold', 'Pure gold']] },
     { key: 'ride', name: 'In the village', options: [['board', 'Her board'], ['sledge', 'Wooden sledge']] }] },
   { name: 'Costumes', view: 'all', rows: [
-    { key: 'costume', name: 'The whole thing', options: [['none', 'No costume'], ['labday', 'Lab coat'], ['magik', 'Magik (winter)'], ['gwenpool', 'Gwenpool (winter)'], ...Object.entries(EGGS).flatMap(([id, e]) => [[id, e.name], ...Object.entries(WITH).filter(([, w]) => w[0] === id).map(([k, w]) => [k, w[1]])])] },
+    { key: 'costume', name: 'The whole thing', options: [['none', 'No costume'], ['labday', 'Lab coat'], ['magik', 'Magik (winter)'], ['gwenpool', 'Gwenpool (winter)'], ['goddess', 'Greek goddess'], ...Object.entries(EGGS).flatMap(([id, e]) => [[id, e.name], ...Object.entries(WITH).filter(([, w]) => w[0] === id).map(([k, w]) => [k, w[1]])])] },
     { key: 'mask', name: 'Goggles', options: [['on', 'Goggles down'], ['off', 'Goggles up']], when: (l) => l.costume === 'nightsilk' }] },
   { name: 'Swimwear', view: 'all', swim: true, rows: [SET_ROW, ...SWIM_ROWS] },
-  { name: 'Beach', view: 'all', swim: true, rows: BEACH_ROWS },
+  { name: 'Beach', view: 'all', swim: true, rows: [...BEACH_ROWS, ...NAIL_ROWS] },
   { name: 'Poses', view: 'all', rows: [], poses: true }, // filled from poses.js; not part of the look, and not saved
 ];
 /** What has to be found first, and what a costume leaves alone: picking anything else takes it off. */
-export const SECRET = 'gwenpool', LOCKED = new Set([SECRET, ...Object.keys(EGGS), ...Object.keys(WITH)]), UNDER = new Set(['costume', 'board', 'mask', 'ride', 'wings', 'ears', 'tail', 'furdye']);
+export const SECRET = 'gwenpool', LOCKED = new Set([SECRET, ...Object.keys(EGGS), ...Object.keys(WITH)]), UNDER = new Set(['costume', 'board', 'mask', 'ride', 'wings', 'ears', 'tail', 'furdye', 'horn', 'horndye', 'toenails', ...TRINKETS, ...LEGS]);
 /** What the shops in the village sell for her (shop/goods.js): `key.id` of it. */
 export const WOOLLENS = new Set(['hat.flaps', 'hat.longcap', 'hat.pig', 'extra.stripes', 'extra.cowl', 'gloves.fingers', 'gloves.fluffy', 'ride.sledge', 'pattern.stars', 'pattern.leopard', 'hat.bunny', 'extra.hearts', 'board.pizza', 'board.koi', 'board.mixtape', 'board.sushi', 'board.circuit', 'board.shark', 'board.wave', 'board.galaxy', 'board.tarot', 'wings.cardboard', 'wings.butterfly', 'wings.devil', 'wings.fairy', 'wings.angel']);
 /** Boards nobody sells: under the stars, and under the ground (resort/live). */
@@ -63,6 +69,8 @@ export const SAYS = {
   Trousers: [['Do they come with a runway?', 'smug'], ['Comfy AND cute? Rude to everyone else, really.', 'happy'], ['Can I ride in these? I can ride in anything.', 'wink']],
   Hat: [['If this ruins my hair, we\'re having words.', 'eyeroll'], ['Cute. I hate how cute.', 'happy'], ['My ears say thank you. I don\'t.', 'smug']],
   Extras: [['A little something extra. Like me.', 'wink'], ['Subtle. I don\'t do subtle, but fine.', 'eyeroll']],
+  Legs: [['Longest things I own. After my *lists*.', 'smug'], ['One sock always vanishes. It\'s living a better life.', 'eyeroll'], ['Warm knees, warm heart. It\'s science.', 'content']],
+  Arms: [['Three hair ties. Zero hair ties by lunch. It\'s a *law*.', 'eyeroll'], ['Gold on my arm. Wax under my nails. Balance.', 'smug'], ['It jingles when I\'m right. Hear that?', 'wink']],
   Wings: [['Fell from heaven? No. I *rode*.', 'smug'], ['They don\'t lift anything. Apart from your mood.', 'wink'], ['Stroke them the right way. *With* the grain.', 'smug']],
   'Ears & tail': [['Say "here, kitty" and I *will* scratch.', 'smug'], ['It\'s not a costume. It\'s a *personality*.', 'wink'], ['Touch the fur and lose the hand.', 'smug'], ['I\'m still top of the food chain. I just have better ears.', 'content']],
   Hair: [['Careful with the hair. That\'s a national treasure.', 'smug'], ['...Okay, wow. Good job[, @]!', 'joy'], ['New hair, same perfect.', 'smug']],
@@ -110,6 +118,7 @@ export const SAYS = {
   nami: [['The needle says snow. The needle\'s *very* good at this.', 'smug'], ['I can read any map. I can also read your wallet.', 'wink']],
   kim: [['What\'s the sitch?', 'happy'], ['Eight pockets, four gadgets, no plan. Works every time.', 'smug']],
   mononoke: [['I was raised by wolves. It explains the breakfast.', 'smug'], ['Shh. The little white ones in the trees are looking at you.', 'content']],
+  goddess: [['Kneel. ...Or sit. Or bring snacks. Goddesses are *flexible*.', 'smug'], ['Goddess of Snow, Wax and Being Right. The temple shuts at six.', 'joy']],
   labday: [['My work clothes. Outdoors. On a *board*. The coat has never been this happy.', 'joy'], ['If anybody asks, this is a field study.', 'smug']],
   campus: [['Three degrees, one blazer. It\'s seen every library on this mountain. There\'s one.', 'smug'], ['There will be a test. It\'s on *me*. You\'ve had ages to revise.', 'content']],
   suit: [['Let\'s circle back to how good I look.', 'smug'], ['You\'re hired. The hours are terrible. The boss is gorgeous.', 'wink']],

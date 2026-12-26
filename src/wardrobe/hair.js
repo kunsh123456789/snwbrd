@@ -123,6 +123,7 @@ export const DO = {
   bride: { style: 'long', fringe: 'curtain', long: 0.36, sides: 0.24 }, sailor: { style: 'two', high: true, fringe: 'curtain', long: 0.86, sides: 0.18, band: null, thick: 0.85 }, nami: { style: 'long', fringe: 'swept', long: 0.48, sides: 0.24, wavy: 1.3 }, kim: { style: 'long', fringe: 'swept', long: 0.50, sides: 0.26, thick: 1.15 },
   swim: { style: 'long', fringe: 'curtain', long: 0.44, sides: 0.26, wavy: 1.4 }, polka: { style: 'long', fringe: 'curtain', long: 0.66, sides: 0.42, wavy: 1.7, thick: 1.1 }, nightswim: { style: 'long', fringe: 'slick', long: 0.44, wavy: 0.4 }, denim: { style: 'pony', fringe: 'curtain', long: 0.46, sides: 0.24, wavy: 1.3 },
   gingerbread: { style: 'two', curl: 4.6, fringe: 'swept', long: 0.62, thick: 1.0, wide: 0.075, high: true, sides: 0.10, band: '#2f7f4f' },
+  goddess: { style: 'plait', over: 1, fringe: 'curtain', sides: 0.24, long: 0.46, fat: 0.034, band: '#e0aa38' },
   santalily: { style: 'long', fringe: 'swept', long: 0.58, sides: 0.30, wavy: 1.9, thick: 1.15, stripe: '#f0d078', sideColor: '#f0d078' },
   mononoke: { style: 'hidden', fringe: 'curtain', sides: 0.19 }, labday: { style: 'pony', fringe: 'swept', long: 0.38, sides: 0.20 },
   phoenix: { style: 'long', fringe: 'swept', long: 0.52, sides: 0.30, thick: 1.2, wavy: 1.2 }, psylocke: { style: 'long', fringe: 'blunt', long: 0.58, sides: 0.34, sideColor: '#8a3f9c' }, rogue: { style: 'long', fringe: 'swept', long: 0.46, sides: 0.28, wavy: 1.6, thick: 1.15, streak: { color: '#f4f0ea' }, sideColor: '#f1ede6' },

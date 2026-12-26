@@ -25,6 +25,7 @@ import px_smug from '../../assets/textures/pixel_faces/smug.png?base64';
 import px_eyeroll from '../../assets/textures/pixel_faces/eyeroll.png?base64';
 import px_drawl from '../../assets/textures/pixel_faces/drawl.png?base64';
 import { FACE_STYLE } from '../config.js';
+import { clearFace, faces } from '../wardrobe/fine.js';
 
 // Two sets of the same expressions: 'pixel' (tools/pixel_face.py) and the earlier smooth 'painted' ones.
 const STYLES = {
@@ -62,7 +63,7 @@ export class RiderFace {
 
   show(name) {
     const map = this.maps[name];
-    if (map.ready && this.material.map !== map) this.material.map = map;
+    if (!map.ready) return; if (faces.clear) clearFace(map); if (this.material.map !== map) this.material.map = map;
   }
 
   /** What she feels about what is going on. */

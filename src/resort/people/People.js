@@ -5,6 +5,7 @@ import { TERRACE } from '../runs.js';
 import { land } from '../land.js';
 import { Tailor, paintFace, LOOKS } from './bodies.js';
 import { brush, drawn, folk, outline, painted } from '../../wardrobe/painted.js';
+import { closeUp } from '../../wardrobe/fine.js';
 import { CAST } from './cast.js';
 import { Stroll } from './Stroll.js';
 import { Talk } from './Talk.js';
@@ -82,9 +83,11 @@ export class People {
     const l = her && { x: her.position.x, z: her.position.z - TERRACE.z, vx: her.velocity.x, vz: her.velocity.z };
     this.talk.update(Math.min(dt, 0.1), her && Math.abs(her.position.y - TERRACE.y - land(l.x, l.z)) < 1.8 ? l : null, free);
     this.stroll.update(Math.min(dt, 0.1), l); this.life.update(Math.min(dt, 0.1), l); this.frame++;
+    let done = false; // one of them made finer, or put back, in a picture
     this.views.forEach((v, i) => {
       const far = Math.hypot(camera.position.x - v.p.x, camera.position.z - TERRACE.z - v.p.z); if (v.p.spot) return; v.g.visible = far < SEEN; v.late += dt;
       for (const m of v.meshes) { m.castShadow = far < (LITE.value ? 16 : 42); m.ink.visible = far < (LITE.value ? 14 : 30) && painted.on.value > 0.5; }
+      { const want = this.fine && far < (v.fine ? 15 : 12) ? 1 : 0; if (!done && !!want !== !!v.fine && v.g.visible) { v.fine = want; closeUp(v.meshes[0], want); done = true; } }
       const every = LITE.value ? (far > 40 ? 5 : far > 9 && behind(camera, v.p) ? 6 : far > 14 ? 2 : 1) : far > NEAR ? 3 : 1; if (!v.g.visible || (this.frame + i) % every) return;
       this.pose(v, Math.min(v.late, 0.2)); v.late = 0;
     });
