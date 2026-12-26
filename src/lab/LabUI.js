@@ -1,8 +1,10 @@
+import { PartsMenu } from './PartsMenu.js';
+
 const el = (tag, cls, parent, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; parent?.append(e); return e; };
 
 /** The paper on top of the workshop: Lily's speech bubble, the test sheet and a few buttons. */
 export class LabUI {
-  constructor({ choices, choice, onChoose, onStrip, onRide, onSound, onBubble, areas, onArea, onDress, onTune, onHelp, onJob, onStopWax, folded = false, onFold = () => {}, onQuest = () => {}, drawers = [], onDrawer = () => {} }) {
+  constructor({ choices, choice, onChoose, onStrip, onRide, onSound, onBubble, areas, onArea, onDress, onTune, onHelp, onJob, onStopWax, folded = false, onFold = () => {}, onQuest = () => {}, menu = null }) {
     const root = (this.root = el('div', null, document.body));
     root.id = 'lab'; el('div', 'lab-warm', root); // the light of the fire, over the room and under the paper
 
@@ -65,8 +67,8 @@ export class LabUI {
     this.ask = el('button', 'lab-ask', root, 'Show me how to wax'); this.ask.type = 'button'; this.ask.hidden = true; this.ask.addEventListener('click', () => { this.ask.blur(); onHelp(); });
 
     // which parts lie on the bench
-    const chest = this.chest = el('nav', 'lab-drawers', root); chest.setAttribute('aria-label', 'Parts for the board'); el('span', null, chest, 'Parts');
-    this.drawers = drawers.map((d, i) => { const b = el('button', null, chest, d.name); b.type = 'button'; b.dataset.id = d.id; b.addEventListener('click', () => { b.blur(); if ((this.narrow || window.innerHeight < 660) && !this.folded) this.fold(true); onDrawer(i); }); return b; });
+    const chest = this.chest = el('nav', 'lab-drawers', root); chest.setAttribute('aria-label', 'Parts for the board'); 
+    this.menu = new PartsMenu(chest, { ...menu, onOpen: (yes) => root.classList.toggle('parts-open', yes) });
 
     this.hint = el('p', 'lab-hint', root);
     this.label = el('div', 'lab-tag', root);
@@ -76,9 +78,9 @@ export class LabUI {
   /** The sheet about the board down to its title, or all of it. */
   fold(yes) { this.folded = yes; this.sheet.classList.toggle('folded', yes); this.foldKey.setAttribute('aria-expanded', !yes); this.foldKey.setAttribute('aria-label', this.foldKey.title = yes ? 'Show your board' : 'Hide your board'); }
 
-  setDrawer(n) { this.drawers.forEach((b, i) => b.setAttribute('aria-current', i === n)); }
+  setDrawer(n) { this.menu.set(n); }
   /** Drawers with something in them he has just earned: { id: true }. */
-  freshen(which) { for (const b of this.drawers) b.classList.toggle('fresh', !!which[b.dataset.id]); }
+  freshen(which) { this.menu.fresh(which); }
 
   /** `list`: from story/quests.js, or null. */
   quest(list) {
@@ -101,7 +103,7 @@ export class LabUI {
   setArea(n, bench, extra = null, hint = null) {
     this.dress.style.display = extra === 'dress' ? '' : 'none'; this.tune.style.display = extra === 'tune' ? '' : 'none';
     this.areas.forEach((b, i) => b.setAttribute('aria-current', i === n));
-    this.root.classList.toggle('away', !bench); this.sheet.inert = this.strip.inert = this.chest.inert = !bench;
+    this.root.classList.toggle('away', !bench); this.sheet.inert = this.strip.inert = this.chest.inert = !bench; if (!bench) this.menu.toggle(false);
     this.hint.textContent = hint ?? (bench ? 'Drag parts onto the board. Drag the room to look around.' : 'Drag to look around. Press things.');
   }
 

@@ -1,0 +1,23 @@
+#sorting { position: fixed; inset: 0; z-index: 12; display: none; pointer-events: none; color: #f8f1ea; font-family: Unbounded, "Arial Black", sans-serif; user-select: none; -webkit-user-select: none; }
+#sorting.on { display: block; }
+.sorting #lab { display: none; }
+#sorting button { pointer-events: auto; min-height: 44px; padding: 8px 18px; color: #f8f1ea; background: #54444a; border: 0; font: 500 14px/1.2 Unbounded, "Arial Black", sans-serif; letter-spacing: -.02em; cursor: pointer; clip-path: polygon(3px 3px, 100% 0, calc(100% - 4px) 100%, 0 calc(100% - 3px)); }
+#sorting button.main { color: #23151a; background: #f2c14e; }
+#sorting button:hover { filter: brightness(1.12); } #sorting button:focus-visible { outline: 3px solid #fff; outline-offset: -5px; }
+#sorting .top { position: absolute; left: 16px; right: 16px; top: 14px; display: flex; align-items: center; gap: 14px; }
+#sorting .points { min-width: 3.2em; font-size: 30px; font-weight: 800; letter-spacing: -.03em; font-variant-numeric: tabular-nums; text-shadow: 0 2px 0 #23151a, 0 0 14px #23151a; }
+#sorting .combo { min-width: 2.6em; color: #ffd76b; font-size: 20px; font-weight: 800; text-shadow: 0 2px 0 #23151a; }
+#sorting .lives { display: flex; gap: 5px; } #sorting .lives i { width: 18px; height: 18px; background: #54444a; clip-path: polygon(50% 100%, 0 42%, 8% 12%, 30% 6%, 50% 24%, 70% 6%, 92% 12%, 100% 42%); } #sorting .lives .full { background: #ff5f7f; }
+#sorting .aim { margin-left: auto; white-space: nowrap; color: #e6d8cb; font-size: 13px; text-shadow: 0 1px 0 #23151a, 0 0 8px #23151a; }
+#sorting .part { position: absolute; left: 50%; top: 74px; translate: -50% 0; box-sizing: border-box; width: min(560px, calc(100vw - 24px)); padding: 11px 20px 13px; text-align: center; isolation: isolate; opacity: 0; } #sorting .part.on { opacity: 1; }
+#sorting .part::before, #sorting .card::before { content: ""; position: absolute; z-index: -1; inset: 0; background: #23151a; clip-path: polygon(6px 0, 100% 5px, calc(100% - 5px) calc(100% - 2px), 0 100%); }
+#sorting .part b { display: block; color: #ffd76b; font-size: 21px; font-weight: 800; line-height: 1.2; letter-spacing: -.03em; } #sorting .part span { display: block; margin-top: 3px; font: 15px/1.35 "Trebuchet MS", system-ui, sans-serif; }
+#sorting .quote { position: absolute; left: 50%; bottom: 14px; translate: -50% 0; box-sizing: border-box; width: max-content; max-width: min(620px, calc(100vw - 24px)); margin: 0; padding: 8px 16px; color: #232a31; background: #f4ecd9; border-radius: 12px; font: 15px/1.35 "Trebuchet MS", system-ui, sans-serif; text-align: center; opacity: 0; transition: opacity .15s; } #sorting .quote.on { opacity: 1; }
+#sorting .card { position: absolute; left: 50%; top: 50%; translate: -50% -58%; box-sizing: border-box; width: min(430px, calc(100vw - 28px)); padding: 20px 24px 22px; isolation: isolate; display: none; } #sorting .card.on { display: block; }
+#sorting h2 { margin: 0 0 8px; color: #f2c14e; font-size: 24px; font-weight: 800; line-height: 1.12; letter-spacing: -.03em; } #sorting .card p { margin: 0 0 10px; font: 16px/1.45 "Trebuchet MS", system-ui, sans-serif; } #sorting .card .sums { font-weight: bold; } #sorting .acts { display: flex; gap: 10px; margin-top: 14px; }
+#sorting .pops i { position: absolute; translate: -50% -50%; color: #ffd76b; font-size: 21px; font-style: normal; font-weight: 800; white-space: nowrap; text-shadow: 0 2px 0 #23151a, 0 0 8px #23151a; animation: sort-pop .9s ease-out forwards; } #sorting .pops .bad { color: #ff9a8f; }
+@keyframes sort-pop { from { transform: scale(.6); } 20% { transform: scale(1.12); } to { transform: translateY(-46px); opacity: 0; } }
+@media (max-width: 560px) { #sorting .top { left: 12px; right: 12px; gap: 9px; } #sorting .points { font-size: 24px; } #sorting .combo { font-size: 16px; } #sorting .aim { position: absolute; left: 1px; top: 37px; margin: 0; font-size: 11px; } #sorting .quit { margin-left: auto; } #sorting .quit { padding: 8px 12px; } #sorting .part b { font-size: 18px; } }
+@media (max-height: 460px) { #sorting .top { top: 6px; } #sorting .part { top: 6px; width: min(400px, 44vw); padding: 7px 12px 8px; } #sorting .part b { font-size: 15px; } #sorting .part span { font-size: 12px; } #sorting .quote { bottom: 6px; font-size: 13px; } #sorting .aim { display: none; } #sorting .quit { margin-left: auto; } }
+@media (prefers-reduced-motion: reduce) { #sorting .pops i { animation-duration: 0.9s; animation-name: sort-fade; } @keyframes sort-fade { to { opacity: 0; } } }
+body.sorting #minimap { margin-top: 62px; }

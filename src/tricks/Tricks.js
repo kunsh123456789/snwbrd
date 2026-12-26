@@ -263,7 +263,7 @@ export class Tricks {
     this.spin ??= this.item('Spin', 0);
     if (this.spin.half !== half) { this.spin.half = half; this.spin.label = `${half * 180}`; this.spin.points = half * half * 90 * this.spin.worth * (this.backwards ? SWITCHED : 1); if (half > 1) this.on('spun', half); }
   }
-  get total() { return this.combo ? Math.round(this.combo.items.reduce((n, i) => n + i.points, 0)) * this.times * this.double : 0; }
+  get total() { return this.combo ? Math.round(Math.round(this.combo.items.reduce((n, i) => n + i.points, 0)) * this.times * this.double * (this.rider.gear?.show ?? 1)) : 0; } // the disco ball and its friends count too
 
   /** `rail`: what she has come down on, if it is not the snow. */
   land(rail = null) {

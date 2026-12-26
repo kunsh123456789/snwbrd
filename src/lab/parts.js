@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Kit } from './bays/Kit.js';
 import { settle } from '../resort/skins.js';
+import { MORE, coil } from './partsMore.js';
 
 /**
  * Everything that can go on a board. No part has magic stats: a part is a mass, a size and a place, and the
@@ -12,15 +13,13 @@ import { settle } from '../resort/skins.js';
  *   handed it has a front, so on the right edge it is the mirror image (see `hand`)
  *   stack height of a socket on its own top, so other parts can go on it
  *   only  the places it goes, where not every one of its kind will do
+ *   show  how much more tricks score with it on, as a share
  *   drawer which part of the bench it lies in; `use`: it does something when E is pressed (sim/Gear.js)
  * What each of them does on the hill is in sim/Gear.js, and what has to be done to get it in deeds.js.
  * New ones go at the end: a saved board counts them.
  */
-export const DRAWERS = [{ id: 'weight', name: 'Weight' }, { id: 'grip', name: 'Grip' }, { id: 'speed', name: 'Speed' }, { id: 'air', name: 'Air' }, { id: 'used', name: 'Used' }, { id: 'wacky', name: 'Wacky' }];
+export const DRAWERS = [{ id: 'weight', name: 'Weight' }, { id: 'grip', name: 'Grip' }, { id: 'speed', name: 'Speed' }, { id: 'air', name: 'Air' }, { id: 'bounce', name: 'Bounce' }, { id: 'show', name: 'Show' }, { id: 'wacky', name: 'Wacky' }, { id: 'used', name: 'Used' }];
 const IRON = '#454b54', BRASS = '#c4933f', TEAL = '#1f7a7a', ORANGE = '#e0703c', STEEL = '#aeb6bf', CREAM = '#efe6d2';
-
-/** One round bar bent through a list of points. */
-const coil = (at, r, n) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(at.map((p) => new THREE.Vector3(...p))), n, r, 8, false);
 
 export const PARTS = {
   weight: {
@@ -106,7 +105,7 @@ export const PARTS = {
     },
   },
   spring: {
-    name: 'Jump spring', drawer: 'air', mass: 0.9, size: [0.09, 0.075, 0.09], fits: ['under'], count: 2, lie: [Math.PI, 0, 0],
+    name: 'Jump spring', drawer: 'bounce', mass: 0.9, size: [0.09, 0.075, 0.09], fits: ['under'], count: 2, lie: [Math.PI, 0, 0],
     about: 'Higher jumps. It wobbles a little in hard turns.',
     make(k) {
       const turns = 4.5, at = Array.from({ length: 46 }, (_, i) => { const t = i / 45, a = t * turns * 6.283; return [0.032 * Math.cos(a), 0.014 + 0.046 * t, 0.032 * Math.sin(a)]; });
@@ -197,7 +196,7 @@ export const PARTS = {
     },
   },
   bell: {
-    name: 'Cow bell', drawer: 'weight', mass: 0.7, size: [0.1, 0.11, 0.07], fits: ['top', 'side', 'under'], count: 1,
+    name: 'Cow bell', drawer: 'show', mass: 0.7, size: [0.1, 0.11, 0.07], fits: ['top', 'side', 'under'], count: 1,
     about: 'Rings when you land. That\'s all it does.',
     make(k) {
       k.box([0.12, 0.01, 0.04], IRON, { soft: 0.003, at: [0, 0.005, 0], mat: 'metal' }).pipe([[-0.052, 0.008, 0], [-0.052, 0.106, 0], [0.052, 0.106, 0], [0.052, 0.008, 0]], 0.0055, IRON, { mat: 'metal' });
@@ -312,6 +311,7 @@ export const PARTS = {
       k.cyl(0.013, 0.011, 0.02, BRASS, { at: [-0.075, 0.074, 0.03], sides: 12, mat: 'metal' }); // a small bell somebody has tied on
     },
   },
+  ...MORE,
 };
 
 /** `earned`: she has to be given it first (Story.tools). */

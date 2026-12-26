@@ -68,6 +68,8 @@ export const GROUPS = [
     M('eggs', 'Hidden talents', eggs, 5, 2, 'Find 5 hidden outfits', 'wink', 'You do like *finding* my clothes.'),
     M('shop', 'Retail therapy', bought, 3, 1, 'Buy 3 things in the village', 'squee', 'Spent it all on me? *Correct*.'),
     M('gears', 'Mad scientist', 'parts', 8, 2, 'Earn 8 parts for the board', 'fierce', 'It\'s alive! It\'s also *uninsured*.'),
+    M('hoard', 'Parts department', 'parts', 40, 3, 'Earn 40 parts for the board', 'squee', 'There\'s more board on the board than *board*. I\'m so happy.'),
+    M('sorter', 'Everything in its place', 'sorted', 50, 1, 'Sort 50 parts on the belt in the basement', 'content', 'My drawers have never been this *tidy*.'),
     M('arcade', 'Beginner\'s luck', 'arcade', 1, 1, 'Beat one of my high scores in the basement', 'puff', 'The machine\'s broken. *You\'re* broken.'),
     M('games', 'Medal of dishonour', 'parlour', 3, 2, 'Win a medal in 3 of the village\'s games', 'proud', 'Grandmas cried. *Beautiful* work.'),
     M('dj', 'Aux cord privileges', 'queued', 5, 1, 'Put 5 songs in the queue on my iPod', 'joy', 'Skip my song and I skip *you*.'),

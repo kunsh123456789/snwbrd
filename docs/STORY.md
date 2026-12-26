@@ -1061,6 +1061,148 @@ He takes it for something filthy, and is ready at once. It never is.
 **Bolting on: paw**
 - "It was outside the door this morning, with a bow on. It's a slipper, piggy. A big, warm... it's a *slipper*."
 
+**Bolting on: anvil**
+- "An anvil. On a *snowboard*. I love you. I mean it. The *idea*, I love the idea."
+
+**Bolting on: keel**
+- "Heavy and low down. Now I stay on top whatever happens. As usual."
+
+**Bolting on: sandbag**
+- "When it gets too much, I just let it all go. You should try it."
+
+**Bolting on: spikes**
+- "Spikes underneath. Hard on the ice, soft on you. Mostly."
+
+**Bolting on: rudder**
+- "One little touch from behind and I turn right round. Careful with that."
+
+**Bolting on: chains**
+- "Chains. Nice and tight. ...For the *grip*, piggy."
+
+**Bolting on: anchor**
+- "You want me to go down hard and stay there. Fine. *Hold* it, though."
+
+**Bolting on: exhaust**
+- "Two pipes, and they only work when I bend my knees. I don't make the rules."
+
+**Bolting on: glide**
+- "Smooth, wet and impossible to stop. That's the board. Eyes up."
+
+**Bolting on: nitro**
+- "One big burst, and then you have to wait for the next one. Typical."
+
+**Bolting on: cone**
+- "A pointy nose. Cuts straight through the wind. Yours is more of a snout."
+
+**Bolting on: blower**
+- "A leaf blower. Not the strongest, but it goes all night. I respect that."
+
+**Bolting on: kite**
+- "Hold on to my string and don't let me go too far. ...Or do."
+
+**Bolting on: plane**
+- "You folded me a paper plane. That's the sweetest crash I'll ever have."
+
+**Bolting on: rotor**
+- "Hold it, hold it, *hold* it... and down. You'll need a strong thumb."
+
+**Bolting on: feather**
+- "Feathers on my tail. Shake it and see."
+
+**Bolting on: cloud**
+- "It's a cloud. In your pocket. And I thought you were just happy to see me."
+
+**Bolting on: pogo**
+- "Up, down, up, down, up, down. You get tired before I do."
+
+**Bolting on: mattress**
+- "You put a mattress under me. *Smooth*, piggy. Very smooth."
+
+**Bolting on: shocks**
+- "It takes everything I throw at it and doesn't complain. Take notes."
+
+**Bolting on: jelly**
+- "It wobbles when I land. Stop staring at it."
+
+**Bolting on: frog**
+- "Kiss it. Go on. Worst case, you've kissed a frog."
+
+**Bolting on: horn**
+- "Go on, honk it. Everybody wants to."
+
+**Bolting on: disco**
+- "A disco ball! Okay. *Now* you may have this dance."
+
+**Bolting on: flag**
+- "Your own flag, with your own face on. The likeness is unreal."
+
+**Bolting on: lights**
+- "Fairy lights. Dim the big one and it's practically a date."
+
+**Bolting on: bubbles**
+- "Bubbles! All that's missing is the bath. And you, on the other side of the door."
+
+**Bolting on: confetti**
+- "It goes off every time I finish. Finally, something that *celebrates*."
+
+**Bolting on: duck**
+- "It's a duck. It believes in you. That makes one of us."
+
+**Bolting on: snail**
+- "Slow, hard on the outside and leaves a trail. We've all dated one."
+
+**Bolting on: toaster**
+- "It pops up when it's hot, and never when you want it to. Sound familiar?"
+
+**Bolting on: cannon**
+- "It fires out of the back. Stand behind me and find out."
+
+**Bolting on: ufo**
+- "It came from very far away and wants to take me to its leader. I said I *am* the leader."
+
+**Bolting on: bees**
+- "Bees. On my board. If I slow down, they sting. It's called *motivation*."
+
+**The sorting belt in the basement: the red button**
+- "Press the big red button, piggy. You know you want to."
+
+**The sorting belt: when the sorting belt starts**
+- "My parts fell out of my drawers. Put them back. The *parts*."
+- "Right thing, right hole, piggy. It's not hard. Well."
+- "Pick it up, read it, put it in. You can do two of those."
+
+**The sorting belt: ten in a row**
+- "Look at those hands. Who knew?"
+- "Don't stop. Don't you *dare* stop."
+- "Fast, *and* in the right place. I'm keeping you."
+- "Good boy. Good, tidy boy."
+
+**The sorting belt: into the wrong crate**
+- "Wrong hole, piggy."
+- "That doesn't go in there. I'd *know*."
+- "Read the label. The label is your friend."
+- "Close! It wasn't close."
+
+**The sorting belt: off the end of the belt**
+- "You dropped it. On *my* floor."
+- "It went right past you. Like most things."
+
+**The sorting belt: another crate comes up**
+- "Another crate. Try to keep up with me."
+- "You can take one more. I believe in you."
+
+**The sorting belt: he beats her score**
+- "You beat me. At *tidying*. I've never been so impressed, or so bored of winning."
+
+**The sorting belt: his best yet**
+- "Your best yet. Come and do my wardrobe next."
+- "Better! You're getting the feel of my parts."
+
+**The sorting belt: when it is over**
+- "Finished already? There's a whole floor to pick up."
+- "It's fine. I wasn't using those. Or that floor."
+- "Everything's everywhere. It looks like *your* place."
+
 ## The endless land: regions, landmarks, finds
 
 All new lines of Lily's from outside the village (`src/wild/lines.js`, `src/wild/finds.js`). The first of a region is said once ever, the others now and then.
@@ -1463,6 +1605,8 @@ A card at the top left when one is done, with her face and a word from her (`src
 - **Hidden talents**: You do like *finding* my clothes.
 - **Retail therapy**: Spent it all on me? *Correct*.
 - **Mad scientist**: It's alive! It's also *uninsured*.
+- **Parts department**: There's more board on the board than *board*. I'm so happy.
+- **Everything in its place**: My drawers have never been this *tidy*.
 - **Beginner's luck**: The machine's broken. *You're* broken.
 - **Medal of dishonour**: Grandmas cried. *Beautiful* work.
 - **Aux cord privileges**: Skip my song and I skip *you*.

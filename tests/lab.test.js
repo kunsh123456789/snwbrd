@@ -114,7 +114,7 @@ const board = () => { const b = new LabBoard(); return { b, at: (id) => b.socket
   const slow = new Pan(); slow.go(0); slow.update(3); check('one long frame does no harm', near(slow.x, AREAS[0].x, 0.01));
 }
 { // everything there is to press has words, and all the words are used
-  const { readFileSync, readdirSync } = await import('node:fs'), src = readdirSync(new URL('../src/lab/bays/', import.meta.url)).map((f) => readFileSync(new URL(`../src/lab/bays/${f}`, import.meta.url), 'utf8')).join('') + readFileSync(new URL('../src/lab/Lab.js', import.meta.url), 'utf8');
+  const { readFileSync, readdirSync } = await import('node:fs'), src = readdirSync(new URL('../src/lab/bays/', import.meta.url)).map((f) => readFileSync(new URL(`../src/lab/bays/${f}`, import.meta.url), 'utf8')).join('') + ['Lab', 'SortBelt'].map((f) => readFileSync(new URL(`../src/lab/${f}.js`, import.meta.url), 'utf8')).join('');
   const ids = [...src.matchAll(/\bitem\('(\w+)'/g)].map((m) => m[1]);
   const { POSTERS } = await import('../src/lab/bays/posters.js'); ids.push(...[...src.matchAll(/\b(?:poster|toy)\(b, '(\w+)'/g)].map((m) => m[1])); // posters and toys are put up by name
   check('every poster is up somewhere, once', [...Object.keys(POSTERS), 'page'].every((p) => ids.filter((i) => i === p).length === 1));

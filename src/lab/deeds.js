@@ -30,10 +30,45 @@ export const EARNED = {
   paw: DEED('yeti', 1, 'See something big in the trees'),
   sail: DEED('find.sail', 1, 'Search the landmarks far out of the village'),
   antlers: DEED('find.antlers', 1, 'Search the landmarks far out of the village'),
+  // the second lot (partsMore.js)
+  mattress: DEED('falls', 1, 'Land badly'),
+  sandbag: DEED('sorted', 10, 'Sort 10 parts on the belt in the basement'),
+  exhaust: DEED('fast', 65, 'Reach 65 km/h on a run', 'km/h'),
+  rudder: DEED('slides', 2, 'Hold 2 full powerslides'),
+  glide: DEED('perfect', 2, 'Make 2 perfect landings'),
+  plane: DEED('air', 1.8, 'Stay in the air for 1.8 seconds', 's'),
+  horn: DEED('rails', 3, 'Slide 3 rails'),
+  flag: DEED('far', 300, 'Ride 300 m out of the village', 'm'),
+  keel: DEED('marked', 2, 'Finish 2 different runs'),
+  bubbles: DEED('warm', 30, 'Sit by the village fire for 30 seconds', 'seconds'),
+  bees: DEED('punched', 5, 'Punch 5 people in the village'),
+  shocks: DEED('sorted', 30, 'Sort 30 parts on the belt in the basement'),
+  spikes: DEED('clean', 1, 'Finish a run without crashing'),
+  frog: DEED('near', 10, 'Brush past 10 things without touching them'),
+  lights: DEED('moonlit', 1, 'Finish a run at night'),
+  toaster: DEED('missions', 1, 'Finish a side mission'),
+  pogo: DEED('tops', 2, 'Land on 2 roofs in the village'),
+  anvil: DEED('falls', 10, 'Land badly 10 times'),
+  blower: DEED('smashed', 15, 'Break 15 things in the village'),
+  feather: DEED('tricks', 50, 'Land 50 tricks'),
+  duck: DEED('sortrun', 12, 'Sort 12 parts in a row without a mistake, in the basement'),
+  jelly: DEED('sorted', 60, 'Sort 60 parts on the belt in the basement'),
+  cloud: DEED('misty', 1, 'Finish a run in the fog'),
+  cannon: DEED('fights', 1, 'Win a snowball fight'),
+  anchor: DEED('dunks', 1, 'Fall through the ice on a lake'),
+  kite: DEED('flown', 1, 'Ride one of the big winds'),
+  snail: DEED('caves', 1, 'Ride all the way through an ice cave'),
+  chains: DEED('powder', 3000, 'Ride 3000 m through powder', 'm'),
+  cone: DEED('fast', 95, 'Reach 95 km/h on a run', 'km/h'),
+  confetti: DEED('perfect', 15, 'Make 15 perfect landings'),
+  nitro: DEED('marked', 5, 'Finish 5 different runs'),
+  rotor: DEED('air', 3.5, 'Stay in the air for 3.5 seconds', 's'),
+  disco: DEED('sorted', 120, 'Sort 120 parts on the belt in the basement'),
+  ufo: DEED('sortbest', 5000, 'Beat Lily\'s score on the sorting belt in the basement', 'points'),
 };
 /** Not earned but bought, at the used parts in the village (shop/goods.js). */
 export const SOLD = new Set(['party', 'whoopee', 'rusty', 'trolley']);
-const MOST = new Set(['fast', 'air', 'far', 'queued', 'felled', 'rooftops', 'missions', 'mugs', 'skittles']);          // of these the best counts, of the others all together
+const MOST = new Set(['fast', 'air', 'far', 'queued', 'felled', 'rooftops', 'missions', 'mugs', 'skittles', 'sortrun', 'sortbest']);          // of these the best counts, of the others all together
 
 const CLUE = new Set(FINDS.filter((f) => f.kind === 'clue').map((f) => f.id));
 /** What is known from elsewhere in the save, so that nobody has to do again what they have done. */

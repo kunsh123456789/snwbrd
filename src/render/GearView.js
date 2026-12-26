@@ -6,9 +6,9 @@ import { softenSun } from './RiderView.js';
 
 const PARTY = [[4, 0.5, 1.4], [0.6, 2.2, 4], [4, 2.8, 0.4], [0.8, 3.4, 1]], ROUND = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI), PINK = '#f2a0b8', _v = new THREE.Vector3(), _w = new THREE.Vector3(), _d = new THREE.Vector3(), _q = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), BACK = new THREE.Vector3(0, 0, 1);
 
-const RISE = { wing: 0.42, outrigger: 0.3, claw: 0.45, bell: 0.3 };    // the edge of the board lies in a groove: what sticks out of its side has to clear the snow beside it
+const RISE = { wing: 0.42, outrigger: 0.3, claw: 0.45, bell: 0.3, duck: 0.2 };    // the edge of the board lies in a groove: what sticks out of its side has to clear the snow beside it
 
-const MOVES = ['slosh', 'spin', 'wheel', 'legs', 'flap', 'fist'];
+const MOVES = ['slosh', 'spin', 'wheel', 'legs', 'flap', 'fist', 'tail', 'rotor', 'turn', 'flutter', 'wands', 'toast', 'swarm'];
 /** A part as it looks out of doors. Made once; her board on the snow and the one on her back share its shapes. */
 const made = new Map();
 function outdoors(id, i) {
@@ -55,6 +55,14 @@ export class GearView {
     if (m.dragon) { const open = this.wide = (this.wide ?? 0) + ((gear && gear.airborne > 0.12 ? 1 : 0) - (this.wide ?? 0)) * (1 - Math.exp(-9 * dt)), b = gear?.beat ?? 9, beat = b < 0.5 ? Math.sin(b / 0.5 * Math.PI * 2) * -0.9 : 0.08 * Math.sin(this.time * 5); for (const l of m.dragon.children) { l.rotation.z = l.userData.side * (1.42 - 1.2 * open + open * beat); l.scale.setScalar(0.42 + 0.95 * open); } }
     if (m.glove) { const t = gear?.hit ?? 9; m.glove.position.y = 0.045 + (t < 0.35 ? 0.55 * Math.sin(Math.min(1, t / 0.35) * Math.PI) : 0); m.glove.scale.setScalar(t < 0.35 ? 1 + 1.1 * Math.sin(t / 0.35 * Math.PI) : 1); }
     if (m.tank) m.tank.rotation.z = gear ? 1.6 * gear.slosh.x + 0.06 * Math.sin(this.time * 7) * Math.min(1, speed / 6) : 0;
+    const t = this.time, go = gear ? Math.min(1, speed / 12) : 0, me = (id) => gear?.more[id]?.me;
+    if (m.jelly) { const a = gear ? 0.9 * gear.slosh.x : 0, w = 0.05 + 0.1 * go; m.jelly.rotation.set(w * Math.sin(t * 13), 0, a + w * Math.sin(t * 11)); m.jelly.scale.set(1 - 0.5 * w * Math.sin(t * 15), 1 + w * Math.sin(t * 15), 1 - 0.5 * w * Math.sin(t * 15)); }
+    if (m.kite) { m.kite.rotation.y = (0.1 + 0.4 * go) * Math.sin(t * 7); m.kite.rotation.x = 0.5 * (1 - go); }
+    if (m.rotor) m.rotor.rotation.y += dt * (me('rotor')?.on ? 46 : gear ? 6 : 0);
+    if (m.disco) m.disco.rotation.y += dt * 1.7; if (m.ufo) m.ufo.rotation.y += dt * (gear?.airborne > 0.1 ? 9 : 2);
+    if (m.flag) { m.flag.rotation.y = (0.12 + 0.2 * go) * Math.sin(t * (5 + 9 * go)); m.flag.rotation.x = -0.7 * (1 - go); }
+    if (m.bubbles) m.bubbles.rotation.x += dt * 2.2; if (m.bees) { m.bees.rotation.y += dt * (me('bees')?.on ? 13 : 3); m.bees.position.y = 0.11 + 0.012 * Math.sin(t * 9); m.bees.scale.setScalar(me('bees')?.on ? 1.35 : 1); }
+    if (m.toaster) { const u = me('toaster')?.up ?? 9; m.toaster.position.y = 0.1 + (u < 0.9 ? 1.5 * Math.sin((u / 0.9) * Math.PI) : 0); m.toaster.rotation.x = u < 0.9 ? u * 14 : 0; }
   }
 }
 
@@ -91,10 +99,11 @@ export class GearTrail {
   update(dt, view, gear, s, show, sparks = null) {
     if (!show || !gear.parts.length) { if (!this.fresh) this.hide(); return; }
     const m = view.moving, t = (this.time = (this.time ?? 0) + dt), v = _d.copy(s.velocity), speed = v.length(); this.fresh = false;
-    const party = gear.blast > 0 && !!m['party at'], fire = this.fire.visible = party || !!(gear.firing && m['rocket at']);
+    const party = gear.blast > 0 && !!m['party at'], nitro = gear.more.nitro?.me.burn > 0, hot = nitro ? 'nitro at' : gear.more.exhaust?.me.on ? 'exhaust at' : null, fire = this.fire.visible = party || !!(gear.firing && m['rocket at']) || !!(hot && m[hot]);
+    if (sparks && m['bubbles at'] && (this.blown = (this.blown ?? 0) + dt) > 0.09) { this.blown = 0; const o = m['bubbles at']; o.updateWorldMatrix(true, false); _w.set(0, 0.16, 0).applyMatrix4(o.matrixWorld); sparks.spawn(_w.x, _w.y, _w.z, v.x * 0.55 + Math.random() - 0.5, v.y * 0.55 + 1 + Math.random(), v.z * 0.55 + Math.random() - 0.5, 0.14 + 0.12 * Math.random(), 1.6, [1.1, 1.9, 2.4], -0.6); }
     if (fire) {
-      const o = m[party ? 'party at' : 'rocket at']; o.updateWorldMatrix(true, false); this.fire.position.set(0, 0.075, -0.135).applyMatrix4(o.matrixWorld); o.matrixWorld.decompose(_w, this.fire.quaternion, _v); if (party && gear.way < 0) { this.fire.position.set(0, 0.066, 0.2).applyMatrix4(o.matrixWorld); this.fire.quaternion.multiply(ROUND); }
-      this.fire.children.forEach((c, i) => c.scale.set(1 + 0.15 * Math.sin(t * 71 + i), 1 + 0.15 * Math.sin(t * 83), 0.8 + 0.3 * Math.random()));
+      const o = m[party ? 'party at' : gear.firing && m['rocket at'] ? 'rocket at' : hot]; o.updateWorldMatrix(true, false); this.fire.position.set(0, 0.075, -0.135).applyMatrix4(o.matrixWorld); o.matrixWorld.decompose(_w, this.fire.quaternion, _v); if (party && gear.way < 0) { this.fire.position.set(0, 0.066, 0.2).applyMatrix4(o.matrixWorld); this.fire.quaternion.multiply(ROUND); }
+      this.fire.children.forEach((c, i) => c.scale.set(1 + 0.15 * Math.sin(t * 71 + i), 1 + 0.15 * Math.sin(t * 83), (0.8 + 0.3 * Math.random()) * (party || nitro || gear.firing ? 1 : 0.45)));
       if (sparks) { _v.set(0, 0, -9).applyQuaternion(this.fire.quaternion).add(s.velocity); for (let i = 0; i < (party ? 6 : 2); i++) sparks.spawn(this.fire.position.x, this.fire.position.y, this.fire.position.z, _v.x + 2 * Math.random() - 1, _v.y + 1.5 * Math.random(), _v.z + 2 * Math.random() - 1, 0.1 + 0.08 * Math.random(), party ? 0.8 : 0.35, party ? PARTY[Math.floor(Math.random() * 4)] : [4, 1.1, 0.22], 1); }
     }
     const open = gear.open, out = this.chute.visible = this.cords.visible = open > 0.03 && !!m['chute at'];

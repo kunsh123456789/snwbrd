@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { RAPIER } from '../physics/PhysicsWorld.js';
 import { layout, bare, weigh } from '../lab/fit.js';
+import { mount, showing } from './GearMore.js';
 
 const { clamp, smoothstep } = THREE.MathUtils;
 const _d = new THREE.Vector3(), _f = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0);
@@ -21,6 +22,7 @@ const LIFT = { dragon: 0.5, wing: 0.2, balloon: 0.14, chute: 0.25 };            
  * What is bolted to her board, on the hill. Each part is a real weight at its real place, so the balance and the turning of the body change by
  * themselves; what that does to the feel of her riding (`feel`, `steer`, `spin`) is worked out from the same numbers as the sheet in the lab
  * shows. Besides that some parts push, pull or hold. E sets off those that wait for it. `on(what, k)` is told: fire, spent, open, fold, whirr, wound, bell, party, rude, jam, squeak.
+ * The second lot of parts has a file of its own for what it does (GearMore.js): `more` are those of them that are on.
  */
 export class Gear {
   constructor(rider, on = () => {}) { this.rider = rider; this.name = 'gear'; this.on = on; this.solid = []; this.touch = false; this.luck = Math.random; this.fit(null); }
@@ -46,11 +48,12 @@ export class Gear {
     this.mercy = (gyro ? 1.35 : 1) * (1 + 0.15 * rigs) * (1 - 0.2 * this.top) * (1 - 0.06 * this.springs) * (this.whoopee ? 1.35 : 1) * (this.rusty ? 0.94 : 1);
     this.smooth = (gyro ? 0.35 : 1) * 0.75 ** rigs;
     this.spin = this.quick * (gyro ? 0.85 : 1);
+    this.more = mount(parts); this.show = showing(parts); for (const [, m] of Object.entries(this.more)) m.does.fit?.(this, m.n);
     this.uses = parts.filter((p) => p.def.use).map((p) => p.id);
     this.reset(); if (this.rider) this.bolt();
   }
   /** Set down somewhere else: full tank, chute folded, wheel at rest. */
-  reset() { this.fuel = 1; this.firing = this.empty = false; this.open = 0; this.out = false; this.pack = 0; this.wound = 0; this.giving = 0; this.slosh = { x: 0, v: 0 }; this.was = false; this.airborne = 0; this.lift = 0; this.tug = 0; this.charge = 1; this.blast = 0; this.way = 1; this.sprung = 1.6; this.thrown = false; this.wander = 0; this.drift = 0; this.turnIn = 1; this.legs = 1; this.walking = this.tired = false; this.gait = 0; this.flaps = FLAPS; this.beat = 9; this.fist = 1; this.hit = 9; this.stomping = false; this.settle = 0; }
+  reset() { this.fuel = 1; this.firing = this.empty = false; this.open = 0; this.out = false; this.pack = 0; this.wound = 0; this.giving = 0; this.slosh = { x: 0, v: 0 }; this.was = false; this.airborne = 0; this.lift = 0; this.tug = 0; this.charge = 1; this.blast = 0; this.way = 1; this.sprung = 1.6; this.thrown = false; this.wander = 0; this.drift = 0; this.turnIn = 1; this.legs = 1; this.walking = this.tired = false; this.gait = 0; this.flaps = FLAPS; this.beat = 9; this.fist = 1; this.hit = 9; this.stomping = false; this.settle = 0; for (const m of Object.values(this.more ?? {})) m.me = m.does.reset?.() ?? {}; }
 
   /** Everything on it as weights on the one body. */
   bolt() {
@@ -82,6 +85,7 @@ export class Gear {
     if (this.smash) { k.suck *= 1 - 0.6 * p; if (k.drag > 0) k.drag *= 1 - 0.6 * p; }
     if (this.hot) { k.suck *= 1 - 0.85 * p; if (k.drag > 0) k.drag *= 1 - 0.85 * p; k.lean += 0.12 * p; k.grip *= 1 - 0.2 * ice; k.wash *= 1 + 0.3 * ice; }
     if (this.n.balloon) k.grip *= 0.92;
+    for (const m of Object.values(this.more)) m.does.feel?.(k, m.n, { powder: p, ice, fast: v2 });
     k.wash = Math.max(0.15, k.wash); k.grip = Math.max(0.2, k.grip);
   }
   /** What comes of the steering: a lopsided board pulls to its heavy side, water swings it on, an outrigger only lets her lean so far. + is right. */
@@ -99,8 +103,10 @@ export class Gear {
     if (!this.parts.length) return;
     const v = s.speed; this.lift = 0;
     if (air) { if (this.rusty && !this.airborne && this.sprung < 1) this.on('jam'); this.airborne += dt; } else { this.landed(r, s, rail); if (this.airborne > 0.35 && this.n.bell) this.on('bell', clamp(this.airborne / 1.5, 0.25, 1)); this.airborne = 0; }
-    if (this.n.tank) { // the water is thrown to the outside of a turn, and comes back late
-      const w = this.slosh, to = s.grounded ? clamp(s.pathRate * v / 9, -1, 1) * 0.35 : 0; w.v += ((to - w.x) * 30 - w.v * 3) * dt; w.x += w.v * dt;
+    const c = { dt, r, s, air, held, hit, v, rail, brake: inp.brake, tuck: inp.tuck }, more = Object.values(this.more); this.now = c;
+    if (air && this.airborne === dt) for (const m of more) m.does.leap?.(this, m.me, c);
+    if (this.n.tank || this.n.jelly) { // the water is thrown to the outside of a turn, and comes back late
+      const w = this.slosh, to = s.grounded ? clamp(s.pathRate * v / 9, -1, 1) * (this.n.jelly ? 0.5 : 0.35) : 0; w.v += ((to - w.x) * 30 - w.v * (this.n.jelly ? 1.6 : 3)) * dt; w.x += w.v * dt;
     }
     if (rail) { this.firing = false; return; }
     if (this.n.party) {
@@ -146,11 +152,12 @@ export class Gear {
     if (this.n.fan && v > 1 && !inp.brake) this.push(s.lead, v < FAN_TOP ? FAN * (1 - v / FAN_TOP) : -0.03 * (v - FAN_TOP));
     if (this.n.sail && v > 1 && !inp.brake) this.push(s.lead, v < 13 && s.grounded ? 1.7 * (1 - v / 13) : v > 20 ? -0.012 * (v - 20) : 0);
     if (this.long && s.grounded && !inp.brake && v > 4) this.push(s.lead, 0.12 * this.long * (1 - smoothstep(v, 40, 52)));
+    for (const m of more) m.does.step?.(this, m.me, c);
     const dragging = 0.03 * this.spoiler + 0.02 * (this.wings.left + this.wings.right) + (this.dozer ? 0.14 : this.smash ? 0.08 : 0) + 0.05 * (this.n.dragon ?? 0); // m^2 more in the wind
     if (dragging && v > 1) r.applyForce(_f.copy(s.velocity).multiplyScalar(-0.6 * dragging * v), null, 0x66aaff);
     if (!air) return;
     const each = Math.min(LIFT.wing, 0.0005 * v * v); this.lift += each * (this.wings.left + this.wings.right) + (this.n.balloon ? LIFT.balloon : 0);
-    if (this.lift) r.applyForce(_f.copy(_up).multiplyScalar(-r.physics.gravity.y * this.lift * s.mass), null, 0x88ffee);
+    this.lift = Math.min(0.96, this.lift); if (this.lift) r.applyForce(_f.copy(_up).multiplyScalar(-r.physics.gravity.y * this.lift * s.mass), null, 0x88ffee);
     const one = this.wings.right - this.wings.left; // pushed away from the wing that carries: on the right, to the left
     if (one && v > 3) { _d.set(s.velocity.x, 0, s.velocity.z).normalize(); this.push(_a.crossVectors(_up, _d), one * s.stance * 14 * each); }
     if (this.pull) this.reach(r, s);
@@ -160,6 +167,7 @@ export class Gear {
   landed(r, s, rail) {
     if (this.stomping) { this.stomping = false; this.settle = 0.35; if (!rail) { r.applyImpulse(_f.copy(s.lead).multiplyScalar(Math.min(STOMP.most, STOMP.down * STOMP.back) * (1 - smoothstep(s.speed, ...ROCKET_TOP)) * s.mass)); this.on('stomp', STOMP.reach); } }
     const flew = this.airborne; if (flew <= 0.3) return; if (this.rusty) this.sprung = this.luck() < JAMS ? 0.5 : 1.6;
+    for (const m of Object.values(this.more)) m.does.land?.(this, m.me, { r, s, rail, flew, v: s.speed, brake: r.input.brake });
     if (this.whoopee && !rail) { this.thrown = !this.thrown && flew > 0.5 && this.luck() < RUDE; this.on('rude', this.thrown ? 1 : clamp(flew / 2, 0.2, 0.8)); if (this.thrown) r.applyImpulse(_f.set(0, 4.6 * s.mass, 0)); else r.applyImpulse(_f.copy(s.lead).multiplyScalar(1.6 * s.mass)); }
   }
 
@@ -180,7 +188,7 @@ export class Gear {
   /** What E would set off, for the dial: [{ id, name, full: 0..1, on, ready }]. */
   get dials() {
     return this.uses.map((id) => {
-      const name = this.parts.find((p) => p.id === id).def.use;
+      const name = this.parts.find((p) => p.id === id).def.use, m = this.more[id]; if (m) { const [full, on, ready] = m.does.dial(m.me, { air: this.airborne > 0 }); return { id, name, full, on, ready }; }
       return id === 'rocket' ? { id, name, full: this.fuel, on: this.firing, ready: this.fuel > 0.12 } : id === 'chute' ? { id, name, full: this.out ? 1 : 1 - this.pack / REPACK, on: this.out, ready: !this.pack } : id === 'party' ? { id, name, full: this.blast > 0 ? Math.max(0, this.blast / PARTY.long) : this.charge, on: this.blast > 0, ready: this.charge === 1 } : id === 'spider' ? { id, name, full: this.legs, on: this.walking, ready: this.legs > 0.1 } : id === 'dragon' ? { id, name, full: this.flaps / FLAPS, on: this.beat < 0.4, ready: this.flaps > 0 } : id === 'glove' ? { id, name, full: this.fist, on: this.hit < 0.3, ready: this.fist === 1 } : id === 'paw' ? { id, name, full: 1, on: this.stomping, ready: this.airborne > 0.3 && !this.stomping } : { id, name, full: this.wound, on: this.giving > 0, ready: this.wound > 0.15 };
     });
   }

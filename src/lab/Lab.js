@@ -14,6 +14,7 @@ import { Around } from '../render/Around.js';
 import { reflect } from '../resort/skins.js';
 import { Slap } from './Slap.js';
 import { Pan, AREAS, BENCH } from './Pan.js';
+import { SortBelt } from './SortBelt.js';
 import { bath } from './bays/bath.js';
 import { closet } from './bays/closet.js';
 import { wardrobe } from '../wardrobe/Wardrobe.js';
@@ -72,7 +73,7 @@ export class Lab {
     this.below = false; this.depth = 0; this.side = this.sideTo = 0; // down in the basement or not, how far the camera has sunk, and how far along it has moved there
     this.jukebox = jukebox; this.tuned = null; // the jukebox, and whether its list is up: { rest } once there is only the room to look at
     this.dressing = null; this.zoom = 0; // what is being looked at in there, and how far the camera has gone to it
-    this.renderer = renderer; this.post = post;
+    this.renderer = renderer; this.post = post; this.over = 0;
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(40, 1, 0.1, 30);
     this.room = new LabRoom(this.scene);
@@ -100,7 +101,7 @@ export class Lab {
       choice: this.board.choice,
       folded, onFold, onQuest: () => this.progress(),
       onChoose: (key, i) => { const o = CHOICES[key].options[i]; if (o.rub && this.board.choice[key] !== i) { this.rubIn(); return false; } const wet = key === 'wax'; if (wet) this.stopWaxing(); this.board.choose(key, i); if (wet) { this.shine(i); this.showHint(); } this.sound.clunk(0.6); this.ui.setStats(this.board.stats); if (key === 'edges' && i && this.story?.told('gauge') !== undefined) this.story.find('teeth'); if (key === 'flex' && this.story?.told('blade') !== undefined) this.story.find('bend'); if (key === 'stance') this.story?.find('feet'); if (key === 'weight' && i !== 1) this.story?.find('brass'); if (key === 'shape' && i) this.story?.find('bow'); if (key === 'lamp' && i) this.story?.find('beam'); if (this.story) this.earned(); this.onChange(this.saved); if (o.say) this.tell(o.say, i % 2 ? 'happy' : 'smug', 'Talk'); return true; },
-      onStrip: () => this.strip(), drawers: DRAWERS, onDrawer: (i) => { this.pull(i); this.sound.rec('wood', 0.35, 1.3); this.sound.clunk(0.5); },
+      onStrip: () => this.strip(), menu: { list: () => this.stock(), onDrawer: (i) => { this.pull(i); this.sound.rec('wood', 0.35, 1.3); this.sound.clunk(0.5); }, onFit: (id, on) => this.fit(id, on), onOff: (id) => this.unfit(id), onSeen: (id) => { this.deeds?.seen(id); this.locks(); }, onSort: () => { this.dive(true); this.sorter.open(); }, model: (id) => buildPart(id).model },
       onRide,
       onSound: () => { this.setSound(!this.sound.on); onSound(this.sound.on); return this.sound.on; },
       onBubble: () => this.next(),
@@ -144,7 +145,7 @@ export class Lab {
     const x = (id) => AREAS.find((a) => a.id === id).x;
     this.closet = closet(x('closet')); this.closet.onDress = () => this.dress();
     hunt.onSecret = (again) => { if (!again) this.onSecret(); return again ? this.turn('secret', SAY.SECRET.slice(1)) : SAY.SECRET[0]; };
-    this.bays = [bath(x('bath')), this.closet, den(x('den')), kitchen(x('kitchen')), study(x('study')), living(x('living')), basement(x('bench'))]; this.lounge = this.bays[5]; this.lounge.onJukebox = () => this.tune(); this.cellar = this.bays[6];
+    this.bays = [bath(x('bath')), this.closet, den(x('den')), kitchen(x('kitchen')), study(x('study')), living(x('living')), basement(x('bench'))]; this.lounge = this.bays[5]; this.lounge.onJukebox = () => this.tune(); this.cellar = this.bays[6]; this.sorter = new SortBelt(this, this.cellar);
     ['bath', 'closet', 'den', 'kitchen', 'study', 'living', 'basement'].forEach((id, i) => { this.bays[i].id = id; this.bays[i].sound = this.sound; }); hunt.reveal(this.secret());
     this.home = new THREE.Box3(new THREE.Vector3(-3.85, -0.1, -2.5), new THREE.Vector3(3.85, 3.3, 3.4));
     this.sight = new THREE.Frustum();
@@ -189,6 +190,21 @@ export class Lab {
     }
     this.ui?.freshen(fresh); return news;
   }
+  /** Every kind of part for the list that drops down (PartsMenu.js): whether he has it, where it is, and where one of them could go. */
+  stock() {
+    const kinds = new Map(); for (const p of this.parts) (kinds.get(p.id) ?? kinds.set(p.id, []).get(p.id)).push(p); const where = (s) => (s.owner ? `on the ${s.owner.def.name.toLowerCase()}` : s.id);
+    return [...kinds].map(([id, all]) => { const free = this.spare(id), shut = all[0].shut && !all.some((p) => p.socket); return { id, def: all[0].def, shut, how: shut ? this.deeds.how(id) : '', fresh: all[0].fresh, on: all.filter((p) => p.socket).map((p) => where(p.socket)), open: shut ? [] : this.placesFor(free).map((s) => ({ on: s, name: where(s) })) }; });
+  }
+  /** One of that kind: from the bench, or else the last one that is on the board. */
+  spare(id) { const all = this.parts.filter((p) => p.id === id); return all.find((p) => !p.socket) ?? all.at(-1); }
+  /** Where that one could go. Not on top of itself. */
+  placesFor(part) { return this.board.open(part).filter((s) => { for (let o = s; o.owner; o = o.owner.socket) if (o.owner === part) return false; return true; }); }
+  /** Put there by a button, not by hand: it flies over by itself. */
+  fit(id, on) {
+    const part = this.spare(id); if (this.held || this.tale || this.slap.on || part.shut || !this.placesFor(part).includes(on)) return; if (part.fresh) this.deeds.seen(id);
+    this.stopWaxing(); if (part.socket) { part.socket.part = null; part.socket = null; } this.glide(part); this.sound.lift(); this.attach(part, on); this.locks(); this.ui.menu.fill();
+  }
+  unfit(id) { const part = this.parts.filter((p) => p.id === id && p.socket).at(-1); if (!part || this.held || this.tale || this.slap.on) return; this.sendHome(part); this.changed(); this.sound.lift(); this.locks(); this.ui.menu.fill(); }
   /** What the tag beside a part says. */
   about(p) { return p.shut ? { name: p.def.name, about: this.deeds.how(p.id), locked: true, key: p.id } : p.def; }
 
@@ -220,7 +236,7 @@ export class Lab {
   }
 
   leave() {
-    this.active = false; if (this.fine) { this.fine = false; wardrobe.close(null); } this.stopWaxing(); this.ask(false); this.breakOff(); this.tuner?.close(); this.dressing = null; this.zoom = 0; this.below = false; this.depth = 0; this.closet.dress(false);
+    this.active = false; this.sorter.close(); this.ui.menu.toggle(false); if (this.fine) { this.fine = false; wardrobe.close(null); } this.stopWaxing(); this.ask(false); this.breakOff(); this.tuner?.close(); this.dressing = null; this.zoom = 0; this.below = false; this.depth = 0; this.closet.dress(false);
     this.slap.stop();
     this.letGo();
     this.drop();
@@ -318,6 +334,7 @@ export class Lab {
   }
   /** Turn her to what is being changed, and work out where to see it from: the list is on the left, or along the bottom of a tall window. */
   attend(dt) {
+    if (this.sorter.on) return this.sorter.see(dt);
     if (this.tuned) return this.listen(dt);
     if (this.eye) return this.see(dt);
     const d = this.dressing, k = 1 - Math.exp(-(this.calm ? 30 : 5) * dt); this.zoom += ((d ? 1 : 0) - this.zoom) * k; if (!d && this.zoom < 0.002) { this.zoom = 0; this.close = null; }
@@ -341,14 +358,14 @@ export class Lab {
   get atBench() { return this.pan.at === BENCH && !this.below; }
   /** Down to the basement, or back up. Nothing on the screen says that it is there. */
   dive(yes) {
-    if (this.slap.on || this.tale || this.held || this.dressing || this.tuned || yes === this.below) return;
+    if (this.sorter.on || this.slap.on || this.tale || this.held || this.dressing || this.tuned || yes === this.below) return;
     this.below = yes; this.sound.rec('whoosh', 0.22, yes ? 0.55 : 0.75); this.queue = []; this.hush(); if (yes) this.side = this.sideTo = 0; this.arrive();
   }
   /** One step sideways: to the next area, or along the basement. */
-  along(way) { if (this.tale) return; if (this.below) this.slide(way * 2.4); else this.go(this.pan.at + way); }
+  along(way) { if (this.tale || this.sorter.on) return; if (this.below) this.slide(way * 2.4); else this.go(this.pan.at + way); }
   slide(dx) { const far = Math.max(0, HALF - 2.6 - 0.9 * Math.min(2.6, this.camera.aspect)); this.sideTo = THREE.MathUtils.clamp(this.sideTo + dx, -far, far); }
   go(i) {
-    if (this.slap.on || this.tale || this.held || this.dressing || this.tuned) return;
+    if (this.sorter.on || this.slap.on || this.tale || this.held || this.dressing || this.tuned) return;
     if (this.below) this.dive(false);
     const was = this.pan.at; if (this.pan.go(i) !== was) this.sound.rec('whoosh', 0.12, 0.8);
     this.arrive();
@@ -411,7 +428,7 @@ export class Lab {
     if (!this.zoom && this.camera.fov !== this.fov) { this.camera.fov = this.fov; this.camera.updateProjectionMatrix(); }
     const gap = (this.below ? 1 : 0) - this.depth, step = dt / (this.calm ? 0.01 : 1.15); this.depth = Math.abs(gap) <= step ? (this.below ? 1 : 0) : this.depth + Math.sign(gap) * step;
     this.side += (this.sideTo - this.side) * (1 - Math.exp(-(this.calm ? 30 : 8) * dt));
-    this.aim(); this.follow();
+    this.aim(); this.beside(dt); this.follow();
     const id = this.below ? 'basement' : this.pan.area.id;
     if (!this.pan.moving && this.depth === (this.below ? 1 : 0) && SAY.VISIT[id] && !this.seen.has(id) && !this.line && !this.queue.length && !this.tale) { this.seen.add(id); this.say([SAY.VISIT[id]]); }
     this.cue(id); this.ui.quest(this.quests());
@@ -419,6 +436,13 @@ export class Lab {
     this.sight.setFromProjectionMatrix(_m.multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse));
     for (const b of this.bays) { b.seen = this.sight.intersectsBox(b.box) && (b !== this.cellar || this.depth > 0); if (b.seen) b.update(dt); }
     if (!this.slap.on && !this.held) { if (!this.atBench || this.tale) { this.guide.watch = this.camera.position; this.followed = true; } else if (this.followed) { this.followed = false; this.guide.watch = null; } }
+  }
+
+  /** While the list of parts is down, the picture moves over so that the board lies where there is nothing in front of it. */
+  beside(dt) {
+    const on = this.ui.menu.on && this.atBench && !this.tale ? 1 : 0; this.over += (on - this.over) * (1 - Math.exp(-(this.calm ? 30 : 9) * dt)); if (!on && this.over < 0.004) { if (this.over) { this.over = 0; this.camera.clearViewOffset(); } return; }
+    const { w, h } = this.size, r = this.ui.menu.root.getBoundingClientRect(); this.camera.clearViewOffset(); this.camera.updateMatrixWorld(); const s = this.screen(this.board.group.getWorldPosition(_w)), tall = w / h < 0.85; if (on) this.shift = tall ? [0, s.y - Math.max(h * 0.27, r.top - h * 0.13)] : [Math.min(0, s.x - (r.right + (w - r.right) * 0.36)), 0];
+    this.camera.setViewOffset(w, h, this.shift[0] * this.over, this.shift[1] * this.over, w, h);
   }
 
   /** Lily goes where you go: she is in whichever part of the lab is nearest. */
@@ -686,7 +710,7 @@ export class Lab {
     if (e.button || this.slap.on) return;
     this.sound.wake();
     if (this.tale) return this.next();
-    this.pointer.set(e.clientX, e.clientY);
+    this.pointer.set(e.clientX, e.clientY); if (this.sorter.on) return this.sorter.down(e);
     if (this.dressing) { this.dressing.fingers.set(e.pointerId, [e.clientX, e.clientY]); this.spin = { x: e.clientX, y: e.clientY }; return; } if (this.tuned) return;
     if (this.rub && !(this.onLily(e.clientX, e.clientY) && !this.show.on) && this.onDeck(e.clientX, e.clientY)) { this.show.done(); this.finger = e.pointerId; this.spin = { x: e.clientX, y: e.clientY }; this.rubbed(true); return; } if (this.show.teaching) return;
     const part = this.pick(e.clientX, e.clientY);
@@ -709,6 +733,7 @@ export class Lab {
   }
 
   move(e) {
+    if (this.sorter.on) return this.sorter.move(e);
     if (this.roam && e.pointerId !== this.finger) return; // a second finger does not pull it about
     this.pointer.set(e.clientX, e.clientY); if (this.dressing) this.dressing.hover = e.pointerType === 'mouse' && e.target === this.renderer.domElement;
     if (this.roam) {
@@ -731,6 +756,7 @@ export class Lab {
   }
 
   up(e) {
+    if (this.sorter.on) return this.sorter.up(e);
     if (this.dressing) { this.dressing.fingers.delete(e.pointerId); if (!this.dressing.fingers.size) this.spin = null; return; }
     if (this.roam && e.pointerId !== this.finger) return;
     const p = this.press;
@@ -759,7 +785,7 @@ export class Lab {
     else {
       const moved = this.heldPos.distanceTo(part.model.position) > 0.12 && part.model.position.distanceTo(part.home.pos) > 0.3;
       if (moved && !part.was) this.say([SAY.MISSED[part.def.fits[0]]]);
-      this.sendHome(part.top?.part);
+      this.sendHome(part.top?.part); this.ui.menu.fill();
       const n = DRAWERS.findIndex((d) => d.id === part.def.drawer); if (n !== this.drawer) { this.drawer = n; this.ui.setDrawer(n); } // it goes back where it lives
       this.sound.lift();
     }
@@ -805,7 +831,7 @@ export class Lab {
   changed() {
     const s = this.board.weigh();
     this.verdict = Math.abs(s.toRight) > LEVEL.across ? 'side' : s.toNose > LEVEL.along ? 'nose' : s.toNose < -LEVEL.along ? 'tail' : 'level';
-    this.ui.setStats(s);
+    this.ui.setStats(s); this.ui.menu.fill();
     this.onChange(this.saved);
   }
 
@@ -885,7 +911,8 @@ export class Lab {
     for (const p of this.parts) if (!p.socket && p !== this.held) this.place(p, dt);
     this.stow(); if (this.peek && (this.peek.t -= dt) < 0) this.peek = null;
 
-    const free = !this.held && !this.spin && !this.roam && !this.slap.on && !this.dressing && !this.tuned && !this.tale, over = free ? this.pick(this.pointer.x, this.pointer.y) : null;
+    this.sorter.update(dt); this.ui.menu.update(this.renderer);
+    const free = !this.sorter.on && !this.held && !this.spin && !this.roam && !this.slap.on && !this.dressing && !this.tuned && !this.tale, over = free ? this.pick(this.pointer.x, this.pointer.y) : null;
     const thing = free && !over && !this.pan.moving ? this.hover() : null;
     this.renderer.domElement.style.cursor = this.tale ? 'default' : this.held || this.spin || this.roam ? 'grabbing' : thing ? 'pointer' : 'grab';
     const shown = over ?? this.peek?.part; if (!this.held) this.ui.tag(shown ? this.about(shown) : thing); if (over?.fresh && over !== this.newest) { this.newest = over; this.deeds.seen(over.id); this.locks(); }
