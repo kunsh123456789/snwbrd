@@ -7,6 +7,8 @@ import { scatter } from './riding.js';
 import { paint, brush, drawn, outline, erase, painted, EYES } from './painted.js';
 import { FIT, Figure, KINDS, has, sewn } from './sewn.js';
 import { navel, reach, with_ } from './body.js';
+import { casual } from './casual.js';
+import { Print, tee } from './tee.js';
 import { Loose } from './loose.js';
 import { locks, plan } from './hair.js';
 import { Wings } from './wings.js';
@@ -74,10 +76,19 @@ export class Wardrobe {
   remove(model) { for (const l of this.lilies) if (l.model === model) { l.loose?.remove(); l.critter?.remove(); l.trinkets?.remove(); } this.lilies = this.lilies.filter((l) => l.model !== model); }
 
   /** The outfit that is on: one of the costumes, or what a dummy has instead (Stand.js). */
-  get whole() { return this.stand ?? COSTUMES[this.look.costume]; }
+  get whole() { return this.stand ?? COSTUMES[this.look.costume] ?? casual(this.look, COVERS.has(this.look.hat)); }
   wear(look) { this.look = tidyLook(look); for (const l of this.lilies) this.change(l); }
   /** All she has on, on one model of hers. */
-  change(l) { this.refine(l, 0); this.dress(l); this.wing(l); this.furry(l); this.trim(l); if (this.level(l)) this.refine(l, this.level(l), this.near === l.model); }
+  change(l) { this.refine(l, 0); this.dress(l); this.shirt(l); this.wing(l); this.furry(l); this.trim(l); if (this.level(l)) this.refine(l, this.level(l), this.near === l.model); }
+  /** Her T-shirt, and what is drawn on it. */
+  shirt(l) {
+    if (l.hairOnly) return; const on = !!this.whole?.tee; if (!on) { if (l.tee) { erase(l.tee); l.tee.removeFromParent(); l.tee = null; } return; }
+    this.tee ??= new Print(); this.tee.draw(this.look); if (l.tee) { l.tee.visible = true; return; }
+    const from = l.parts.JACKET, was = l.parts.HEAD?.material.onBeforeCompile ?? (() => {}); l.teeCloth ??= brush(Object.assign(new THREE.MeshStandardMaterial({ map: this.tee.texture, roughness: 0.9, side: THREE.DoubleSide }), { onBeforeCompile: was, name: 'TEE' }), 'cotton');
+    const m = l.tee = new THREE.SkinnedMesh(tee(l.tailor), l.teeCloth); m.name = 'TEE'; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.position.copy(from.position); m.quaternion.copy(from.quaternion); m.scale.copy(from.scale); m.bind(l.figure.on ? l.figure.skeleton : from.skeleton, from.bindMatrix); from.parent.add(m); outline(m);
+  }
+  /** Only the drawing on it is another: nothing has to be sewn. */
+  print(look) { this.look = tidyLook(look); this.tee?.draw(this.look); }
   /** Her wings, over whatever else she has on. */
   wing(l) { const id = this.look.wings; if (l.hairOnly || (l.wings?.id ?? 'none') === id) return; l.wings?.remove(); l.wings = id === 'none' ? null : new Wings(id, l.parts.JACKET, { x: 0.05, y: 1.27, z: reach(l.tailor, 0.05, 1.27, -1) - 0.012 }, l.soft); }
   /** Every frame: see Wings.update. */
@@ -94,7 +105,7 @@ export class Wardrobe {
   trim(l) {
     const look = this.look, on = ['wreath', 'armband', 'hairtie'].some((k) => look[k] !== 'none'), key = on ? JSON.stringify(look) + l.parts.HEAD.userData.fitted : ''; if ((l.trimmed ?? '') === key) return; l.trimmed = key; l.trinkets?.remove(); l.trinkets = null; if (!on) return;
     const jacket = l.parts.JACKET, whole = this.whole, body = l.hairOnly || !jacket ? null : { skeleton: l.figure.on ? l.figure.skeleton : jacket.skeleton, bind: jacket.bindMatrix, meshes: [...Object.entries(l.parts).filter(([n, m]) => m?.visible && !/HEAD|HAIR|HOOD|PANTS/.test(n)).map(([, m]) => m), l.extra].filter(Boolean) };
-    l.trinkets = new Trinkets(look, l.parts.HEAD, body, l.soft, whole ? !!whole.crown && look.costume !== 'swim' : look.hat !== 'none');
+    l.trinkets = new Trinkets(look, l.parts.HEAD, body, l.soft, whole && !whole.own ? !!whole.crown && look.costume !== 'swim' : look.hat !== 'none');
   }
   /** Whether she is made finer all the time, not only close by: once as fine then, and as fine as it goes close by. */
   setFine(on) { if (!!this.always === !!on) return; this.always = faces.clear = !!on; for (const l of this.lilies) this.refine(l); if (!on && !this.near) squareFaces(); }
@@ -106,7 +117,7 @@ export class Wardrobe {
   }
   /** Coming closer it is done a piece at a time, one a frame (see fly), so that the picture does not stop; `now`: all of it, for whoever changes clothes just then. */
   refine(l, level = this.level(l), now = !level) {
-    const under = this.whole?.under || COVERS.has(this.look.hat), list = [...Object.keys(l.parts).filter((n) => n !== 'HEAD').map((n) => l.parts[n]), l.extra, ...(l.critter?.meshes ?? [])].filter((m) => m && (m.visible || !level)).map((m) => () => closeUp(m, level)); if (l.loose?.mesh) list.push(() => closeUp(l.loose.mesh, level, under ? 0 : undefined)); // hair under a hat gets no thicker, or it would come through
+    const under = this.whole?.under || COVERS.has(this.look.hat), list = [...Object.keys(l.parts).filter((n) => n !== 'HEAD').map((n) => l.parts[n]), l.extra, l.tee, ...(l.critter?.meshes ?? [])].filter((m) => m && (m.visible || !level)).map((m) => () => closeUp(m, level)); if (l.loose?.mesh) list.push(() => closeUp(l.loose.mesh, level, under ? 0 : undefined)); // hair under a hat gets no thicker, or it would come through
     this.todo = (this.todo ?? []).filter((f) => f.l !== l); if (now) for (const f of list) f(); else this.todo.push(...list.map((f) => Object.assign(f, { l })));
   }
 
@@ -121,12 +132,12 @@ export class Wardrobe {
   dress(l) {
     const k = this.look; let whole = this.whole; if ((whole?.old && this.wants('old')) || (whole?.lab && this.wants('lab'))) whole = null; // in her usual things until it is here
     this.hair(l, whole?.hair ?? colorOf('hair', k), !l.hairOnly && (whole ? (whole.under || whole.tuck) : COVERS.has(k.hat)), whole?.tip);
-    this.loosen(l, whole, k); this.show(l, 'HAIR', !whole?.bald && !this.springs(whole)); if (!this.quiet) EYES.wear(whole?.eyes); l.dressed = true; const art = deck(whole && k.board === 'peaks' ? (typeof whole.deck === 'function' ? whole.deck(k) : whole.deck) : k.board); if (!l.hairOnly) for (const { m, map, color } of l.deckMat) { m.map = art ?? map; if (art) m.color.set('#ffffff'); else m.color.copy(color); m.needsUpdate = true; }
+    this.loosen(l, whole, k); this.show(l, 'HAIR', !whole?.bald && !this.springs(whole)); if (!this.quiet) EYES.wear(whole?.eyes); l.dressed = true; const set = whole?.own ? null : whole, art = deck(set && k.board === 'peaks' ? (typeof whole.deck === 'function' ? whole.deck(k) : whole.deck) : k.board); if (!l.hairOnly) for (const { m, map, color } of l.deckMat) { m.map = art ?? map; if (art) m.color.set('#ffffff'); else m.color.copy(color); m.needsUpdate = true; }
     if (l.hairOnly) return;
-    this.dye(l, 'GLOVES', whole ? (whole.gloves ? () => whole.gloves : null) : mitts(k)); this.dye(l, 'BOOTS', whole?.boots ? () => whole.boots : null);
-    const made = !!whole?.old || (!!whole?.made && has(whole.made(k))); this.show(l, 'HEAD', !whole?.old); for (const n of WINTER) this.show(l, n, !whole?.body && !whole?.off?.includes(n)); this.crop(l, whole?.crop ?? null); for (const n of ['GLOVES', 'BOOTS', 'SKIN']) this.show(l, n, !made && !whole?.fits); this.show(l, 'EARS', !whole?.earless?.(k)); { const own = (made && !whole.old) || !!whole?.fits; this.fit(l, own); l.figure.wear(own); l.tailor.figure = own ? 'bare' : 'under'; }
+    this.dye(l, 'GLOVES', set ? (set.gloves ? () => set.gloves : null) : mitts(k)); this.dye(l, 'BOOTS', set?.boots ? () => whole.boots : null);
+    const made = !!whole?.old || (!!whole?.made && has(whole.made(k))); this.show(l, 'HEAD', !whole?.old); for (const n of WINTER) this.show(l, n, !whole?.body && !whole?.off?.includes(n)); this.crop(l, whole?.crop ?? null); for (const n of ['GLOVES', 'BOOTS', 'SKIN']) this.show(l, n, !made && (n === 'BOOTS' && whole?.own ? whole.boots : !whole?.fits)); this.show(l, 'EARS', !whole?.earless?.(k)); { const own = (made && !whole.old) || !!whole?.fits; this.fit(l, own); l.figure.wear(own); l.tailor.figure = own || whole?.shorts ? 'bare' : 'under'; }
     if (whole?.body) { this.sew(l, null, whole); return; }
-    if (whole) {
+    if (set) {
       this.dye(l, 'JACKET', whole.jacket); this.dye(l, 'SLEEVES', whole.sleeves); this.dye(l, 'HOOD', whole.hood); this.dye(l, 'PANTS_hips', whole.hips); this.dye(l, 'PANTS_legs', whole.legs);
       this.sew(l, null, whole); return;
     }
@@ -142,15 +153,15 @@ export class Wardrobe {
       stars: () => base, leopard: () => base,
     }[k.pattern];
     this.dye(l, 'JACKET', paint); this.dye(l, 'SLEEVES', sleeve); this.dye(l, 'HOOD', ['blocks', 'checks', 'stars', 'leopard'].includes(k.pattern) ? () => second : main ? () => base : null);
-    const pants = colorOf('pants', k), pc = pants ? hex(pants) : INK, flat = pants ? () => pc : null, own = k.legs === 'cargo';
+    const pants = colorOf('pants', k), pc = pants ? hex(pants) : INK, flat = pants ? () => pc : null, own = k.legs === 'cargo', bare = k.legs === 'denim';
     this.dye(l, 'PANTS_hips', flat); this.dye(l, 'PANTS_legs', flat); this.showLegs(l, own);
-    this.sew(l, own ? null : pc);
+    this.sew(l, own || bare ? null : pc, whole);
   }
   /** Whether she has the new hair in this outfit. In her earliest things she is all her earlier self. */
   springs(whole) { return this.bouncy && !whole?.old; }
   loosen(l, whole, k) {
     if (this.springs(whole)) { // all of her hair, whatever she has on
-      const own = l.first.HAIR.color, plain = new THREE.Color(0, 0, 0), id = whole ? k.costume : 'none', hat = !whole && !l.hairOnly && COVERS.has(k.hat), hood = !l.hairOnly && !whole?.body && !whole?.off?.includes('HOOD'); for (let i = 0; i < own.count; i += 7) { plain.r += own.getX(i); plain.g += own.getY(i); plain.b += own.getZ(i); } plain.multiplyScalar(1.12 / Math.ceil(own.count / 7));
+      const own = l.first.HAIR.color, plain = new THREE.Color(0, 0, 0), id = whole ? k.costume : 'none', hat = (!whole || whole.own) && !l.hairOnly && COVERS.has(k.hat), hood = !l.hairOnly && !whole?.body && !whole?.off?.includes('HOOD'); for (let i = 0; i < own.count; i += 7) { plain.r += own.getX(i); plain.g += own.getY(i); plain.b += own.getZ(i); } plain.multiplyScalar(1.12 / Math.ceil(own.count / 7));
       const how = plan(l.hairOnly && whole?.under ? 'none' : id, l.hairOnly ? null : whole, { color: whole?.hair ?? colorOf('hair', k) ?? `#${plain.getHexString()}`, tip: whole?.tip, hood, hat }), key = JSON.stringify([id, how]); if (l.loose?.key === key) return;
       const head = l.parts.HEAD.geometry; head.boundingBox ?? head.computeBoundingBox(); const kit = { ...(l.hairOnly ? {} : whole), locks: locks(how), cap: how.color, back: how.back, fits: !l.hairOnly && (!!whole?.fits || !!(whole?.made && has(whole.made(k)))), lift: head.boundingBox.min.y - CHIN };
       const changed = l.loose?.id !== id; l.loose?.remove(); l.loose = new Loose(kit, l.parts[l.hairOnly ? 'HAIR' : 'JACKET'], l.kinds?.[KINDS.indexOf('hair')] ?? l.parts.HAIR.material, !!l.dressed && changed); Object.assign(l.loose, { key, id }); return;
@@ -211,10 +222,10 @@ export class Wardrobe {
   }
   /** The things that aren't cut from her own clothes: other trousers, hats, a scarf. One mesh on her skeleton. */
   sew(l, legs, whole = null) {
-    const look = this.look, k = whole ? { hat: 'none', extra: 'none', gloves: 'none', ...whole.wear } : look, t = l.tailor, hc = (whole ? k.hatdye : colorOf('hatdye', k)) ?? '#24242a', sc = (whole ? k.extradye : colorOf('extradye', k)) ?? '#24242a'; t.list = []; t.tight = []; t.skin = []; t.seed = 11; t.springs = this.springs(whole);
+    const look = this.look, set = whole?.own ? null : whole, k = set ? { hat: 'none', extra: 'none', gloves: 'none', ...whole.wear } : look, t = l.tailor, hc = (set ? k.hatdye : colorOf('hatdye', k)) ?? '#24242a', sc = (set ? k.extradye : colorOf('extradye', k)) ?? '#24242a'; t.list = []; t.tight = []; t.skin = []; t.seed = 11; t.springs = this.springs(whole);
     if (legs) { t.legs2(k.legs, legs, legs.clone().lerp(lum2(legs) > 0.4 ? INK : _w, k.legs === 'check' ? 0.72 : 0.85)); }
-    if (!whole && (k.pattern === 'stars' || k.pattern === 'leopard')) scatter(t, hex(colorOf('second', k)), k.pattern === 'leopard');
-    t.polish = colorOf('toenails', look); t.unshod = !!whole?.body && look.straps !== 'none'; whole?.sew?.(t, t.unshod ? { ...look, swimfeet: 'bare' } : look); t.unshod = false; if (whole?.body) legwear(t, look); const from = t.list.length, dark = `#${hex(hc).multiplyScalar(0.62).getHexString()}`;
+    if (!set && !whole?.tee && (k.pattern === 'stars' || k.pattern === 'leopard')) scatter(t, hex(colorOf('second', k)), k.pattern === 'leopard');
+    t.polish = colorOf('toenails', look); t.unshod = !!(whole?.body || whole?.shorts) && look.straps !== 'none'; whole?.sew?.(t, t.unshod ? { ...look, swimfeet: 'bare' } : look); t.unshod = false; if (whole?.body || whole?.shorts) legwear(t, look); const from = t.list.length, dark = `#${hex(hc).multiplyScalar(0.62).getHexString()}`;
     whole?.crown?.(t, look);
     if (k.hat === 'beanie') t.thing('beanie', hc, dark);
     if (k.hat === 'pom') t.thing('beanie', hc, dark, '#f1ece2');
@@ -242,7 +253,7 @@ export class Wardrobe {
     // her hair is thicker than anybody's: everything on her head is a size up
     const knit = ['beanie', 'pom', 'cat', 'bunny'].includes(k.hat), up = knit ? 1.17 : 1.12; _m.makeScale(knit ? 1.18 : 1.13, up, knit ? 1.18 : 1.13).setPosition(0, (1 - up) * 1.745, knit ? 0.003 : 0.001); // and a woollen one two, or her fringe comes through
     for (const g of t.list.slice(from)) { g.applyMatrix4(_m); if (whole?.fits) g.applyMatrix4(FIT); }
-    if (k.gloves === 'fluffy') for (const [s, side] of [[1, 'L'], [-1, 'R']]) for (let i = 0; i < 11; i++) { const a = i * 0.571; t.ball(0.021 + 0.003 * (i % 2), [s * (0.706 + 0.005 * (i % 3)), armLine(0.706) + 0.047 * Math.cos(a), 0.047 * Math.sin(a)], '#f1ece2', `hand.${side}`, [0.95, 1, 1], 2); }
+    const extras = t.list.length; if (k.gloves === 'fluffy' && !whole?.tee) for (const [s, side] of [[1, 'L'], [-1, 'R']]) for (let i = 0; i < 11; i++) { const a = i * 0.571; t.ball(0.021 + 0.003 * (i % 2), [s * (0.706 + 0.005 * (i % 3)), armLine(0.706) + 0.047 * Math.cos(a), 0.047 * Math.sin(a)], '#f1ece2', `hand.${side}`, [0.95, 1, 1], 2); }
     if (k.extra === 'scarf' || k.extra === 'both') t.thing('scarf', sc);
     if (k.extra === 'stripes') { // long, its two ends down her front
       const pale = '#f1ece2'; t.thing('scarf', sc); t.list.pop();
@@ -253,6 +264,7 @@ export class Wardrobe {
     }
     if (k.extra === 'shades' || k.extra === 'both') { for (const s of [-1, 1]) { t.add(new THREE.CylinderGeometry(0.034, 0.034, 0.012, 14).scale(1.14, 1, 1.05).rotateX(Math.PI / 2).rotateY(s * 0.42).translate(s * 0.043, 1.708, 0.103), '#15151a', 'head', 0.05); t.box([0.006, 0.008, 0.115], [s * 0.093, 1.722, 0.04], '#2a2a30', 'head'); } t.box([0.03, 0.008, 0.008], [0, 1.722, 0.116], '#2a2a30', 'head'); }
     if (k.extra === 'hearts') { for (const s of [-1, 1]) { const f = new THREE.Shape(); f.moveTo(0, -0.034); f.bezierCurveTo(-0.046, 0.002, -0.036, 0.034, -0.016, 0.034); f.bezierCurveTo(-0.006, 0.034, 0, 0.026, 0, 0.020); f.bezierCurveTo(0, 0.026, 0.006, 0.034, 0.016, 0.034); f.bezierCurveTo(0.036, 0.034, 0.046, 0.002, 0, -0.034); const at = (k2, z) => new THREE.ExtrudeGeometry(f, { depth: 0.006, bevelEnabled: false, curveSegments: 5 }).scale(k2, k2, 1).translate(0, 0, z).rotateY(s * 0.42).translate(s * 0.043, 1.708, 0.100); t.add(at(1.16, 0), '#e8437a', 'head', 0).add(at(0.90, 0.003), '#3a1430', 'head', 0.05); t.box([0.006, 0.008, 0.115], [s * 0.093, 1.722, 0.04], '#e8437a', 'head'); } t.box([0.03, 0.008, 0.008], [0, 1.722, 0.116], '#e8437a', 'head'); }
+    if (whole?.own && whole.fits) for (const g of t.list.slice(extras)) g.applyMatrix4(FIT); // what is on her face goes with her head
     if (l.extra) { erase(l.extra); l.extra.removeFromParent(); l.extra.geometry.dispose(); l.extra = null; }
     const coat = whole?.lab && this.lab.sewn(l.figure.skeleton), made = whole?.old ? this.old.sewn((n) => l.parts.JACKET.skeleton.bones.findIndex((b) => b.name === n)) : whole?.made && sewn(whole.made(look), (n) => t.bone[n]);
     if (made && t.springs && made.groups.at(-1).materialIndex === 2) { const { start } = made.groups.pop(); made.setIndex(new THREE.BufferAttribute(made.index.array.slice(0, start), 1)); } // the hair it was modelled with

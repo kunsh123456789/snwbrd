@@ -41,7 +41,7 @@ export const TOES = {
   back: [['And you\'re back. Did we learn anything?', 'eyeroll'], ['There\'s a whole rest of me, you know. Hi.', 'wink'], ['Welcome back up. The air\'s better, isn\'t it?', 'smug']],
 };
 /** What is on them, going by the `look`. Null: something else, so only `any`. */
-export const onFeet = (look) => (look.costume === 'swim' || look.costume === 'goddess' ? ((look.straps ?? 'none') !== 'none' ? 'sandals' : (look.socks ?? 'none') !== 'none' ? null : look.costume === 'goddess' ? 'sandals' : look.swimfeet) : !look.costume || look.costume === 'none' ? 'boots' : null);
+export const onFeet = (look) => (look.costume === 'swim' || look.costume === 'goddess' ? ((look.straps ?? 'none') !== 'none' ? 'sandals' : (look.socks ?? 'none') !== 'none' ? null : look.costume === 'goddess' ? 'sandals' : look.swimfeet) : !look.costume || look.costume === 'none' ? (look.legs === 'denim' && (look.straps ?? 'none') !== 'none' ? 'sandals' : 'boots') : null);
 /** Looking closely at them: something when he gets there, more if he stays, and a word when he comes up. */
 export class Toes {
   constructor() { this.on = false; this.t = 0; this.rest = 0; this.spoke = this.told = false; this.said = {}; }

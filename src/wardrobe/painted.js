@@ -12,6 +12,7 @@ const KINDS = { // cell: m, one square of paint; low, high: how far it goes dark
   cloth: { cell: 0.0125, low: 0.42, high: 1.1, tint: 0.5, tall: 1 }, hair: { cell: 0.010, low: 0.5, high: 0.8, tint: 0.35, tall: 3.2 },
   folk: { cell: 0.0135, low: 0.55, high: 0.75, tint: 0.3, tall: 1 }, crowd: { cell: 0.0165, low: 0.6, high: 0.6, tint: 0.25, tall: 1 }, // everybody else: a plainer hand than hers
   linen: { cell: 0.0125, low: 0.6, high: 0.9, tint: 0.22, tall: 1 }, // her lab coat: cloth that moves by itself, so its paint goes by where it was cut (`cut`), not where it is
+  cotton: { cell: 0.0125, low: 0.68, high: 0.7, tint: 0.14, tall: 1 }, // her T-shirt: what is drawn on it has to stay what it is
   leather: { cell: 0.0105, low: 0.4, high: 1.1, tint: 0.6, tall: 1 }, skin: { cell: 0.0095, low: 0.9, high: 0.1, tint: 0.1, tall: 1 }, board: { cell: 0.0135, low: 0.72, high: 0.3, tint: 0.25, tall: 1 },
 };
 /** Loose cloth in the wind: pressed flat on the side it comes from, standing off on the other, with folds running along it. The same for the cloth and the line round it, and only ever outward. */
@@ -58,7 +59,7 @@ const STUCK = `
 const WEAVE = `vec2 th = q / 1.7; float over = mod(floor(th.x) + floor(th.y), 2.0); vec2 r = abs(fract(th) - 0.5); float yarn = 1.0 - 2.0 * mix(r.x, r.y, over); // over one, under one
         float fold = pNoise(q * 0.045 + 5.0) + 0.5 * pNoise(q * 0.13 + 31.0); h = 0.00016 * yarn * n2 + 0.0011 * fold * n1; tone *= 1.0 + (0.20 * (yarn - 0.5) + 0.10 * (pHash(floor(th)) - 0.5)) * n2 + 0.10 * (fold - 0.75) * n1;`;
 const CLOSE = {
-  cloth: WEAVE, linen: WEAVE,
+  cloth: WEAVE, linen: WEAVE, cotton: WEAVE,
   skin: `float pore = pNoise(q * 1.5) * 0.6 + pNoise(q * 3.1 + 9.0) * 0.4, flush = pNoise(q * 0.035 + 3.0), mole = pHash(floor(q / 21.0) + 7.0); vec2 mq = fract(q / 21.0) - 0.3 - 0.4 * vec2(pHash(floor(q / 21.0) + 1.0), pHash(floor(q / 21.0) + 2.0));
         h = 0.00005 * pore * n2; tone *= mix(vec3(1.0), mix(vec3(0.97, 0.985, 1.0), vec3(1.05, 0.965, 0.94), flush), n1) * (1.0 + 0.07 * (pore - 0.5) * n2); tone *= 1.0 - 0.38 * step(0.965, mole) * (1.0 - smoothstep(0.022, 0.050, length(mq))) * n1;`,
   hair: `vec2 st = vec2(q.x + 2.5 * pNoise(vec2(q.x * 0.10, q.y * 0.030)), q.y); float one = pNoise(vec2(st.x * 1.7, st.y * 0.020)), lock = pNoise(vec2(st.x * 0.42 + 13.0, st.y * 0.012)); h = 0.00030 * one * n2 + 0.0008 * lock * n1; tone *= 1.0 + 0.62 * (one - 0.5) * n2 + 0.50 * (lock - 0.5) * n1;`,
@@ -70,7 +71,7 @@ function brush(material, kind) {
   material.onBeforeCompile = (sh, gl) => {
     before?.call(material, sh, gl); sh.uniforms.uPainted = painted.on; sh.uniforms.uSnowed = SNOWED;
     if (kind === 'linen') sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 cut;');
-    if (kind === 'cloth') { sh.uniforms.uFlap = FLAP; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 smoothed; uniform vec4 uFlap;').replace(...LOOSE); }
+    if (kind === 'cloth' || kind === 'cotton') { sh.uniforms.uFlap = FLAP; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 smoothed; uniform vec4 uFlap;').replace(...LOOSE); }
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vPaintP, vPaintN; varying vec2 vPaintWho; ${kind === 'folk' ? 'attribute vec2 paintWho;' : ''}`).replace('#include <begin_vertex>', '#include <begin_vertex>\nvPaintP = ' + (kind === 'linen' ? 'cut' : 'position') + '; vPaintN = normal; vPaintWho = ' + ({ folk: 'paintWho', crowd: 'vec2(0.0, float(gl_InstanceID) * 3.0)' }[kind] ?? 'vec2(0.0)') + ';');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
       varying vec3 vPaintP, vPaintN; varying vec2 vPaintWho; uniform float uPainted, uSnowed; float pHigh = 0.0;
@@ -96,12 +97,12 @@ function brush(material, kind) {
         tone *= mix(vec3(1.0), vec3(0.74, 1.10, 0.88), moss * ${f(0.8 * k.tint)}); tone *= mix(vec3(1.0), vec3(1.34, 0.92, 0.74), rust * ${f(0.7 * k.tint)});
         ${near ? `if (n1 > 0.0) { vec2 q = puv * vec2(${f(k.cell * 1000)}, ${f(k.cell * k.tall * 1000)}); float h = 0.0; ${near} pHigh = h; }` : ''}
         diffuseColor.rgb = mix(tone, diffuseColor.rgb * (0.95 + 0.1 * v), vPaintWho.x);
-      }${/cloth|hair|leather|board/.test(kind) ? STUCK : ''}`)
+      }${/cloth|cotton|hair|leather|board/.test(kind) ? STUCK : ''}`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>${near ? `
       { vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1), hx = dFdx(pHigh), hy = dFdy(pHigh); // the light catches on it
         vec3 lean = sign(det) * (hx * r1 + hy * r2); if (abs(det) > 1e-12) normal = normalize(abs(det) * normal - lean * min(1.0, 0.7 * abs(det) / max(1e-12, length(lean)))); }` : ''}`).replace(...DRAWN);
   };
-  material.userData.loose = kind === 'cloth'; material.customProgramCacheKey = () => `painted-${kind}-${material.name}`;
+  material.userData.loose = kind === 'cloth' || kind === 'cotton'; material.customProgramCacheKey = () => `painted-${kind}-${material.name}`;
   return material;
 }
 

@@ -71,6 +71,7 @@ export const GROUPS = [
     M('dj', 'Aux cord privileges', 'queued', 5, 1, 'Put 5 songs in the queue on my iPod', 'joy', 'Skip my song and I skip *you*.'),
     M('cookie', 'Bite me', 'iced', 1, 1, 'Decorate a gingerbread Lily', 'tongue', 'Don\'t start with the *legs*, you animal.'),
     M('mugs', 'Pull a face', 'mugs', 10, 1, 'Try 10 different faces on her', 'squee', 'It\'ll stay like that if the wind changes.'),
+    M('tee', 'Fashion week', 'designed', 1, 1, 'Design her a T-shirt', 'hearts', 'I\'d *like* to thank my designer. He\'s a piggy.'),
   ]],
   ['Last of all', [M('every', 'Nothing left to do', null, 0, 3, 'Get every other achievement', 'teary', 'That\'s all of them. I\'m not crying. It\'s the *altitude*.')]],
 ];

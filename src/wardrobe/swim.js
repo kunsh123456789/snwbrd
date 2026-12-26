@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { flesh, fur, hem, navel, ring, sheet, with_ } from './body.js';
 import { SEW } from './summer.js';
+import { denim } from './casual.js';
 import { star } from './riding.js';
 import { BEACH_ROWS, SETS, SWIM_ROWS } from './swimsets.js';
 
@@ -97,7 +98,7 @@ function top(t, look) {
 }
 const knotAt = (t, color) => { t.ball(0.0110, [0, 1.517, -0.089], color, 'chest', [1.3, 0.9, 0.8], 1); for (const s of side) t.tube([[s * 0.008, 1.514, -0.090], [s * 0.026, 1.470, -0.108], [s * 0.034, 1.410, -0.122]], [0.0052, 0.0060, 0.0045], color, 'chest', 5); };
 function bottom(t, look) {
-  const id = look.swimlow, f = fabric(look, look.swimon !== 'top'); if (id === 'denim') { jeans(t); return; }
+  const id = look.swimlow, f = fabric(look, look.swimon !== 'top'); if (id === 'denim') { jeans(t, denim(look)); return; }
   if (id === 'ties') { garment(t, LOWS.ties, f, look.swimedge); bows(t, f.trim); return; }
   garment(t, LOWS[id], id === 'frill' || id === 'wrap' ? { ...f, laid: [], cloth: f.main } : f, id === 'frill' || id === 'wrap' ? 'none' : look.swimedge);
   if (id === 'frill') { hang(t, f, { top: 0.930, hem: () => 0.826, flare: 0.030, folds: 17, deep: 0.007, trim: look.swimedge === 'thin' ? f.trim : null }); const at = hang(t, f, { top: 0.994, hem: () => 0.905, flare: 0.030, folds: 17, deep: 0.007, trim: look.swimedge === 'thin' ? f.trim : null }); if (look.swimedge === 'fluffy') fur(t, ring(46, (a) => at(a, 1, 0.002)), 0.014, 'hips', f.trim); raw(t, (x, y) => (abs(x) > 0.25 ? -1 : 0.0085 - abs(y - 0.994)), f.trim, 0.0125, 0.0070); }

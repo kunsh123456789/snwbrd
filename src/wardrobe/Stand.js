@@ -3,7 +3,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import lilyB64 from '../../assets/models/rider_sheet.glb?base64';
 import { softenSun } from '../render/RiderView.js';
 import { Kit } from '../lab/bays/Kit.js';
-import { ITEMS, alone } from './alone.js';
+import { alone, held } from './alone.js';
 import { ANKLE, flesh } from './body.js';
 import { labClothes } from './lab.js';
 import { oldSelf } from './old.js';
@@ -20,16 +20,17 @@ const HOLD = {
   legs: whole((t, l) => { form(t, l.socks === 'tights' ? (x, y) => min(1.09 - y, 0.25 - abs(x)) : HIP, [0.09, 0.5, 0], true); PIECES.feet(t, l); }),
   arm: (s) => whole((t, l) => { form(t, (x, y) => min(s * x - 0.205, y - 1.2), [s * 0.5, SEW.armLine(0.5), 0]); const n = t.list.length; t.add(new THREE.CylinderGeometry(0.046, 0.046, 0.012, 20).rotateZ(Math.PI / 2).translate(s * 0.212, SEW.armLine(0.212), 0), FORM, s > 0 ? 'upper_arm.L' : 'upper_arm.R', 0); for (const g of t.list.splice(n)) { g.computeVertexNormals(); t.skin.push(g); } if (l.swimband !== 'none') PIECES.bands(t, l); }),
   top: whole((t, l) => { form(t, (x, y) => y - 1.02, [0, 1.3, 0]); if (l.swimover === 'none') PIECES.top(t, l); else { PIECES.top(t, { ...l, swimtop: 'sporty', swimprint: 'plain', swimmain: 'white', swimtrim: 'white', swimedge: 'none' }); PIECES.over(t, l); } }),
+  tee: whole((t) => form(t, (x, y) => max(abs(x) - 0.27, y - 1.37), [0, 1.3, 0]), { tee: true }),
   low: whole((t, l) => { form(t, (x, y) => min(y - 0.56, 1.12 - y, 0.25 - abs(x)), [0, 0.95, 0]); PIECES.bottom(t, l); }),
 };
 /** Her clothes on a dummy instead of on her: a wardrobe of its own, that shows one thing and nothing else. */
 class Rack extends Wardrobe {
   constructor(done) { super(); this.done = done; this.always = true; this.quiet = true; this.item = null; this.fetchOld = oldSelf; this.fetchLab = labClothes; }
-  hold(item, look) { this.item = item; const l = alone(item, look), how = ITEMS[item].on, on = how === 'arm' ? { armband: l.armside, hairtie: l.tieside, swimband: l.swimwrist }[item] : 0; this.bouncy = how === 'all'; this.stand = how === 'arm' ? HOLD.arm(on === 'right' ? -1 : 1) : HOLD[how] && item !== 'hat' && item !== 'extra' ? HOLD[how] : null; this.look = l; for (const q of this.lilies) this.change(q); }
+  hold(item, look) { this.item = item; const l = alone(item, look), how = held(item, l), on = how === 'arm' ? { armband: l.armside, hairtie: l.tieside, swimband: l.swimwrist }[item] : 0; this.bouncy = how === 'all'; this.stand = item === 'top' ? HOLD.tee : how === 'arm' ? HOLD.arm(on === 'right' ? -1 : 1) : HOLD[how] && item !== 'hat' && item !== 'extra' ? HOLD[how] : null; this.look = l; for (const q of this.lilies) this.change(q); }
   change(l) { if (!this.item) return; super.change(l); this.strip(l); }
   /** Everything off that is not it, and her out of it. */
   strip(l) {
-    const it = this.item, how = ITEMS[it].on, own = { pattern: ['JACKET', 'SLEEVES', 'HOOD'], legs: ['PANTS_hips', 'PANTS_legs'], gloves: ['GLOVES'] }[it], P = l.parts, dummy = this.dummy ??= Object.assign(l.kinds[1].clone(), { onBeforeCompile: l.kinds[1].onBeforeCompile, customProgramCacheKey: l.kinds[1].customProgramCacheKey, vertexColors: false, color: new THREE.Color(FORM) });
+    const it = this.item, how = held(it, this.look), own = { pattern: ['JACKET', 'SLEEVES', 'HOOD'], legs: ['PANTS_hips', 'PANTS_legs'], gloves: ['GLOVES'] }[it], P = l.parts, dummy = this.dummy ??= Object.assign(l.kinds[1].clone(), { onBeforeCompile: l.kinds[1].onBeforeCompile, customProgramCacheKey: l.kinds[1].customProgramCacheKey, vertexColors: false, color: new THREE.Color(FORM) });
     const keep = how === 'head' ? ['HEAD', 'EARS', 'HAIR'] : how === 'top' ? ['HEAD', 'EARS'] : how === 'all' ? null : own ?? [];
     for (const n in P) { if (keep && !(keep.includes(n) && P[n].visible) && !(how && keep.includes(n))) this.show(l, n, false); if (['HEAD', 'EARS', 'SKIN'].includes(n)) P[n].material = dummy; if (n === 'HAIR') P[n].material = how === 'head' ? dummy : this.locks ??= P[n].material; }
     if (how === 'head' || how === 'top') for (const n of keep) this.show(l, n, true);
@@ -68,7 +69,7 @@ export class Stand {
   hide() { this.next = null; this.group.visible = false; this.rack?.close(null); }
   /** Put down on the stand, its own middle over the middle of it. */
   place(l) {
-    if (!this.next) return; const { pivot, hold, group } = this, was = pivot.rotation.y, how = ITEMS[this.item].on; pivot.rotation.y = 0; hold.position.set(0, 0, 0); pivot.position.y = 0; group.visible = true; this.rack.shape(); group.updateWorldMatrix(true, false); group.updateMatrixWorld(true); // where it hangs before it is moved
+    if (!this.next) return; const { pivot, hold, group } = this, was = pivot.rotation.y, how = held(this.item, this.rack.look); pivot.rotation.y = 0; hold.position.set(0, 0, 0); pivot.position.y = 0; group.visible = true; this.rack.shape(); group.updateWorldMatrix(true, false); group.updateMatrixWorld(true); // where it hangs before it is moved
     const thing = new THREE.Box3(), all = new THREE.Box3(), v = new THREE.Vector3(), put = (box) => (p) => box.expandByPoint(pivot.worldToLocal(v.copy(p)));
     if (this.item === 'board') { thing.setFromObject(this.deck); thing.min.sub(group.getWorldPosition(v)); thing.max.sub(v); all.copy(thing); }
     else this.model.traverse((o) => { if (!o.isMesh || !o.visible || /^(INK|LOOSE)/.test(o.name) || !o.geometry.attributes.position) return; for (let q = o.parent; q && q !== this.model; q = q.parent) if (!q.visible) return; const dummy = ['HEAD', 'EARS', 'SKIN', 'HAIR'].includes(o.name) && how !== 'all'; corners(o, false, put(all)); if (!dummy) corners(o, true, put(thing)); });

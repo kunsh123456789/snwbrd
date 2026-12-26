@@ -1,5 +1,7 @@
 import { EGGS } from './eggs.js';
 import { LEGS, LEG_ROWS } from './legs.js';
+import { DENIM } from './casual.js';
+import { TEE_ROWS, tidyShirt } from './shirt.js';
 import { ARM_ROWS, TRINKETS, WREATH_ROWS } from './trinkets.js';
 import { BEACH_ROWS, NAIL_ROWS, SET_ROW, SETS, SWIM_KEYS, SWIM_ROWS } from './swimsets.js';
 
@@ -11,13 +13,15 @@ const named = (list, first) => [[list[0][0], first, list[0][2]], ...list.slice(1
 
 /** Each tab of the closet: the keys it sets, and what can be chosen for them. `view` is what the camera shows meanwhile. */
 export const TABS = [
-  { name: 'Jacket', view: 'all', rows: [
-    { key: 'jacket', name: 'Colour', dyes: DYES },
-    { key: 'pattern', name: 'Pattern', options: [['plain', 'Plain'], ['blocks', 'Two-tone'], ['fade', 'Sunset fade'], ['stripe', 'Chest stripe'], ['checks', 'Checks'], ['stars', 'Stars'], ['leopard', 'Leopard']] },
-    { key: 'second', name: 'Second colour', dyes: [['cream', 'Cream', '#e9dfc8'], ...DYES.slice(1), ['ink', 'Ink', '#17171c']], when: (l) => l.pattern !== 'plain' }] },
+  { name: 'Tops', view: 'all', rows: [
+    { key: 'top', name: 'What she wears', options: [['jacket', 'Jacket'], ['tee', 'Baggy T-shirt']] }, ...TEE_ROWS,
+    { key: 'jacket', name: 'Colour', dyes: DYES, when: (l) => l.top !== 'tee' },
+    { key: 'pattern', name: 'Pattern', options: [['plain', 'Plain'], ['blocks', 'Two-tone'], ['fade', 'Sunset fade'], ['stripe', 'Chest stripe'], ['checks', 'Checks'], ['stars', 'Stars'], ['leopard', 'Leopard']], when: (l) => l.top !== 'tee' },
+    { key: 'second', name: 'Second colour', dyes: [['cream', 'Cream', '#e9dfc8'], ...DYES.slice(1), ['ink', 'Ink', '#17171c']], when: (l) => l.top !== 'tee' && l.pattern !== 'plain' }] },
   { name: 'Trousers', view: 'legs', rows: [
-    { key: 'legs', name: 'Style', options: [['cargo', 'Cargo'], ['baggy', 'Baggy'], ['snow', 'Snow pants'], ['puffer', 'Puffer'], ['jogger', 'Joggers'], ['jeans', 'Rolled jeans'], ['check', 'Checked']] },
-    { key: 'pants', name: 'Colour', dyes: DYES }] },
+    { key: 'legs', name: 'Style', options: [['cargo', 'Cargo'], ['baggy', 'Baggy'], ['snow', 'Snow pants'], ['puffer', 'Puffer'], ['jogger', 'Joggers'], ['jeans', 'Rolled jeans'], ['check', 'Checked'], ['denim', 'Jean shorts']] },
+    { key: 'denimdye', name: 'Denim', dyes: DENIM.map((d) => d.slice(0, 3)), when: (l) => l.legs === 'denim' },
+    { key: 'pants', name: 'Colour', dyes: DYES, when: (l) => l.legs !== 'denim' }] },
   { name: 'Hat', view: 'head', rows: [
     { key: 'hat', name: 'Style', options: [['none', 'No hat'], ['beanie', 'Beanie'], ['pom', 'Bobble hat'], ['cat', 'Cat ears'], ['goggles', 'Goggles'], ['headband', 'Ear warmer'], ['headphones', 'Headphones'], ['cap', 'Cap'], ['beret', 'Beret'], ['flaps', 'Hat with flaps'], ['longcap', 'Sleeping cap'], ['pig', 'Pig hat'], ['bunny', 'Bunny ears'], ['santa', 'Christmas hat']] },
     { key: 'hatdye', name: 'Colour', dyes: DYES, when: (l) => l.hat !== 'none' }, ...WREATH_ROWS] },
@@ -26,8 +30,8 @@ export const TABS = [
   { name: 'Extras', view: 'head', rows: [
     { key: 'extra', name: 'Wear', options: [['none', 'Nothing'], ['scarf', 'Scarf'], ['shades', 'Sunglasses'], ['both', 'Both'], ['stripes', 'Striped scarf'], ['cowl', 'Chunky cowl'], ['hearts', 'Heart sunglasses']] },
     { key: 'extradye', name: 'Scarf colour', dyes: DYES, when: (l) => !['none', 'shades', 'hearts'].includes(l.extra) },
-    { key: 'gloves', name: 'Gloves', options: [['none', 'Her own'], ['fingers', 'Two-tone gloves'], ['fluffy', 'Fluffy gloves']] },
-    { key: 'glovedye', name: 'Glove colour', dyes: DYES, when: (l) => l.gloves !== 'none' }] },
+    { key: 'gloves', name: 'Gloves', options: [['none', 'Her own'], ['fingers', 'Two-tone gloves'], ['fluffy', 'Fluffy gloves']], when: (l) => l.top !== 'tee' },
+    { key: 'glovedye', name: 'Glove colour', dyes: DYES, when: (l) => l.top !== 'tee' && l.gloves !== 'none' }] },
   { name: 'Wings', view: 'wings', rows: [
     { key: 'wings', name: 'On her back', options: [['none', 'No wings'], ['cardboard', 'Cardboard wings'], ['butterfly', 'Butterfly wings'], ['devil', 'Devil wings'], ['fairy', 'Fairy wings'], ['angel', 'Angel wings']] }] },
   { name: 'Ears & tail', view: 'head', rows: [
@@ -59,13 +63,16 @@ const ROWS = TABS.flatMap((t) => t.rows), listOf = (r) => r.options ?? r.dyes;
 export const USUAL = Object.fromEntries(ROWS.map((r) => [r.key, listOf(r)[0][0]]));
 Object.assign(USUAL, { hatdye: 'cherry', extradye: 'cherry', glovedye: 'cherry', ...SETS.sunset.look, swimset: 'own', swimtop: 'triangle', swimprint: 'plain', swimmain: 'teal', swimtrim: 'white' });
 /** Whatever was saved, made into something she can wear. */
-export const tidyLook = (look) => Object.fromEntries(ROWS.map((r) => [r.key, listOf(r).some(([id]) => id === look?.[r.key]) ? look[r.key] : USUAL[r.key]]));
+export const tidyLook = (look) => { const shirt = tidyShirt(look?.shirt); return { ...Object.fromEntries(ROWS.map((r) => [r.key, listOf(r).some(([id]) => id === look?.[r.key]) ? look[r.key] : USUAL[r.key]])), ...(shirt ? { shirt } : {}) }; }; // `shirt`: what he has drawn on her T-shirt (shirt.js)
 export const colorOf = (key, look) => ROWS.find((r) => r.key === key).dyes.find(([id]) => id === look[key])[2];
 export const anyLook = (random = Math.random, has = () => false) => Object.fromEntries(ROWS.map((r) => { if (SWIM_KEYS.has(r.key)) return [r.key, USUAL[r.key]]; if (r.key === 'ride') return ['ride', 'board']; const l = listOf(r).filter(([id]) => !owned(`${r.key}.${id}`) || has(`${r.key}.${id}`)); return [r.key, r.key === 'costume' ? 'none' : l[Math.floor(random() * l.length)][0]]; }));
 
 /** What she says about it, now and then: [words, face]. */
 export const SAYS = {
-  Jacket: [['Ooh. Okay, piggy has taste.', 'happy'], ['I make that look expensive.', 'smug'], ['Brave. On anybody else I\'d say no.', 'smug']],
+  tee: [['It\'s baggy. It\'s *mine*. I\'m sleeping in it tonight.', 'happy'], ['A plain T-shirt is just a canvas with armholes. Get your crayons, piggy.', 'wink']],
+  denim: [['Jean shorts. In the snow. My knees have filed a *complaint*.', 'smug'], ['Pockets! Real ones! Quick, give me things to put in them.', 'joy']],
+  shirt: [['You made me a *shirt*? I\'m never washing it. Sorry in advance.', 'hearts'], ['I\'m wearing your art. In public. That\'s basically a proposal.', 'smug'], ['Ten out of ten. Would wax my board in it.', 'proud']],
+  Tops: [['Ooh. Okay, piggy has taste.', 'happy'], ['I make that look expensive.', 'smug'], ['Brave. On anybody else I\'d say no.', 'smug']],
   Trousers: [['Do they come with a runway?', 'smug'], ['Comfy AND cute? Rude to everyone else, really.', 'happy'], ['Can I ride in these? I can ride in anything.', 'wink']],
   Hat: [['If this ruins my hair, we\'re having words.', 'eyeroll'], ['Cute. I hate how cute.', 'happy'], ['My ears say thank you. I don\'t.', 'smug']],
   Extras: [['A little something extra. Like me.', 'wink'], ['Subtle. I don\'t do subtle, but fine.', 'eyeroll']],

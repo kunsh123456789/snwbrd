@@ -11,6 +11,8 @@ import { COSTUMES } from './costumes.js';
 import { deckIcon } from './deck.js';
 import { SETS, SWIM_KEYS, anySwim, toEarn } from './swimsets.js';
 import { ITEMS, LOOKING, about as goesWith, nameOf, seen } from './alone.js';
+import { bareLegs } from './casual.js';
+import { ShirtMaker } from './ShirtMaker.js';
 import './closet.css';
 const LINES = { ...SWUM, ...FURRY }, HUED = new Set(['swimmain', 'swimtwo', 'swimtrim', 'swimbandhue']);
 
@@ -20,7 +22,8 @@ const button = (parent, text, click, cls) => { const b = el('button', cls, paren
 /** Lily's closet: tabs of things to wear. She puts them on as you pick them. */
 export class Closet {
   /** `onLook(look)` when something is picked, `say(text, face)` for what she thinks of it, `onView(name)` for what to show. */
-  constructor({ look, onLook, say, sussy = () => true, found = () => true, bought = () => true, done = () => 0, did = () => {} }) {
+  constructor({ look, onLook, say, sussy = () => true, found = () => true, bought = () => true, done = () => 0, did = () => {}, onShirt = () => {} }) {
+    this.onShirt = onShirt;                                // what is drawn on her T-shirt has changed: onShirt(look, whether to keep it)
     this.sussy = sussy; this.bag = {};                     // whether she may be cheeky: sussy(); what she has not said yet about each
     this.did = did; this.mugs = new Set();                 // somebody counts what she has worn: did('worn'); the faces she has been asked for
     this.done = done;                                      // how often something has been done out there: done('rails')
@@ -37,12 +40,16 @@ export class Closet {
     const acts = this.acts = el('div', 'acts', root);
     button(acts, 'Done', () => this.close(), 'main'); button(acts, 'Surprise me', () => this.set(TABS[this.tab].swim && !this.shut('swim') ? anySwim(this.done) : { ...anyLook(Math.random, this.bought), ...this.made(), ride: this.look.ride }, 'random')); button(acts, 'Her usual', () => this.set({ ...USUAL, ...this.made() }, 'usual'));
     root.addEventListener('keydown', (e) => { if (e.code !== 'Escape') e.stopPropagation(); });   // the keys work the buttons here, not Lily
-    window.addEventListener('keydown', (e) => { if (this.on && e.code === 'Escape') { e.stopImmediatePropagation(); e.preventDefault(); if (this.trial) this.back(); else this.close(); } }, true);
+    window.addEventListener('keydown', (e) => { if (this.on && e.code === 'Escape') { e.stopImmediatePropagation(); e.preventDefault(); if (this.maker.on) this.maker.close(); else if (this.trial) this.back(); else this.close(); } }, true);
     const tip = el('p', null, document.body, matchMedia('(hover: hover)').matches ? 'Scroll to zoom in. Drag to turn, and to go up and down.' : 'Pinch to zoom in. Drag to turn, and to go up and down.'); tip.id = 'closet-tip';
+    const worn = (shirt) => { const { shirt: _, ...look } = this.look; return tidyLook(shirt ? { ...look, shirt } : look); };
+    this.maker = new ShirtMaker(root, { onSide: (back) => this.onView?.(back ? 'teeback' : 'tee'), onDraw: (s) => this.onShirt(worn(s), false), onChange: (s) => { this.look = worn(s); this.onShirt(this.look, true); }, onClose: (changed) => { root.classList.remove('making'); if (!this.on) return; this.fill(); this.focusOn('tee.design'); this.onView?.('all'); if (changed && this.look.shirt) { this.did('designed', 1); this.speak('shirt'); } } });
     this.tab = 0;
   }
+  /** The T-shirt goes on the table. */
+  design() { this.drop(); this.root.classList.add('making'); this.maker.open(this.look); }
   open({ onView, onClose, onPose, onFeet, onItem, onFace, onWorn } = {}) { this.on = true; this.onFace = onFace; this.onWorn = onWorn; this.face = null; this.onItem = onItem; this.trial = null; this.onFeet = onFeet; this.onPose = onPose; this.pose = POSES[0].id; this.onView = onView; this.onClose = onClose; document.body.classList.add('at-closet'); this.root.classList.add('on'); this.chatty = 0; this.show(0); this.tabs[0].focus({ preventScroll: true }); }
-  close() { if (!this.on) return; this.drop(); this.on = false; document.activeElement?.blur(); document.body.classList.remove('at-closet', 'closet-moved'); this.root.classList.remove('on'); this.speak('done'); this.onClose?.(); }
+  close() { if (!this.on) return; this.drop(); this.on = false; this.maker.close(); document.activeElement?.blur(); document.body.classList.remove('at-closet', 'closet-moved'); this.root.classList.remove('on'); this.speak('done'); this.onClose?.(); }
   show(i) { this.drop(); this.tab = i; if (!TABS[i].poses && POSES.find((p) => p.id === this.pose)?.floor) { this.pose = POSES[0].id; this.onPose?.(this.pose); } /* up again to try things on */ this.tabs.forEach((b, n) => b.setAttribute('aria-selected', n === i)); { const b = this.tabs[i], row = b.parentElement; row.scrollLeft = b.offsetLeft - row.offsetLeft - (row.clientWidth - b.offsetWidth) / 2; } this.fill(); this.onView?.(TABS[i].view); }
   /** Something is taken off the rail and put on the stand, to be looked at from all sides. A second time: she puts it on. */
   view(r, id) {
@@ -61,7 +68,7 @@ export class Closet {
   wear() { const t = this.trial; if (!t || this.why(t.r, t.id)) return; this.drop(); this.onView?.(t.r.view ?? TABS[this.tab].view); this.extra = t.with; this.pick(t.r, t.id); this.extra = null; this.onWorn?.(); this.did('worn', 1); this.focusOn(`${t.r.key}.${t.id}`); }
   focusOn(id) { (id && this.rows.querySelector(`[data-id="${id}"]`) || this.tabs[this.tab]).focus({ preventScroll: true }); }
   /** She puts it on, or takes it off. */
-  pick(r, id) { if (SWIM_KEYS.has(r.key)) this.swim(r.key, id); else if (r.view) this.fur(r, id); else this.set(id === 'santa' ? { hat: id, hatdye: 'cherry' } : { [r.key]: id }, r.key === 'mask' ? 'mask' : id !== 'none' && (r.key === 'costume' || id === 'piggy' || id === 'pig' || id === 'santa') ? id : undefined); }
+  pick(r, id) { if (SWIM_KEYS.has(r.key)) this.swim(r.key, id); else if (r.view) this.fur(r, id); else this.set(id === 'santa' ? { hat: id, hatdye: 'cherry' } : { [r.key]: id }, r.key === 'mask' ? 'mask' : id !== 'none' && (r.key === 'costume' || id === 'piggy' || id === 'pig' || id === 'santa' || id === 'tee' || id === 'denim') ? id : undefined); }
   /** One of the choices has been pressed. */
   press(r, id) {
     const t = this.trial; if (t && goesWith(t.r.key, r.key)) { t.with = { ...t.with, [r.key]: id }; this.look3d(); return this.fill(); }
@@ -97,7 +104,7 @@ export class Closet {
   }
   /** Ears or a tail: he is shown what he has picked. */
   fur(r, id) {
-    this.onView?.(r.view); const l = this.look, bare = r.key === 'toenails', shows = bare || (LEGWEAR.includes(r.key) && id !== 'none'), swim = shows && !COSTUMES[l.costume]?.body ? { costume: this.shut('swim') ? 'goddess' : 'swim' } : null, off = bare && (swim?.costume === 'swim' || l.costume === 'swim') && l.swimfeet === 'trainers' ? { swimfeet: 'bare' } : null; // nobody sees them in trousers and boots
+    this.onView?.(r.view); const l = this.look, bare = r.key === 'toenails', shows = bare || (LEGWEAR.includes(r.key) && id !== 'none'), swim = shows && !COSTUMES[l.costume]?.body && !(bareLegs(l) && (!bare || l.straps !== 'none')) ? { costume: this.shut('swim') ? 'goddess' : 'swim' } : null, off = bare && (swim?.costume === 'swim' || l.costume === 'swim') && l.swimfeet === 'trainers' ? { swimfeet: 'bare' } : null; // nobody sees them in trousers and boots
     const about = `${r.key}.${id}`; this.set({ ...swim, ...off, [r.key]: id }, this.lines(about).length ? about : bare ? `${r.key}.any` : undefined);
   }
   /** The poses there are (poses.js). */
@@ -135,6 +142,7 @@ export class Closet {
         if (r.dyes) { b.style.setProperty('--c', color ?? (r.key === 'hair' ? '#4a2c1c' : r.key === 'toenails' ? '#e2ab98' : '#24242a')); b.title = text; b.setAttribute('aria-label', text); if (on) el('span', null, name, text); }
       }
     }
+    if (TABS[this.tab].name === 'Tops' && !t && this.look.top === 'tee' && this.look.costume === 'none') { const set = el('div', 'styles', this.rows); this.rows.children[0].after(set); const b = button(set, this.look.shirt ? 'Change the design' : 'Design your own', () => this.design(), 'design'); b.dataset.id = 'tee.design'; }
     if (this.onFeet && !t && !TABS[this.tab].poses) { const set = el('div', 'styles', this.rows); button(set, 'Her feet, close up', () => this.onFeet()).dataset.id = 'feet.close'; }
     if (was) this.rows.querySelector(`[data-id="${was}"]`)?.focus({ preventScroll: true });
   }

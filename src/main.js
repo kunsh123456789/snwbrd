@@ -517,7 +517,7 @@ function pressed(item) {
   const got = eggs.press(item); return got && { n: got.n, line: got.found ? EGGS[got.id].found : null };
 }
 const purse = new Purse(save), snaps = new Snaps({ open: signedIn.then((a) => a?.ghosts ?? null), onNews: () => atHome() }); snaps.join();
-const closet = new Closet({ look: tidyLook(save.settings.look), say: (text, face) => lab?.aside([text, face, 'Talk']), sussy: () => story.sussy !== false, bought: (it) => purse.has(it), done: (what) => deeds.count(what), did: (what, n) => deeds.did(what, n), found: (id) => (id === 'gwenpool' ? !!save.progress.secret : eggs.has(id)), onLook: (l) => { dressed(l); wardrobe.wear(l); save.set('look', l); } });
+const closet = new Closet({ look: tidyLook(save.settings.look), say: (text, face) => lab?.aside([text, face, 'Talk']), sussy: () => story.sussy !== false, bought: (it) => purse.has(it), done: (what) => deeds.count(what), did: (what, n) => deeds.did(what, n), found: (id) => (id === 'gwenpool' ? !!save.progress.secret : eggs.has(id)), onLook: (l) => { dressed(l); wardrobe.wear(l); save.set('look', l); }, onShirt: (l, keep) => { wardrobe.print(l); if (keep) save.set('look', l); } });
 wardrobe.fetchOld = oldSelf; wardrobe.fetchLab = labClothes; wardrobe.wear(save.settings.look);
 /** What she wears for good, after trying things on, or with another board. */
 function asSaved() { wardrobe.wear(save.settings.look); }
@@ -1320,7 +1320,7 @@ const COINS = [{ name: 'metal', gain: 0.22, rate: 2.1 }, { name: 'metal', gain: 
 const shopBox = new ShopBox({
   purse, snaps,
   onClose: () => { resort.held = null; input.pressed.clear(); look.lock(); if (resort.fitting) { resort.fit(null); asSaved(); } },
-  onTry: (g) => { if (resort.clerk?.p) resort.clerk.p.saying = null; const [key, id] = g.id.split('.'), l = tidyLook({ ...save.settings.look, [key]: id, ...(['pattern', 'hat', 'extra'].includes(key) ? { costume: 'none' } : {}), ...(key === 'costume' ? { board: 'peaks' } : {}) }); if (id === 'leopard' && l.jacket === 'black') Object.assign(l, { jacket: 'butter', second: 'ink' }); wardrobe.wear(l); resort.fit(key === 'board' ? 'back' : key === 'wings' ? 'wings' : key === 'hat' || key === 'extra' ? 'head' : 'all'); fx.play(key === 'board' ? { name: 'catch', gain: 0.45, rate: 0.8 } : { name: 'cloth', gain: 0.5 }); },
+  onTry: (g) => { if (resort.clerk?.p) resort.clerk.p.saying = null; const [key, id] = g.id.split('.'), l = tidyLook({ ...save.settings.look, [key]: id, ...(['pattern', 'hat', 'extra'].includes(key) ? { costume: 'none' } : {}), ...(['pattern', 'gloves'].includes(key) ? { top: 'jacket' } : {}), ...(key === 'costume' ? { board: 'peaks' } : {}) }); if (id === 'leopard' && l.jacket === 'black') Object.assign(l, { jacket: 'butter', second: 'ink' }); wardrobe.wear(l); resort.fit(key === 'board' ? 'back' : key === 'wings' ? 'wings' : key === 'hat' || key === 'extra' ? 'head' : 'all'); fx.play(key === 'board' ? { name: 'catch', gain: 0.45, rate: 0.8 } : { name: 'cloth', gain: 0.5 }); },
   onPlay: (g) => { shopBox.close(); resort.held = 'The toy race'; resort.ui.fade(() => toyRace.start(g.id.slice(4))); },
   town: () => counters, onBuy: (g, paid) => {
     if (!paid) { fx.play({ name: 'wood', gain: 0.4, rate: 0.8 }); return; }

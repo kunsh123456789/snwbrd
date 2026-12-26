@@ -19,7 +19,7 @@ check('each counts something the game counts', MEDALS.every((m) => typeof m.what
   check('done once, paid once', m.count === 2 && purse.left === 1000 && m.waiting.length === 2, `${purse.left}`);
   for (let i = 0; i < 40; i++) m.update(0.1, false); check('it waits while something else has the screen', !up.length); for (let i = 0; i < 40; i++) m.update(0.1, true); check('one card at a time', up.length === 1); for (let i = 0; i < 120; i++) m.update(0.1, true); check('then the next', up.length === 2, up.join());
   check('still there after a reload', new Medals({ deeds: new Deeds(new Save(store)), pay() {} }).count === 2);
-  const all = Object.fromEntries(MEDALS.slice(0, -2).map((x) => [x.id, 1])); deeds.write({ medals: all, mugs: 10 }); m.check(); check('the last one comes with the others', m.has('every') && m.count === MEDALS.length && done(MEDALS.at(-1), deeds) === MEDALS.length - 1);
+  const all = Object.fromEntries(MEDALS.slice(0, -2).map((x) => [x.id, 1])); deeds.write({ medals: all, designed: 1 }); m.check(); check('the last one comes with the others', m.has('every') && m.count === MEDALS.length && done(MEDALS.at(-1), deeds) === MEDALS.length - 1);
   save.restart(); deeds.look(); check('starting over takes them away', m.count === 0);
   deeds.write({ falls: 30, tricks: 200, rails: 90 }); m.waiting.length = 0; m.check(true); check('an old save gets one card for the lot', m.waiting.length === 1 && m.count > 4, m.waiting[0]?.name);
 }

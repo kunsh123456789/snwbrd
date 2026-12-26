@@ -1,0 +1,34 @@
+/* her T-shirt, laid flat to be drawn on; the paper and the black blocks are the closet's (title/panel.css, closet.css) */
+#closet.making > :not(.maker) { display: none !important; }
+#closet .maker { display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow: auto; margin: 0 -8px; padding: 4px 8px 8px; }
+#closet .maker canvas { display: block; }
+#closet .maker > canvas { flex: none; width: min(100%, 340px, 32vh); aspect-ratio: 1; margin: 0 auto; touch-action: none; cursor: crosshair; }
+#closet .maker-top, #closet .maker-tools { display: flex; flex-wrap: wrap; gap: 6px; }
+#closet .maker-top button, #closet .maker-tools button { flex: 1 1 auto; padding: 0 8px; font-size: 13px; }
+#closet .maker button:disabled { opacity: .4; cursor: default; transform: none; }
+#closet .maker-tip { margin: 0; font-size: 15px; text-align: center; }
+#closet .maker-stamps { display: flex; flex: none; gap: 6px; overflow-x: auto; margin: 0 -8px; padding: 4px 8px; }
+#closet .maker-stamps button { display: grid; place-items: center; flex: none; width: 48px; min-height: 48px; padding: 0; }
+#closet .maker-stamps canvas { width: 32px; height: 32px; }
+#closet .maker-stamps button[aria-pressed="true"] canvas { filter: invert(1); }
+#closet .maker-dyes { display: grid; grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); gap: 6px; }
+#closet .maker-dyes button { padding: 0; }
+#closet .maker-dyes button::before { background: var(--ink); }
+#closet .maker-dyes button::after { content: ""; position: absolute; inset: 3px; background: var(--c); clip-path: polygon(2px 0, 100% 9%, calc(100% - 1px) 94%, 0 100%); }
+#closet .maker-dyes button[aria-pressed="true"]::before { background: linear-gradient(#fff 0 0) center / calc(100% - 9px) calc(100% - 11px) no-repeat var(--ink); }
+#closet .maker-dyes button[aria-pressed="true"]::after { inset: 9px 8px; }
+#closet .maker-any { display: block; height: 44px; }
+#closet .maker-any input { width: 100%; height: 100%; padding: 0; border: 3px dashed var(--ink); background: none; box-sizing: border-box; cursor: pointer; }
+#closet .maker-slides { display: flex; gap: 18px; }
+#closet .maker-slides:not(:has(> :not([hidden]))) { display: none; }
+#closet .maker-slide { flex: 1; grid-template-columns: auto 1fr; }
+#closet .maker-slide, #closet .maker-words { display: grid; align-items: center; gap: 10px; min-height: 44px; font-weight: 700; }
+#closet .maker-slide input { width: 100%; height: 44px; margin: 0; accent-color: var(--ink); cursor: pointer; }
+#closet .maker-words { grid-template-columns: auto 1fr; }
+#closet .maker-words input { min-width: 0; height: 44px; padding: 0 12px; border: 3px solid var(--ink); border-radius: 0; background: #fff; color: var(--ink); font: 500 16px/1 Unbounded, "Arial Black", sans-serif; }
+#closet .maker :is(input, canvas):focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+#closet .maker .acts { position: sticky; bottom: -8px; margin: 0; padding: 8px 0; background: var(--paper); }
+@media (max-aspect-ratio: 1/1) { #closet.making { max-height: 62vh; } #closet.making .maker { gap: 6px; margin-top: -10px; } #closet .maker > canvas { width: min(100%, 25vh); } #closet .maker-tools { gap: 4px; flex-wrap: nowrap; } #closet .maker-dyes { display: flex; flex: none; overflow-x: auto; margin: 0 -8px; padding: 2px 8px 4px; } #closet .maker-dyes > * { flex: none; width: 44px; } #closet .maker-tools button { padding: 0 3px; font-size: 12px; } }
+/* a phone on its side: the shirt to the left, what goes on it to the right */
+@media (max-height: 560px) and (min-aspect-ratio: 1/1) { #closet.making { width: min(600px, 64vw); padding: 14px 18px; } #closet.making .maker { display: grid; grid-template-columns: 38% minmax(0, 1fr); align-content: start; column-gap: 14px; } #closet .maker > canvas { grid-row: 1 / span 9; width: min(100%, 78vh); position: sticky; top: 0; } #closet.making .maker > :not(canvas) { grid-column: 2; min-width: 0; } #closet.making :is(.maker-stamps, .maker-dyes) { display: flex; overflow-x: auto; min-height: 56px; margin: 0; padding: 4px 0; } #closet .maker-dyes > * { flex: none; width: 44px; } #closet .maker-tools { gap: 4px; flex-wrap: nowrap; } #closet .maker-tools button { padding: 0 2px; font-size: 11px; } #closet .maker-top button { padding: 0 4px; font-size: 12px; } #closet .maker .acts { gap: 6px; flex-wrap: nowrap; } #closet .maker .acts button.main, #closet .maker .acts button:not(.main) { padding: 0 8px; font-size: 12px; white-space: nowrap; } }
+@media (max-height: 760px) { #closet .maker { gap: 6px; } #closet.making .maker-tip { font-size: 13px; } }

@@ -51,7 +51,7 @@ const REACH = 1.7;            // how much further the lab moves than the hand th
 const AIR = new THREE.Color(0x15161c), DIM = new THREE.Color(0.16, 0.12, 0.10); // DIM: the side of the room we look in from, for what mirrors it
 const GRAB_PX = 34;           // how far off a part a press may land and still pick it up
 /** How to look at what she is changing: how high, how far off, and which way she turns. */
-const VIEWS = { all: [1.13, 3.5, 0.25], arms: [1.22, 1.75, 0.35], legs: [0.6, 2.1, 0.45], head: [1.6, 1.45, 0.3], board: [1.12, 2.5, Math.PI - 0.35], wings: [1.25, 3.3, Math.PI - 0.4], tail: [0.98, 2.1, Math.PI - 0.62], toes: [0.6, 2.1, 0.45] };
+const VIEWS = { all: [1.13, 3.5, 0.25], arms: [1.22, 1.75, 0.35], legs: [0.6, 2.1, 0.45], head: [1.6, 1.45, 0.3], board: [1.12, 2.5, Math.PI - 0.35], wings: [1.25, 3.3, Math.PI - 0.4], tail: [0.98, 2.1, Math.PI - 0.62], toes: [0.6, 2.1, 0.45], tee: [1.20, 1.85, 0.12], teeback: [1.20, 1.85, Math.PI - 0.12] };
 const NEAR = 0.3; // m, the closest to her feet in the closet
 const FACING = -Math.PI / 2 + 0.16; // the board's nose to the left, a little toward us
 const LEVEL = { along: 0.035, across: 0.012 }; // m the balance point may sit off centre and still count as level
@@ -321,14 +321,14 @@ export class Lab {
     if (this.tuned) return this.listen(dt);
     if (this.eye) return this.see(dt);
     const d = this.dressing, k = 1 - Math.exp(-(this.calm ? 30 : 5) * dt); this.zoom += ((d ? 1 : 0) - this.zoom) * k; if (!d && this.zoom < 0.002) { this.zoom = 0; this.close = null; }
-    if (this.closet.her.pack) this.closet.her.pack.visible = !(d && POSES.find((p) => p.id === this.closet.pose)?.lab && POSES.find((p) => p.id === this.closet.pose).floor || d?.view === 'wings' || d?.view === 'tail' || (d?.far && d.far < 1.9 && d.view !== 'board')); // she puts her board down when he comes close
+    if (this.closet.her.pack) this.closet.her.pack.visible = !(d && POSES.find((p) => p.id === this.closet.pose)?.lab && POSES.find((p) => p.id === this.closet.pose).floor || d?.view === 'wings' || d?.view === 'tee' || d?.view === 'teeback' || d?.view === 'tail' || (d?.far && d.far < 1.9 && d.view !== 'board')); // she puts her board down when he comes close
     if (!d) { if (this.fine) this.fine = wardrobe.close(null); return; }
     { const h = this.tallAt(d.far ?? this.aimed[1]), on = !d.item && this.zoom > 0.6 && h < (this.fine ? 1.5 : 1.3), her = this.closet.her; if (on) wardrobe.close(her.model, her.face?.material.map); else if (this.fine) wardrobe.close(null); this.fine = on; } // she is made finer for whoever comes close
     this.quiet = 0;
     const [y0, far0, turn] = this.aimed, stand = this.closet.stand; if (d.item) { if (!this.spin && !this.calm) { d.idle += dt; if (d.idle > 0) d.turn += 0.35 * Math.min(1, d.idle) * dt; } d.shown = (d.shown ?? d.turn) + (d.turn - (d.shown ?? d.turn)) * (1 - Math.exp(-14 * dt)); stand.update(dt, d.shown, this.tallAt(d.far ?? far0) < 0.9, this.calm); } else d.shown = null;
-    const y = d.y ?? y0, far = d.far ?? far0, her = this.closet.her, tall = this.camera.aspect < 1, t = Math.tan(THREE.MathUtils.degToRad(20)), reach = far * (tall ? 1.6 : 1), x = this.closet.x + her.position.x, z = d.item ? stand.group.position.z : her.position.z;
+    const y = d.y ?? y0, far = d.far ?? far0, her = this.closet.her, tall = this.camera.aspect < 1, t = Math.tan(THREE.MathUtils.degToRad(20)), reach = far * (tall ? d.view.startsWith('tee') ? 2.1 : 1.6 : 1), x = this.closet.x + her.position.x, z = d.item ? stand.group.position.z : her.position.z;
     if (!d.item) her.heading += turnTo(her.heading, turn + d.turn) * k; const low = this.atFeet(), quiet = !this.line && !this.queue.length && wardrobe.look.costume !== 'campus' && this.zoom > 0.9, caught = d.toes.look(low, onFeet(wardrobe.look), dt, quiet) ?? d.stare.look(low > 0.25 ? null : this.gaze(y, far), dt, quiet); if (caught) { this.aside([...caught, 'Talk']); d.face = [caught[1], 4]; } if (d.face && (d.face[1] -= dt) < 0) d.face = null; her.mood = d.face?.[0] ?? 'smug';
-    const cx = x - (tall ? 0 : Math.min(0.4, 424 / this.size.w) * t * this.camera.aspect * reach), to = _v.set(cx, y + (tall ? 0.25 : 0), z + reach), at = _w.set(cx, tall ? y - 0.38 * t * reach : y, z);
+    const cx = x - (tall ? 0 : Math.min(0.4, 424 / this.size.w) * t * this.camera.aspect * reach), to = _v.set(cx, y + (tall ? 0.25 : 0), z + reach), at = _w.set(cx, tall ? y - (d.view.startsWith('tee') ? 0.62 : 0.38) * t * reach : y, z);
     if (low > 0 && this.foot(_s)) { const u = THREE.MathUtils.smoothstep(low, 0, 0.5), dx = (_s.x - x) * u, dz = (_s.z - z) * u; to.x += dx; at.x += dx; to.z += dz; at.z += dz; to.y += 0.5 * reach * u; } // over to the nearer one, and a little down onto it
     if (!this.close) this.close = { from: to.clone(), at: at.clone() }; else { this.close.from.lerp(to, k); this.close.at.lerp(at, k); }
   }

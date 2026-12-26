@@ -1416,6 +1416,7 @@ A card at the top left when one is done, with her face and a word from her (`src
 - **Aux cord privileges**: Skip my song and I skip *you*.
 - **Bite me**: Don't start with the *legs*, you animal.
 - **Pull a face**: It'll stay like that if the wind changes.
+- **Fashion week**: I'd *like* to thank my designer. He's a piggy.
 - **Nothing left to do**: That's all of them. I'm not crying. It's the *altitude*.
 
 ## More to do on the way down (`src/moves/lines.js`)
@@ -1468,3 +1469,11 @@ Now and then:
 - **A handplant**: One hand. No spotter. No *underthings* showing. Pro.
 - **Every gate**: Every single beat. You *do* have rhythm.
 - **A combo lost**: All of it. *Gone*. You should've stopped, piggy. / Greedy. I like greedy. I don't like *that*.
+
+## Her T-shirt and her jean shorts
+
+They hang in her closet by themselves and go with anything. The shirt can be drawn on, front and back, on the table in there.
+
+- **Baggy T-shirt**: It's baggy. It's *mine*. I'm sleeping in it tonight. / A plain T-shirt is just a canvas with armholes. Get your crayons, piggy.
+- **Jean shorts**: Jean shorts. In the snow. My knees have filed a *complaint*. / Pockets! Real ones! Quick, give me things to put in them.
+- **A shirt he has drawn on**: You made me a *shirt*? I'm never washing it. Sorry in advance. / I'm wearing your art. In public. That's basically a proposal. / Ten out of ten. Would wax my board in it.

@@ -61,3 +61,8 @@
 #closet .styles .looking { color: inherit; }
 #closet.trying .rows { min-height: 0; }
 #closet.trying :is(.looking-at, .acts) { flex: none; }
+/* her T-shirt, to be drawn on */
+#closet .styles .design { min-height: 52px; padding: 0 22px; font-weight: 800; font-size: 15px; }
+#closet .styles .design::before { background: linear-gradient(var(--tint) 0 0) center / calc(100% - 7px) calc(100% - 8px) no-repeat var(--ink); }
+#closet .styles:has(> .design) { margin-top: 8px; }
+#closet .styles .looking[aria-pressed="true"] { color: var(--ink); } /* worn already, and on the stand as well */
