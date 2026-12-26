@@ -413,7 +413,7 @@ export class Resort {
         }
         if (over && name === 'Stow') w.finish();
       }
-      const n = Math.max(1, Math.hypot(x, z)), yaw = his.on ? his.yaw : this.yaw, s = Math.sin(yaw), c = Math.cos(yaw); // yaw is the way the camera looks
+      const n = Math.max(1, Math.hypot(x, z)), yaw = (his.on ? his.yaw : this.yaw) + (this.stray?.() ?? 0), s = Math.sin(yaw), c = Math.cos(yaw); // yaw is the way the camera looks
       const pad0 = !!navigator.getGamepads?.().find((g) => g && g.connected)?.buttons[0]?.pressed;
       if ((input.consume('Space') || (pad0 && !this.padJump)) && can && !w.busy) w.jump();
       this.padJump = pad0;

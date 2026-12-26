@@ -1395,6 +1395,7 @@ parlour.grown = () => sussy.on; { const over = parlour.onOver; parlour.onOver = 
 /** The world, when there is something in her. */
 function woozy() { if (tipsy.much && !calmly.matches) gfx.camera.rotateZ(tipsy.roll); }
 /** And what it has done to her: her face, her feet, her hair, and dark glasses the morning after. */
+resort.stray = () => (calmly.matches ? 0 : tipsy.stray); // she walks where she thinks she's going
 const tousled = new Map(); let shaded = false;
 function dishevelled(dt) {
   const { state } = tipsy, w = resort.walker, l = wardrobe.look, own = l.hat === 'none' && l.costume === 'none', color = colorOf('hair', l) ?? '#4a2c1c'; w.reel = !calmly.matches && !w.busy ? tipsy.reel : [0, 0];
