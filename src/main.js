@@ -140,6 +140,7 @@ import { Stomp } from './story/Stomp.js';
 import { FINDS, WHAT } from './story/bag.js';
 import { ChoiceBox } from './story/ChoiceBox.js';
 import { CHILDREN } from './resort/people/lines.js';
+import { BEACH } from './resort/people/beachwear.js';
 import { Dodge } from './resort/Dodge.js';
 import { Flight, poseOf } from './render/Flight.js';
 import { Highlight, Replay } from './run/Replay.js';
@@ -507,6 +508,8 @@ const toSay = [];
 const wearing = () => COSTUMES[wardrobe.look.costume] ?? {}, ride = { trees: 0, roofs: new Set(), rope: Infinity, hung: false, start() { this.trees = 0; this.roofs.clear(); this.rope = Infinity; } };
 function foundOutside(id, more = []) { trickHud.shout(`New outfit: ${EGGS[id].name}`, 'praise', 4, 3); fx.all(chime.learnt()); toSay.length = 0; toSay.push(EGGS[id].found, ...more); }
 /** And those that are earned by what is done out there (lab/deeds.js), one shout each. */
+/** Which bikini she is out in, if any: the villagers have something to say about it (resort/people/beachwear.js). */
+function onTheBeach() { const c = wardrobe.look.costume; return BEACH.includes(c) ? c : null; }
 /** Pieces for the swimwear maker that are hers by now, and a word about a new one. */
 const pieces = () => new Set(Object.keys(EARN).filter((it) => deeds.count(EARN[it][0]) >= EARN[it][1])); let cutOut = null;
 function newPieces() { if (!cutOut) return; const now = pieces(), l = [...now].filter((it) => !cutOut.has(it)); cutOut = now; if (l.length && eggs.has('bikini') && !lab?.active) { fx.all(chime.learnt()); trickHud.shout(l.length > 1 ? `${l.length} new things for the swimwear maker` : `New swimwear. ${pieceName(l[0])}`, 'praise', 4, 3); } }
@@ -760,7 +763,7 @@ const resort = new Resort({
     input.pressed.clear(); if (resort.offSoon) stepOff.ask(); resort.offSoon = false;
   },
 });
-resort.onSit = (seat) => { fx.all([{ name: 'cloth', gain: 0.4 }, { name: 'snow', gain: 0.35, rate: 0.8, delay: 0.55 }]); toasty = 0; if (!town.sat(seat, ['bikini', 'polka', 'nightswim', 'beachday', 'swim'].includes(save.settings.look?.costume)) && !resort.people.talk.busy) lily(chatter.pick(FIRESIDE.sit)); };
+resort.onSit = (seat) => { fx.all([{ name: 'cloth', gain: 0.4 }, { name: 'snow', gain: 0.35, rate: 0.8, delay: 0.55 }]); toasty = 0; if (!town.sat(seat, !!onTheBeach()) && !resort.people.talk.busy) lily(chatter.pick(FIRESIDE.sit)); };
 /** She has sat there a while. */
 let toasty = 0; const byTheFire = (dt) => { if (resort.active && (ride.trees || ride.roofs.size)) ride.start(); const f = resort.fireside; if (!resort.active || !f.on || f.up || f.at.kind) return; const was = toasty; toasty += dt; deeds.did('warm', dt, true); if (was < 24 && toasty >= 24 && !chatter.line && !resort.people.talk.busy) lily(chatter.pick(FIRESIDE.warm)); };
 gfx.forests.push(resort.village.forest); lamplight(resort.village.group);
@@ -769,7 +772,7 @@ yard.fx = new SnowFX(gfx.scene, riderView, yard.slope, gfx.renderer, VILLAGE_SUN
 yard.fx.snowfall.object.visible = false; // the hill's follows the camera everywhere
 yard.fx.field.base.removeFromParent();
 wild = new Wild(physics, resort.village.outside);
-resort.people.talk.sky = () => gfx.weather.sky;
+resort.people.talk.beach = () => onTheBeach(); resort.people.talk.sky = () => gfx.weather.sky;
 const wildView = new WildView({ scene: gfx.scene, wild, scenery: gfx.scenery, riderView, renderer: gfx.renderer, sun: VILLAGE_SUN, yard: yard.fx }); wild.fx = wildView.fx; gfx.sprays.push(snow.spray, yard.fx.spray, wild.fx.spray); gfx.forests.push(wildView.forest); resort.wild = wild;
 /** What happens at the bottom of the first slope. */
 const finale = new Finale({
@@ -1405,7 +1408,7 @@ function toss(dt, foot) {
   const p = w.position; snowfight.update(Math.min(dt, 0.05), can ? { x: p.x, y: p.y - TERRACE.y, z: p.z - TERRACE.z, vx: w.velocity.x, vz: w.velocity.z } : null);
 }
 /** Her fists: the left mouse button or J, or the button on a phone. */
-const punching = new Punch({ group: resort.people.group, stroll: resort.people.stroll, on: (what, x, y, z, v) => {
+const punching = new Punch({ group: resort.people.group, stroll: resort.people.stroll, beach: () => !!onTheBeach(), on: (what, x, y, z, v) => {
   const w = resort.walker, at = _toss.set(x, y + TERRACE.y, z + TERRACE.z), k = Math.max(0, 1 - at.distanceTo(gfx.camera.position) / 34) ** 2, kick = (n) => { if (!calmly.matches) cam.kick = Math.max(cam.kick, n); };
   const say = (all, every) => { if (chatter.line || bag.fist > resort.village.time) return; bag.fist = resort.village.time + every; bag.fists = (bag.fists ?? -1) + 1; lily(all[bag.fists % all.length]); }, puff = (n, up) => { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, o = 0.4 + Math.random() * 1.8; yard.fx.spray.spawn(at, _flake.set(Math.sin(a) * o, 0.4 + Math.random() * up, Math.cos(a) * o), 0.05 + 0.07 * Math.random(), 0.5 + 0.3 * Math.random()); } };
   if (what === 'swing') return fx.play({ name: 'whoosh', gain: v.big ? 0.5 : 0.35, rate: v.big ? 1.3 : 1.7 });

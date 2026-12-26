@@ -1,0 +1,76 @@
+/** What Lily wears for a beach: the whole outfits that count (wardrobe/swim.js, summer.js, outfits.js). */
+export const BEACH = ['bikini', 'polka', 'nightswim', 'beachday', 'swim'];
+/**
+ * What everybody has to say when she walks about the village in a bikini, two each: `them` first, and they take turns, as in lines.js.
+ * It is about the cold, and about them. The children only wonder whether she is not freezing.
+ */
+export const BIKINI = {
+  patrol: [['Miss, it\'s minus ten.', ['Then it\'s lucky *I\'m* hot.', 'smug'], 'I\'ll fetch the blanket.'], ['I have a form for this. I never thought I\'d need it.', ['Frame it.', 'wink']]],
+  patrol2: [['There\'s frostbite, and there\'s asking for it.', ['Frost wouldn\'t *dare*.', 'smug']], ['Radio says somebody\'s sunbathing on the black run.', ['Radio\'s got good taste.', 'wink'], 'So that was you.']],
+  instructor: [['Lesson one: layers.', ['I\'ve got one. In two parts.', 'smug']], ['If you fall in that, you\'ll feel every flake.', ['So I won\'t fall. Piggy, are you listening?', 'eyeroll']]],
+  liftie: [['Metal chair. Bare legs. Think about it.', ['...I hadn\'t.', 'grimace']], ['Tips up, bar down... towel?', ['*Now* you\'re talking.', 'joy']]],
+  baker: [['You\'ll catch cold! Stand by the oven!', ['Careful. I\'m already golden brown.', 'smug']], ['Two buns, no coat. In this weather!', ['I came for *bread*, thank you.', 'eyeroll'], 'I meant the ones in your bag!', ['...Oh. Yes. Buns.', 'grimace']]],
+  barista: [['Let me guess. *Iced*?', ['Hot. I\'m dressed for iced.', 'smug']], ['I put a little umbrella in it.', ['Finally, somebody who *gets* the look.', 'joy']]],
+  porter: [['Shall I send up the fire, miss?', ['Send up two.', 'happy']], ['The pool is that way, miss. The *snow* is this way.', ['I know where I am. I\'m making a point.', 'smug'], 'Very good, miss.']],
+  tech: [['No pockets. Where do you keep your wax key?', ['That\'s what piggy\'s for.', 'smug']], ['Your board\'s wearing more than you are.', ['It feels the cold.', 'eyeroll']]],
+  pink: [['Oh, I love it! Aren\'t you *freezing*?', ['Freezing\'s for people without an audience.', 'wink']], ['I\'m wearing three jumpers and I hate you.', ['That\'s the nicest thing anybody\'s said all day.', 'joy']]],
+  teal: [['I brought you my coat.', ['That\'s... sweet, actually.', 'happy'], 'And my number\'s in the pocket.', ['And there it goes.', 'eyeroll']], ['I forgot what I was going to say.', ['Best one so far.', 'smug']]],
+  racer: [['Less drag. Clever.', ['See? *Science*.', 'smug']], ['They\'d never let me race in that.', ['They\'d never catch *me* in this.', 'wink']]],
+  dad: [['Is there a beach? Did I miss a beach?', ['Turn the map round.', 'eyeroll'], '...No. Still no beach.'], ['My wife says I\'m looking at the mountain. I AM looking at the mountain.', ['Good man. It\'s behind you.', 'smug']]],
+  violet: [['It takes nerve to wear that up here.', ['Nerve, and no feeling in my toes.', 'smug']], ['Where\'d you get it?', ['Made it. Well, I *pointed* and somebody sewed.', 'wink']]],
+  orange: [['Is it summer already? I really can\'t see in these.', ['Yes. Take your coat off.', 'smug'], '...It is NOT summer.'], ['Who\'s that in the ski suit?', ['Get. New. Goggles.', 'eyeroll']]],
+  mint: [['I\'ve got nine layers on. You can have four.', ['Keep them. You look like a *bed*.', 'joy']], ['I got colder just looking at you.', ['Then look faster.', 'wink']]],
+  grandpa: [['In my day we swam in that lake. In January. With a cow.', ['...I have so many questions.', 'whoa']], ['I\'ve had handkerchiefs bigger than that.', ['I\'ve seen your handkerchiefs. Burn them.', 'grimace']]],
+  grandma: [['Where\'s the rest of it, dear?', ['This is all of it.', 'smug'], 'I\'ll knit you the rest.'], ['I wore one of those in \'61. They closed the pool.', ['Nana! *Respect*.', 'joy']]],
+  photographer: [['Summer catalogue\'s not till May.', ['I\'m *early*. For once.', 'smug']], ['Your lips have gone blue. Lovely with the snow.', ['It\'s called a *palette*.', 'wink']]],
+  post: [['Postcard for you. "Wish you were here." From the seaside.', ['They want their outfit back.', 'smug']], ['Neither snow nor rain. But I do wear a coat for it.', ['Quitter.', 'joy']]],
+  woodsman: [['Cold enough for you?', ['What cold?', 'smug'], 'Your teeth are chattering.', ['They\'re *applauding*.', 'eyeroll']], ['I\'ll put another log on.', ['Put on the whole tree.', 'joy']]],
+  teen: [['Aren\'t you, like, cold?', ['Like, yes.', 'eyeroll']], ['Mum makes me wear a vest.', ['Mum\'s right. Don\'t tell her I said so.', 'happy']]],
+  painter: [['I\'ve run out of warm colours. Put a scarf on.', ['It\'d ruin the composition.', 'smug']], ['"Woman, Not Dressed For It." Oil on canvas.', ['Hang it in the lodge. Over the *big* fire.', 'joy']]],
+  guard: [['There\'s no law against it. I checked. Twice.', ['Check again. I like the attention.', 'wink']], ['I saw that. I wish I\'d seen a coat.', ['You see everything, find me one.', 'smug']]],
+  guard2: [['My colleague\'s looking up whether that\'s allowed.', ['And?', 'smug'], 'He\'s still looking it up.'], ['Anything to declare?', ['Goosebumps.', 'grimace']]],
+  watchman: [['All\'s well. Except your thermostat.', ['It only goes up.', 'smug']], ['Thirty years, and *now* I\'ve seen something out here.', ['You\'re welcome.', 'wink']]],
+  shoveller: [['I\'ll clear you a path. To a *shop*.', ['I\'ve been. This is what I bought.', 'smug']], ['Forty tons of snow, and you dress for the sand.', ['Snow\'s just sand that gave up.', 'eyeroll']]],
+  chestnut: [['Hold a bag. Not to eat. Just hold it.', ['Oh, that\'s *good*. Give me two.', 'joy']], ['Hot nuts, cold customer!', ['You\'ve waited years for that one.', 'eyeroll']]],
+  ginger: [['Even my gingerbread wears icing.', ['I\'m the *plain* kind. Nothing plain about it.', 'smug']], ['Stand back from the stall, love. You\'ll make the chocolate melt.', ['I do have that effect.', 'wink']]],
+  wool: [['It hurts me to look. As a *knitter*.', ['Knit me one, then.', 'smug'], 'A woollen bikini? It\'d reach your knees by lunch.'], ['Take a scarf. Take ten. My husband\'s ahead.', ['Blink twice if he needs help.', 'whoa']]],
+  toymaker: [['My dolls come with a coat. It\'s extra to take it off.', ['I got the deluxe one.', 'smug']], ['You\'ll want winding up, standing still in that.', ['Touch the key and lose the thumb.', 'smug']]],
+  dealer: [['I\'ve got a coat. Fell off somebody.', ['*Off* somebody?', 'whoa'], 'He\'ll be fine. It\'s a small lake.'], ['Snow for sale. Cheap. ...No? You\'ve got enough on you.', ['It\'s on the *house*, apparently.', 'eyeroll']]],
+  mascot: [['*muffled* Swap?', ['Not for a million.', 'joy'], '*muffled* It\'s forty degrees in here.'], ['*muffled* I would give my degree for a breeze.', ['I\'ve got one. It\'s *everywhere*.', 'grimace']]],
+  skater: [['I skate in less than people think. You\'re overdoing it.', ['I overdo everything.', 'smug']], ['Fall on the ice in that and you\'ll stick.', ['...That\'s a joke. Is that a joke?', 'whoa']]],
+  wobbler: [['I nearly fell when I saw you!', ['You fall when you see *ice*.', 'joy']], ['How are you not shaking?', ['I am. I\'ve made it look like dancing.', 'grimace']]],
+  oldskater: [['Sixty winters, and nobody\'s tried that.', ['Every tradition starts with somebody gorgeous.', 'smug']], ['Lend you my gloves? Hands first, always.', ['...Actually, yes. Thank you.', 'happy']]],
+  selfie: [['Wait, is that the trend? Are we doing that now?', ['*I\'m* doing that now.', 'smug']], ['Can I tag you? As the *weather*?', ['Tag me as the heatwave.', 'wink']]],
+  boss: [['Sell wool! Sell all the wool!', ['Buy tea. I\'ll need a *lot* of tea.', 'grimace']], ['On holiday too? You went somewhere warmer.', ['Only in my head.', 'smug']]],
+  mum: [['I\'ve a spare snowsuit. It\'s for age four.', ['Tempting. Does it have ears?', 'joy']], ['I spent an hour getting them into coats. An HOUR. Please stand behind something.', ['Sorry! I\'m a bad example. It\'s my whole thing.', 'grimace']]],
+  santa: [['I deliver in Australia next. Want a lift?', ['Is there a window seat?', 'joy']], ['I\'ll write "coat". In capitals.', ['Write "towel".', 'smug']]],
+  accordion: [['I do know a beach song. It\'s one of the two.', ['Then why are we *whispering*?', 'joy']], ['My fingers are stiff, and I\'ve got gloves on.', ['Play faster. We\'ll all warm up.', 'happy']]],
+  choir1: [['"Baby, It\'s Cold Outside." In four parts?', ['I noticed.', 'eyeroll']], ['A shiver like that is nearly a vibrato.', ['It\'s *all* natural.', 'smug']]],
+  choir2: [['I lost my voice in a thin scarf once.', ['Everybody still talks about how nice it was.', 'smug']], ['You\'ll go flat in this cold.', ['*Me?* Look again.', 'smug']]],
+  choir3: [['I\'m only miming, but I\'m WARM.', ['Mime me a coat.', 'grimace']], ['Fa la la... brr.', ['You\'re the one in a robe.', 'eyeroll']]],
+  chess1: [['Shh. ...You\'ve just cost me a bishop.', ['He wasn\'t looking at the board either.', 'smug']], ['Wrong season. Check.', ['Right girl. Mate.', 'smug']]],
+  chess2: [['Now he *can\'t* concentrate. Stay there.', ['That\'s worth a knight, at least.', 'wink']], ['Queen moves wherever she likes.', ['And wears what she likes. Good game, this.', 'joy']]],
+  dogwalker: [['Hold him. He\'s a coat with legs.', ['Oh, he\'s *so* warm. He\'s mine now.', 'joy']], ['Even he\'s got fur on.', ['He\'s got no confidence.', 'smug']]],
+  innkeeper: [['We came here to get *away* from the beach.', ['It missed you.', 'smug']], ['There\'s a kettle on. There\'s always a kettle on.', ['Marry me. Both of you.', 'joy']]],
+  fiddler: [['I\'ll play something quick, so you keep moving.', ['Quicker!', 'joy']], ['Strings go sharp in the cold. So do you, I hear.', ['I was *born* sharp.', 'smug']]],
+  astronomer: [['There are planets warmer than this. Not many.', ['Find me one with a bar.', 'smug']], ['Space is minus two hundred and seventy. You\'d want sleeves.', ['For *space* I\'d consider sleeves.', 'eyeroll']]],
+  chef: [['You need cheese. Melted. *Urgently*.', ['That\'s not medicine.', 'eyeroll'], 'It is here.'], ['I keep the fish on ice too, but the fish complain less.', ['The fish aren\'t *modelling*.', 'smug']]],
+  architect: [['Poor insulation. Beautiful design.', ['Story of my life.', 'smug']], ['Two pieces, four knots, and it holds in a gale? Who drew that?', ['It\'s *engineering*, darling.', 'wink']]],
+  duchess: [['One wears *furs*, my dear.', ['One wears what one *likes*, my dear.', 'smug'], '...Quite right.'], ['I haven\'t seen that since the Riviera.', ['Did they have a yeti, too?', 'eyeroll']]],
+  // the children
+  kid: [['Aren\'t you COLD?', ['Yes. Don\'t copy me. Copy your dad.', 'happy']], ['Mum says I have to wear a hat AND a hood!', ['Your mum\'s a genius. Keep the hat on.', 'happy']]],
+  girl: [['You forgot your coat!', ['I *knew* there was something.', 'joy']], ['Do you want my mitten? I\'ve got two.', ['You keep them. But that\'s the nicest offer all winter.', 'happy']]],
+  tot: [['Brr!', ['Correct.', 'happy']], ['Hat!', ['Good advice, honestly.', 'happy']]],
+  pip: [['Is it summer? Is school over?', ['No. Sorry. I checked.', 'grimace']], ['You\'d be a rubbish snowman!', ['They don\'t wear coats either!', 'joy']]],
+  imp: [['I bet you can\'t stand there for a hundred years!', ['I bet I can\'t for a hundred *seconds*.', 'grimace']], ['I didn\'t hide your coat!', ['...Nobody said you did.', 'eyeroll'], '...You\'ll see.']],
+};
+/** By what it is she has on: said by any grown-up, now and then. */
+export const OUTFIT = {
+  bikini: [['That\'s a proper summer bikini. It\'s a pity about the summer.', ['I *am* the summer.', 'smug']]],
+  polka: [['Polka dots! From far off I thought it was snowing on you.', ['It wouldn\'t dare land.', 'smug']]],
+  nightswim: [['Black. Very elegant. Very *blue*, in the knees.', ['It\'s called evening wear.', 'wink']]],
+  beachday: [['You look ready to build a sandcastle.', ['Hand me a bucket. I\'ll do it in snow.', 'joy']]],
+  swim: [['Is that home-made? You can\'t buy that here.', ['One of a kind. So\'s the bikini.', 'wink']]],
+};
+/** Punched by somebody dressed like that (Punch.js). */
+export const FLOORED = ['Beaten up by somebody in *swimwear*!', 'Where were you even hiding that punch?!', 'I\'m telling them she wore *armour*.', 'She\'s not even wearing gloves!'];

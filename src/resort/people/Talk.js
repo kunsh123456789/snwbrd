@@ -1,5 +1,6 @@
 import { TALK, HINTS, CHARMER, TRIES, GIVEN_UP, REACT, WRECKED, ABOUT, MINE, CHILDREN, RAMPAGE, NICE_ONE } from './lines.js';
 import { NOTICED } from './chatter.js';
+import { BIKINI, OUTFIT } from './beachwear.js';
 
 const HEARS = 3.0, REACH = 2.1, LEFT = 6.5, SEES = 13;              // m: from where they speak up, from where she can start it, and when they give up talking to her back
 const COSY = 240, EERIE = 200;                          // s in the village before anybody hints at anything, and between two hints
@@ -22,6 +23,7 @@ export class Talk {
     for (const p of stroll.people) { p.saying = null; p.quiet = 0; p.said = 0; }
   }
   get busy() { return !!this.now; }
+  beach = null;                                         // which bikini she has on, if she has: a function that says, one of beachwear.js BEACH, or null
   sky = null;                                           // what the weather is like, for a word about that: a function that says
 
   /** The nearest person she could talk to, if she is close enough. */
@@ -36,10 +38,17 @@ export class Talk {
     if (this.stroll.day?.id === id) return this.stroll.day.how === 'won' ? ['Yes, mommy.'] : [null, ['Yes, mommy.', 'eyeroll']]; // whoever lost the race says it all day: story/errands.js
     if (id === 'grandma' && this.printed?.() && !this.admired) { this.admired = true; return NICE_ONE; }
     { const l = p !== this.suitor && this.news?.(p); if (l) return l; } // about what has been built: build/Town.js
+    { const l = this.chilly(p); if (l) return l; }
     if (p === this.suitor) return this.tries < TRIES.length ? TRIES[this.tries++] : GIVEN_UP[p.said++ % GIVEN_UP.length];
     if (HINTS[id] && this.time > COSY && this.time - this.hinted > EERIE && this.random() < 0.4) { this.hinted = this.time; return HINTS[id]; }
     const seen = !CHILDREN.includes(id) && p.said > 0 && NOTICED[this.sky?.()]; if (seen && this.time - (this.looked ?? -1e9) > UPWARD && this.random() < 0.35) { this.looked = this.time; return seen[Math.floor(this.random() * seen.length)]; }
     return TALK[id] ? TALK[id][p.said++ % TALK[id].length] : null; // null: nothing but a wave
+  }
+  /** She is out in a bikini: both of their own lines about it first, one after the other, and from then on only now and then. */
+  chilly(p) {
+    const on = this.beach?.(), own = on && BIKINI[p.who.id]; if (!own) return null; const n = p.chilled ?? 0; if (n >= own.length && this.random() > 0.35) return null;
+    if (n && !CHILDREN.includes(p.who.id) && OUTFIT[on] && this.dressed !== on && this.random() < 0.4) { this.dressed = on; return OUTFIT[on][0]; }
+    p.chilled = n + 1; return own[n % own.length];
   }
   /** She goes up to somebody and talks. */
   start(p) { if (this.busy) return; if (p === this.suitor) this.pause = between(this.random, 45, 70); const l = this.choose(p); if (l) this.begin(p, l, true); else this.wave(p); }

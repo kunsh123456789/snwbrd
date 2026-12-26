@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { land } from './land.js';
 import { CHILDREN } from './people/lines.js';
+import { FLOORED } from './people/beachwear.js';
 
 const G = 13, REACH = 1.6, WIDE = 1.15, HITS = 0.12, LONG = 0.42, AGAIN = 0.24, CHAIN = 0.85, FLOOR = 0.16, WAIST = 0.9; // m and s; WAIST: what they turn about in the air
 const turn = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a)), clamp = (v, a, b) => Math.min(b, Math.max(a, v)), ease = (u) => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
@@ -27,8 +28,8 @@ const WORDS = ['POW!', 'BONK!', 'WHAM!'];
  * `on(what, x, y, z, more)`: swing, hit, big, bop (somebody behind a counter), five, bowl (n knocked over), land, up (p).
  */
 export class Punch {
-  constructor({ group, stroll, on = () => {}, random = Math.random }) {
-    Object.assign(this, { stroll, on, random }); this.swing = null; this.last = { t: 9, n: 2 }; this.pops = []; this.next = false; this.n = Math.floor(random() * 20); this.time = 0;
+  constructor({ group, stroll, on = () => {}, beach = () => false, random = Math.random }) {
+    Object.assign(this, { stroll, on, beach, random }); this.swing = null; this.last = { t: 9, n: 2 }; this.pops = []; this.next = false; this.n = Math.floor(random() * 20); this.time = 0;
     if (!group || typeof document === 'undefined') return;
     this.signs = WORDS.concat('HIGH FIVE!').map(burst); this.sprites = Array.from({ length: 5 }, () => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.signs[0], transparent: true, depthTest: false })); s.visible = false; s.renderOrder = 9; group.add(s); return s; });
     const star = new THREE.Shape(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 0.03 : 0.07, a = i * Math.PI / 5; star[i ? 'lineTo' : 'moveTo'](Math.sin(a) * r, Math.cos(a) * r); }
@@ -80,7 +81,7 @@ export class Punch {
       o.vy -= G * dt; o.y += o.vy * dt; o.a = Math.min(o.end, o.a + o.spin * dt); this.bowl(p, o);
       if (o.y <= FLOOR && o.vy < 0) { o.y = FLOOR; this.on('land', p.x, land(p.x, p.z) + 0.1, p.z, { hard: Math.min(1, -o.vy / 8) }); if (!o.bounced && o.vy < -4) { o.bounced = true; o.vy *= -0.32; o.vx *= 0.55; o.vz *= 0.55; o.a = o.end; } else { o.phase = 'down'; o.t = 0; o.a = Math.PI / 2; } }
     } else if (o.phase === 'down') { const k = Math.exp(-4.5 * dt); o.vx *= k; o.vz *= k; if (o.t > 1.5) { o.phase = 'up'; o.t = 0; } }
-    else { const u = ease(o.t / 0.75); o.a = (1 - u) * Math.PI / 2; o.y = FLOOR + (c - FLOOR) * u; if (o.t >= 0.75) { p.out = null; p.wait = Math.max(p.wait ?? 0, 5); p.cross = this.stroll.time + 3.5; this.say(p, OLD.includes(p.who.id) ? TOUGH : OOF); this.on('up', p.x, land(p.x, p.z), p.z, { p }); } }
+    else { const u = ease(o.t / 0.75); o.a = (1 - u) * Math.PI / 2; o.y = FLOOR + (c - FLOOR) * u; if (o.t >= 0.75) { p.out = null; p.wait = Math.max(p.wait ?? 0, 5); p.cross = this.stroll.time + 3.5; this.say(p, OLD.includes(p.who.id) ? TOUGH : this.beach() && this.random() < 0.5 ? FLOORED : OOF); this.on('up', p.x, land(p.x, p.z), p.z, { p }); } }
   }
   /** Whoever is in the way goes over as well. */
   bowl(p, o) {
