@@ -26,6 +26,9 @@ export const BEACH_ROWS = [
   { key: 'swimover', name: 'Over it', options: [['none', 'Nothing'], ['shirt', 'Beach shirt'], ['aloha', 'Flowery shirt']] },
   { key: 'swimfeet', name: 'On her feet', options: [['sandals', 'Sandals'], ['flipflops', 'Flip-flops'], ['trainers', 'Trainers'], ['bare', 'Bare feet']] },
 ];
+/** Her toenails, which stay as they are whatever she has on. Her own colour first. */
+const POLISH = [['own', 'Her own', null], ...['cherry', 'pink', 'rose', 'orange', 'lemon', 'lime', 'teal', 'ice', 'blue', 'violet', 'black', 'white'].map((id) => HUES.find((h) => h[0] === id)), ...METAL.slice(0, 2)];
+export const NAIL_ROWS = [{ key: 'toenails', name: 'Toenails', view: 'toes', dyes: POLISH }];
 export const SWIM_KEYS = new Set(['swimset', ...SWIM_ROWS, ...BEACH_ROWS].map((r) => r.key ?? r));
 
 /** What has to be done for a piece: `key.id`. */

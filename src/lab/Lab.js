@@ -49,7 +49,7 @@ const REACH = 1.7;            // how much further the lab moves than the hand th
 const AIR = new THREE.Color(0x15161c), DIM = new THREE.Color(0.16, 0.12, 0.10); // DIM: the side of the room we look in from, for what mirrors it
 const GRAB_PX = 34;           // how far off a part a press may land and still pick it up
 /** How to look at what she is changing: how high, how far off, and which way she turns. */
-const VIEWS = { all: [1.13, 3.5, 0.25], legs: [0.6, 2.1, 0.45], head: [1.6, 1.45, 0.3], board: [1.12, 2.5, Math.PI - 0.35], wings: [1.25, 3.3, Math.PI - 0.4], tail: [0.98, 2.1, Math.PI - 0.62] };
+const VIEWS = { all: [1.13, 3.5, 0.25], arms: [1.22, 1.75, 0.35], legs: [0.6, 2.1, 0.45], head: [1.6, 1.45, 0.3], board: [1.12, 2.5, Math.PI - 0.35], wings: [1.25, 3.3, Math.PI - 0.4], tail: [0.98, 2.1, Math.PI - 0.62], toes: [0.6, 2.1, 0.45] };
 const NEAR = 0.3; // m, the closest to her feet in the closet
 const FACING = -Math.PI / 2 + 0.16; // the board's nose to the left, a little toward us
 const LEVEL = { along: 0.035, across: 0.012 }; // m the balance point may sit off centre and still count as level
@@ -261,7 +261,7 @@ export class Lab {
     if (this.dressing || this.slap.on || this.tale) return;
     this.pan.go(AREAS.findIndex((a) => a.id === 'closet')); this.arrive();
     const d = this.dressing = { view: 'all', turn: 0, y: null, far: null, fingers: new Map(), stare: new Stare(), toes: new Toes() }; this.close = null; this.closet.dress(true); this.sound.rec('whoosh', 0.2, 0.7);
-    this.onDress({ onFeet: () => this.kneel(), onView: (view) => { d.view = view; d.turn = 0; d.y = d.far = null; d.foot = null; }, onPose: (pose) => { const eye = this.camera.aspect < 1 && POSES.find((p) => p.id === pose)?.eye; this.closet.pose = pose; d.turn = 0; if (eye) { d.y = eye; d.far = VIEWS.all[1]; d.led = true; } else if (d.led) { d.y = d.far = null; d.led = false; } }, onClose: () => { this.dressing = null; this.closet.dress(false); } });
+    this.onDress({ onFeet: () => this.kneel(), onView: (view) => { d.view = view; d.turn = 0; d.y = d.far = null; d.foot = null; if (view === 'toes') this.kneel(); }, onPose: (pose) => { const eye = this.camera.aspect < 1 && POSES.find((p) => p.id === pose)?.eye; this.closet.pose = pose; d.turn = POSES.find((p) => p.id === pose)?.face ?? 0; if (eye) { d.y = eye; d.far = VIEWS.all[1]; d.led = true; } else if (d.led) { d.y = d.far = null; d.led = false; } }, onClose: () => { this.dressing = null; this.closet.dress(false); } });
   }
   /** How tall what the closet's camera sees is, that far from her. */
   tallAt(far) { return 2 * Math.tan(THREE.MathUtils.degToRad(20)) * far * (this.camera.aspect < 1 ? 1.6 : 1); }
@@ -310,7 +310,7 @@ export class Lab {
     if (this.tuned) return this.listen(dt);
     if (this.eye) return this.see(dt);
     const d = this.dressing, k = 1 - Math.exp(-(this.calm ? 30 : 5) * dt); this.zoom += ((d ? 1 : 0) - this.zoom) * k; if (!d && this.zoom < 0.002) { this.zoom = 0; this.close = null; }
-    if (this.closet.her.pack) this.closet.her.pack.visible = !(d?.view === 'wings' || d?.view === 'tail' || (d?.far && d.far < 1.9 && d.view !== 'board')); // she puts her board down when he comes close
+    if (this.closet.her.pack) this.closet.her.pack.visible = !(d && POSES.find((p) => p.id === this.closet.pose)?.lab && POSES.find((p) => p.id === this.closet.pose).floor || d?.view === 'wings' || d?.view === 'tail' || (d?.far && d.far < 1.9 && d.view !== 'board')); // she puts her board down when he comes close
     if (!d) { if (this.fine) this.fine = wardrobe.close(null); return; }
     { const h = this.tallAt(d.far ?? VIEWS[d.view][1]), on = this.zoom > 0.6 && h < (this.fine ? 1.5 : 1.3), her = this.closet.her; if (on) wardrobe.close(her.model, her.face?.material.map); else if (this.fine) wardrobe.close(null); this.fine = on; } // she is made finer for whoever comes close
     this.quiet = 0;
