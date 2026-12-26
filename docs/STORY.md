@@ -1202,6 +1202,27 @@ As soon as it is picked, all of them once before one comes again. The ones marke
 - **Denim shorts** (more): Daisy who? These are *Lily* shorts. (clean) / They shrank in the wash. *Best* accident of my life. Yours too. / Zip it, piggy. ...Your *mouth*.
 - **Beach day** (more): Somebody has to do my back. The parasol volunteered. / Fan me. Slower. That's it. You've found your calling. / No running, no diving, no *gawping*. Read the sign.
 
+**Her feet, close up.** The closet's camera comes much nearer down there than anywhere else, and she has something to say about it: when he gets there, if he stays, and when he comes up again.
+- **Bare feet**: Ten. You can stop counting. ...You started again. / That's the big one. Be polite. It's got *opinions*. / The little one's called Kevin. He finds every table leg in this lab. / No tickling. I kick. It's a reflex *and* a hobby. / They're freezing. It's a ski resort. *Think*, piggy. / See that arch? Bridges are jealous of that arch. / This little piggy went to the lab. That's *you*. You're the little piggy. / Nails: done by me. In the dark. On a *chairlift*.
+- **Sandals**: Straps. Buckle. Foot. That's the whole tour. / I'm going to tan like a zebra crossing. / Sandals, in snow. Fashion doesn't check the *weather*. / One strap's holding up the rest. I know how it feels.
+- **Flip-flops**: A bit of string between two toes. That's the *technology*. / I tried running in these once. *Once*. / One always goes missing. If you've got it, I *will* know. / Steel toecaps? No. String. I run a very safe lab.
+- **Trainers**: Double knots. I don't trust you. / New soles. Don't *breathe* on them. / That mark's cocoa. It's always cocoa. / Air in the heel. Same as your head.
+- **Her snowboard boots**: Snowboard boots. Size "kick". Want a go? / There's snow in the left one. There's *always* snow in the left one. / Three pairs of socks in there. It's basically a duvet. / Looking for scuffs? Every one of them's a trick you can't do.
+- **Any of them**: Lost something down there? Your dignity went that way. / Is this the *science* bit? Should I hold still? / A whole mountain outside, and here you are. On the *rug*. / Careful. I have to walk on those. / Say hello. They carry me *and* all this talent.
+- **As near as it goes**: Any closer and you'll need a *passport*. / That's as near as it goes. I had it *limited*. For you. / You've steamed up the camera. Wipe it.
+- **Coming up again**: And you're back. Did we learn anything? / There's a whole rest of me, you know. Hi. / Welcome back up. The air's better, isn't it?
+
+**Ears and a tail.** Worn over anything, like the wings.
+- **Now and then**: Say "here, kitty" and I *will* scratch. / It's not a costume. It's a *personality*. / Touch the fur and lose the hand. / I'm still top of the food chain. I just have better ears.
+- **Just hers**: Just my own ears, then. They heard *everything* you said. (clean) / Back to one pair. My head feels lonely. (clean)
+- **Cat ears**: *Meow*. There. That's the only one you're getting. (clean) / If I knock your cocoa off the table, that's instinct. (clean) / I nap, I judge, I ignore you. The ears change nothing. (clean) / Good kitty? *Excuse* me? Who's holding whose lead, piggy?
+- **Bunny ears**: I can hear an avalanche. And you, *breathing*. (clean) / Up. Alert. Fabulous. (clean) / They catch the wind. I've gained four kilometres an hour. (clean) / One word about carrots and you sleep in the snow. (clean)
+- **Bunny ears, one folded**: One's up, one's had *enough*. Same, honestly. (clean) / It's not broken. It's *relaxed*. (clean) / That one stopped listening to you an hour ago. (clean) / ...Stop saying "aww". I'm *terrifying*. (clean)
+- **No tail**: And it's gone. My balance will never recover. (clean) / No tail. Sitting down is *easy* again. (clean)
+- **Cat tail**: When it swishes, *run*. It's swishing. (clean) / It's for balance. Why do you think I never fall? (clean) / Step on it once. See what happens to your boots. (clean) / No pulling. ...Ask *nicely* and we'll see.
+- **Bunny tail**: It's a small cloud. I sat on the weather. (clean) / It wiggles by itself. I'm not in charge of it. (clean) / Yes, it's soft. No, you can't check. (clean) / Snowball? On my back? Throw one and find out. (clean)
+- **Fox tail**: It's a scarf that follows me around. (clean) / Sly? Me? ...Check your pockets. (clean) / This much floof has its own *weather*. (clean) / It keeps my back warm. That used to be your job.
+
 ### What she says in each pose
 In the closet's Poses tab. The ones marked (clean) are also said with Sussy off.
 

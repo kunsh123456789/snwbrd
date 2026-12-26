@@ -26,6 +26,10 @@ export const TABS = [
     { key: 'glovedye', name: 'Glove colour', dyes: DYES, when: (l) => l.gloves !== 'none' }] },
   { name: 'Wings', view: 'wings', rows: [
     { key: 'wings', name: 'On her back', options: [['none', 'No wings'], ['cardboard', 'Cardboard wings'], ['butterfly', 'Butterfly wings'], ['devil', 'Devil wings'], ['fairy', 'Fairy wings'], ['angel', 'Angel wings']] }] },
+  { name: 'Ears & tail', view: 'head', rows: [
+    { key: 'ears', name: 'Ears', view: 'head', options: [['none', 'Just hers'], ['cat', 'Cat ears'], ['bunny', 'Bunny ears'], ['lop', 'Bunny ears, one folded']] },
+    { key: 'tail', name: 'Tail', view: 'tail', options: [['none', 'No tail'], ['cat', 'Cat tail'], ['bunny', 'Bunny tail'], ['fox', 'Fox tail']] },
+    { key: 'furdye', name: 'Fur', dyes: [['match', 'Like her hair', null], ['black', 'Black', '#1b1a20'], ...DYES.slice(1), ['ginger', 'Ginger', '#c46a2a'], ['grey', 'Grey', '#85848c']], when: (l) => l.ears !== 'none' || l.tail !== 'none' }] },
   { name: 'Hair', view: 'head', rows: [
     { key: 'hair', name: 'Colour', dyes: [['brown', 'Brown', null], ['black', 'Black', '#17141a'], ['blonde', 'Blonde', '#b88a48'], ['copper', 'Copper', '#7f3514'], ['silver', 'Silver', '#8c909c'], ['pink', 'Pink', '#c4557f'], ['blue', 'Blue', '#3a68c4'], ['mint', 'Mint', '#62b79c'], ['violet', 'Violet', '#7647b0']] }] },
   { name: 'Board', view: 'board', rows: [
@@ -39,7 +43,7 @@ export const TABS = [
   { name: 'Poses', view: 'all', rows: [], poses: true }, // filled from poses.js; not part of the look, and not saved
 ];
 /** What has to be found first, and what a costume leaves alone: picking anything else takes it off. */
-export const SECRET = 'gwenpool', LOCKED = new Set([SECRET, ...Object.keys(EGGS), ...Object.keys(WITH)]), UNDER = new Set(['costume', 'board', 'mask', 'ride', 'wings']);
+export const SECRET = 'gwenpool', LOCKED = new Set([SECRET, ...Object.keys(EGGS), ...Object.keys(WITH)]), UNDER = new Set(['costume', 'board', 'mask', 'ride', 'wings', 'ears', 'tail', 'furdye']);
 /** What the shops in the village sell for her (shop/goods.js): `key.id` of it. */
 export const WOOLLENS = new Set(['hat.flaps', 'hat.longcap', 'hat.pig', 'extra.stripes', 'extra.cowl', 'gloves.fingers', 'gloves.fluffy', 'ride.sledge', 'pattern.stars', 'pattern.leopard', 'hat.bunny', 'extra.hearts', 'board.pizza', 'board.koi', 'board.mixtape', 'board.sushi', 'board.circuit', 'board.shark', 'board.wave', 'board.galaxy', 'board.tarot', 'wings.cardboard', 'wings.butterfly', 'wings.devil', 'wings.fairy', 'wings.angel']);
 /** Boards nobody sells: under the stars, and under the ground (resort/live). */
@@ -60,6 +64,7 @@ export const SAYS = {
   Hat: [['If this ruins my hair, we\'re having words.', 'eyeroll'], ['Cute. I hate how cute.', 'happy'], ['My ears say thank you. I don\'t.', 'smug']],
   Extras: [['A little something extra. Like me.', 'wink'], ['Subtle. I don\'t do subtle, but fine.', 'eyeroll']],
   Wings: [['Fell from heaven? No. I *rode*.', 'smug'], ['They don\'t lift anything. Apart from your mood.', 'wink'], ['Stroke them the right way. *With* the grain.', 'smug']],
+  'Ears & tail': [['Say "here, kitty" and I *will* scratch.', 'smug'], ['It\'s not a costume. It\'s a *personality*.', 'wink'], ['Touch the fur and lose the hand.', 'smug'], ['I\'m still top of the food chain. I just have better ears.', 'content']],
   Hair: [['Careful with the hair. That\'s a national treasure.', 'smug'], ['...Okay, wow. Good job[, @]!', 'joy'], ['New hair, same perfect.', 'smug']],
   Board: [['Now THAT is a board.', 'joy'], ['It matches my personality. Fast.', 'smug']],
   Costumes: [['This isn\'t dress-up. It\'s *field research*.', 'smug'], ['Don\'t get ideas. ...What ideas did you get?', 'wink']],
