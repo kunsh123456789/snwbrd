@@ -34,6 +34,14 @@ const _p = new THREE.Vector3(), _v = new THREE.Vector3(), _a = new THREE.Vector3
 const x0 = (a, w, now) => ((a && a.kind !== 'grab') || w ? now : 0);
 const keepsStill = (t) => !!(t.press || t.act || t.whirl);
 
+/** The moves of src/moves: what each is called, points for it and for every further one in a row, what it adds to the multiplier, m/s of boost; `keep`: it only holds a combo together, and not twice running. */
+export const MOVED = {
+  revert: ['Revert', 80, 0, 0.25, 0, true], switched: ['Landed backwards', 220, 0, 0.5, 0], drag: ['Hand drag', 60, 0, 0.25, 0, true], wall: ['Wall ride', 200, 0, 0.5, 0], kick: ['Wall kick', 350, 0, 0.5, 0],
+  bounce: ['Treetop', 300, 200, 0.5, 0], hook: ['Grapple', 350, 0, 0.5, 0], crash: ['Body slam', 350, 150, 0.5, 0], again: ['Slam bounce', 400, 0, 1, 0], plant: ['Handplant', 700, 0, 1, 0],
+  hit: ['Snowball', 250, 0, 0.5, 0], shove: ['Shoulder barge', 300, 0, 0.5, 0], gate: ['On the beat', 120, 90, 0.5, 1.5], line: ['Whole beat line', 1500, 0, 2, 6],
+};
+export const SWITCHED = 1.35, BY_HAND = 1.25; // what a trick ridden into backwards is worth, and a combo she has stopped herself
+
 /** Out in the endless land: what it is called, points, what it adds to the multiplier, how much boost it gives. */
 export const BEYOND = {
   eye: ['Through The Eye', 900, 1, 4], plane: ['Through Flight 13', 1200, 1, 5], fallen: ['Off the Frozen Fall', 1500, 1, 5], cave: ['The Blue Throat', 1500, 1, 6], roof: ['Buried roof', 350, 0.5, 0], river: ['River wall', 300, 0.5, 2], canyon: ['Canyon wall', 300, 0.5, 2],
@@ -46,7 +54,7 @@ export const BEYOND = {
  * and a spin goes with all of them. Knows nothing about the page or the model (see TrickPose and TrickHUD).
  */
 export class Tricks {
-  constructor(rider, { on = () => {} } = {}) { this.rider = rider; this.on = on; this.pips = 1; this.fill = 0; this.reset(); }
+  constructor(rider, { on = () => {} } = {}) { this.rider = rider; this.on = on; this.pips = 1; this.fill = 0; this.double = 1; /* Lily Mode */ this.stakes = false; /* a fall costs her all of it */ this.handy = false; /* her glove goes down by itself: fingers, no keys */ this.reset(); }
 
   /** A new run: what was landed stays in the meter. */
   reset() {
@@ -54,12 +62,14 @@ export class Tricks {
     this.let = null; this.flew = this.paid = this.fall = this.fine = 0; this.push = null;
     this.air = this.hop = this.since = this.spun = this.pressed = this.score = 0;
     this.combo = null; this.seen = {}; this.pressMix = 0; this.wasUp = false;
-    this.slide = this.lastEnd = 0; this.jumped = []; this.topTimes = 0; this.hot = false; this.lane = null;
+    this.slide = this.lastEnd = 0; this.jumped = []; this.topTimes = 0; this.hot = false; this.lane = null; this.saves = 0; this.backwards = false; this.drag = null;
     if (this.rider) { this.rider.input.press = 0; this.rider.input.hold = false; this.rider.float = 0; }
   }
 
   /** How much a landing may be off: a bendy board and a wide stance forgive, a stiff one and a narrow one do not, and teeth bite when she comes down sideways. */
   get mercy() { const r = this.rider; return [1.35, 1, 0.8][r.flex ?? 1] * (r.teeth ? 0.88 : 1) * [0.88, 1, 1.18][r.stance ?? 1] * (r.gear?.mercy ?? 1) * (this.snack?.mercy ?? 1); }
+  /** Has she been taught it? (moves/Moves.js) */
+  knows(id) { return !!this.rider.moves?.knows(id); }
   get busy() { return !!(this.act || this.whirl || this.press || this.rail || this.combo); }
   /** What the combo is multiplied by. */
   get times() { return this.combo ? Math.min(MOST_TIMES, Math.max(1, Math.floor(this.combo.times + 1e-6))) : 1; }
@@ -90,7 +100,7 @@ export class Tricks {
     for (const kind of ['wild', 'whirl', 'flip', 'grab']) if (keys[kind]) this.early = { kind, dir: keys.dir, t: 0 };
 
     if (up && this.air > 0.05) {
-      if (!this.wasUp) { this.wasUp = true; this.let = null; this.spun = this.lastEnd = 0; this.jumped = []; this.endPress(); this.endRail(); }
+      if (!this.wasUp) { this.wasUp = true; this.backwards = s.stance < 0 && this.knows('switch'); this.from = s.stance; this.endDrag(); this.let = null; this.spun = this.lastEnd = 0; this.jumped = []; this.endPress(); this.endRail(); }
       if (this.air > 0.3) this.endSlide(false);                                    // a little hop does not end one
       this.spun += s.angularVelocity.dot(s.up) * dt;
       this.turned(this.spun); if (this.spin && Math.abs(s.angularVelocity.dot(s.up)) > 2) this.lastEnd = this.air;
@@ -146,7 +156,7 @@ export class Tricks {
   play(dt, keys) {
     if (this.early && (this.early.t += dt) > EARLY) this.early = null;
     for (const lane of ['act', 'whirl']) {
-      const a = this[lane]; if (!a) continue;
+      const a = this[lane]; if (!a || a.safe) { if (a?.kind === 'slam') { a.t += dt; a.w = Math.min(1, a.t / 0.12); } continue; }
       a.t += dt * (a.rush ?? 1);
       if (a.kind === 'grab') {
         if (a.len === Infinity) {
@@ -205,7 +215,7 @@ export class Tricks {
   /** On the snow: holding the grab key puts her up on one end of the board, and steering there spins it like butter. */
   onSnow(dt, keys) {
     const s = this.rider.state, inp = this.rider.input;
-    this.drift(dt, s, inp);
+    this.drift(dt, s, inp); if (this.dragging(dt, keys, s, inp)) { this.endPress(); return; }
     const want = keys.holding && s.speed > 1.5 && !this.act && !this.whirl && this.air === 0 ? (keys.dir.includes('W') ? 'nose' : 'tail') : null;
     if (want && (!this.press || (this.press.name !== want && this.press.t > 0.3))) { this.endPress(); this.press = { name: want, move: PRESSES[want], t: 0, flip: s.stance }; this.add(PRESSES[want], this.press); this.pressed = 0; }
     if (!want) return this.endPress();
@@ -216,6 +226,12 @@ export class Tricks {
     if (half > 0) { this.butter ??= this.item('Butter', 0); this.butter.label = `Butter ${half * 180}`; this.butter.points = half * 220 * this.butter.worth; }
     inp.press = 1; inp.tuck = inp.brake = false;
   }
+  /** Deep in a carve, a glove along the snow. */
+  dragging(dt, keys, s, inp) {
+    const dig = this.rider.carve?.dig ?? 0, deep = this.knows('hands') && (keys.holding || (this.handy && dig > 0.7)) && Math.abs(inp.steer) > 0.4 && !inp.brake && !this.press && s.speed > 5 && dig > (this.drag ? 0.12 : 0.3); if (!deep) { this.endDrag(); return false; }
+    this.drag ??= { t: 0, item: null }; const d = this.drag; d.t += dt; if (d.t > 0.3 && !d.item) { d.item = this.moved('drag') ?? {}; } if (d.item?.name && d.t < 2.6) { d.item.points += dt * 260 * d.item.worth; if (this.combo?.items.includes(d.item)) this.since = 0; } return true;
+  }
+  endDrag() { this.drag = null; }
   /** Braking and steering at once: a powerslide. It keeps a combo going, and lets go with a shove. */
   drift(dt, s, inp) {
     const on = inp.brake && Math.abs(inp.steer) > 0.3 && s.speed > 6 && !this.rider.calm && !keepsStill(this);
@@ -235,23 +251,23 @@ export class Tricks {
     this.combo ??= { items: [], sketchy: false, times: 0, seen: {} };
     const n = this.seen[name] ?? 0, worth = STALE[Math.min(n, STALE.length - 1)], it = { name, label: name, worth, points: points * worth, bonus: !!more.bonus };
     const k = this.combo.seen[name] ?? 0; this.combo.seen[name] = k + 1; it.step = more.step ?? STEPS[Math.min(k, 2)]; this.combo.times += it.step;
-    this.seen[name] = n + 1; this.combo.items.push(it); if (!it.bonus) this.jumped.push(name); this.since = 0; this.on('trick', it);
+    this.seen[name] = n + 1; this.combo.items.push(it); if (!it.bonus) { this.jumped.push(name); this.saves = 0; } this.since = 0; this.on('trick', it);
     return it;
   }
-  add(move, a) { a.item = this.item(move.name, move.points); a.item.kind = a.kind; }
+  add(move, a) { a.item = this.item(move.name, move.points); a.item.kind = a.kind; if (this.backwards && ['grab', 'flip', 'whirl', 'wild'].includes(a.kind)) { a.item.worth *= SWITCHED; a.item.points *= SWITCHED; a.item.label = `Switch ${move.name.toLowerCase()}`; a.item.switch = true; } }
   drop(it) { const c = this.combo; if (!c || !it) return; c.items = c.items.filter((i) => i !== it); this.seen[it.name]--; c.seen[it.name]--; c.times -= it.step; if (!c.items.length) this.combo = null; }
   /** Half turns made since she left the snow. */
   turned(rad) {
     const half = Math.floor((Math.abs(rad) + 0.55) / Math.PI);
     if (half < 1 || (half < 2 && !this.combo)) return;                            // a plain 180 is just a jump
     this.spin ??= this.item('Spin', 0);
-    if (this.spin.half !== half) { this.spin.half = half; this.spin.label = `${half * 180}`; this.spin.points = half * half * 90 * this.spin.worth; if (half > 1) this.on('spun', half); }
+    if (this.spin.half !== half) { this.spin.half = half; this.spin.label = `${half * 180}`; this.spin.points = half * half * 90 * this.spin.worth * (this.backwards ? SWITCHED : 1); if (half > 1) this.on('spun', half); }
   }
-  get total() { return this.combo ? Math.round(this.combo.items.reduce((n, i) => n + i.points, 0)) * this.times : 0; }
+  get total() { return this.combo ? Math.round(this.combo.items.reduce((n, i) => n + i.points, 0)) * this.times * this.double : 0; }
 
   /** `rail`: what she has come down on, if it is not the snow. */
   land(rail = null) {
-    this.wasUp = false; this.spin = null;
+    this.wasUp = false; this.spin = null; if (this.act?.safe) this.act = null; if (this.whirl?.safe) this.whirl = null; // what she is not to be caught in
     const s = this.rider.state, a = this.act, w = this.whirl;
     const caught = (a && (a.kind === 'grab' ? a.len === Infinity && a.t > 0.2 && a.held !== false : a.u < 1 - (1 - DONE) * this.mercy)) || (w && w.u < 1 - (1 - DONE) * this.mercy), across = !rail && Math.abs(s.slipAngle) > Math.min(1.45, SIDEWAYS * this.mercy * (this.rider.piped ? 1.5 : 1)) && s.speed > 4;
     if (!rail && this.flew > HOPPED) this.on('touch', { hard: hardness(this.fall, this.flew), clean: !caught && !across });
@@ -271,7 +287,7 @@ export class Tricks {
       if (late) { const it = this.item('Late release', 200 + 400 * late.k + (late.last ? 200 : 0), { step: 0.5, bonus: true }); if (late.last) it.label = 'Last second'; }
       if (rail) { if (late) this.on('late', late); return; }
       if (this.jumped.length && this.flew > PERFECT.air && Math.abs(s.slipAngle) < PERFECT.slip && this.flew - Math.max(this.lastEnd, x0(a, w, this.flew)) < PERFECT.idle) { const n = Math.min(FINEST, ++this.fine), it = this.item('Perfect landing', 0, { bonus: true }); it.points = 250 * n; if (n > 1) it.label = `Perfect × ${this.fine}`; this.perfect = true; } else { this.perfect = false; if (this.jumped.length) this.fine = 0; }
-      this.specials(); this.on('landed', this.combo); if (this.perfect) this.on('perfect', this.fine); if (late) this.on('late', { ...late, perfect: this.perfect });
+      if (this.knows('switch') && s.stance < 0 && this.from > 0 && this.flew > PERFECT.air) this.moved('switched'); this.specials(); this.on('landed', this.combo); if (this.perfect) this.on('perfect', this.fine); if (late) this.on('late', { ...late, perfect: this.perfect });
       this.burst(hopBurst(this.flew) + this.pay() + (this.perfect ? FINE + FINER * (Math.min(FINEST, this.fine) - 1) : 0) + (late ? lateBurst(late.k) : 0)); }
   }
 
@@ -280,6 +296,13 @@ export class Tricks {
     const c = this.combo, names = c.items.map((i) => i.name), kinds = new Set(c.items.filter((i) => this.jumped.includes(i.name)).map((i) => (i.name === 'Spin' ? 'spin' : i.kind)));
     for (const x of SPECIALS) if (!c.seen[x.name] && x.when({ names, kinds, jump: this.jumped, items: c.items })) { this.item(x.name, x.points, { bonus: true }); this.on('special', x); }
   }
+  /** One of MOVED, the n-th in a row; `more` points on top. Null where it would only drag out a combo. */
+  moved(what, n = 1, more = 0) {
+    const [name, points, each, step, boost, keep] = MOVED[what]; if (keep && this.combo && this.saves++ > 0) return null;
+    const it = this.item(name, points + each * (Math.min(9, n) - 1) + more, { step, bonus: true }); if (n > 1) it.label = `${name} × ${n}`; if (boost) this.burst(boost); this.on('moved', what, n); return it;
+  }
+  /** She stops the combo herself, and has it for certain: a quarter more than letting it run out. */
+  stop() { const c = this.combo; if (!c || !this.stakes || !this.rider.state.grounded || this.total < 100) return false; this.endPress(); this.endDrag(); c.hand = true; this.bank(); return true; }
   /** Something she went close by at speed: keeps a combo alive, or starts one. `k`: how close, 0..1; `n`: in a row; `push`: m/s, on top of any other. */
   near({ k = 0, n = 1, needle = false, push = 0 } = {}) {
     const it = this.item('Close shave', 150 + 200 * k + 50 * Math.min(6, n - 1), { step: 0.5, bonus: true }); if (n > 1) it.label = `Close shave × ${n}`;
@@ -342,7 +365,7 @@ export class Tricks {
 
   bank() {
     const c = this.combo; if (!c) return;
-    c.mult = this.times; c.score = Math.round(this.total * (c.sketchy ? 0.2 : 1)); this.topTimes = Math.max(this.topTimes, c.sketchy ? 0 : c.mult); const owed = c.sketchy ? 0 : this.pay(); this.paid = 0; this.combo = null; this.spin = this.butter = this.slid = null; this.since = 0;
+    c.mult = this.times; c.lost = c.sketchy && this.stakes ? this.total : 0; c.score = Math.round(this.total * (c.lost ? 0 : c.sketchy ? 0.2 : c.hand ? BY_HAND : 1)); this.topTimes = Math.max(this.topTimes, c.sketchy ? 0 : c.mult); const owed = c.sketchy ? 0 : this.pay(); this.paid = 0; this.combo = null; this.spin = this.butter = this.slid = null; this.since = 0; this.saves = 0;
     this.score += c.score;
     if (!c.sketchy) {
       this.feed(Math.min(2, c.score / PIP));

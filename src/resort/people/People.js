@@ -57,7 +57,7 @@ export class People {
     const clips = Object.fromEntries(['Walk', 'Rest'].map((n) => { const c = THREE.AnimationClip.findByName(gltf.animations, n).clone(); c.tracks = c.tracks.filter((t) => !/^(hair|bun|root|BOARD)/.test(t.name) && (t.name.endsWith('.quaternion') || t.name === 'hips.position')).map((t) => calmer(t.clone())); return [n, c]; }));
     const face = head.geometry.clone(); for (const a of Object.keys(face.attributes)) if (/^color/.test(a)) face.deleteAttribute(a);
     const round = new THREE.Sphere(new THREE.Vector3(0, 0.95, 0), 1.35);
-    this.views = this.stroll.people.map((p, n) => {
+    const make = (p, n, home) => {
       const who = p.who, model = clone(rig), at = {}; model.traverse((o) => { if (o.isBone) at[o.name] = o; });
       const skeleton = new THREE.Skeleton(joints.bones.map((b) => at[b.name]), inverses), g = new THREE.Group(), skin = new THREE.MeshStandardMaterial({ map: paintFace(who), roughness: 0.9 }); skin.onBeforeCompile = evening; drawn(skin);
       const looks = []; let place = null; root === rig ? place = model : place = model.getObjectByName(root.name);
@@ -67,10 +67,13 @@ export class People {
       const stick = tailor.stick; tailor.stick = null;
       if (stick) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.011, 0.9, 6).translate(0, -0.42, 0), new THREE.MeshStandardMaterial({ color: stick, roughness: 0.8 })); c.castShadow = true; g.add(c); at.cane = c; }
       const meshes = looks, mixer = new THREE.AnimationMixer(model), walk = mixer.clipAction(clips.Walk), rest = mixer.clipAction(clips.Rest); walk.play(); rest.play(); walk.setEffectiveTimeScale(0); rest.time = Math.random() * 3;
-      this.group.add(g); if (who.hidden) g.visible = false;
+      home?.add(g); if (who.hidden) g.visible = false;
       const moved = ['spine', 'neck', 'head', 'upper_armL', 'forearmL', 'upper_armR', 'forearmR', 'thighL', 'shinL', 'thighR', 'shinR'].map((n) => { at[n].userData.clean = at[n].quaternion.clone(); return at[n]; });
       return { p, g, at, moved, meshes, mixer, walk, rest, map: skin.map, phase: Math.random(), go: 0, blink: Math.random() * 4, talk: 0, fury: 0, late: 0, seed: Math.random() * 9 };
-    });
+    };
+    this.views = this.stroll.people.map((p, n) => make(p, n, this.group));
+    /** Somebody on their own, for elsewhere (moves/RivalView.js): out of the cast, without what they carry about. */
+    this.figure = (id) => { const who = CAST.find((c) => c.id === id); return make({ who: { ...who, has: (who.has ?? []).filter(([k]) => !['board', 'skis'].includes(k)) } }, 90, null); };
   }
 
   /** `her`: Lily's place and speed in the world, { position, velocity }, or null. */

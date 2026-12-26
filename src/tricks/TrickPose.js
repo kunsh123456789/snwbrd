@@ -115,7 +115,7 @@ export class TrickPose {
 
   /** Laid right over in a turn, she lets a glove run along the snow: the front one on her toes, the back one on her heels. `touch` is where, in the world. */
   skim(dt, rider) {
-    const s = rider.state, { bumps, slope } = rider.physics, deep = s.grounded && s.speed > 4 && !this.now && s.skid < 0.6 ? THREE.MathUtils.smoothstep(Math.abs(s.lean), 0.52, 0.8) : 0;
+    const s = rider.state, { bumps, slope } = rider.physics, deep = s.grounded && s.speed > 4 && !this.now && s.skid < 0.6 ? Math.max(this.drags ? 1 : 0, THREE.MathUtils.smoothstep(Math.abs(s.lean), 0.52, 0.8)) : 0;
     this.skimMix = (this.skimMix ?? 0) + (deep - (this.skimMix ?? 0)) * (1 - Math.exp(-(deep ? 7 : 12) * dt)); this.touch = null;
     if (deep) this.skimSide = (s.lean * s.stance > 0) === (s.stance > 0) ? 'L' : 'R';
     if (this.skimMix < 0.01 || this.now) return;

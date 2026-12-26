@@ -10,7 +10,7 @@ import { stand } from './built.js';
 import { into } from './sites.js';
 
 export const CELL = 0.5, TILE = 32, SLOTS = 16, SIDE = TILE * SLOTS, TILE_M = TILE * CELL, REACH = 6; // m per cell; cells to a tile; tiles kept each way; m; tiles shown to each side of hers
-const KEEP = REACH + 1, SPOT = 56, CHUNK = 32, SOLID = 42;  // and made ahead; m between one jump and the next; m of a patch of wood; m round her in which trees are solid
+export const CHUNK = 32; const KEEP = REACH + 1, SPOT = 56, SOLID = 42;  // and made ahead; m between one jump and the next; m of a patch of wood; m round her in which trees are solid
 const step = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, lerp = (a, b, t) => a + (b - a) * t;
 /** Dice for one place: the same place always throws the same. */
 export function dice(i, j, n) { let a = (Math.imul(i, 73856093) ^ Math.imul(j, 19349663) ^ Math.imul(n, 83492791)) >>> 0; return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }

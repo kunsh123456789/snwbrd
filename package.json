@@ -15,6 +15,8 @@
     "test:intro": "node tests/intro.test.js",
     "test:movie": "node tests/movie.test.js",
     "test:tricks": "node tests/tricks.test.js",
+    "test:moves": "node tests/moves.test.js",
+    "test:extras": "node tests/extras.test.js",
     "test:park": "node tests/park.test.js",
     "test:sound": "node tests/sound.test.js",
     "test:save": "node tests/save.test.js",
